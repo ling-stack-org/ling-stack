@@ -132,6 +132,24 @@ test("Ling App Server client negotiates, pings, reads and receives notifications
   client.close();
 });
 
+test("Ling App Server client exposes server recovery lifecycle routes", async () => {
+  const socket = new FakeSocket();
+  const client = new LingAppServerClient({
+    url: "ws://fixture/app-server/rpc",
+    createSocket: () => socket,
+    clientInfo: { name: "fixture-client", version: "1" },
+  });
+  const params = { cwd: "/fixture", expectedRevision: 3, idempotencyKey: "recovery-1" };
+  await client.readServerRecovery();
+  await client.prepareServerRecovery(params);
+  await client.reconcileServerRecovery({ cwd: "/fixture", expectedRevision: 4 });
+  assert.deepEqual(socket.sent.map(request => request.method), ["initialize", "initialized", "server/recovery/read", "server/recovery/prepare", "server/recovery/reconcile"]);
+  assert.deepEqual(socket.sent.slice(2).map(request => request.params), [
+    {}, params, { cwd: "/fixture", expectedRevision: 4 },
+  ]);
+  client.close();
+});
+
 test("Ling App Server client reconnects and resumes subscriptions from the latest cursor", async () => {
   const sockets: FakeSocket[] = [];
   const restartNotices: unknown[] = [];

@@ -146,14 +146,13 @@ export async function runLingCodexHostView(
   }
 }
 
-function projectActivity(frame: Record<string, unknown>) {
+export function projectActivity(frame: Record<string, unknown>) {
   if (typeof frame.method !== "string" || (frame.source !== "ling" && frame.source !== "codex" && frame.source !== "host")) return undefined;
   const params = isRecord(frame.params) ? frame.params : {};
   const event = isRecord(params.event) ? params.event : {};
   const turn = isRecord(params.turn) ? params.turn : {};
   const data = isRecord(event.data) ? event.data : {};
   const method = frame.method;
-  if (frame.source === "codex" && !method.startsWith("turn/") && method !== "connection/status") return undefined;
   const state = params.state ?? params.status ?? turn.status;
   const turnId = turn.id ?? params.turnId ?? data.turnId;
   return {

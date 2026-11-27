@@ -180,3 +180,38 @@ test("upgrading an earlier device ledger restores its unconfirmed effect in Work
     assert.deepEqual(readWorkItemDeviceBindings(current, workItem.id)[0]?.receipt, receipt);
   } finally { current.close(); }
 });
+
+test("upgrading a pre-visualization device marker preserves its projected effect", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "ling-work-item-device-marker-upgrade-"));
+  t.after(async () => { await rm(cwd, { recursive: true, force: true }); });
+  const store = createSqliteRunStore(cwd);
+  const { workItem } = store.createWorkItem({ sourceType: "device_task_graph_node", sourceId: "graph/legacy-marker", title: "Inspect device" }, now);
+  const { binding } = bindWorkItemDevice(store, {
+    workItemId: workItem.id, graphId: "graph", graphNodeId: "legacy-marker", graphRevision: 1, ownerHostId: "legacy-edge",
+    ownerRouteGeneration: 1, workUnitId: "legacy-unit", expectedWorkItemRevision: workItem.revision, idempotencyKey: "legacy-marker-binding",
+  }, now, cwd);
+  recordWorkItemDeviceReceipt(store, {
+    workItemId: workItem.id, bindingId: binding.bindingId, expectedBindingRevision: binding.revision,
+    expectedWorkItemRevision: workItem.revision, ownerHostId: binding.ownerHostId, ownerRouteGeneration: binding.ownerRouteGeneration,
+    workUnitId: binding.workUnitId, status: "unknown", resultRef: "legacy-marker:unconfirmed", idempotencyKey: "legacy-marker-receipt",
+  }, now, cwd);
+  const projectedRevision = store.getWorkItem(workItem.id)!.revision;
+  const { databasePath } = store.paths;
+  store.close();
+
+  const database = new DatabaseSync(databasePath);
+  database.prepare("DELETE FROM schema_migrations WHERE version = ?").run(239);
+  database.prepare("UPDATE schema_migrations SET version = ? WHERE name = ?").run(239, "project_unresolved_work_item_device_effects");
+  database.close();
+
+  const reopened = createSqliteRunStore(cwd);
+  try {
+    assert.equal(reopened.getWorkItem(workItem.id)?.revision, projectedRevision);
+    assert.deepEqual(reopened.database.prepare(
+      "SELECT version, name FROM schema_migrations WHERE version >= 239 ORDER BY version",
+    ).all().map(({ version, name }) => ({ version, name })), [
+      { version: 239, name: "conversation_visualization_document_limits" },
+      { version: 240, name: "project_unresolved_work_item_device_effects" },
+    ]);
+  } finally { reopened.close(); }
+});

@@ -7,7 +7,8 @@ const WORK_ITEM_EVIDENCE_MIGRATION_VERSION = 236;
 const WORK_ITEM_EVIDENCE_MIGRATION_NAME = "create_work_item_evidence";
 export const APP_SERVER_STATE_MIGRATION_VERSION = 237;
 const APP_SERVER_STATE_MIGRATION_NAME = "create_app_server_state";
-const WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION = 239;
+const WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION = 240;
+const LEGACY_WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION = 239;
 const WORK_ITEM_DEVICE_EFFECTS_MIGRATION_NAME = "project_unresolved_work_item_device_effects";
 
 const controlColumns = [
@@ -26,11 +27,20 @@ export function applyAppServerMigrations(context: SqliteRunStoreMigrationContext
   const hasWorkItemControl = context.hasMigration(WORK_ITEM_CONTROL_MIGRATION_VERSION);
   const hasWorkItemEvidence = context.hasMigration(WORK_ITEM_EVIDENCE_MIGRATION_VERSION);
   const hasAppServerState = context.hasMigration(APP_SERVER_STATE_MIGRATION_VERSION);
-  const hasDeviceEffects = context.hasMigration(WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION);
-  if (hasWorkItemControl && hasWorkItemEvidence && hasAppServerState && hasDeviceEffects && context.hasColumn("work_items", "control_state")) return;
+  const hasLegacyDeviceEffects = Boolean(database.prepare(
+    "SELECT 1 FROM schema_migrations WHERE version = ? AND name = ?",
+  ).get(LEGACY_WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION, WORK_ITEM_DEVICE_EFFECTS_MIGRATION_NAME));
+  const hasDeviceEffects = context.hasMigration(WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION) || hasLegacyDeviceEffects;
+  if (!hasLegacyDeviceEffects && hasWorkItemControl && hasWorkItemEvidence && hasAppServerState && hasDeviceEffects && context.hasColumn("work_items", "control_state")) return;
 
   database.exec("BEGIN IMMEDIATE");
   try {
+    if (hasLegacyDeviceEffects) {
+      database.prepare(
+        "UPDATE schema_migrations SET version = ? WHERE version = ? AND name = ?",
+      ).run(WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION, LEGACY_WORK_ITEM_DEVICE_EFFECTS_MIGRATION_VERSION,
+        WORK_ITEM_DEVICE_EFFECTS_MIGRATION_NAME);
+    }
     for (const [name, definition] of controlColumns) {
       if (!context.hasColumn("work_items", name)) {
         database.exec(`ALTER TABLE work_items ADD COLUMN ${name} ${definition}`);

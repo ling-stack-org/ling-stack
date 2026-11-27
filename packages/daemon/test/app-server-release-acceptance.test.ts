@@ -96,6 +96,7 @@ import { createRunnerRegistry, type RunnerRegistrationInput } from "../dist/runt
 import { createCodexAppServerAdapter } from "../dist/runtime/adapters/codex-app-server.js";
 import { resolveAppServerGitHubSources, type AppServerGitHubSourceConfig } from "../dist/server/app-server-github-sources.js";
 import { runLingCodexHost } from "../dist/server/app-server-codex-host.js";
+import { projectActivity } from "../dist/server/app-server-codex-host-view.js";
 import { startLoopbackPiProvider } from "./support/loopback-pi-provider-fixture.mjs";
 import { startFakeCodexAppServer } from "./test-support/fake-codex-app-server.ts";
 import { verifyWorkItemStageToolRequest } from "../../core/dist/storage/sqlite/work-item-stage-tool-settlement.js";
@@ -1330,6 +1331,20 @@ test("Codex control host streams Ling, accepts explicit controls, and replays cu
   assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 4);
   view.kill("SIGINT");
   assert.deepEqual(await closed, [0, null]);
+});
+
+test("Codex host activity projects every bound Codex notification", () => {
+  assert.deepEqual(projectActivity({ source: "codex", method: "thread/status/changed", params: {
+    threadId: "codex-thread", status: "idle",
+  }}), {
+    source: "codex", method: "thread/status/changed", state: "idle",
+  });
+  assert.deepEqual(projectActivity({ source: "codex", method: "turn/started", params: {
+    threadId: "codex-thread", turn: { id: "turn-1", status: "inProgress" },
+  }}), {
+    source: "codex", method: "turn/started", turnId: "turn-1", state: "inProgress",
+  });
+  assert.equal(projectActivity({ source: "other", method: "unrelated/request", params: {} }), undefined);
 });
 
 test("the reference control host steers installed Codex, queues a Ling intervention and replays after reconnect", {

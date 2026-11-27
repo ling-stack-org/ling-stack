@@ -883,7 +883,7 @@ import { applyRunProgressCheckpointMigration } from "./sqlite/run-progress-check
 import { applyConversationContextViewLineageMigration } from "./sqlite/conversation-context-view-lineage-migration.js";
 import { captureOriginalOfficeHostBridgeReader, type OriginalOfficeHostBridgeReader } from "../original-office-host-bridge.js";
 
-import { applyConversationVisualizationMigration, getConversationVisualization, saveConversationVisualization } from "./sqlite/conversation-visualization-store.js";
+import { applyConversationVisualizationMigration, getConversationVisualization, getConversationVisualizationChunk, saveConversationVisualization } from "./sqlite/conversation-visualization-store.js";
 
 export interface SqliteRunStoreOptions {
   readonly cwd: string;
@@ -973,6 +973,7 @@ export class SqliteRunStore implements RunStore {
   private readonly userProfile: SqliteUserProfileStore;
   private readonly workspaceSettings: SqliteWorkspaceSettingsStore;
   private readonly skillRegistry: SqliteSkillRegistryStore;
+  private skillPackTransactionDepth = 0;
   private readonly skillRegression: SqliteSkillRegressionStore;
   private readonly skillCandidates: SqliteSkillCandidateStore;
   private readonly skillUsage: SqliteSkillUsageStore;
@@ -4665,7 +4666,7 @@ export class SqliteRunStore implements RunStore {
   }
 
   publishSkillSourceBatch(input: PublishSkillSourceBatchInput, now: string): PublishedSkillSourceBatch {
-    return this.skillRegistry.publishSkillSourceBatch(input, now);
+    return this.skillRegistry.publishSkillSourceBatch(input, now, this.skillPackTransactionDepth > 0);
   }
 
   archiveSkillSourceSnapshot(skillId: string, now: string): SkillSourceSnapshot | undefined {
@@ -5219,6 +5220,10 @@ export class SqliteRunStore implements RunStore {
 
   getConversationVisualization(artifactId: string): ReturnType<RunStore["getConversationVisualization"]> {
     return getConversationVisualization(this.database, artifactId);
+  }
+
+  getConversationVisualizationChunk(artifactId: string, offset: number): ReturnType<RunStore["getConversationVisualizationChunk"]> {
+    return getConversationVisualizationChunk(this.database, artifactId, offset);
   }
 
   listUnpublishedNormalNarrationRunIds(afterRunId: string, limit: number): string[] {
@@ -6892,6 +6897,20 @@ export class SqliteRunStore implements RunStore {
 
   getManagedPlugin(pluginId: string): ManagedPluginRecord | undefined {
     return this.managedPlugins.getManagedPlugin(pluginId);
+  }
+
+  commitManagedSkillPackChange(write: () => void): void {
+    this.database.exec("BEGIN IMMEDIATE");
+    this.skillPackTransactionDepth += 1;
+    try {
+      write();
+      this.database.exec("COMMIT");
+    } catch (error) {
+      rollbackOwnedSqliteTransaction(this.database);
+      throw error;
+    } finally {
+      this.skillPackTransactionDepth -= 1;
+    }
   }
 
   upsertManagedPlugin(input: UpsertManagedPluginInput, now: string): ManagedPluginRecord {

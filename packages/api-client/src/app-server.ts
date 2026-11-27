@@ -9,6 +9,9 @@ import type {
   LingAppServerApprovalRespondParams,
   LingAppServerApprovalRespondResult,
   LingAppServerChangeRecoveryPreview,
+  LingAppServerRecoveryResult,
+  LingAppServerRecoveryPrepareParams,
+  LingAppServerRecoveryReconcileParams,
   LingAppServerPreviewChangeRecoveryParams,
   LingAppServerReadChangesParams,
   LingAppServerReadChangesResult,
@@ -507,6 +510,21 @@ export class LingAppServerClient {
   async previewChangeRecovery(params: LingAppServerPreviewChangeRecoveryParams): Promise<LingAppServerChangeRecoveryPreview> {
     await this.connect();
     return await this.request("changes/apply/preview", params);
+  }
+
+  async readServerRecovery(): Promise<LingAppServerRecoveryResult> {
+    await this.connect();
+    return await this.request("server/recovery/read", {});
+  }
+
+  async prepareServerRecovery(params: LingAppServerRecoveryPrepareParams): Promise<LingAppServerRecoveryResult> {
+    await this.connect();
+    return await this.request("server/recovery/prepare", params);
+  }
+
+  async reconcileServerRecovery(params: LingAppServerRecoveryReconcileParams): Promise<LingAppServerRecoveryResult> {
+    await this.connect();
+    return await this.request("server/recovery/reconcile", params);
   }
 
   async applyChanges(params: LingAppServerApplyChangesParams): Promise<LingAppServerApplyChangesResult> {
