@@ -259,6 +259,7 @@ Do not carry historical batch counts forward as the current total.
 | `docs/design/platform-native-sandbox-v1-implementation-plan.md` | `ACTIVE_PROTECTED_PLAN` |
 | `docs/design/plugin-manager-add-local-plugin.md` | `CANONICAL_CONTRACT` |
 | `docs/design/plugin-manager.md` | `CANONICAL_CONTRACT` |
+| `docs/design/document-processing-plugins.md` | `ACTIVE_PROTECTED_PLAN` |
 | `docs/design/post-compaction-snapshot-restore.md` | `PROTECTED_SAFETY_RUNTIME` |
 | `docs/design/post-compaction-undo.md` | `PROTECTED_SAFETY_RUNTIME` |
 | `docs/design/private-execution-context-snapshot-seam.md` | `PROTECTED_SAFETY_RUNTIME` |

@@ -185,6 +185,7 @@ part of the current product acceptance scope.
 - [Conversation Media Generation Tools](conversation-media-generation-tools.md)
 - [Conversation Media Generation Tools Implementation Plan](conversation-media-generation-tools-implementation-plan.md)
 - [Plugin Manager](plugin-manager.md)
+- [Document Processing Plugins](document-processing-plugins.md)
 - [Office Documents Native Plugin](office-documents-native-plugin.md)
 - [Office Documents Native Plugin Implementation Plan](office-documents-native-plugin-implementation-plan.md)
 - [Chrome Browser Built-in Plugin](chrome-browser-built-in-plugin.md)

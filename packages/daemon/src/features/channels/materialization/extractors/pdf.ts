@@ -1,7 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { isAbsolute, relative as relativePath, resolve as resolvePath } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { PDFParse } from "pdf-parse";
 import type { LingInputExtractor, LingMaterializationRequest, LingMaterializationResult } from "../registry.js";
+
+// pdfjs otherwise falls back to a relative `./pdf.worker.mjs` path. Resolve the
+// emitted Desktop asset first, then use the exact locked worker in source
+// builds. Neither path depends on the process working directory.
+configurePdfWorker();
 
 export const pdfExtractorV1: LingInputExtractor = {
   id: "pdf_text_v1",
@@ -15,6 +22,17 @@ export const pdfExtractorV1: LingInputExtractor = {
     return materializePdfAttachment(input);
   },
 };
+
+function configurePdfWorker(): void {
+  const bundledWorkerUrl = new URL("./pdf.worker.mjs", import.meta.url);
+  if (existsSync(fileURLToPath(bundledWorkerUrl))) {
+    PDFParse.setWorker(bundledWorkerUrl.href);
+    return;
+  }
+  const pdfParseEntry = createRequire(import.meta.url).resolve("pdf-parse");
+  const workerPath = createRequire(pdfParseEntry).resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  PDFParse.setWorker(pathToFileURL(workerPath).href);
+}
 
 async function materializePdfAttachment(input: LingMaterializationRequest): Promise<LingMaterializationResult> {
   const attachment = input.attachment;

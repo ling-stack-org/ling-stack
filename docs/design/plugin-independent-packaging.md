@@ -8,7 +8,8 @@ gstack 的上游安装、运行时接入和内置版迁移由 [gstack 可选插�
 
 | 插件 | 独立仓库职责 | Ling 主仓职责 |
 | --- | --- | --- |
-| [Office Documents](https://github.com/ling-stack-org/ling-plugin-office-documents) | Apple Events 与 Excel COM helper、原生构建和发布文档 | 文件级 Office 工具、审批、`ling.office.driver.v1` 宿主、恢复和界面 |
+| [Office Documents](https://github.com/ling-stack-org/ling-plugin-office-documents) | Office 解析、生成、Apple Events 与 Excel COM helper、原生构建和发布文档 | 文件级 Office 工具、审批、`ling.office.driver.v1` 宿主、恢复和界面 |
+| PDF Documents（规划中） | PDF.js、页面渲染、OCR 和 PDF worker | 附件入口、`document-processing.v1` 宿主、权限和状态 |
 | [Ling for Chrome](https://github.com/ling-stack-org/ling-plugin-chrome-browser) | Manifest V3 扩展、Rust Native Host、Chrome Web Store 文档和资产 | Native Messaging 注册、受信任主机路径、配对、工具授权和会话 |
 | [Cua Driver](https://github.com/ling-stack-org/ling-plugin-cua-driver) | 上游版本和补丁、provider 构建、复现与提升证据、第三方许可 | Desktop 进程监督、平台信任、审批、租约和系统权限 |
 
