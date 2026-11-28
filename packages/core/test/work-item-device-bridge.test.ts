@@ -205,13 +205,15 @@ test("upgrading a pre-visualization device marker preserves its projected effect
   database.close();
 
   const reopened = createSqliteRunStore(cwd);
+  const migrationDatabase = new DatabaseSync(reopened.paths.databasePath);
   try {
     assert.equal(reopened.getWorkItem(workItem.id)?.revision, projectedRevision);
-    assert.deepEqual(reopened.database.prepare(
+    const migrations = migrationDatabase.prepare(
       "SELECT version, name FROM schema_migrations WHERE version >= 239 ORDER BY version",
-    ).all().map(({ version, name }) => ({ version, name })), [
+    ).all() as Array<{ version: number; name: string }>;
+    assert.deepEqual(migrations.map(({ version, name }) => ({ version, name })), [
       { version: 239, name: "conversation_visualization_document_limits" },
       { version: 240, name: "project_unresolved_work_item_device_effects" },
     ]);
-  } finally { reopened.close(); }
+  } finally { migrationDatabase.close(); reopened.close(); }
 });
