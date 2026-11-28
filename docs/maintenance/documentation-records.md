@@ -25,7 +25,8 @@ The inventory below matches `origin/main` at `598bb51a0cbe057f0a8240046e3a07ee66
 | Markdown files under `docs/design/` | 477 |
 | Markdown paths with a date anywhere in the path | 152 |
 | Markdown filenames with a date in the filename | 146 |
-| Date-bearing Markdown paths containing CJK characters | 84 |
+| Date-bearing Markdown paths containing CJK characters (any path segment) | 84 |
+| Markdown files with CJK characters and a date in the filename | 82 |
 | Markdown files containing CJK characters | 276 |
 | Markdown files with CJK at least half of CJK plus ASCII letters | 55 |
 
