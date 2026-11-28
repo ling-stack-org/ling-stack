@@ -4,9 +4,10 @@ import { once } from "node:events";
 import { PassThrough } from "node:stream";
 import test from "node:test";
 import * as authority from "../dist/execution-engine-host-authority.js";
+import type { ExecutionEngineHostAuthority } from "../dist/execution-engine-host-authority.js";
 
 const baseUrl = "http://127.0.0.1:17892";
-const credentials = { capability: "x".repeat(43), csrfToken: "y".repeat(43) };
+const credentials: ExecutionEngineHostAuthority["credentials"] = { capability: "x".repeat(43), csrfToken: "y".repeat(43) };
 
 test("host authority transfers only over the owned child's dedicated pipe", async () => {
   assert.equal(typeof authority.writeExecutionEngineHostAuthority, "function");
@@ -17,12 +18,19 @@ test("host authority transfers only over the owned child's dedicated pipe", asyn
   { stdio: ["ignore", "pipe", "pipe", "pipe"] });
   const exited = once(child, "exit");
   let output = "";
-  child.stdout.on("data", (data) => { output += data; });
-  child.stderr.on("data", (data) => { output += data; });
+  const stdout = child.stdout, stderr = child.stderr;
+  assert.ok(stdout);
+  assert.ok(stderr);
+  stdout.on("data", (data) => { output += data; });
+  stderr.on("data", (data) => { output += data; });
   try {
-    const value = await authority.readExecutionEngineHostAuthority({ channel: child.stdio[3], baseUrl, pid: child.pid });
+    const childPid = child.pid;
+    const channel = child.stdio[3];
+    assert.ok(childPid);
+    assert.ok(channel);
+    const value = await authority.readExecutionEngineHostAuthority({ channel: channel as import("node:stream").Readable, baseUrl, pid: childPid });
     assert.deepEqual(value.credentials, credentials);
-    assert.equal(value.pid, child.pid);
+    assert.equal(value.pid, childPid);
     assert.deepEqual(await exited, [0, null]);
     assert.equal(output, "");
   } finally {
