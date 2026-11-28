@@ -1,45 +1,57 @@
-# Ling UI 2.0 文档入口
+# Ling UI 2.0 Documentation
 
 Status: current design source of truth
-Updated: 2026-10-28 (主题与新模块适配规则)
+Updated: 2026-10-28 (theme and new-module adaptation rules)
 
 ## Current Boundary
 
-当前可达 Web UI2 主迁移已经关闭。以下工作仍独立处于待开发或原生验收阶段：
+The reachable Web UI2 main migration is closed. The following work remains independently
+open for development or native acceptance:
 
-- Work Board 产品重新开放；
-- Startup 与 Diagnostics 重新开放；
-- Workspace Tools 嵌入态；
-- 官方场景主题与自定义媒体背景的原生发布与持久化；
-- packaged macOS/Windows、Computer Use PiP 和签名发布验收；
-- 产品合同明确标记 pending 的 Council runtime、MCP 或其他高级能力。
+- Work Board product reopening;
+- Startup and Diagnostics reopening;
+- Workspace Tools embedded mode;
+- native publication and persistence for official scene themes and custom media backgrounds;
+- packaged macOS/Windows, Computer Use PiP, and signed-release acceptance;
+- Council runtime, MCP, and other advanced capabilities explicitly marked as pending in
+  product contracts.
 
-Web verified 不等于 Desktop release-ready。原生状态只由
-[Desktop 发布清单](release/01-Desktop跨平台发布验收清单.md)判定。
+Web verified does not mean Desktop release-ready. Native status is determined only by the
+[Desktop release checklist](release/01-Desktop跨平台发布验收清单.md).
 
 ## Reading Order
 
-1. [UI2 总合同](00-UI2.0整体升级方案.md)
-2. [UI2 验收规范](03-UI2.0验收总规范.md)
-3. [视觉语言](foundations/01-视觉语言与设计原则.md)
-4. [Design Tokens 与主题](foundations/02-Design-Tokens与主题.md)
-5. [共享 UI 架构](architecture/01-ui-react共享包架构.md)
-6. [共享组件、主题制作与新模块适配合同](../component-theme-presentation.md)
-7. 当前页面对应的模块合同；新增模块必须写明组件复用、外观参数、背景表面策略和主题验收
+1. [UI2 Product Contract](00-UI2.0整体升级方案.md)
+2. [UI2 Acceptance Specification](03-UI2.0验收总规范.md)
+3. [Visual Language](foundations/01-视觉语言与设计原则.md)
+4. [Design Tokens And Themes](foundations/02-Design-Tokens与主题.md)
+5. [Shared UI Architecture](architecture/01-ui-react共享包架构.md)
+6. [Shared Component, Theme, And New-Module Adaptation Contract](../component-theme-presentation.md)
+7. The contract for the current page or module. Every new module must specify shared
+   component reuse, appearance parameters, background-surface policy, and theme acceptance.
 
 ## Contracts
 
-- Foundations：视觉、Token、布局、无障碍、跨端表面、i18n、图标。
-- Architecture：共享包、Radix 边界、CSS 所有权、Web/Desktop adapter、主题运行时。
-- Components：基础表单、浮层反馈、导航数据、会话、主题控件、Desktop 紧凑窗口。
-- Modules：AppShell、会话、队友、Council、模型、插件、运行审批、媒体、Desktop 与 Settings。
-- Themes：[主题系统入口](themes/README.md)。
-- Migration：[遗留兼容与未完成事项](migration/README.md)，不是新的功能看板。
+- Foundations cover visual language, tokens, layout, accessibility, cross-surface rules,
+  internationalization, and iconography.
+- Architecture covers shared packages, Radix boundaries, CSS ownership, Web/Desktop
+  adapters, and theme runtime behavior.
+- Components cover base forms, overlays and feedback, navigation and data display,
+  conversations, theme controls, and compact Desktop windows.
+- Modules cover AppShell, conversations, teammates, Council, models, plugins, run
+  approvals, media, Desktop, and Settings.
+- Themes start at the [theme system index](themes/README.md).
+- Migration notes live in [Legacy compatibility and unfinished work](migration/README.md)
+  and are not a new feature board.
 
 ## Documentation Policy
 
-- 设计文档只记录长期产品语义、架构所有权、高风险边界和验收规则。
-- 组件具体 API 由 TypeScript 类型、单元测试和示例负责。
-- 实施计划只在工作未完成时保留，完成后提取长期约束并删除。
-- 截图、hash、测试次数和逐次 closeout 不进入默认分支，统一进入 CI 或 Release artifacts。
-- 安全、权限、审批、迁移、恢复、API、签名和发布合同删除前必须单独复核。
+- Design documents record long-lived product semantics, architecture ownership, high-risk
+  boundaries, and acceptance rules.
+- TypeScript types, unit tests, and examples own component-level API details.
+- Keep an implementation plan only while work remains unfinished. After completion, move
+  durable constraints into the owning contract and delete the plan.
+- Keep screenshots, hashes, test counts, and per-run closeout notes in CI or Release
+  artifacts instead of the default branch.
+- Review security, permissions, approvals, migrations, recovery, API, signing, and release
+  contracts separately before deleting them.
