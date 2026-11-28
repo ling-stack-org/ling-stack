@@ -246,7 +246,7 @@ export async function runLingCodexHost(
           const response = await codex.request("turn/steer", { threadId, expectedTurnId,
             input: [{ type: "text", text: `Ling event reference: ${eventId}`, text_elements: [] }] });
           if (record(response)?.turnId === expectedTurnId) status = "accepted";
-          else failureCode = "unexpected_reply";
+          else { status = "retryable"; failureCode = "unexpected_reply"; }
         } catch (error) {
           const failure = error instanceof CodexRpcError ? error : undefined;
           remoteCode = failure?.remoteCode;

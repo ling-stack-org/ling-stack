@@ -2,7 +2,7 @@ import { nativeTaskIntakeRevision, nativeWorkIntakeReceiptId, nativeWorkIntakeRe
 import type { NativeWorkIntakeReceipt, NativeWorkIntakeSourceKind } from "@ling-stack/contracts";
 import type { NativeWorkIntakeInput, NativeWorkIntakeRecord, NativeWorkIntakeResult } from "../../native-work-intake-types.js";
 import type { AutomationRun, CreateAutomationRunInput } from "../../automation-types.js";
-import { DEFAULT_WORKSPACE_ID, type CreateTaskInput, type Task } from "../../workspace-types.js";
+import { type CreateTaskInput, type Task } from "../../workspace-types.js";
 import type { SqliteAppServerStateStore } from "./app-server-state-store.js";
 import type { SqliteControlPlaneStore } from "./control-plane-store.js";
 import type { SqliteWorkItemStore } from "./work-item-store.js";
@@ -71,7 +71,14 @@ export class SqliteNativeWorkIntakeStore {
       return { execution, title: task?.title ?? automation?.title ?? "Automation occurrence", input: {
         ...intake, monitorSnapshot: record.monitorSnapshot, eventDispatchId: record.eventDispatchId,
       } };
-    }, undefined, { ...request, onlyIfAccepted });
+    }, (execution, receipt) => {
+      if (receipt.outcome === "accepted" && "automationId" in execution && execution.status === "skipped") {
+        return this.automations.updateAutomationRun(execution.id, {
+          status: "queued", completedAt: null, skipReason: null,
+        }, now)!;
+      }
+      return execution;
+    }, { ...request, onlyIfAccepted });
   }
 
   private commit<T extends Task | AutomationRun>(
@@ -173,12 +180,12 @@ export class SqliteNativeWorkIntakeStore {
     const { database } = this.context;
     return database.prepare(`
       SELECT payload_json FROM app_server_state
-      WHERE workspace_id = ? AND kind = 'native_intake_receipt'
+      WHERE kind = 'native_intake_receipt'
         AND json_extract(payload_json, '$.receipt.sourceKind') = ?
         AND (? IS NULL OR json_extract(payload_json, '$.receipt.sourceScope') = ?)
         AND (? IS NULL OR (json_extract(payload_json, '$.receipt.dispatch.status') = 'pending' AND updated_at <= ?))
       ORDER BY ${pendingBefore ? "updated_at ASC" : "created_at DESC"}, record_id ASC LIMIT ?
-    `).all(DEFAULT_WORKSPACE_ID, sourceKind, sourceScope ?? null, sourceScope ?? null, pendingBefore ?? null, pendingBefore ?? null, limit)
+    `).all(sourceKind, sourceScope ?? null, sourceScope ?? null, pendingBefore ?? null, pendingBefore ?? null, limit)
       .map(row => (parseJson(readString(row, "payload_json")) as NativeWorkIntakeRecord).receipt);
   }
 }

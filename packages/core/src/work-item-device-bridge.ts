@@ -136,7 +136,19 @@ function commitDeviceReceipt(store: WorkItemDeviceMutationStore, input: LingAppS
       || !sameReceiptRequest(payload.receipt, input)) {
       throw new WorkItemDeviceBridgeError("device_receipt_conflict", "The receipt key belongs to a different result.");
     }
-    return { binding, replayed: true };
+    if (binding.receipt?.receiptId !== payload.receipt.receiptId) return { binding, replayed: true };
+    if (saved.binding.receipt?.receiptId === payload.receipt.receiptId) return { binding, replayed: true };
+    if (workItem.revision !== input.expectedWorkItemRevision) {
+      throw new WorkItemDeviceBridgeError("stale_revision", "The Work Item revision changed while the receipt was being projected.");
+    }
+    const nextBinding = { ...binding, status: payload.receipt.status, updatedAt: payload.receipt.receivedAt, receipt: payload.receipt } satisfies LingAppServerWorkItemDeviceBinding;
+    const workItemRevision = payload.receipt.status === "unknown" || binding.status === "unknown"
+      ? store.updateDeviceEffect(workItem, binding.bindingId, payload.receipt.status === "unknown", payload.receipt.receivedAt) : workItem.revision;
+    const updated = store.putAppServerState({ kind: "work_item_device_binding", recordId: binding.bindingId,
+      expectedRevision: state!.revision, payload: { binding: nextBinding } satisfies DeviceBindingRecord }, payload.receipt.receivedAt,
+      deviceBridgeEvent(cwd, workItem.workspaceId, input.workItemId, nextBinding, workItemRevision));
+    if (!updated) throw new WorkItemDeviceBridgeError("stale_revision", "The device binding changed while the receipt was being projected.");
+    return { binding: nextBinding, replayed: true, ...(updated.event ? { event: updated.event } : {}) };
   }
   if (workItem.revision !== input.expectedWorkItemRevision) throw new WorkItemDeviceBridgeError("stale_revision", "The Work Item revision changed.");
   if (binding.receipt && (binding.status !== "unknown" || input.status === "unknown" || input.reconciled !== true)) {

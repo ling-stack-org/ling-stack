@@ -112,6 +112,33 @@ test("device receipt, binding projection and event roll back together and retry 
   assert.deepEqual(replay.receipt, cancelling.receipt);
 });
 
+test("replayed receipt repairs a binding projection left behind by a prior commit", async t => {
+  const cwd = await mkdtemp(join(tmpdir(), "ling-work-item-device-replay-"));
+  const store = createSqliteRunStore(cwd);
+  t.after(async () => { store.close(); await rm(cwd, { recursive: true, force: true }); });
+  const { workItem } = store.createWorkItem({ sourceType: "device_task_graph_node", sourceId: "graph/replay", title: "Replay device" }, now);
+  const input = { workItemId: workItem.id, graphId: "graph", graphNodeId: "replay", graphRevision: 1,
+    ownerHostId: "owner", ownerRouteGeneration: 1, workUnitId: "unit-replay", expectedWorkItemRevision: workItem.revision,
+    idempotencyKey: "binding-replay" } as const;
+  const { binding } = bindWorkItemDevice(store, input, now, cwd);
+  const receipt = { receiptId: "device-receipt-replay", bindingRevision: binding.revision, receivedAt: "2026-11-25T00:00:01.000Z",
+    ownerHostId: binding.ownerHostId, ownerRouteGeneration: binding.ownerRouteGeneration, workUnitId: binding.workUnitId,
+    status: "succeeded" as const, resultRef: "owner:replayed", reconciled: false };
+  store.putAppServerState({ kind: "work_item_device_receipt", recordId: "receipt-replay", expectedRevision: 0,
+    idempotencyKey: "receipt-replay", payload: { bindingId: binding.bindingId, bindingRevision: binding.revision, receipt } }, receipt.receivedAt);
+
+  const replay = recordWorkItemDeviceReceipt(store, {
+    workItemId: workItem.id, bindingId: binding.bindingId, expectedBindingRevision: binding.revision,
+    expectedWorkItemRevision: workItem.revision, ownerHostId: binding.ownerHostId, ownerRouteGeneration: binding.ownerRouteGeneration,
+    workUnitId: binding.workUnitId, status: receipt.status, resultRef: receipt.resultRef, idempotencyKey: "receipt-replay",
+  }, receipt.receivedAt, cwd);
+  assert.equal(replay.replayed, true);
+  assert.deepEqual(replay.binding.receipt, receipt);
+  assert.deepEqual((store.getAppServerState("work_item_device_binding", binding.bindingId)?.payload as { binding: unknown }).binding,
+    replay.binding);
+  assert.equal(replay.event?.action, "work_item.device.updated");
+});
+
 test("device receipt ownership and graph revisions are fenced", async () => {
   const cwd = await mkdtemp(join(tmpdir(), "ling-work-item-device-fence-"));
   const store = createSqliteRunStore(cwd);

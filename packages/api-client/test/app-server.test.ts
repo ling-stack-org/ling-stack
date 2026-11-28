@@ -238,6 +238,8 @@ test("Ling App Server client routes the development, delivery, grant, worktree a
     expiresAt: "2099-01-01T00:00:00.000Z", credentialSha256: "0".repeat(64), idempotencyKey: "grant-1" });
   await client.createStageCoordinationGrant({ workItemId: "item", stageExecution: { runId: "run", attemptId: "attempt" },
     label: "stage", expiresAt: "2099-01-01T00:00:00.000Z", credentialSha256: "1".repeat(64), idempotencyKey: "stage-grant" });
+  assert.deepEqual(socket.sent.find(request => request.method === "server/grants/create" && request.params?.label === "stage")?.params?.stageExecution,
+    { runId: "run", attemptId: "attempt" });
   await client.listGrants();
   await client.revokeGrant("grant-1", 1);
   await client.createHandoff({ threadId: "thread", turnId: "turn", idempotencyKey: "handoff-1", nextInstruction: "continue" });

@@ -1273,7 +1273,7 @@ test("Codex control host streams Ling, accepts explicit controls, and replays cu
   assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 1);
   const completedEventId = finished.params.eventId;
   const unexpected = { eventId: completedEventId, expectedTurnId: "malformed-reply-turn" };
-  assert.deepEqual(await second.call("codex/steer", unexpected), { status: "unknown", failureCode: "unexpected_reply" });
+  assert.deepEqual(await second.call("codex/steer", unexpected), { status: "retryable", failureCode: "unexpected_reply" });
   const lostReply = { eventId: completedEventId, expectedTurnId: "disconnecting-turn" };
   assert.deepEqual(await second.call("codex/steer", lostReply), { status: "unknown", failureCode: "transport_failed" });
   const unsent = { eventId: completedEventId, expectedTurnId: "codex-live-turn" };
@@ -1323,12 +1323,12 @@ test("Codex control host streams Ling, accepts explicit controls, and replays cu
     assert.equal(response.status, 200);
     return (await response.json() as { result: unknown }).result;
   };
-  assert.deepEqual(await steerInView(unexpected), { status: "unknown", failureCode: "unexpected_reply", replayed: true });
+  assert.deepEqual(await steerInView(unexpected), { status: "retryable", failureCode: "unexpected_reply" });
   assert.deepEqual(await steerInView(lostReply), { status: "unknown", failureCode: "transport_failed", replayed: true });
-  assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 3);
+  assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 4);
   assert.deepEqual(await steerInView(unsent), { status: "accepted" });
   assert.deepEqual(await steerInView(unsent), { status: "accepted", replayed: true });
-  assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 4);
+  assert.equal((await readFile(writes, "utf8")).trim().split("\n").length, 5);
   view.kill("SIGINT");
   assert.deepEqual(await closed, [0, null]);
 });

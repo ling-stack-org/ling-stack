@@ -300,8 +300,8 @@ export class LingAppServerClient {
   }
 
   async createStageCoordinationGrant(params: LingAppServerStageCoordinationGrantParams): Promise<{ cwd: string; grant: LingAppServerGrant }> {
-    const { workItemId, ...credential } = params;
-    return await this.createGrant({ ...credential, subject: { kind: "workItem", id: workItemId }, scopes: [] });
+    const { workItemId, stageExecution, ...credential } = params;
+    return await this.createGrant({ ...credential, subject: { kind: "workItem", id: workItemId }, scopes: [], stageExecution });
   }
 
   async listGrants(): Promise<{ cwd: string; grants: readonly LingAppServerGrant[] }> {

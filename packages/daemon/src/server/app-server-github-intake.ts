@@ -251,7 +251,7 @@ export async function dispatchGitHubIntake(
       const client = gitHubReadClient(context, store.paths.cwd, receipt.repository);
       const subject = await readAppServerGitHubSubject(client, { repository: receipt.repository, ...receipt.subject });
       assertCurrent();
-      if (subject.state !== "open" || !subject.labels?.includes(policy.requiredLabel)) {
+      if (subject.state !== "open" || policy.requiredLabel && !subject.labels?.includes(policy.requiredLabel)) {
         complete("held", subject.state !== "open" ? "subject_closed" : "required_label_missing");
         continue;
       }
