@@ -42,7 +42,8 @@ test("benchmark arm scheduling is deterministic, balanced, and not fixed ABAB pa
   assert.notDeepEqual(first.slice(0, 12), Array.from({ length: 12 }, (_, index) => Boolean(index % 2)));
   const odd = balancedArmScheduleFor(5, "odd");
   assert.ok(Math.abs(odd.filter(Boolean).length - odd.filter(value => !value).length) <= 1);
-  for (const input of [[0, "valid"], [2_001, "valid"], [4, ""]]) {
+  const invalidInputs: Array<[number, string]> = [[0, "valid"], [2_001, "valid"], [4, ""]];
+  for (const input of invalidInputs) {
     assert.throws(() => balancedArmScheduleFor(...input), /benchmark_schedule_invalid/);
   }
 });
