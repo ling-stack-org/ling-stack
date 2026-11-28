@@ -1,25 +1,28 @@
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import test from "node:test";
 import { applyRunFinalSettlementMigration } from "../dist/storage/sqlite/run-final-settlement-migration.js";
 
+type MigrationInput = Parameters<typeof applyRunFinalSettlementMigration>[0];
+type MutableMigrationInput = { -readonly [Key in keyof MigrationInput]: MigrationInput[Key] };
+
 // Schema-only fixture; final settlement behavior uses real SQLite business lineage separately.
-function fixture(t, recursive = 0) {
+function fixture(t: import("node:test").TestContext, recursive = 0) {
   const database = new DatabaseSync(":memory:"); t.after(() => database.close());
   database.exec(`PRAGMA foreign_keys=OFF; PRAGMA recursive_triggers=${recursive};
     CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, name TEXT NOT NULL);`);
-  const input = { database,
+  const input: MutableMigrationInput = { database,
     hasMigration: version => Boolean(database.prepare("SELECT 1 FROM schema_migrations WHERE version=?").get(version)),
-    recordMigration: (version, name) => database.prepare("INSERT INTO schema_migrations VALUES (?,?)").run(version, name) };
+    recordMigration: (version, name) => { database.prepare("INSERT INTO schema_migrations VALUES (?,?)").run(version, name); } };
   const migrate = () => applyRunFinalSettlementMigration(input);
   const schema = () => database.prepare("SELECT type,name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name").all();
   return { database, input, migrate, schema };
 }
-const row = suffix => ({ id: `final-${suffix}`, run_id: "run", work_unit_id: "unit", attempt_id: `attempt-${suffix}`,
+const row = (suffix: string) => ({ id: `final-${suffix}`, run_id: "run", work_unit_id: "unit", attempt_id: `attempt-${suffix}`,
   runtime_instance_id: "runtime", fencing_token: "fence", artifact_id: `receipt-${suffix}`, digest: "a".repeat(64),
   model_view_artifact_id: `view-${suffix}`, model_view_sha256: "b".repeat(64), boundary_event_seq: 1, committed_at: "2026-10-23T00:00:00.000Z" });
-function insert(database, value, verb = "INSERT") {
-  database.prepare(`${verb} INTO run_final_settlements (${Object.keys(value).join(",")}) VALUES (${Object.keys(value).map(() => "?").join(",")})`).run(...Object.values(value));
+function insert(database: DatabaseSync, value: Record<string, unknown>, verb = "INSERT") {
+  database.prepare(`${verb} INTO run_final_settlements (${Object.keys(value).join(",")}) VALUES (${Object.keys(value).map(() => "?").join(",")})`).run(...Object.values(value) as SQLInputValue[]);
 }
 
 test("additive201 migration is fresh, replay-stable and preserves other markers", t => {
@@ -57,5 +60,7 @@ for (const recursive of [0, 1]) test(`201 guards every immutable identity includ
     }
   assert.throws(() => f.database.exec("UPDATE run_final_settlements SET digest='" + "c".repeat(64) + "'"), /immutable/u);
   assert.throws(() => f.database.exec("DELETE FROM run_final_settlements"), /retained/u);
-  insert(f.database, row("distinct")); assert.equal(f.database.prepare("SELECT count(*) n FROM run_final_settlements").get().n, 2);
+  insert(f.database, row("distinct"));
+  const count = f.database.prepare("SELECT count(*) n FROM run_final_settlements").get() as { n: number };
+  assert.equal(count.n, 2);
 });
