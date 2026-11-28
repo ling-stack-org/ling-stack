@@ -11,9 +11,13 @@ This is the only cross-feature index of unfinished or protected implementation w
 Owning contracts remain authoritative for behavior; this index answers only whether
 material delivery work remains and where it is tracked.
 
-The [Remaining Work 14-Item Delivery Plan](remaining-work-14-item-delivery-plan.md) records the
-November 2026 integration batch and its remaining gates. See each owning plan for current
-implementation and platform evidence.
+For repository-wide navigation, use the [documentation portal](../README.md). For dated
+checkpoints and review records, use [Documentation Records](../maintenance/documentation-records.md).
+
+The [Remaining Work 14-Item Delivery Plan](remaining-work-14-item-delivery-plan.md) is the current
+execution overlay for the 2026-11-18 status review. It groups existing rows by code, integration,
+external acceptance and decision work; it does not replace the owning contract or turn local evidence
+into a merge, deployment or Release Candidate claim.
 
 The categories are mutually exclusive:
 

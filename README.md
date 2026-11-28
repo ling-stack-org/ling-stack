@@ -71,7 +71,9 @@ Workspace state, conversation history, and run evidence are stored locally. Requ
 and their context go to the model or tool providers you choose. The interface offers
 55 language and region options; interface language and AI response language can be
 configured separately. README translations cover the eight languages linked above,
-not every interface locale. Other documentation may still be in English or Chinese.
+not every interface locale. Maintained documentation entry points are in English, while
+some legacy design, research, testing, and historical records remain in Chinese. The
+[documentation portal](docs/README.md) tracks those records and the migration rules.
 
 ## Three Ways To Use It
 
@@ -223,6 +225,7 @@ what you tried, where the first task got stuck, and whether the result helped th
 the [Issue forms](https://github.com/ling-stack-org/ling-stack/issues/new/choose).
 
 - [README translation guidelines](CONTRIBUTING.md#readme-translations): help keep the language versions aligned.
+- [Documentation portal](docs/README.md): find guides, contracts, delivery status, release boundaries, and historical records.
 - [First project review](docs/community/first-project-review.md): a small collaboration trial.
 - [Community launch kit](docs/community/launch-kit.md): introduction drafts and first-user feedback plan.
 
@@ -233,7 +236,8 @@ runner integrations live under `packages/`.
 - [Contributing](CONTRIBUTING.md): setup, focused checks, and pull request expectations.
 - [Architecture](docs/architecture.md) and [Daemon API](docs/daemon-api.md): system boundaries.
 - [Work summary](docs/features/work-summary.md) (Chinese): shared session, change, commit, and pull request summaries.
-- [Design index](docs/design/README.md) and [Implementation Status](docs/design/implementation-status.md): maintained contracts and acceptance gates.
+- [Design index](docs/design/README.md), [Implementation Status](docs/design/implementation-status.md), and
+  [Documentation Records](docs/maintenance/documentation-records.md): maintained contracts, delivery gates, and dated records.
 - [Provider adapters](docs/provider-adapters.md) and [Pi integration](docs/pi-coding-agent-integration.md): model and runtime integration.
 - [Release policy](docs/release/README.md), [Changelog](CHANGELOG.md), and [Third-party notices](THIRD_PARTY_NOTICES.md): publication and licensing.
 

@@ -7,6 +7,12 @@ Last cleanup refresh: 2026-10-08
 Owner: repository maintainers
 Last verified: 2026-10-08 (paths, classification and counts)
 
+Current navigation is maintained by the [documentation portal](../README.md), the
+[documentation records index](documentation-records.md), the
+[design index](../design/README.md), and [Implementation Status](../design/implementation-status.md).
+This file records the October 2026 cleanup snapshot and its retained classification. It
+is not a current complete manifest of the documentation tree.
+
 ## Outcome
 
 The cleanup started with 549 Markdown files in the `docs/` working-tree baseline. After the
@@ -20,7 +26,8 @@ links, and classified ten current documents that had been added since the previo
 update. The 2026-09-03 cleanup removed 38 test screenshots, removed three completed or
 superseded documents from the default branch, and classified five still-current documents
 plus the CI maintenance guide. The classified tree at that checkpoint contained 233
-Markdown files, a net reduction of 316 files. Retained Classification records the October 2026 inventory.
+Markdown files, a net reduction of 316 files. Retained Classification records the October
+2026 inventory below.
 The governance record, canonical design index, implementation-status index, publication
 checklist, and release policy are the long-lived navigation documents.
 

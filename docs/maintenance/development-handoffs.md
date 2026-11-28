@@ -24,6 +24,10 @@ are open. Once their unique rules have been consolidated and the gates close, re
 completed checkpoints in favor of Git history. Raw logs, databases and capture artifacts
 are not published here. The relay URL and temporary development checkout are examples.
 
+Use [Documentation Records](documentation-records.md) for the complete date-bearing record
+index and the [documentation portal](../README.md) for current contract and release
+navigation.
+
 ## Contents
 
 - [Typed transcript handoff](#typed-transcript-handoff)
