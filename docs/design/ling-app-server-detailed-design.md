@@ -36,6 +36,20 @@ App Server 作为 Daemon 的会话协议入口，以 `ling-app-server/1` 发布�
 
 App Server grant 使用 `las1.<grantId>.<secret>` bearer 形式。Daemon 只在创建时接收 secret 的 SHA-256，持久状态只保存摘要。grant 绑定 workspace、Thread 或 Work Item subject，scope 取 `observe`、`control`、`approve` 和 `respond` 的子集，带独立过期时间和 revision。连接握手时用 grant 的 revision 参与 replay identity，连接中的每个请求重新检查 subject 和 scope。撤销会关闭同 workspace 的 grant 连接，旧 cursor、缓存的 answer authority 和新的副作用请求都失效。grant 不能创建或撤销其他 grant，也不能跨 subject 读取事件。
 
+#### 1.1.1 信任边界与授权语义
+
+连接的传输边界和操作授权分别核对。stdio、Unix socket 和回环 WS 依赖本机 OS 边界，同时仍执行 Daemon 的凭据校验。Daemon 配置的 operator bearer 可以用于本机连接，并具有该 operator 的完整管理能力。本机 scoped grant 只提供 grant 明确授予的能力。远程 WSS 必须使用 scoped bearer grant，且由 TLS、Host/Origin 策略和 grant subject 共同限制连接。
+
+`actorId` 用于审计记录和业务归属，认证身份来自连接凭据以及当前授权快照。scope 的语义固定如下。
+
+- `observe` 允许读取授权 subject 的快照、事件、公开证据和投影。
+- `control` 允许对授权 Work Item 执行 pause、resume 和 cancel。
+- `approve` 允许提交授权 Thread 的审批决定。
+- `respond` 允许回答授权 Thread 的用户输入请求。
+- `stageCoordination` 只能作用于绑定 Work Item 和指定 workflow step 的阶段问答、消息与读取操作。
+
+grant 被撤销、过期或 revision 变化后，连接和后续请求立即失效。远程 observer 只能读取其 subject，普通协作写入、证据追加、消息发送和 External Agent 任务启动均要求相应的受信操作授权。每个请求在参数处理前后都重新核对 workspace、subject、scope 和当前 revision，重连时清除旧 cursor 与待决回答权限。
+
 独立 WSS 监听器通过 Host 的 `appServerWss` 或 `LING_STACK_APP_SERVER_WSS_CONFIG` 指向的 JSON 文件配置。配置包括 `host`、`port`、TLS 的 `certificateFile` 与 `privateKeyFile` 绝对路径、`allowedHosts` 和可选 `allowedOrigins`。它要求 scoped grant，并在同一 Daemon 的本机管理入口接受撤销。原有明文 App Server 升级入口限定直连回环。
 
 CLI 的 `app-server probe` 通过 `LING_STACK_AUTH_TOKEN` 接收 App Server grant 凭据。`--cwd` 指定 Daemon 已注册的服务端工作区。使用私有 CA 时，在客户端进程启动前将 CA 文件路径提供给 `NODE_EXTRA_CA_CERTS`。监听器的 TLS 证书和 `allowedHosts` 对应客户端 URL 中的服务端名称。

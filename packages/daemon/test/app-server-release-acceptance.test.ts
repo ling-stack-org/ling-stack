@@ -6296,6 +6296,91 @@ test("App Server grants restrict observers, controllers and approvers to their s
   await assert.rejects(fixture.connect("/rpc/stream", fixture.cwd, control.bearer), /401/u);
 });
 
+test("an observe-only Work Item grant rejects every mutation entry point without side effects", { timeout: 30_000 }, async t => {
+  const fixture = await releaseFixture(t);
+  const operator = await fixture.connect();
+  const store = fixture.getStore();
+  const created = await operator.call<{ workItem: LingAppServerWorkItemSnapshot }>("workItem/create", {
+    sourceId: "observe-denial-matrix", title: "Verify read-only Work Item access",
+  });
+  const accepted = await operator.call<{ workItem: LingAppServerWorkItemSnapshot }>("workItem/accept", {
+    workItemId: created.workItem.workItemId, expectedWorkItemRevision: Number(created.workItem.revision),
+    idempotencyKey: "observe-denial-acceptance",
+  });
+  const workItemId = accepted.workItem.workItemId;
+  const registration = await operator.call<LingAppServerExternalAgentRegisterResult>("externalAgent/register", {
+    idempotencyKey: "observe-denial-registration",
+    registration: {
+      agentId: "observe-denial-external-agent", adapterKind: "codex-app-server", protocolVersion: "test/1",
+      displayName: "Observe Denial External Agent", capabilities: ["task.start", "task.reconnect"],
+      workspaceScopes: [accepted.workItem.workspaceId], toolScopes: ["read"], approvalModes: ["host"], source: "local", version: "1",
+    },
+  });
+  const secret = randomBytes(32).toString("hex");
+  const { grant } = await operator.call<{ grant: LingAppServerGrant }>("server/grants/create", {
+    label: "Observe-only Work Item grant", subject: { kind: "workItem", id: workItemId }, scopes: ["observe"],
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    credentialSha256: createHash("sha256").update(secret).digest("hex"), idempotencyKey: "observe-denial-grant",
+  });
+  const observer = await fixture.connect("/app-server/rpc", fixture.cwd, `las1.${grant.grantId}.${secret}`);
+  const workItemRevision = Number(accepted.workItem.revision);
+  const planRevision = accepted.workItem.planRevision ?? "0";
+  const submission = {
+    workItemId, workItemRevision: accepted.workItem.revision, workspaceId: accepted.workItem.workspaceId,
+    objective: "Read the current Work Item contract", acceptanceSnapshot: { provider: { provider: "fixture", model: "fixture" } },
+    instructionManifestDigest: "observe-denial-manifest", idempotencyKey: "observe-denial-task",
+  };
+  const mutationRequests: readonly [string, object][] = [
+    ["workItem/pause", {
+      workItemId, expectedWorkItemRevision: workItemRevision, expectedControlGeneration: 0,
+      actorId: "observe-only", reason: "An observer must not pause work", idempotencyKey: "observe-denial-pause",
+    }],
+    ["workItem/evidence/append", {
+      workItemId, expectedWorkItemRevision: workItemRevision, expectedEvidenceRevision: 0,
+      subjectRevision: accepted.workItem.revision, actorId: "observe-only", kind: "observation",
+      content: "This evidence must not be persisted.", idempotencyKey: "observe-denial-evidence", sourceRefs: [],
+    }],
+    ["workItem/collaboration/append", {
+      workItemId, expectedWorkItemRevision: workItemRevision, expectedCollaborationRevision: 0,
+      actorId: "observe-only", kind: "coordination", action: "started", payload: { title: "Denied coordination" },
+      sourceRefs: [], idempotencyKey: "observe-denial-collaboration",
+    }],
+    ["workItem/message/send", {
+      workItemId, expectedWorkItemRevision: workItemRevision, planRevision, targetStepId: "observe-denial-step",
+      expectedTargetRevision: "0", actorId: "observe-only", payload: { text: "Denied message" },
+      body: "This message must not be delivered.", idempotencyKey: "observe-denial-message",
+    }],
+    ["externalAgent/task/start", { registrationId: registration.registrationId, submission }],
+  ];
+  const snapshot = () => {
+    const workItem = store.getWorkItem(workItemId);
+    assert.ok(workItem);
+    const evidence = store.listWorkItemEvidence({ workItemId, limit: 500 });
+    return structuredClone({
+      revision: workItem.revision,
+      control: workItem.control,
+      evidence: evidence.map(entry => ({ id: entry.id, revision: entry.revision, sequence: entry.sequence, kind: entry.kind,
+        actorId: entry.actorId, subjectRevision: entry.subjectRevision, content: entry.content, sourceRefs: entry.sourceRefs,
+        idempotencyKey: entry.idempotencyKey })),
+      collaboration: evidence.filter(entry => entry.content.startsWith("ling.collaboration.v1:")).map(entry => ({
+        id: entry.id, sequence: entry.sequence, content: entry.content, actorId: entry.actorId, idempotencyKey: entry.idempotencyKey,
+      })),
+      controlPlane: store.listControlPlaneEvents({ workspaceId: workItem.workspaceId, entityId: workItemId }).map(event => ({
+        seq: event.seq, action: event.action, data: event.data,
+      })),
+      federation: store.getAppServerState("external_federation", "ledger")?.payload,
+    });
+  };
+  const before = snapshot();
+  for (const [method, params] of mutationRequests) {
+    await assert.rejects(observer.call(method, params), { code: "capability_denied" });
+    assert.deepEqual(snapshot(), before, `${method} changed persistent state despite an observe-only grant`);
+  }
+  assert.equal(store.listWorkItemEvidence({ workItemId, limit: 500 }).length, before.evidence.length);
+  assert.equal((store.getAppServerState("external_federation", "ledger")?.payload as { readonly tasks?: readonly unknown[] } | undefined)?.tasks?.length ?? 0,
+    (before.federation as { readonly tasks?: readonly unknown[] } | undefined)?.tasks?.length ?? 0);
+});
+
 test("the dedicated TLS App Server accepts scoped controllers and revokes access across listeners", { timeout: 30_000 }, async t => {
   const provider = await startLoopbackPiProvider((_: unknown, count: number) => count === 1 ? {
     tool: "request_user_input",
