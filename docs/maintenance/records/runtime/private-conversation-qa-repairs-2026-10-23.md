@@ -1,48 +1,48 @@
-# P3 私聊 QA 发现与修复 — 2026-10-23
+# P3 private chat QA discovery and repair — 2026-10-23
 
-范围：当前 packaged acceptance 专用工作树，隔离 macOS QA。不是发布或总目标完成记录。
+Scope: Current packaged acceptance private working tree, isolated from macOS QA. Not a release or overall goal achievement record.
 
-## 已定位的三项问题
+## Three issues identified
 
-1. 新私聊任务审批在 Host pending、Sidebar 计数存在，但 Composer 没有按钮。
-   实际刷新同一客户端后，原审批立即可见。根因是审批归属筛选依赖启动时独立加载的全局
-   Run/WorkUnit 缓存，未使用已刷新且经归属验证的当前私聊快照。修复复用该快照，不合成
-   Run、不放松 teammate/thread/cwd 过滤、不新增 Host 请求。浏览器回归两正例在旧接线失败，
-   修复后通过；错误 timeline owner/WorkUnit owner 不显示审批、零决策请求。联测72/72。
-2. 私聊完成三文件写入后，文件卡误报“历史差异证据不完整”。Host公开API确认 immutable
-   review 返回 `File-change provenance includes a non-reviewable path.`。根因是实际 managed
-   worktree 的根位于 `.ling-stack/worktrees/teammates/...`，旧路径检查把合法根的祖先也拒绝。
-   修复仅允许被冻结 Host directWorkspaceSnapshot 认证的 managed/ready 根祖先；teammate、
-   executionCwd、worktreePath 必须匹配对应 Run。根内部 metadata、traversal、兄弟路径、
-   malformed Windows path 仍拒绝；原始 sealed path、唯一性、内容hash与scope校验保留。
-   新用例真实 RED→GREEN；review/native-write 22/22，recovery/direct-context/projection 31/31。
-3. 私聊离线任务曾闪现“web_search 被阻止”。根因是 Host eager-prefetch 的宽正则从“不联网”
-   里匹配到“联网”。该 QA 无搜索后端，未发出真实搜索；不能称当时已经外发内容。
-   修复使明确离线/否定打开URL的表达不触发预取。独审发现直接否定URL的遗漏后已补齐；
-   secrets、DNS、fetch、progress 均零调用；肯定搜索/打开URL的旧行为保留。最终整文件19/19。
-   这是有限保守提示，不是通用语言权限判定或离线安全承诺，不改变模型工具审批策略。
+1. New private chat task approval exists in Host pending and Sidebar counts, but there is no button in Composer.
+   After actually refreshing the same client, the original approval is immediately visible. The root cause is that the approval attribution filter relies on the global load that is independently loaded at startup.
+   Run/WorkUnit cache, refreshed and attribution verified current private chat snapshot is not used. Repair reuses the snapshot without compositing
+   Run, do not relax teammate/thread/cwd filtering, and do not add new Host requests. Browser regression two positive cases failed in old wiring,
+   Passed after fix; error timeline owner/WorkUnit owner does not show approval, zero decision requests. Joint test 72/72.
+2. After writing the three files in the private chat, the file card falsely reported "Incomplete evidence of historical differences." Host public API confirmation immutable
+   review return `File-change provenance includes a non-reviewable path.`. The root cause is actually managed
+   The root of the worktree is located at `.ling-stack/worktrees/teammates/...`, the old path check also rejects the ancestors of the legal root.
+   Fix to only allow frozen Host directWorkspaceSnapshot certified managed/ready root ancestors; teammate,
+   executionCwd and worktreePath must match the corresponding Run. Root internal metadata, traversal, sibling paths,
+   Malformed Windows paths are still rejected; the original sealed path, uniqueness, content hash, and scope verification are retained.
+   New use case real RED→GREEN; review/native-write 22/22, recovery/direct-context/projection 31/31.
+3. The private chat offline task once flashed "web_search is blocked". The root cause is that the wide regex of Host eager-prefetch changes from "Not connected to the Internet"
+   Matches "Internet". This QA did not have a search backend and did not send out real searches; it cannot be said that the content was sent out at that time.
+   Fix so that explicit offline/negative expressions for opening URLs do not trigger prefetching. The independent review found that the omissions of direct negative URLs have been filled in;
+   Secrets, DNS, fetch, and progress are all zero-called; the old behavior of searching/opening URLs must be retained. The final document is 19/19.
+   This is a limited conservative reminder, not a universal language permission determination or an offline security commitment, and does not change the model tool approval policy.
 
-## 审阅与证据
+## Review and evidence
 
-- 两个Host源码差量由真实独立审阅Agent审查，未参与实现。最终选定范围剩余finding=0。
-  公共RunRequest丢弃伪造私聊snapshot；独立POSIX/Windows/UNC内存probe19/19。
-- 完整独审记录、SHA、原始RED/GREEN和Host证据位于
-  `output/e6-20260928/p3-private-host-delta-independent-review-20261023.md` 与同目录日志。
-- Web766/766、Web类型检查、conversation-ui-core191/191已经通过；不因新记录重复运行。
-- 本轮Host源码已编译、diff-check通过。后继完整Daemon启动未隔离default workspace，
-  出现migration marker冲突，已中断并保留日志；不算当前整树验收。后继必须使用fresh
-  Ling home和default workspace，不能修改真实数据库或放松migration guard来过测试。
+- The source code differences between the two hosts were reviewed by a real independent review agent, which did not participate in the implementation. The remaining finding=0 in the final selected range.
+  Public RunRequest discards fake private chat snapshot; independent POSIX/Windows/UNC memory probe19/19.
+- Complete independent review records, SHA, original RED/GREEN and Host evidence are located at
+  `output/e6-20260928/p3-private-host-delta-independent-review-20261023.md` with the same directory log.
+- Web766/766, Web type check, conversation-ui-core191/191 have passed; will not be run again for new records.
+- This round of Host source code has been compiled and diff-check passed. The subsequent complete Daemon startup does not isolate the default workspace.
+  A migration marker conflict occurred, and the process was interrupted and the log was retained; it does not count for the current entire tree acceptance. Fresh must be used later
+  Ling home and default workspace cannot modify the real database or relax migration guard to pass the test.
 
-## 真实案例进度与待验
+## Real case progress and pending verification
 
-- N02真实小项目五文件+311−0、项目测试11/11；TerminalReport与result Item lineage精确匹配。
-  已实际点击package.json、ledger.js、cli.js、展开“文件+2”、README及总“查看变更”入口，
-  对应文件正确定位、高亮、行号和真实+/-可见，不重跑已通过项目测试。
-- P01原包真实工具私聊最终成功，测试2/2、单最终回复、无其他Agent消息。修复前的问题证据
-  保留，不改真实SQLite历史；新包仍需验证无需刷新即可审批，以及历史文件diff恢复。
-- N03第十轮已在真实客户端召回首轮三条事实；Host确认10turns、9成功1失败、0actions，
-  最后accepted/request/execution快照均引用首轮Item。第六轮Provider失败保留；重开历史和
-  继续约束任务仍待验，不能称完整N03通过。精确证据见`p3-current-checkpoint-20261023.md`。
-- 当前运行包SHA仍为`114ddf774501da14eb9df2035b21a10533e62f2cb688f0ab2a6f0283c801d3a0`，
-  **尚未包含上述三个修复**。新包差量审核、打包身份与真实场景复验必须单独留证。
-- 频道required fan-in、恢复、动态委派、Office、H09和完整矩阵继续按总计划执行。
+- N02 real small project five files +311-0, project test 11/11; TerminalReport and result Item lineage accurately match.
+  Have actually clicked on package.json, ledger.js, cli.js, expanded "File + 2", README and the main "View Changes" entrance.
+  Corresponding files are correctly positioned, highlighted, line numbers and real +/- visible, and have passed the project test without re-running.
+- P01 original package real tool private chat was finally successful, test 2/2, single final reply, no other Agent messages. Evidence of the problem before repair
+  Retain and do not change the real SQLite history; new packages still need to be verified for approval without refreshing, and historical files can be restored through diff.
+- The tenth round of N03 has recalled three facts from the first round in the real client; Host confirmed 10 turns, 9 successes, 1 failure, and 0 actions.
+  The last accepted/request/execution snapshots all refer to the first round of Items. The sixth round of Provider failed to retain; reopen the history and
+  The continued constraint task is still to be verified, and it cannot be said that the complete N03 has been passed. For precise evidence see`p3-current-checkpoint-20261023.md`。
+- The current running package SHA is still`114ddf774501da14eb9df2035b21a10533e62f2cb688f0ab2a6f0283c801d3a0`，
+  **The above three fixes are not yet included**. Separate certificates must be kept for the new package differential review, packaging identity and real-life scene re-inspection.
+- Channel required fan-in, recovery, dynamic delegation, Office, H09 and full matrix continue to execute as planned.

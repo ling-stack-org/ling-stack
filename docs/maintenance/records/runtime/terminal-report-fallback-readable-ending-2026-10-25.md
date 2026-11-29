@@ -1,49 +1,49 @@
-# TerminalReport 回退收尾：共享展示契约
+# TerminalReport rollback ending: shared display contract
 
-状态：源码与自动回归通过；尚未纳入新的 macOS QA 包，不能视为 GUI 验收完成。
+Status: Source code and automatic regression passed; not yet included in the new macOS QA package and cannot be considered as GUI acceptance completed.
 
-## 已确认的问题
+## Confirmed issue
 
-真实 R11 generation 2 的模型总结在 45.075s 后超时，Host 正确保留了执行结果并
-生成 fallback，但默认收尾只显示“任务已完成。完成2/2个步骤。”。报告已有真实
-文件与检查信息；不需要重跑工具、延长模型预算或把子 Agent 的文字当成执行证据。
+The model summary of the real R11 generation 2 times out after 45.075s. The Host correctly retains the execution results and
+A fallback is generated, but the default ending only displays "Task completed. 2/2 steps completed.". The report is true
+File and check information; no need to rerun tools, extend model budgets, or treat sub-agent text as evidence of execution.
 
-`fallbackOutcomeSummary` 只输出状态与步骤数；原共享展示没有 report provenance，
-不能可靠区分 Host fallback 与正常模型总结。用文本正则识别来源会误伤正常回复。
+`fallbackOutcomeSummary` Only the status and step number are output; the original shared display does not have report provenance.
+Host fallback cannot be reliably distinguished from normal model summaries. Using text regularization to identify sources will accidentally damage normal responses.
 
-频道的 Host `presentationRole=narration` 已在统一时间线的 `addItem` 阶段投影为
-`phase=commentary`。保留“运行已开始”作为历史过程，不把它升级成最终回答，
-也不按文字内容删除历史。已有终态叙述判定不允许 commentary 压掉唯一报告收尾。
+Channel Host `presentationRole=narration` Already in the unified timeline `addItem` The stage projection is
+`phase=commentary`. Keep "Run Started" as a historical process and do not upgrade it to the final answer.
+Nor does it delete history based on text content. The existing final state narrative decision does not allow commentary to override the only report ending.
 
-## 设计与边界
+## design and borders
 
-1. 共享 terminalReport item 增加可选 `reportStatus: committed | fallback`，由已有
-   Host 报告状态直传。canonical projector 与频道 adapter 使用相同字段；它不同于
-   `outcomeStatus`，不新增 SQLite 字段、协议事件或完成凭据。
-2. 只有明确为 fallback 且无有效最终模型叙述时，补充有界事实预览：至多四个
-   去重文件路径、四条真实检查的 command/title 和原状态。正常 committed 与来源
-   未知的报告维持原展示，不猜测来源，不生成新的自然语言结论。
-3. 先执行既有隐私投影：混合 private/audit/developer_only/secret_adjacent 来源的
-   内容整项隐藏；同 identity 的强限制不能被较弱副本覆盖。不展示子 Agent 自述、
-   raw stdout/stderr、内部 source ID，也不由 section count 编造检查或文件。
-4. 路径与命令按 literal inline code 展示，单项最多 160 字符，归一化控制字符并
-   选择不会被原文反引号闭合的 fence。预览截断不影响完整报告、详情及复制。
-5. 简短预览不分摊 change 的增删总数：一个 change 可包含多个文件，隐私投影
-   也可能移除内部路径。精确逐文件 +/- 及 diff 导航继续由原文件卡片提供。
-6. 失败、取消、blocked 的关键 run 中断/影响未确认提示保留，不能因补充交付
-   事实而淡化风险。required fan-in、执行/审批、generation、复制 owner 和嵌套
-   child 隔离均不变。
+1. Shared terminalReport item adds optional `reportStatus: committed | fallback`, from existing
+   Host report status is transmitted directly. canonical projector uses the same fields as channel adapter; it is different from
+   `outcomeStatus`, no new SQLite fields, protocol events, or completion credentials are added.
+2. Supplemental bounded fact preview only when explicitly fallback and without valid final model statement: up to four
+   Deduplication file path, command/title of four truth checks and original status. Normal committed and source
+   Unknown reports maintain the original display, do not guess the source, and do not generate new natural language conclusions.
+3. Execute existing privacy projection first: mixed private/audit/developer_only/secret_adjacent source
+   The entire content is hidden; strong restrictions on the same identity cannot be overridden by weaker copies. Do not display sub-Agent readme,
+   raw stdout/stderr, internal source ID, nor fabricated checks or files by section count.
+4. Paths and commands are displayed in literal inline code. Each item can be up to 160 characters. Normalized control characters are not included.
+   Select fences that are not enclosed by original backticks. Preview truncation does not affect full reports, details and replication.
+5. The short preview does not share the total number of additions and deletions of the change: one change can contain multiple files, privacy projection
+   It is also possible to remove internal paths. Precise file-by-file +/- and diff navigation continue to be provided by the original file card.
+6. Failure, cancellation, blocked critical run interruption/impact unconfirmed prompt retention, cannot be due to supplementary delivery
+   facts and downplay risks. required fan-in, execution/approval, generation, copy owner, and nesting
+   child isolation remains unchanged.
 
-## 本轮证据与未完成项
+## Evidence and unfinished items of this round
 
-- 原 fallback 事实测试 RED：9 项中 4 fail；provenance RED：10 项中 1 fail。
-- 多文件总数误标 RED：目标 1 项失败，真实输出曾把 +12/-3 标到两个文件。
-- 最终两个定向文件 20/20，无 fail/cancel/skip。
-- 完整共享会话核心 197/197，完整 Web 831/831，Web typecheck 和 diff-check exit0。
-- 日志位于 output/e6-20260928/fallback-final-{focused-green,conversation-suite,web-suite,web-types}-20261025.log；
-  多文件 RED 保留于 fallback-multi-file-count-red-20261025.log。
+- Original fallback fact test RED: 4 failures out of 9; provenance RED: 1 fail out of 10.
+- Multiple file totals mislabeled RED: Target 1 failed, real output had +12/-3 labeled to both files.
+- Final two directed files 20/20, no fail/cancel/skip.
+- Full shared session core 197/197, full web 831/831, web typecheck and diff-check exit0.
+- The log is located at output/e6-20260928/fallback-final-{focused-green,conversation-suite,web-suite,web-types}-20261025.log;
+  Multi-file RED is retained in fallback-multi-file-count-red-20261025.log.
 
-运行中的 QA 包仍是 f5168a2f，不包含此 WIP。下一阶段需独立差量审查、按原
-QA-only 契约更新冻结输入并构建后继包，再查看原 R11 结果的展示和复制，无须
-重跑已完成的工具。本轮不能替代 R5 承接授权、SSE/Daemon 恢复、动态委派、
-Office GUI 或 H09 的剩余验收，总目标保持 active。
+The running QA package is still f5168a2f and does not contain this WIP. The next stage requires an independent review of the difference and the original
+QA-only contract updates freeze input and build successor packages, then view the display and copy of the original R11 results without
+Rerun the completed tool. This round cannot replace R5 to undertake authorization, SSE/Daemon recovery, dynamic delegation,
+Remaining acceptance of Office GUI or H09, overall goal remains active.

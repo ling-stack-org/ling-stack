@@ -1,51 +1,51 @@
-# R02 packaged 双 SSE 断线恢复验收 — 2026-10-26
+# R02 packaged dual SSE disconnection recovery acceptance — 2026-10-26
 
-结论：本次新案例的真实断线、自动终态恢复、无重放、草稿/焦点/折叠保留通过。
-不是全部 P3、H09 或 packaged acceptance 完成；未测量 scroll anchor，不将其写成通过。
+Conclusion: This new case passed true disconnection, automatic final state recovery, no replay, and draft/focus/folding retention.
+Not all P3, H09, or packaged acceptances are complete; the scroll anchor is not measured and will not be written as passed.
 
-## 冻结输入与方法
+## Freezing inputs and methods
 
-- 产品源码 checkpoint `23e7e7ac`；QA 工具保存前基线 `1335660d`。
-- 当前 ASAR `4db75650e50300c45fdc033f715ef231fa41dc1db0d670eaf1f34c1dfeb70c35`。
-- 原正式 builder exit0；strict codesign、资源/模块及完整 Web 618 文件字节匹配通过。
-- 仅原隔离 QA profile/workspace；relay 17928，受控后台 17930。实际 GUI Main 66400、
-  backend 66373，归属 supervisor 66369。不是 Main-owned shutdown 验证拓扑。
-- 使用 Codex 内置 Computer Use 提交唯一新任务 `E6-R02-RECOVERY-20261026-0310`，
-  真实点一次 approve_once；不重发旧失败 nonce，不使用 CDP 或 cua-driver。
-- QA supervisor 原继承 `ELECTRON_RUN_AS_NODE=1`，导致 GUI flags 被 Node 拒绝。
-  实际 Main spawn 现在克隆 env 且仅移除此字段；原错误命令与 RED 保留，native GREEN 6/6，
-  差量独审无未解决 finding。没有因此重打已匹配的产品包。
+- Product source code checkpoint `23e7e7ac`; QA tool saves pre-baseline `1335660d`。
+- Current ASAR `4db75650e50300c45fdc033f715ef231fa41dc1db0d670eaf1f34c1dfeb70c35`。
+- Original official builder exit0; strict codesign, resource/module and full Web 618 file byte matching passed.
+- Original isolated QA profile/workspace only; relay 17928, controlled backend 17930. Actual GUI Main 66400,
+  Backend 66373, belongs to supervisor 66369. Not Main-owned shutdown Verify topology.
+- Submit unique new tasks using Codex built-in Computer Use `E6-R02-RECOVERY-20261026-0310`，
+  Really click approve_once; do not resend old failed nonce, do not use CDP or cua-driver.
+- QA supervisor original inheritance `ELECTRON_RUN_AS_NODE=1`, causing GUI flags to be rejected by Node.
+  Actual Main spawn now clones env and only removes this field; original bug command remains with RED, native GREEN 6/6,
+  There is no unresolved finding in the independent review of the difference. Matched product packages are not retyped as a result.
 
-## 本次真实结果
+## The real result of this time
 
-- 运行 `run_4a41868f-67f4-4f8a-9919-c6bef11d6d07`，一个 Turn/Run/Attempt/action。
-- 19:17:59.700Z 同时切断已有且收到数据的 control #61 与 execution #215。
-  两条流都有真实 close；不是仅 DevTools Offline、reload 或新 GET 失败。
-- Host 于断线期间 19:18:19.666Z 收到 command settled，19:18:23.347Z Run succeeded。
-  marker 为同 PID 66565 的 start + 24 ticks + done 共 26 行。
-- 19:18:32.650Z 恢复。control #672 以 afterSeq 816 续接，收到 817–833 和
-  complete replay_ready。execution POST 只有一次，没有重发执行请求。
-- 恢复后内置 CUA 真实截图/完整 AX 自动显示最终中文回复、一个 assistant copy，
-  无 network error、无残留 running；草稿仍为“R02 未发送草稿 · 保留焦点”，焦点仍在输入框，
-  执行区保持折叠。没有手工 reload/resend 来取得这个结果。
-- 014（断线期间已终态）与 015（恢复后）Run 101 events、nextSeq 102、action revision、
-  marker 字节全部不变；prepared/settled/tool_start/tool_end/result 均各一个。
-- 后续只读 GET 已物化唯一 generation1 TerminalReport/result item，lineage/fingerprint 精确对应。
-  report 是 deterministic fallback，含模型校验失败码，不能称为有效模型结构化报告。
+- run `run_4a41868f-67f4-4f8a-9919-c6bef11d6d07`, a Turn/Run/Attempt/action.
+- 19:17:59.700Z At the same time, cut off control #61 and execution #215 that already have and received data.
+  Both streams have real closes; not just DevTools Offline, reload, or new GET failed.
+- Host received command settled at 19:18:19.666Z during the disconnection period, and Run succeeded at 19:18:23.347Z.
+  The marker is start + 24 ticks + done with PID 66565, a total of 26 lines.
+- 19:18:32.650Z Recovery. control #672 continues with afterSeq 816, receiving 817–833 and
+  complete replay_ready. There is only one execution POST, and there is no resending of the execution request.
+- After recovery, built-in CUA real screenshot/complete AX automatically displays the final Chinese reply and an assistant copy,
+  No network error, no residual running; the draft is still "R02 Draft not sent · Keep focus", the focus is still in the input box,
+  The execution area remains collapsed. There is no manual reload/resend to achieve this result.
+- 014 (finalized during disconnection) and 015 (after recovery) Run 101 events, nextSeq 102, action revision,
+  All marker bytes remain unchanged; prepared/settled/tool_start/tool_One each for end/result.
+- Subsequent read-only GET has materialized the unique generation1 TerminalReport/result item, which corresponds exactly to lineage/fingerprint.
+  The report is a deterministic fallback, contains a model verification failure code, and cannot be called a valid model structured report.
 
-## 证据与限制
+## Evidence and Limitations
 
-本地完整证据目录：`output/e6-20260928/r02-recovery-successor-20261026/`。
+Local complete evidence directory:`output/e6-20260928/r02-recovery-successor-20261026/`。
 
-- `.qa-evidence/003–005`：包、完整资源/Web 读回。
-- `.qa-evidence/006–011`：QA GUI env 根因、保留的 RED/反例与 GREEN。
-- `.qa-evidence/012–015`：未提交基线、审批中、断线期间、恢复后 Host 状态。
-- `gui-{before,during,after}.png`、对应 AX 与 `gui-after-full-ax.txt`：真实客户端证据。
-- `../r02-dual-stream-transport-20261026/topology-xIIqTR/001–005`：真实启动/切断/恢复回执。
-- `assert-saved-recovery.mjs`：仅离线断言，不触发 API、工具、模型或数据库修改。
+- `.qa-evidence/003–005`:Package, Full Resource/Web Readback.
+- `.qa-evidence/006–011`:QA GUI env root cause, reserved RED/counterexample and GREEN.
+- `.qa-evidence/012–015`: Baseline not submitted, under approval, during disconnection, and host status after recovery.
+- `gui-{before,during,after}.png`, corresponding to AX and `gui-after-full-ax.txt`: Real client evidence.
+- `../r02-dual-stream-transport-20261026/topology-xIIqTR/001–005`:Real start/disconnect/restore receipt.
+- `assert-saved-recovery.mjs`: Offline assertion only, does not trigger API, tool, model or database modifications.
 
-原 R02 失败目录保持原 verdict/截图不变。本记录是新的后继案例，不覆写失败历史。
-command settled 的 descendants 仍为 `unverified`；不将 exit0 当整树 containment、
-fan-in 或安全取消证明。此拓扑不替代 Daemon restart、动态协作联合与 Main-owned shutdown。
-本次未测量滚动偏移、没有执行新复制操作；不替代既有 R03 真实复制验收。
-Office pending packet 保持 false/null，不伪造新的个人认证；仅隔离 QA，不发布。
+The original R02 failure directory remains unchanged from the original verdict/screenshot. This record is a new follow-up case and does not overwrite the failure history.
+The descendants of the command settled remain `unverified`;Do not regard exit0 as the whole tree containment,
+Fan-in or safe cancellation proof. This topology does not replace Daemon restart, dynamic cooperative federation, and Main-owned shutdown.
+This time, the rolling offset was not measured and no new copy operation was performed; it does not replace the existing R03 real copy acceptance.
+Office pending packet remains false/null, does not forge new personal certifications; only isolates QA, does not release.

@@ -41,19 +41,19 @@ navigation.
 
 ### Current design handoff: Codex-style simple transcript
 
-这次实现的目标不是再做一套“聊天气泡”，而是把 Codex 已验证的信息分层原则落到
-Ling 的统一时间线：模型文本是文档，Host 事件是事实，完成结果是可追溯的结果行。
-普通会话、队友私聊、频道 root/topic/branch 和 depth-1 子 Agent 只共享同一套
-`ConversationTimeline`；surface 只提供 scope、chrome、policy 和 Host callback。
+The goal of this implementation is not to create another set of "chat bubbles", but to implement Codex's proven information layering principles.
+Ling's unified timeline: model text is the document, host events are facts, and completion results are traceable result lines.
+Normal conversations, teammate private chats, channels root/topic/branch and depth-1 sub-Agents only share the same set
+`ConversationTimeline`;surface only provides scope, chrome, policy and Host callback.
 
-| 用户看到的内容 | 唯一 owner | 视觉形态 | 事实来源 |
+| What users see | sole owner | visual form | source of facts |
 | --- | --- | --- | --- |
-| 用户、Agent、子 Agent 叙述；reasoning；plan | `DocumentBlock` | 左对齐文档流，保留 Markdown/代码换行 | `conversation_items` message anchor |
-| 命令、读取、文件、工具、审批 | `FactRow` | 16px icon + 动词 + 文本状态 + 一个 disclosure | `RunEvent`/`ExecutionAction`/Approval/Artifact |
-| execute turn 最终结论 | `ResultRow` | `Result · status · counters`，可展开但不复制 stdout | Completion Gate + `terminal_report` item |
-| 当前运行环境 | `EnvironmentPopover` | active action 的最多两行浮层 | active run/action snapshot |
+| User, Agent, sub-Agent narrative; reasoning; plan | `DocumentBlock` | Left align document flow, preserve Markdown/code wrapping | `conversation_items` message anchor |
+| command, read, file, tool, approval | `FactRow` | 16px icon + verb + text status + a disclosure | `RunEvent`/`ExecutionAction`/Approval/Artifact |
+| execute turn final conclusion | `ResultRow` | `Result · status · counters`, expands but does not copy stdout | Completion Gate + `terminal_report` item |
+| Current operating environment | `EnvironmentPopover` | Up to two lines of floating layers for active action | active run/action snapshot |
 
-实现的唯一数据流：
+The only data flow implemented:
 
 ```text
 SQLite/Host/SSE -> scoped source snapshot -> EvidenceFold
@@ -61,10 +61,10 @@ SQLite/Host/SSE -> scoped source snapshot -> EvidenceFold
                -> one ConversationTimeline -> surface shell / child rail
 ```
 
-本页其余内容中的历史 `v3.7`/`v3.8` 小节只是决策背景；开工时以五份文档中标记为
-`v3.9.1-final` 的实现锁为准。任何实现如果需要第二个 Timeline、第二个 summary、
-surface-specific renderer、模型文本推断事实，必须先修改设计并重新跑 contract gate，而不是在
-JSX/CSS 里加入兼容分支。
+History in the rest of this page `v3.7`/`v3.8` subsections are only context for decision-making; work begins with five documents labeled
+`v3.9.1-final` The implementation lock shall prevail. Any implementation that needs a second Timeline, a second Summary,
+Surface-specific renderer, model text inference fact, must first modify the design and re-run the contract gate, instead of
+Add compatibility branch to JSX/CSS.
 
 #### Typed transcript authority (v3.9.1-final)
 
@@ -87,121 +87,121 @@ persistence table, renderer registry, or completion authority. When a historical
 those documents mentions `ConversationWorkCell`, it means an adapter or migration input only;
 the v3.9.1-final production owner is always `ConversationTimeline`.
 
-Codex item 到 Ling kind 的逐项映射、事实来源和完成权威见详细设计 §5.1.1；视觉 row
-grammar、EnvironmentPopover 和 disclosure 见视觉规范 §13–16。实现者不应从截图或旧
-WorkCell 名称自行推导新的 item 类型。
+See Detailed Design §5.1.1 for item-by-item mapping of Codex item to Ling kind, source of truth, and completion authority; visual row
+grammar, EnvironmentPopover, and disclosure see Visual Specifications §13–16. Implementers should not copy screenshots or old
+The WorkCell name derives the new item type by itself.
 
-本次开工补充设计集中在九个锁定小节，避免实现者在长历史文档中自行拼接规则：
+The supplementary design for this start of work focuses on nine locked sections to prevent implementers from splicing rules by themselves in long historical documents:
 
-- 详细设计 §1.4.7：Codex parity 开工锁，明确 child 使用父 Thread + participant span，
-  以及开发阶段不保留 legacy renderer/fallback；
-- 详细设计 §21：四条可见通道、Codex item 闭合映射、render cycle、Thread/scope、
-  `contextSegmentId` 选择顺序和 fail-closed 状态；
-- 视觉规范 §17：Document/Fact/Result 三种 primitive、首屏折叠阈值、统一 icon/文案和
-  截图 + semantic + lineage 证据；§17.6 额外锁定 surface/child 等价性和无兼容入口；
-- 组件细设计 §27：模块边界、唯一 mount/callback、child 递归边界和组件验收顺序；
-- 组件细设计 §28：当前 per-message/per-activity mount 的实况审计、surface-level 单一
-  Timeline、typed interaction、message presentation、virtualization 和 surface migration 删除顺序；
-- 组件细设计 §29：生产组件树、display snapshot/row contract、child scope、
-  EnvironmentPopover 状态和组件级停止条件；
-- 实现计划 §4.13：六个工作包、逐文件职责、依赖/并行性和每个 PR 的最小交付格式；
-- 实现计划 §4.14：把“共享 renderer”收口为真实 surface-level 单一 mount 的实施任务、
-  机械断言和测试文件。
-- 实现计划 §0.7：R5–R8 到实现与打包验收的唯一交接、模块边界、PR 形状和退出条件。
+- Detailed design §1.4.7: Codex parity start lock, make it clear that child uses parent Thread + participant span,
+  And the legacy renderer/fallback is not retained during the development phase;
+- Detailed design §21: four visible channels, Codex item closed mapping, render cycle, Thread/scope,
+  `contextSegmentId` Selection order and fail-closed status;
+- Visual specifications §17: Document/Fact/Result three primitives, first screen folding threshold, unified icon/copywriting and
+  Screenshot + semantic + lineage evidence; §17.6 Additional locking of surface/child equivalence and no-compatibility entries;
+- Component detailed design §27: module boundaries, unique mount/callback, child recursion boundaries and component acceptance order;
+- Component detailed design §28: Live audit of current per-message/per-activity mount, surface-level single
+  Timeline, typed interaction, message presentation, virtualization and surface migration deletion order;
+- Component detailed design §29: Production component tree, display snapshot/row contract, child scope,
+  EnvironmentPopover status and component-level stop conditions;
+- Implementation Plan §4.13: Six work packages, file-by-file responsibilities, dependencies/parallelism and minimum delivery format for each PR;
+- Implementation plan §4.14: Turn "shared renderer" into a real surface-level single mount implementation task,
+  Mechanical assertions and test files.
+- Implementation Plan §0.7: R5–R8 Unique handoff to implementation and packaging acceptance, module boundaries, PR shape, and exit conditions.
 
-这些小节只补充实现接口，不改变 v3.9.1 的事实权威、SQLite 拓扑、completion gate 或
-macOS-only 验收范围。
+These sections only supplement the implementation interface and do not change the v3.9.1 de facto authority, SQLite topology, completion gate, or
+macOS-only acceptance scope.
 
-本轮设计冲突已明确收口：Topic/Branch 是真实 child Thread；Agent child 不是 Thread，
-而是父 Thread 内的 participant span。生产路径不保留 `renderItem`、旧 WorkCell 或任意
-`renderFactActions` fallback；旧 wire 行若仍需读取，只能停留在 source adapter，不能进入
-生产 DOM。
+This round of design conflicts has been clearly resolved: Topic/Branch is a real child Thread; Agent child is not a Thread.
+Instead, it's the participant span within the parent Thread. The production path is not retained `renderItem`, old WorkCell or any
+`renderFactActions` fallback; if the old wire line still needs to be read, it can only stay in the source adapter and cannot enter.
+Produce DOM.
 
-命名也有固定的三层边界：SQLite/API 使用 `snake_case` wire kind，
-`conversation-ui-core` 使用 `camelCase` projection kind，DOM/fingerprint 使用稳定的
-dotted `rendererKey`。例如 `terminal_report → terminalReport → result.terminal`；三层
-只能在 contract adapter 处转换一次，不能让 surface 或 CSS 直接消费 wire kind。详细映射
-和未知 kind 的 fail-closed 规则见详细设计 §5.1.2。
+Naming also has fixed three-layer boundaries: SQLite/API usage `snake_case` wire kind，
+`conversation-ui-core` use `camelCase` projection kind, DOM/fingerprint uses stable
+dotted `rendererKey`. For example `terminal_report → terminalReport → result.terminal`;Three floors
+It can only be converted once at the contract adapter, and surface or CSS cannot directly consume wire kind. Detailed mapping
+For fail-closed rules with unknown kind, see detailed design §5.1.2.
 
 ##### Implementation lock（2026-09-03，v3.9.1-final）
 
-设计文档已经锁定；v3.9.1-final 在不改变 v3.9 contract 的前提下补齐了接口级细设计。
-实现序列的 source implementation 与自动化闸门已完成：Web `137/137`、UI-core `93/93`、
+The design document has been locked; v3.9.1-final completes the interface-level detailed design without changing the v3.9 contract.
+Source implementation and automation gate for implementation sequence completed: Web `137/137`、UI-core `93/93`、
 contracts `50/50`、API client `51/51`、runner-pi `25/25`、Desktop staging/path `89/89`，
-Core/Daemon 全量、Web lint/typecheck/build、Markdown links 和 diff check 均通过。当前实现
-也切断了 channel 的旧 `renderMessageFeedItem` 外部入口，频道只允许统一 Timeline，topic
-panel 只接受真实 `resolvedThreadId`；生产代码没有旧 WorkCell 或独立 TerminalReport
+Core/Daemon full volume, Web lint/typecheck/build, Markdown links and diff check all passed. Current implementation
+Also cuts off the channel's old `renderMessageFeedItem` External entrance, channel only allows unified timeline, topic
+panel only accepts true `resolvedThreadId`;No legacy WorkCell or standalone TerminalReport for production code
 renderer caller。
-`terminal_report` 已进入 closed union，assistant 文本带 Host-assigned
-`presentationRole`，SQLite publication 使用 `result_item_id`，canonical projector 会选择
-最高 committed generation 并以 `result.terminal` 渲染；UI-core fixture 已覆盖单一结果、
-summary 抑制、缺 anchor fail-closed。`WorkspaceClientView.tsx` 的
-`TerminalReportDto` / projection DTO 类型边界已由 `terminalReportResultItemId()` 收口；
-daemon fallback renderer 已移除，recovery/fan-in/late evidence 的自动化断言已通过。接下来
-只进入 packaged macOS 验收。只有同时具备 atomic evidence、统一
-renderer fingerprint、recovery 结果和 macOS screenshot/semantic-state/lineage/log 四件套，
-才可把实现标为完成。
+`terminal_report` Entered closed union, assistant text with Host-assigned
+`presentationRole`, SQLite publication uses `result_item_id`, the canonical projector will choose
+The highest committed generation and ends with `result.terminal` Rendering; UI-core fixture has overridden single result,
+summary suppression, missing anchor fail-closed.`WorkspaceClientView.tsx` of
+`TerminalReportDto` /projection DTO type bounds have been `terminalReportResultItemId()` close the mouth;
+The daemon fallback renderer has been removed and automated assertions for recovery/fan-in/late evidence have passed. Next
+Enter packaged macOS acceptance only. Only if both atomic evidence and unified
+Four-piece set of renderer fingerprint, recovery results and macOS screenshot/semantic-state/lineage/log,
+Only then can the implementation be marked as complete.
 
-开工时沿这五份文档执行：先完成 v3.9.1-final 的 contract gate（区分
-`TimelineSourceSnapshot` 与 `TimelineSnapshot`），建立 parity fixture 和 evidence
-闸门，再实现共享
-`ConversationTimeline`，最后按实现计划完成 surface cutover 和 packaged macOS 验收。
-“简单好看”的验收不是主观截图评审，而是文档 lane、事实 row、原地 revision、可逆
-disclosure、唯一 Feed viewport scroll owner、Host capability 二次校验和跨 surface fingerprint
-的组合约束。v3.7 还明确 UI 状态所有权和迁移顺序：user/agent 统一左对齐，事实状态
-使用闭集文案，先接 durable evidence，再切换 shared Timeline，最后删除旧
-WorkCell/activity caller；不保留运行时兼容 renderer，也不允许 batch/output 形成第二个
-纵向 scroll owner。
+Follow these five documents when starting work: first complete the contract gate of v3.9.1-final (distinguish
+`TimelineSourceSnapshot` and `TimelineSnapshot`), establish parity fixture and evidence
+Gate, and then realize sharing
+`ConversationTimeline`, and finally complete surface cutover and packaged macOS acceptance according to the implementation plan.
+The acceptance of "simple and good-looking" is not a subjective screenshot review, but a document lane, a fact row, an in-place revision, and a reversible
+disclosure, unique feed viewport scroll owner, Host capability secondary verification and cross-surface fingerprint
+combination constraints. v3.7 also clarifies UI state ownership and migration order: user/agent are unified left-aligned, fact state
+Use closed set copywriting, first connect durable evidence, then switch shared timeline, and finally delete the old
+WorkCell/activity caller; does not retain runtime compatibility with renderer, nor does it allow batch/output to form a second
+Vertical scroll owner.
 
-canonical projection 的 batching 入口已经锁定为纯 projection：`projectDisplayBatches()` 返回可逆的
-`items` 和仅供测试/诊断的 `boundaries`（`BatchSplitReason`），
-`expandDisplayBatch()` 返回原子 child。没有已提交的 context segment 时保持原子展示并以
-`context_scope` 记录边界；这些诊断不落 SQLite，也不参与 TerminalReport、retry 或 fan-in。
+The batching entry of canonical projection has been locked to pure projection:`projectDisplayBatches()` Returns reversible
+`items` and for testing/diagnosis only `boundaries`（`BatchSplitReason`），
+`expandDisplayBatch()` Return the atomic child. Maintain atomic presentation when there is no committed context segment and end with
+`context_scope` Record boundaries; these diagnostics do not fall under SQLite and do not participate in TerminalReport, retry, or fan-in.
 
-最终实现锁和开工入口：
+Finally realize the lock and start entrance:
 
-- [Typed Transcript §1.4：实现锁](../design/conversation/conversation-typed-transcript-detailed-design.md#14-v391-final-实现锁开工者的一页合同)
-- [Visual Specification §16：视觉实现锁](../design/conversation/conversation-codex-parity-visual-spec.md#16-v391-final-视觉实现锁)
-- [Component Design §26：开工细设计](../design/conversation/conversation-codex-parity-component-detailed-design.md#26-v391-final-开工细设计)
+- [Typed Transcript §1.4: Implementing locks](../design/conversation/conversation-typed-transcript-detailed-design.md#14-v391-final-实现锁开工者的一页合同)
+- [Visual Specification §16: Visual implementation lock](../design/conversation/conversation-codex-parity-visual-spec.md#16-v391-final-视觉实现锁)
+- [Component Design §26: Start detailed design](../design/conversation/conversation-codex-parity-component-detailed-design.md#26-v391-final-开工细设计)
 - [Component Design §28：Surface-level single Timeline cutover](../design/conversation/conversation-codex-parity-component-detailed-design.md#28-surface-level-single-timeline-cutover)
-- [Implementation Plan §4.13：实现启动包](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-实现启动包本次设计更新)
+- [Implementation Plan §4.13: Implement starter package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-实现启动包本次设计更新)
 - [Implementation Plan §4.14：Surface-level cutover work package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#414-surface-level-cutover-work-package本次补充)
 
-##### Implementation brief（给实现者的一页输入）
+##### Implementation brief (one page of input for the implementer)
 
-下面这组决定是 v3.9.1-final 的不可变输入（继承 v3.9 contract）；如果实现需要改变其中任何一项，先更新五份权威
-文档并重新跑 contract gate，而不是在某个 surface 里加一个局部例外：
+The following set of decisions are immutable inputs to v3.9.1-final (inheriting the v3.9 contract); if the implementation needs to change any of them, update the five authorities first
+document and re-run the contract gate instead of adding a local exception to a surface:
 
-| 问题 | v3.7 决定 | 用户可观察结果 |
+| question | v3.7 decision | User observable results |
 | --- | --- | --- |
-| 历史存储 | `conversation_items` 是 canonical item timeline；`channel_messages` 只保留为旧 channel 读写的 adapter/index，不扩成第二套 item 表 | reload、resume、SSE reconnect、daemon restart 仍回到同一条历史 |
-| Thread 拓扑 | normal/private/channel root/topic/branch 都解析真实 `LingThread.id`；topic 用 `parentThreadId + anchorItemId`，branch 用不可变 `forkContextSnapshotId`；child 不建可见 child thread | 三种会话和 child 使用同一个 Timeline，topic/branch 不复制 parent transcript |
-| 事实与叙述 | `agentMessage/reasoning/plan` 只是 document lane；command/file/tool/approval/protocol/child action 必须来自 Host evidence；execute 终态进入唯一 `terminalReport` result row | “我会执行/已完成”不会变成绿色成功；首屏总能看到动作动词和文本状态，且不会出现第二张完成总结 |
-| 上下文分段 | `contextSegmentId` 由“用户显式选择 → 结构规则 → 受权限约束的模型候选 → 服务端提交”单向确定；batch 不参与 | 自动换话题不会污染历史，且每次选择都可回溯 |
-| 展示组件 | 一个 `ConversationTimeline`、一个 exhaustive renderer registry、一个外层 Feed viewport scroll owner；normal/private/channel/topic/branch/child 只改变 shell/policy/participant rail | 普通会话不再有右侧方形 bubble，频道和私聊不会各自发明一套 action 卡 |
-| 活动折叠 | `commandBatch`/`explorationBatch` 只在内存中由相邻、同 lineage、安全终态 atomic items 计算；active/failed/approval/consequential 永不隐藏 | 成功历史安静，展开仍能看到每条原子命令，不影响 completion/fan-in |
-| 文件与环境 | 模型 path 显示 basename + icon + 完整路径 tooltip，可复制；只有 Host capability 才能 `open_file/open_diff/open_artifact`。EnvironmentPopover 只显示当前 active run 的两行 ambient hint | path 简洁但不冒充授权；点击有权限才打开；浮窗不会重复历史、summary 或 TerminalReport |
-| 多 Agent | `subAgentActivity` 增加 participant label + 1px rail，child 的 narration、plan、command、file、tool 复用同一 registry，最大 depth=1 | 子 Agent 可以正常叙述和显示真实动作，但不会乱码、不会出现第二套聊天 UI |
-| 完成闸门 | `terminalReport`/fan-in 只读取 atomic evidence；required participant 缺 evidence 时只能 waiting 或 structured blocked | ready/plan/batch count 不会提前把任务显示为完成 |
+| Historical storage | `conversation_items` is canonical item timeline;`channel_messages` Only the adapter/index for reading and writing from the old channel is retained and is not expanded into a second set of item tables. | reload, resume, SSE reconnect, daemon restart still return to the same history |
+| Thread topology | normal/private/channel root/topic/branch all resolve to true `LingThread.id`；for topic `parentThreadId + anchorItemId`, use immutable branch `forkContextSnapshotId`;child does not create a visible child thread | The three sessions use the same timeline as the child, and the topic/branch does not copy the parent transcript. |
+| facts and narrative | `agentMessage/reasoning/plan` Just document lane; command/file/tool/approval/protocol/child action must come from Host evidence; execute final state enters the only `terminalReport` result row | "I will execute/completed" will not turn green successfully; the action verb and text status can always be seen on the first screen, and the second completion summary will not appear |
+| context segmentation | `contextSegmentId` Determined one-way by "user explicit selection → structural rules → permission-constrained model candidates → server submission"; batch does not participate | Automatically changing topics will not pollute history, and every selection can be traced back |
+| Presentation component | one `ConversationTimeline`, an exhaustive renderer registry, an outer feed viewport scroll owner; normal/private/channel/topic/branch/child only changes shell/policy/participant rail | Ordinary conversations no longer have a square bubble on the right, and channels and private chats no longer have their own set of action cards. |
+| Active folding | `commandBatch`/`explorationBatch` Only calculated in memory from adjacent, same lineage, safe final state atomic items; active/failed/approval/consequential are never hidden | The success history is quiet, and every atomic command can still be seen when expanded, and completion/fan-in is not affected. |
+| Files and environment | Model path displays basename + icon + full path tooltip, which can be copied; only Host capability can `open_file/open_diff/open_artifact`. EnvironmentPopover only displays the two lines of the currently active run ambient hint | The path is concise but does not pretend to be authorized; click to open only if you have permission; the floating window will not repeat history, summary or TerminalReport |
+| Multiple Agents | `subAgentActivity` Add participant label + 1px rail, child's narration, plan, command, file, tool reuse the same registry, maximum depth=1 | The sub-Agent can narrate and display real actions normally, but there will be no garbled characters or a second set of chat UI. |
+| complete gate | `terminalReport`/fan-in only reads atomic evidence; when required participant lacks evidence, it can only wait or structured blocked | ready/plan/batch count will not show tasks as completed in advance |
 
-实现顺序固定为 `contract gate → implementation → packaged acceptance`：先锁 fixture/selector，再接
-evidence fold，再做 canonical projection 和可逆 batching，再切统一 renderer 与 Host
-viewer，之后才移除旧 WorkCell caller，最后只用 packaged macOS 真实客户端验收。每个
-阶段都必须同时有代码、语义测试和对应证据；只有截图而没有 `semantic-state.json`、
-`lineage.json` 与脱敏日志，不算完成。
+The order of implementation is fixed to `contract gate → implementation → packaged acceptance`: Lock fixture/selector first, then connect
+evidence fold, then do canonical projection and reversible batching, and then unify renderer and host
+viewer, and then removed the old WorkCell caller, and finally only used the packaged macOS real client for acceptance. each
+Each stage must have code, semantic testing and corresponding evidence at the same time; there are only screenshots but no `semantic-state.json`、
+`lineage.json` With the desensitization log, it is not considered complete.
 
-##### Codex-parity 开工速查
+##### Codex-parity Quick Start Check
 
-下面是实现者每天都应该能直接对照的最短版本。它不是新的 contract；如果它与历史
-`v3.7`/`v3.8` 段落冲突，以五份权威文档中的 v3.9.1-final 实现锁为准。
+Below is the shortest version that implementers should be able to directly reference every day. It is not a new contract; if it is related to history
+`v3.7`/`v3.8` For paragraph conflicts, the v3.9.1-final implementation lock in the five authoritative documents shall prevail.
 
-| 用户看到的内容 | 唯一 renderer | 数据权威 | 首屏规则 |
+| What users see | only renderer | Data authority | Above the fold rules |
 | --- | --- | --- | --- |
-| 用户/Agent/子 Agent 叙述、reasoning、plan | `document.*` | `conversation_items` + message anchor | 文档流、左对齐、保留 Markdown/代码换行 |
-| 命令、读取、文件、工具、审批 | `fact.*` | `RunEvent`/`ExecutionAction`/Approval/Artifact | `icon + 动词 + 状态 + 一个 disclosure` |
-| execute turn 的最终结果 | `result.terminal` | Completion Gate + atomic evidence | 只显示一个 `terminalReport`，不再追加总结卡 |
-| 子 Agent | `agent.nested` + 同一 Timeline registry | participant span + child atomic evidence | 只增加 participant label/1px rail，最大 depth=1 |
-| 当前环境浮窗 | shell chrome | active run/action | 最多两行 ambient hint，settled 后关闭 |
+| User/Agent/Sub-Agent narrative, reasoning, plan | `document.*` | `conversation_items` + message anchor | Document flow, left alignment, retain Markdown/code wrapping |
+| command, read, file, tool, approval | `fact.*` | `RunEvent`/`ExecutionAction`/Approval/Artifact | `icon + 动词 + 状态 + 一个 disclosure` |
+| The final result of execute turn | `result.terminal` | Completion Gate + atomic evidence | Show only one `terminalReport`, no more summary cards will be added |
+| Sub-Agent | `agent.nested` + same Timeline registry | participant span + child atomic evidence | Only add participant label/1px rail, maximum depth=1 |
+| Current environment floating window | shell chrome | active run/action | Up to two lines of ambient hint, closed after settled |
 
 ```text
 Host/SQLite/SSE -> scoped source snapshot -> evidence fold -> atomic projector
@@ -209,46 +209,46 @@ Host/SQLite/SSE -> scoped source snapshot -> evidence fold -> atomic projector
                                       -> normal/private/channel/topic/branch/child shell
 ```
 
-实现前先回答四个问题：这个 row 的 Host evidence 是什么、`actionId`/`runId`/`attemptId`
-和 `sourceRefs` 是否齐全、它由哪个 renderer 唯一拥有、失败时用户看到的是哪条
-`diagnostic(blocked)`。回答不了就停在 adapter/contract 层，不在 JSX 里补文案或复制旧
-WorkCell。完成判定永远读取 atomic evidence，不读取 batch 数量、plan 进度或模型的
-`ready/done` 叙述。
+Before implementation, answer four questions: What is the Host evidence of this row?`actionId`/`runId`/`attemptId`
+and `sourceRefs` Whether it is complete, which renderer uniquely owns it, and which item the user sees when it fails.
+`diagnostic(blocked)`. If you can’t answer the question, stop at the adapter/contract layer. Don’t fill in the copy or copy the old one in JSX.
+WorkCell. The completion judgment always reads atomic evidence and does not read the batch number, plan progress or model information.
+`ready/done` Narrative.
 
 ## Office Writer Verification 2026-10-04
 
-### Office local writer：成员与 FD 异常验证（2026-10-04）
+### Office local writer: Member and FD exception validation (2026-10-04)
 
-这是 packaged acceptance/U 执行链的一个已实现增量，不是整个目标完成，也不是生产 route 或 safe receipt 验收。原远端 Draft PR #507 的保存点仍为 `76600b95`；本页记录其后的实现。
+This is an implemented increment of the packaged acceptance/U execution chain, not the entire goal completion, nor a production route or safe receipt acceptance. The save point of the original remote Draft PR #507 is still `76600b95`;This page records subsequent implementation.
 
-#### 模块边界与实际修复
+#### Module boundaries and actual fixes
 
-- `office-local-members.ts`：成员路径读回、inode identity 校验、固定 FD/50 MiB 读取预算。`refresh` 只能推进已有节点或固定 syscall 的显式身份；`observeFinal` 只观察，不能修改 expected/授予 cleanup 权威。超预算和路径变化用固定错误码记录。
-- `office-local-writer.ts`：原 syscall/Tracker gate、执行顺序和 FD 所有权。open 返回后先登记 descriptor 再 fstat/readback；close-entered 与 closed 分开，未知 close 不重放；关闭原 descriptor 不依赖已可能被外部替换的路径 ledger。
-- `office-local-writer.test.mjs`：真实 SQLite/SDK 字节和真实文件/FD 故障注入，不用 ready 文本充当执行证据。
+- `office-local-members.ts`: Member path readback, inode identity check, fixed FD/50 MiB read budget.`refresh` Only explicit identities of existing nodes or fixed syscalls can be advanced;`observeFinal` Observe only, cannot modify expected/grant cleanup authority. Budget overruns and path changes are logged with fixed error codes.
+- `office-local-writer.ts`: Original syscall/Tracker gate, execution order and FD ownership. After open returns, first register the descriptor and then fstat/readback; close-entered is separated from closed, and unknown close does not replay; closing the original descriptor does not depend on the path ledger that may have been replaced externally.
+- `office-local-writer.test.mjs`: Real SQLite/SDK bytes and real file/FD fault injection without ready text as execution evidence.
 
-目录有独立约束：`mkdirSync` 不返回原节点 identity，事后 `lstat(path)` 仅能约束后续路径检查，不能证明 cleanup ownership。失败时不自动 `rmdir`，目录残留进入完整成员 manifest；未来原生 creator receipt 和 Core verifier 必须显式处理，不能靠目录为空就删除或判 safe。
+Directories have independent constraints:`mkdirSync` Does not return the original node identity, afterwards `lstat(path)` It can only constrain subsequent path checks and cannot prove cleanup ownership. Not automatic on failure `rmdir`, directory residues enter the complete member manifest; in the future, native creator receipt and Core verifier must be explicitly processed, and cannot be deleted or judged as safe based on the directory being empty.
 
-#### 真实反例与当前证据
+#### Real counterexamples and current evidence
 
-1. 原保存点 writer 当前重跑 **3/5**，两个真实失败：外部 temp inode 被收编/删除、成员读回使用无界 `readFileSync(path)`；Tracker mode 已 GREEN。
-2. 加入只读 final/inode 同内容替换等反例后，旧实现实际 **4/8**，4 fail。第一批修复实际**8/8**。
-3. FD 反例实际 **7/10**，3 fail：路径已替换阻止原 FD 关闭、open 后首次 fstat 失败丢 FD、close 失败后同 inode 复用的 FD 被再次关闭。对应修复后**10/10**。
-4. 目录首次观察收编反例真实失败；删除该不具权威的 rmdir 路径。另补 oversized residue 不读/不授予权威测试和预算固定错误码。
-5. 最新定向 writer **12/12** 加 snapshot**12/12**，合计**24/24**，0 fail/cancel/skip，exit 0。Daemon build:ci 与 diff check exit 0。
-6. Tracker mode 独立执行 **1/1**，exit 0，执行前后指纹一致。三文件独立静态窄审查剩余确认 finding 0；它不是 combined review。
+1. Original save point writer current rerun **3/5**, two real failures: external temp inode is included/deleted, member readback uses unbounded `readFileSync(path)`; Tracker mode is GREEN.
+2. After adding counterexamples such as read-only final/inode replacement with the same content, the old implementation actually **4/8**,4 fail. First batch of actual repairs **8/8**。
+3. FD counterexample actual **7/10**, 3 fail: The path has been replaced to prevent the original FD from closing, the first fstat failure after open will discard the FD, and the FD reused with the inode will be closed again after close failure. After corresponding repair **10/10**。
+4. The first observation of directory compilation counterexample actually failed; delete the non-authoritative rmdir path. Also added oversized residue not reading/not granting authoritative test and budget fixed error codes.
+5. Latest targeted writer **12/12** Add snapshot **12/12**,total **24/24**, 0 fail/cancel/skip, exit 0. Daemon build:ci with diff check exit 0.
+6. Tracker mode executes independently **1/1**, exit 0, the fingerprints are consistent before and after execution. Three-file independent static narrow review remaining confirmed finding 0; it is not a combined review.
 
-Daemon 全套 session73621 已真实结束，**2,780/2,780**，0 fail/cancel/skip，exit 0。Node 内建 reporter 完整日志位于本地 `output/e6-20260928/U-office-writer-daemon-full-20261004.log`；3 个产品/测试文件的运行前后 SHA-256 完全一致。TAP 顶层 `1..2673` 含 nested cases，最终 tests/pass 均为 2780，不把顶层序号冒充测试总数。
+The complete set of Daemon session73621 has actually ended.**2,780/2,780**, 0 fail/cancel/skip, exit 0. Node's built-in reporter completes the logs locally `output/e6-20260928/U-office-writer-daemon-full-20261004.log`;The SHA-256 is exactly the same before and after running the 3 product/test files. TAP top `1..2673` Including nested cases, the final tests/passes are all 2780, and the top-level serial number is not used as the total number of tests.
 
-#### 明确未完成的正式事实链
+#### Clarify the unfinished formal chain of facts
 
-- native API 真实返回必须在原返回点锁存；不能把后续 ledger/readback/Host COMMIT 错误写成 native 未返回。
-- write 要有实际 `bytesWritten`，不能用请求 `sizeBytes` 代替。
-- 正式 Host resource lifetime ID 要绑定 open effect/source/member，数字 FD 不提供可恢复权威；未知/retained FD 的完整持有和恢复仍需补齐。
-- complete members/resources/effects 终态，以及纯 Core whole-file verifier、原 parent+producer pair 原子封口与全部 children fan-in 尚未实现。
-- 固定 production route、live Office/Cua/Chrome enforcement、retained restart、answer continuation/ACK/recovery 和 fresh packaged macOS 联合验收仍按总计划继续。
+- The actual return of the native API must be latched at the original return point; subsequent ledger/readback/Host COMMIT errors cannot be written as native not returned.
+- write must be realistic `bytesWritten`, cannot be requested `sizeBytes` replace.
+- Formal Host resource lifetime ID is bound to open effect/source/member, numeric FD does not provide recoverable authority; full holding and recovery of unknown/retained FD still needs to be completed.
+- The complete members/resources/effects final state, as well as the pure Core whole-file verifier, original parent+producer pair atomic sealing and all children fan-in have not yet been implemented.
+- Fixed production route, live Office/Cua/Chrome enforcement, retained restart, answer continuation/ACK/recovery and joint acceptance of fresh packaged macOS continue as planned.
 
-本增量不开放 U gate、不颁发 safe、不放宽旧 patch verifier、不改真实数据库或历史。Node 路径检查不冒称 hostile ABA 的原子 OS 保护。失败残留和 retained/unknown 不会被标作完整收尾。
+This increment does not open U gate, issue safe, relax old patch verifier, or change the real database or history. Node path checking does not pretend to be hostile ABA's Atomic OS protection. Failed residues and retained/unknown are not marked as complete closures.
 
 ## Office No-Start Checkpoint 2026-10-05
 
@@ -489,60 +489,60 @@ files_modified:
 ---
 ```
 
-### 推理摘要与自动审核执行检查点
+### Inference summaries and automated audit execution checkpoints
 
-> 本文是防止上下文压缩后重复研究的执行检查点，不是新的产品设计提案。
-> 恢复工作时先读本文，直接从“下一步执行顺序”继续。除非实现或测试出现与本文矛盾的真实证据，否则禁止重新进行整轮 Codex 源码核对。
+> This article is an execution checkpoint to prevent duplication of research after context compression, not a new product design proposal.
+> Read this article first when resuming work, and continue directly from the "next step of execution sequence". It is prohibited to re-do the entire Codex source code check unless real evidence contradicting this article emerges from implementation or testing.
 
-#### 1. 当前目标与约束
+#### 1. Current goals and constraints
 
-- 更新基线：实际实现树已包含 `origin/main` 的 `76790031`。分支为 `codex/reasoning-summary-autoreview-implementation`；H07 已提交到 `47338dc1`，H08 evaluation foundation 由包含本文更新的下一笔原子提交记录。
-- 实际开发树：`<isolated-implementation-worktree>`。
-- 同事的 `<main-checkout>` 只读，禁止修改、清理、reset 或覆盖其中 WIP。
-- 原 `<historical-recovery-worktree>` 暂不直接修改；验证完成后再受控同步差异。
-- 只测试和打包 macOS，不处理 Windows。
-- 当前不推送、不创建 PR。用户已在 2026-09-12 明确允许：未提交内容过多并妨碍继续开发时，可先创建本地恢复检查点提交。此类提交只用于保存和恢复，不代表 PR-ready，也不能替代后续按功能审查、测试和整理提交历史。
-- 真实模型验收使用配置的兼容 relay（示例 `https://relay.example.com/v1`）；密钥只从环境中后缀 `_2` 的变量读取，禁止写入文档、日志、命令输出或截图。
-- 历史 combined WIP 已通过本地检查点提交保存；后续继续按独立、已验证的功能边界创建本地提交，不把恢复检查点本身直接当成可合并 PR。
+- Updated baseline: actual implementation tree included `origin/main` of `76790031`. The branch is `codex/reasoning-summary-autoreview-implementation`;H07 has been submitted to `47338dc1`, the H08 evaluation foundation is recorded by the next atomic commit containing updates to this article.
+- Actual development tree:`<isolated-implementation-worktree>`。
+- of colleagues `<main-checkout>` Read-only, it is prohibited to modify, clean, reset or overwrite the WIP.
+- Original `<historical-recovery-worktree>` Do not modify it directly yet; the differences will be controlled and synchronized after verification is completed.
+- Only tests and packages macOS, not Windows.
+- Currently no PRs are being pushed or created. The user has explicitly given permission on 2026-09-12: When there are too many uncommitted contents and hinders continued development, a local recovery checkpoint submission can be created first. Such submissions are only for preservation and recovery, do not represent PR-ready, and are not a substitute for subsequent review, testing, and organization of submission history by feature.
+- Real model acceptance uses configured compatible relay (example `https://relay.example.com/v1`); the key is only suffixed from the environment `_2` Variable reading, writing to documents, logs, command output or screenshots is prohibited.
+- The historical combined WIP has been saved through local checkpoint submission; subsequent local submissions will continue to be created according to independent and verified functional boundaries, and the recovery checkpoint itself will not be directly regarded as a mergeable PR.
 
-#### 2. 已完成且不得重复的源码核对
+#### 2. Completed and non-repeated source code verification
 
-##### 2.1 Codex 推理摘要产品语义
+##### 2.1 Codex reasoning summary product semantics
 
-Codex 设置提供四档：
+Codex settings offer four levels:
 
-- 自动
-- 简洁
-- 详细
-- 无
+- automatic
+- concise
+- detailed
+- none
 
-结论已经确认：推理摘要是可公开的模型摘要，不等于原始推理过程。UI 可以显示安全摘要，但不得把原始 chain-of-thought、流式 thinking 文本或 provider 私有 reasoning content 当作摘要展示。
+The conclusion has been confirmed: the inference summary is a publicly available model summary and is not equal to the original inference process. The UI MAY display safe summaries, but MUST NOT display raw chain-of-thought, streaming thinking text, or provider private reasoning content as summaries.
 
-##### 2.2 历史 Pi SDK 0.84.4 与 OpenAI Responses 行为
+##### 2.2 History Pi SDK 0.84.4 and OpenAI Responses behavior
 
-本节记录 2026-09 的历史 SDK 行为核验；当前 `@earendil-works/pi-ai` 与
-`@earendil-works/pi-coding-agent` 已统一升级到 1.1.0。
+This section records historical SDK behavior verification from 2026-09; current `@earendil-works/pi-ai` and
+`@earendil-works/pi-coding-agent` Has been unified upgraded to 1.1.0.
 
-已确认：
+Confirmed:
 
-- OpenAI Responses 请求在存在 reasoning effort 时默认发送 `reasoning.summary = "auto"`。
-- `SimpleStreamOptions` 没有公开 `reasoningSummary` 字段，但现有 `onPayload` 边界可以安全调整为 `auto`、`concise`、`detailed`，或删除 summary 实现 `none`。
-- Pi 会把 `response.reasoning_summary_text.delta` 和 `response.reasoning_text.delta` 都转换为 `thinking_delta`，因此不能依据流式 `thinking_delta` 判断哪些文字可以公开。
-- 最终 thinking block 的 `thinkingSignature` JSON 保存 `item.summary` 和 `item.content`。
+- OpenAI Responses requests are sent by default when there is reasoning effort `reasoning.summary = "auto"`。
+- `SimpleStreamOptions` not public `reasoningSummary` field, but existing `onPayload` The boundaries can be safely adjusted to `auto`、`concise`、`detailed`, or remove the summary implementation `none`。
+- Pi will `response.reasoning_summary_text.delta` and `response.reasoning_text.delta` are converted to `thinking_delta`, so it cannot be based on the flow formula `thinking_delta` Determine which text can be made public.
+- final thinking block `thinkingSignature` JSON save `item.summary` and `item.content`。
 
-安全规则锁定为：
+Security rules are locked to:
 
-1. 只从通过校验的 `thinkingSignature.item.summary` 读取公开摘要。
-2. 禁止读取 `block.thinking` 或 `item.content` 作为公开摘要。
-3. provider 没有安全摘要时，运行中只显示“正在思考”，完成后不伪造摘要。
-4. 原始 `assistant_thinking_delta` 只驱动运行状态，不进入持久化公开 transcript。
-5. 非 OpenAI Responses provider 不修改 payload，也不把普通 thinking 当安全摘要。
+1. Only those that pass the verification `thinkingSignature.item.summary` Read the public summary.
+2. Disable reading `block.thinking` or `item.content` as a public summary.
+3. When the provider does not have a security summary, it will only display "thinking" during operation and will not forge the summary after completion.
+4. original `assistant_thinking_delta` It only drives the running state and does not enter the persistent public transcript.
+5. Non-OpenAI Responses providers do not modify the payload and do not use ordinary thinking as a security digest.
 
-##### 2.3 推理摘要事件与投影决策
+##### 2.3 Reasoning summary events and projection decisions
 
-采用独立的 typed reasoning-summary read model，不把推理摘要伪装成 `ExecutionAction`。原因是 `ExecutionAction` 是命令、工具和文件等事实的执行证据；混入摘要会污染 TerminalReport、multi-agent fan-in 和完成判定。
+Use an independent typed reasoning-summary read model and do not disguise the reasoning summary as `ExecutionAction`. The reason is `ExecutionAction` Is execution evidence of facts such as commands, tools, and files; mixed in summaries can contaminate TerminalReport, multi-agent fan-in, and completion decisions.
 
-事件建议保持：
+Events are recommended to remain:
 
 ```ts
 assistant_reasoning_summary {
@@ -554,184 +554,184 @@ assistant_reasoning_summary {
 }
 ```
 
-投影规则：
+Projection rules:
 
-- 由 Runner 在任务边界从合法 signature 提取。
-- Contracts 负责类型与运行事件校验。
-- Daemon 持久化并通过 reconnect/restart 可重建的 canonical 数据源公开。
-- `conversation-ui-core` 投影为独立 reasoning item。
-- 普通会话、Agent 私聊、频道外层和频道 child Agent 复用同一个 renderer。
-- `ConversationTimelineReasoningRenderer` 不再使用事实行 `TimelineFactRow`，改为弱化的 document lane。
+- Extracted from a valid signature at task boundaries by the Runner.
+- Contracts are responsible for type and run event verification.
+- The daemon persists and exposes a canonical data source that can be reconnected/restarted.
+- `conversation-ui-core` Projected as an independent reasoning item.
+- Normal conversations, Agent private chats, channel outer layers and channel child Agents reuse the same renderer.
+- `ConversationTimelineReasoningRenderer` Fact lines are no longer used `TimelineFactRow`, changed to a weakened document lane.
 
-##### 2.4 自动审核实现前基线
+##### 2.4 Automatic review of pre-implementation baselines
 
-现有设置已经有：
+The existing setup already has:
 
 - `ask`
 - `smart / Help me approve`
 - `always`
 
-当时 `createRunApprovalHandler()` 仍然只创建 pending approval 并等待人工，`smart` 不是完整自动审核。该差距现已按第 2.5 节原则实现；本段只保留为设计决策来源，不代表当前源码状态。
+then `createRunApprovalHandler()` Still only create pending approval and wait for manual,`smart` Not a full automated review. This gap has now been implemented in accordance with the principles of Section 2.5; this paragraph is reserved only as a source of design decisions and does not represent the current source code status.
 
-已存在 `resolvedBy: "system-reviewer"` 的公开/读取合同，但 Store resolve 输入仍只允许 `"local-user"`。`WorkUnitKind` 也尚无 `approval_review`。`approvals.ts` 已约 1335 行，禁止继续把完整 reviewer 堆进这个大文件。
+Already exists `resolvedBy: "system-reviewer"` The public/read contract, but Store resolve input is still only allowed `"local-user"`。`WorkUnitKind` Not yet `approval_review`。`approvals.ts` It has reached about 1335 lines. It is forbidden to continue to pile the complete reviewer into this large file.
 
-##### 2.5 自动审核实现原则
+##### 2.5 Principles of automatic audit implementation
 
-锁定为：
+Locked to:
 
-- 使用当前获准 provider/model 创建独立 Pi reviewer session。
-- reviewer `tools: []`，禁用 MCP、Memory、Skills、媒体、委派和递归审批。
-- 严格输出 `approve | deny | manual`。
-- 非法 JSON、异常、超时、证据不足全部回退人工，不自动放行。
-- 使用共享总 deadline 和有限技术重试；明确拒绝不重试。
-- 使用 approval revision、attempt、policy 和 action fingerprint 做 CAS，避免审核旧动作后批准新动作。
-- 自动批准成功写入 `resolvedBy = "system-reviewer"`。
-- 复用现有 WorkUnit、RuntimeEvent 和 approval checkpoint，不新增服务或 SQLite 表。
-- 自动审核不等于 Full Access；执行前必须重新核验 action、cwd、参数、策略和 attempt fence。
-- reviewer 拆为 parser、evidence builder、executor、deadline scheduler、CAS resolver、handler integration 等小模块。
+- Create a standalone Pi reviewer session using the currently approved provider/model.
+- reviewer `tools: []`, disable MCP, Memory, Skills, Media, Delegation, and Recursive Approval.
+- strict output `approve | deny | manual`。
+- Illegal JSON, exceptions, timeouts, and insufficient evidence will all be returned manually and will not be automatically released.
+- Retry using a shared total deadline and limited technology; explicitly deny no retry.
+- Use approval revision, attempt, policy and action fingerprint for CAS to avoid approving new actions after reviewing old actions.
+- Automatically approve successful writes `resolvedBy = "system-reviewer"`。
+- Reuse existing WorkUnit, RuntimeEvent, and approval checkpoint without adding new services or SQLite tables.
+- Automatic auditing does not equal Full Access; actions, cwds, parameters, policies, and attempt fences must be revalidated before execution.
+- The reviewer is broken down into small modules such as parser, evidence builder, executor, deadline scheduler, CAS resolver, and handler integration.
 
-#### 3. 当前实现状态
+#### 3. Current implementation status
 
-##### 3.1 安全推理摘要
+##### 3.1 Summary of security reasoning
 
-已完成并有源码证据：
+Completed and with source code evidence:
 
-- Runner 新增 `packages/runner-pi/src/reasoning-summary.ts`，只读取通过校验的 `thinkingSignature.item.summary`。
-- Runner 在 `message_end` 前输出 `assistant_reasoning_summary`，包含 `text`、`parts`、`semantic`、`source` 和 `truncated`。
-- 提取最多 32 个 part、24,000 字符；非法签名 fail-closed，禁止回退到 raw `thinking` 或 `item.content`。
-- Responses payload 已支持 `auto/concise/detailed/none`，并保留已有 `onPayload` 返回结果；非 Responses provider 不修改。
-- Contracts 已加入事件类型和严格 payload 校验。
-- `reasoningSummary` 已贯通 RunRequest、schema、workspace 默认设置、request snapshot、prepared input、continuation、automation 和四档 UI。
-- Daemon 从已有 RunEvent 派生 `CanonicalReasoningSummaryRecord`，支持超过 1000 条事件分页扫描及 daemon restart 重建，不新增 SQLite 表。
-- conversation detail / reconnect 对缺失 reasoning 集合 fail-closed；topic/thread reply 和 child Agent 已按 thread/run 贯通 reasoning timeline。
-- raw `assistant_thinking_delta` 不进入公开摘要；Host 排序已改为预建 sequence Map，避免重复 `items.find()` 的 O(n^2) 路径。
-- `conversation-ui-core` 已覆盖 stale/equal revision、reconnect merge、participant/run/attempt 隔离，以及 reasoning 不进入 TerminalReport/fan-in evidence。
-- 普通会话、私聊、频道外层及 child Agent 已接入共享 `ConversationTimelineReasoningRenderer`；最终视觉结果仍须由 packaged macOS 验收。
+- Runner new `packages/runner-pi/src/reasoning-summary.ts`, only read those that pass the verification `thinkingSignature.item.summary`。
+- Runner is `message_end` front output `assistant_reasoning_summary`,Include `text`、`parts`、`semantic`、`source` and `truncated`。
+- Extract up to 32 parts and 24,000 characters; illegal signatures fail-closed and fallback to raw is prohibited `thinking` or `item.content`。
+- Responses payload is supported `auto/concise/detailed/none`, and retain existing `onPayload` Returns the result; non-Responses providers do not modify it.
+- Contracts have added event types and strict payload verification.
+- `reasoningSummary` Has mastered RunRequest, schema, workspace default settings, request snapshot, prepared input, continuation, automation and four levels of UI.
+- Daemon derives from existing RunEvent `CanonicalReasoningSummaryRecord`, supports paging scanning and daemon restart reconstruction of more than 1,000 events, without adding a new SQLite table.
+- Conversation detail/reconnect fail-closed for missing reasoning collection; topic/thread reply and child Agent have thread/run through the reasoning timeline.
+- raw `assistant_thinking_delta` Do not enter the public summary; Host sorting has been changed to a pre-built sequence map to avoid duplication `items.find()` O(n^2) path.
+- `conversation-ui-core` Covered stale/equal revision, reconnect merge, participant/run/attempt isolation, and reasoning not entering TerminalReport/fan-in evidence.
+- Common conversations, private chats, channel outer layers and child agents have been connected to the sharing `ConversationTimelineReasoningRenderer`;The final visual result must still be accepted by packaged macOS.
 
-本轮准确测试结果：
+Accurate test results of this round:
 
 - Runner Pi：180/180 pass。
 - Contracts：338/338 pass。
 - Daemon reasoning/config/prepared-input focused：52/52 pass。
 - conversation-ui-core：181/181 pass。
 - Web unit：338/338 pass。
-- Core/Daemon typecheck、Daemon build 和 Runner build 已通过；完整 combined gate 仍须按总计划重新运行。
+- Core/Daemon typecheck, Daemon build, and Runner build passed; full combined gate must still be re-run as planned.
 
-##### 3.2 自动审核
+##### 3.2 Automatic review
 
-已完成并有专项测试证据：
+Completed and with evidence of special testing:
 
-- reviewer 使用独立模块、严格 parser、bounded evidence 和敏感信息裁剪；原始 prompt/output、raw reasoning 和 API Key 不持久化。
-- `smart` 已接入自动审核；`ask` 与 `always` 保持各自既有语义。
-- 非法输出、证据不足、异常、共享 deadline 超时和技术重试耗尽均 fail-closed 到人工处理。
-- CAS resolve 支持 `system-reviewer`，并绑定 approval revision、policy、action fingerprint、Run 和 Attempt ownership。
-- approve 后先重新核验 action/policy/attempt fence，再创建 fenced replacement Attempt 执行原动作。
-- deny 后原子关闭 Run、WorkUnit 和 Task；取消、stale reviewer 和晚到结果不得重新放行动作。
-- daemon restart 只恢复精确 pending approval、lost `runtime_suspend` Attempt 和匹配 checkpoint/policy/action/evidence fingerprint 的 reviewer；reviewer 最多一次恢复，总 Attempt 上限 2。
-- 外部媒体恢复会绑定新的 Attempt，但不会重复提交已接受的付费任务。
+- The reviewer uses independent modules, strict parser, bounded evidence and sensitive information clipping; the original prompt/output, raw reasoning and API Key are not persisted.
+- `smart` Automatic review has been connected;`ask` and `always` Keep their existing semantics.
+- Illegal output, insufficient evidence, exceptions, shared deadline timeouts, and technical retry exhaustion are all fail-closed to manual processing.
+- CAS resolve support `system-reviewer`, and bind approval revision, policy, action fingerprint, Run and Attempt ownership.
+- After approve, first re-verify action/policy/attempt fence, and then create fenced replacement Attempt to execute the original action.
+- Run, WorkUnit, and Task are atomically closed after deny; cancellation, stale reviewer, and late results must not re-release actions.
+- daemon restart only restores the exact pending approval and lost `runtime_suspend` Attempt and reviewer matching checkpoint/policy/action/evidence fingerprint; reviewer can be restored at most once, and the total Attempt limit is 2.
+- External media recovery will bind a new Attempt, but will not resubmit accepted paid tasks.
 
-专项结果：Core approval-policy 67/67、approval-policy-run 94/94、automatic reviewer focused 17/17、conversation media 25/25、Daemon build pass、`git diff --check` pass。
+Special results: Core approval-policy 67/67, approval-policy-run 94/94, automatic reviewer focused 17/17, conversation media 25/25, Daemon build pass,`git diff --check` pass。
 
-##### 3.3 一并验证的既有链路
+##### 3.3 Existing links verified together
 
-- Allow similar commands：规则真正持久化、匹配成功后命令实际继续执行，失败时不展示成已允许。
-- 会话内审批卡与设置中的 sandbox/approval policy 职责分离。
-- 最终总结只在存在真实执行/修改证据时生成对应事实区；纯问答不伪造操作总结。
-- 三种会话共享 transcript、复制按钮、颜色层级和最终回复聚合。
-- 子 Agent 叙述、工具、问题/回答和收尾按真实事件顺序展示。
-- daemon restart、SSE reconnect、取消、超时、retry supersession、multi-agent fan-in、TerminalReport lineage。
-- 压缩失败处理、单次长任务压缩、Memory 召回与新鲜度、工具结果预算。
-- restricted command、HTML opener 和既定七项执行能力矩阵。
+- Allow similar commands: The rule is truly persistent and the command will actually continue to be executed after a successful match. If it fails, it will not be displayed as allowed.
+- Separation of responsibilities for in-session approval cards and sandbox/approval policy in settings.
+- The final summary only generates the corresponding fact area when there is real execution/modification evidence; pure question and answer does not falsify the operation summary.
+- The three conversations share transcripts, copy buttons, color hierarchy, and final reply aggregation.
+- Sub-Agent narration, tools, questions/answers, and epilogue are presented in the order of real events.
+- daemon restart, SSE reconnect, cancel, timeout, retry supersession, multi-agent fan-in, TerminalReport lineage.
+- Compression failure handling, single long task compression, memory recall and freshness, tool result budget.
+- restricted command, HTML opener and established seven-item execution capability matrix.
 
-##### 3.4 Harness H06 文件变更权威
+##### 3.4 Harness H06 Document Change Authority
 
-已完成并有专项测试证据：
+Completed and with evidence of special testing:
 
-- Pi 原生 `edit/write` fallback 已删除；Host 遗漏 `handledResult` 时 fail-closed，不再绕过 Ling。
-- Daemon 已统一接管 native write、exact edit 和 Codex-compatible apply-patch，并接入同一个 ToolExecution prepare/approval/claim/execute/evidence 生命周期。
-- typed `file_create` 使用 existing-parent、hard-link no-clobber；patch-shaped typed create 直接拒绝，不会退回普通覆盖写入。
-- 写入前重新核验取消、Attempt、policy、路径、symlink 和 `.ling-stack`；更新使用同目录 fsync + atomic rename，并保留文件执行权限。
-- 多文件部分失败只回滚本次已写入且仍匹配 postimage 的路径；外部并发修改触发 `diverged/unknown_outcome`，不会被覆盖。
-- 启动恢复使用 policy artifact 中的 hash-only pre/post basis，把过期文件执行区分为 `not_applied`、`applied`、`diverged`；状态和 evidence refs 在同一 SQLite 事务提交。
-- H06 证据：Runner Pi 182/182、Core Harness/ToolExecution 24/24、Daemon broker/approval/workflow/patch/recovery 233/233、窄边界 41/41；Runner/Core/Daemon build 与 `git diff --check` 通过。
+- Pi native `edit/write` fallback deleted; Host missing `handledResult` When fail-closed, Ling is no longer bypassed.
+- Daemon has uniformly taken over native write, exact edit and Codex-compatible apply-patch, and is connected to the same ToolExecution prepare/approval/claim/execute/evidence life cycle.
+- typed `file_create` Use existing-parent, hard-link no-clobber; patch-shaped typed create is directly rejected and ordinary overwrite writes will not be returned.
+- Recheck cancellation, attempt, policy, path, symlink and `.ling-stack`;Update using fsync + atomic rename in the same directory and retain file execution permissions.
+- Partial failure of multiple files only rolls back the path that has been written this time and still matches postimage; triggered by external concurrent modifications `diverged/unknown_outcome`, will not be overwritten.
+- Startup recovery uses the hash-only pre/post basis in the policy artifact to separate expired file execution into `not_applied`、`applied`、`diverged`;Status and evidence refs are committed in the same SQLite transaction.
+- H06 evidence: Runner Pi 182/182, Core Harness/ToolExecution 24/24, Daemon broker/approval/workflow/patch/recovery 233/233, narrow bounds 41/41; Runner/Core/Daemon build vs. `git diff --check` pass.
 
-这部分尚未做完整仓库测试和 packaged macOS 验收，因此这里只声明 H06 实现完成，不声明整个 Harness 或总计划完成。
+This part has not yet undergone complete warehouse testing and packaged macOS acceptance, so it only declares that the H06 implementation is completed, and does not declare that the entire Harness or the overall plan is completed.
 
-##### 3.5 Harness H07 External Runner 工具一致性
+##### 3.5 Harness H07 External Runner tool consistency
 
-已完成并有专项测试证据：
+Completed and with evidence of special testing:
 
-- External runner 不再读取可由配置自报的 `conformancePassed` 布尔值；工具授权来自与 adapter revision 绑定的 typed receipt。
-- Registry 在选择 runner 时校验 curated tools、side-effect class、evidence commit、abort propagation、Attempt fencing 与 workspace boundary；失败写入稳定的 `runner_tool_conformance_failed` 原因。
-- Adapter 收到实际 `tool_proposal` 后再次校验 receipt、revision 和本次 Run 的 requested tools，缺 receipt、旧 revision、未请求工具和副作用工具全部 fail-closed。
-- 当前 Codex App Server 与 OpenClaw ACP 只开放 `read/grep/find/ls` 和 `none/workspace_read`；原生命令、写入、网络、凭据、外部投递与 MCP 继续禁用。
-- `approvalBridgeVerified` 硬编码已删除；外部 backend 宣称 approval/native-resume 能力不会自动成为 Ling 的执行事实。
-- Readiness API 改为逐项输出 tool execution conformance evidence，不再由一个 boolean 推导工具面、审批、workspace 和 artifact 全部已验证。
+- External runner no longer reads configuration self-reported `conformancePassed` Boolean; tool authorization comes from the typed receipt bound to the adapter revision.
+- Registry checks curated tools, side-effect class, evidence commit, abort propagation, Attempt fencing and workspace boundary when selecting runner; fails to write stable `runner_tool_conformance_failed` reason.
+- Adapter receives the actual `tool_proposal` Then check the receipt, revision and requested tools of this run again. The missing receipt, old revision, unrequested tools and side effect tools are all fail-closed.
+- Currently Codex App Server and OpenClaw ACP are only open `read/grep/find/ls` and `none/workspace_read`;Native commands, writing, networking, credentials, external delivery, and MCP continue to be disabled.
+- `approvalBridgeVerified` Hardcoding has been removed; external backends claiming approval/native-resume capabilities do not automatically become Ling's execution facts.
+- The Readiness API changes to output tool execution conformance evidence item by item, and no longer uses a boolean to deduce that tool surface, approval, workspace and artifact have all been verified.
 
-专项结果：Daemon build pass；runner registry/readiness/external adapter/bridge/conformance、hydration、reconstruction 与 approval recovery 63/63；Contracts 85/85；API client 52/52；Core fallback/migration 2/2；Web typecheck 与 `git diff --check` pass。全仓与 packaged macOS 仍属于最终 combined gate。
+Special results: Daemon build pass; runner registry/readiness/external adapter/bridge/conformance, hydration, reconstruction and approval recovery 63/63; Contracts 85/85; API client 52/52; Core fallback/migration 2/2; Web typecheck and `git diff --check` pass. Full position and packaged macOS still belong to the final combined gate.
 
 ##### 3.6 Harness H08 Evaluation Foundation
 
-已完成并有专项和全量测试证据：
+Completed and with evidence of special and full testing:
 
-- migration 137 新增 `run_evaluations` 与 append-only `run_evaluation_grades`；不为历史 Run 伪造评分。
-- suite、case、baseline、candidate 都绑定精确 artifact ID、sealed payload SHA-256 和稳定 hashed idempotency key；定义或 artifact identity 变化会追加新 evaluation，不会覆写旧事实。
-- evaluation claim 使用 SQLite lease、claim token、revision CAS 和 canonical UTC 时间；数据库约束禁止无 lease 的 `claimed/grading` 状态，过期 worker 不能 complete、fail 或 requeue 新 owner 的任务。
-- grade identity 由 evaluation、grader type/id/version 唯一约束；grade update/delete 被 trigger 禁止；grade 与 evaluation terminal transition 在同一事务提交。
-- deterministic rule grader 只接受封闭 JSON schema，支持 `deep_equal`、`contains`、`exists` 和 `number_range`；未知字段、未知 assertion、循环对象、非有限数字和 sealed artifact digest 不一致全部 fail-closed。
-- Daemon evaluation scheduler 使用独立低优先级并发池，默认并发 1；SQLite claim 是 authority，timer 只是唤醒；不调用普通 Run semaphore。worker 内部异常会被 registry 收口，未完成 lease 保留给过期恢复。
-- shutdown 先停止 evaluation 唤醒，再等待 in-flight worker，最后才关闭 store；不会让后台 grader 在 SQLite close 后继续写入。
+- migration 137 new `run_evaluations` with append-only `run_evaluation_grades`;Do not falsify ratings for historical runs.
+- Suite, case, baseline, and candidate are all bound to precise artifact ID, sealed payload SHA-256, and stable hashed idempotency key; changes in definition or artifact identity will append new evaluations and will not overwrite old facts.
+- Evaluation claim uses SQLite lease, claim token, revision CAS and canonical UTC time; database constraints prohibit lease-less ones `claimed/grading` Status, expired The worker cannot complete, fail, or requeue the new owner's tasks.
+- Grade identity is uniquely constrained by evaluation and grader type/id/version; grade update/delete is prohibited by trigger; grade and evaluation terminal transition are submitted in the same transaction.
+- The deterministic rule grader only accepts closed JSON schema and supports `deep_equal`、`contains`、`exists` and `number_range`;Unknown fields, unknown assertions, loop objects, non-finite numbers, and sealed artifact digest inconsistencies all fail-closed.
+- Daemon evaluation scheduler uses an independent low-priority concurrency pool, and the default concurrency is 1; SQLite claim is authority, and timer is just wake-up; ordinary Run semaphore is not called. Internal worker exceptions will be closed by the registry, and unfinished leases are reserved for expiration recovery.
+- shutdown first stops evaluation and wakes up, then waits for the in-flight worker, and finally closes the store; it will not allow the background grader to continue writing after SQLite close.
 
-本轮准确验证结果：
+Accurate verification results of this round:
 
-- H08 Core/迁移兼容集中门禁：30/30 pass。
+- H08 Core/Migration Compatible Centralized Access Control: 30/30 pass.
 - H08 Daemon scheduler：7/7 pass。
 - Contracts：85/85 pass。
-- Core 全量：990/990 pass。
-- Daemon harness config、scheduler 与真实 shutdown 集成：25/25 pass。
-- Core/Daemon build 与 `git diff --check` pass。
+- Core full volume: 990/990 pass.
+- Daemon harness config, scheduler and real shutdown integration: 25/25 pass.
+- Core/Daemon build vs. `git diff --check` pass。
 
-这只代表 H08 完成。model/human grader、cost/latency artifact、promotion report 与 G15/G18 仍属于 H09；完整仓库 combined gate 和 packaged macOS 验收仍未执行。
+This just means H08 is finished. model/human grader, cost/latency artifact, promotion report and G15/G18 still belong to H09; full warehouse combined gate and packaged macOS acceptance is still not performed.
 
-#### 4. 下一步执行顺序
+#### 4. Next execution sequence
 
-1. 从 Harness T9/H09 继续：实现 model/human grades、cost/latency artifact 和 promotion report，并保持 model grader shadow-only。
-2. 完成 Harness dynamic delegation T10–T12，并按依赖顺序接入现有 Run/Attempt/Workflow 边界，不重建顶层 orchestrator。
-3. 按 `conversation-codex-style-transcript-implementation-plan.md` §6.2 重新执行当前 HEAD 的 G-00–G-12 combined gates，记录基线、源码、行为、安全与合并质量证据。
-4. 对 Host capability/open viewer、既定七项执行能力、structured user-input lifecycle、native sandbox 后代停止与恢复、TerminalReport/fan-in/reconnect/restart 做真实正向和故障路径验证；修复当前 HEAD 可复现的问题。
-5. 运行完整 test、typecheck、build，以及 docs/i18n/public/security/license 检查；不得用本节专项测试替代全量 gate。
-6. 打包最新 macOS 客户端，使用真实 relay 完成普通会话、私聊、频道、多 Agent、审批、Allow similar commands、推理摘要四档、恢复、复制、最终总结和完整小项目案例。
-7. 每个 packaged acceptance 案例保存 screenshot、`semantic-state.json`、`lineage.json`、脱敏日志和 `case.json`；必须记录 build hash、thread/run/attempt、model 与 `simulation=false`。
-8. 全部验证通过后，再评估如何受控同步或整理提交；仍不碰同事工作区、不推送、不创建 PR。
+1. Continuing from Harness T9/H09: implement model/human grades, cost/latency artifact and promotion report, and keep model grader shadow-only.
+2. Complete Harness dynamic delegation T10–T12, and connect existing Run/Attempt/Workflow boundaries in dependency order without rebuilding the top-level orchestrator.
+3. according to `conversation-codex-style-transcript-implementation-plan.md` §6.2 Re-execute the G-00–G-12 combined gates of the current HEAD and record baseline, source code, behavior, security and combined quality evidence.
+4. Verify the true forward and fault paths of Host capability/open viewer, established seven execution capabilities, structured user-input lifecycle, native sandbox descendant stop and resume, and TerminalReport/fan-in/reconnect/restart; fix the current HEAD reproducible problem.
+5. Run complete test, typecheck, build, and docs/i18n/public/security/license checks; the special tests in this section must not be used to replace the full gate.
+6. Packing the latest macOS client, using real relay to complete ordinary conversations, private chats, channels, multi-Agent, approval, Allow similar commands, reasoning summary four files, recovery, copy, final summary and complete small project cases.
+7. Save screenshot,`semantic-state.json`、`lineage.json`, desensitization log and `case.json`;must record build hash, thread/run/attempt, model and `simulation=false`。
+8. After all verifications pass, then evaluate how to control synchronization or organize submissions; still do not touch colleagues' workspaces, do not push, and do not create PRs.
 
-#### 5. 防止再次死循环的恢复协议
+#### 5. Recovery protocol to prevent another infinite loop
 
-上下文压缩或新会话恢复后：
+After context compaction or new session restoration:
 
-1. 先读本文。
-2. 用 `git rev-parse HEAD`、`git status --short` 和最近测试结果确认增量状态。
-3. 从第 4 节第一个未完成步骤继续；当前唯一实现起点是 Harness T9/H09 evaluation calibration。
-4. 不重新浏览整套 Codex 推理摘要源码，不重新输出同一份设计总结。
-5. 只有以下情况才允许局部复查外部源码：
-   - 本地依赖版本变化导致 API 与本文不一致；
-   - 编译错误证明记录的字段或事件名不成立；
-   - 测试捕获到安全语义冲突；
-   - 用户明确要求重新核验最新上游实现。
-6. 后续进度汇报只包含新增代码、测试结果、真实 GUI 证据和具体阻塞。
+1. Read this article first.
+2. use `git rev-parse HEAD`、`git status --short` Confirm incremental status with recent test results.
+3. Continue from the first unfinished step in Section 4; currently the only implementation starting point is Harness T9/H09 evaluation calibration.
+4. Do not re-browse the entire Codex reasoning summary source code, and do not re-output the same design summary.
+5. Partial review of external source code is only allowed under the following circumstances:
+   - Local dependency version changes cause the API to be inconsistent with this article;
+   - Compilation error proves that the field or event name of the record is incorrect;
+   - Tests capture security semantic violations;
+   - Users explicitly request to re-verify the latest upstream implementation.
+6. Subsequent progress reports will only include new code, test results, real GUI evidence, and specific blockages.
 
-#### 6. 完成定义
+#### 6. Complete the definition
 
-必须同时满足：
+Must meet both:
 
-- 安全摘要不泄露 raw reasoning。
-- 四档设置真实影响请求和展示。
-- 自动审核具备 fail-closed、CAS、deadline、恢复和执行前 fence。
-- 三种会话与 child Agent 使用共享 transcript 语义并保持归属隔离。
-- 专项、全量、typecheck、build 通过。
-- 最新 macOS packaged app 真实 GUI 验收通过并留有截图。
+- Security digests do not reveal raw reasoning.
+- Four settings really affect requests and impressions.
+- Automatic auditing with fail-closed, CAS, deadline, recovery and pre-execution fence.
+- The three sessions use shared transcript semantics with the child agent and maintain attribution isolation.
+- Special, full, typecheck, and build passed.
+- The latest macOS packaged app’s real GUI has been accepted and screenshots are left.
 
-在这些条件达成前，不得声称“已完成”。
+No claim of "completion" shall be made until these conditions have been met.
 
-#### 7. 未决决策
+#### 7. Pending decisions
 
-无。现阶段剩余内容是实现与验证，不需要再次讨论推理摘要的基本语义或重新选择投影方向。
+none. The remaining content at this stage is implementation and verification, and there is no need to discuss the basic semantics of the inference summary again or re-select the projection direction.

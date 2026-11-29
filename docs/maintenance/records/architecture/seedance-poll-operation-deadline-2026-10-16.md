@@ -1,89 +1,89 @@
-# A32：Recoverable Seedance 单次 poll operation deadline
+# A32: Recoverable Seedance single poll operation deadline
 
-状态：单次 deadline、本地 generation abort 与完整 Daemon bounded drain 已接通；
-真实业务恢复反例已复现，正在验证修复。本文及定向测试均不是 packaged App 验收。
+Status: Single deadline, local generation abort and complete Daemon bounded drain are connected;
+The real business recovery counterexample has been reproduced and the fix is ​​being verified. Neither this article nor the targeted tests are packaged App acceptance.
 
-## 已确认根因
+## Root cause confirmed
 
-`pollSeedanceVideoTask` 原先未消费 `LiveMediaVendorTransportOptions.timeoutMs`，
-GET 未传 signal。Daemon 的 guarded/native transport 会在完整响应 body 到 EOF 后才
-交出 Response 与 completed exchange；低速、小体积、永不 EOF 的响应可一直占据实际 poll。
-轮次上限和 response byte cap 都不是单次 operation 总期限。
+`pollSeedanceVideoTask` Not consumed before `LiveMediaVendorTransportOptions.timeoutMs`，
+GET did not pass signal. Daemon's guarded/native transport will wait until the complete response body reaches EOF.
+Hand over Response and completed exchange; low-speed, small-volume, never-EOF responses can always occupy the actual poll.
+Neither the round limit nor the response byte cap is the total duration of a single operation.
 
-Root 的 `a32-red-20261016.log` 首跑为 3 fail / 1 pass、actual exit 1：
-deadline/shutdown/cancel 三个慢 body 例均未 settle，native settlement=0 且没有 signal；
-完整 pending/terminal 响应正例通过。该结果不是所有请求必挂、远端取消失败或 OOM 的证明。
+Root's `a32-red-20261016.log` The first run is 3 fail / 1 pass, actual exit 1:
+deadline/shutdown/cancel Three slow body cases are not settled, native settlement=0 and no signal;
+The complete pending/terminal response is passed. This result is not proof that all requests must hang, remote cancellation failed, or OOM.
 
-## 本次最小产品合同
+## This minimum product contract
 
-1. Provider deadline 仅修改 recoverable `pollSeedanceVideoTask`；不重写 submit/collect/nonrecoverable execute。
-2. namespace/handle 验证完成后，每次 poll 创建自己的 AbortController 与 timer。
-   使用现有 `timeoutMs`，未配置时沿用 live media 默认 180 秒。
-3. 将 signal 送入实际 GET。timer 从发请求前开始，覆盖 headers、成功 JSON、失败 body
-   读取及 guarded/native 的完整 body EOF 生命周期，不在收到 headers 后提前清除。
-4. timer 到期发出真实 abort；始终 await 原 HTTP/body Promise，不用 Promise.race
-   冒充物理停止。所有退出路径在 finally 清 timer。
-5. 每次 await 后检查本 controller 的 abort，避免遵循较弱 signal 合同的客户端晚返回
-   pending/terminal JSON 时在已经超时后发出业务成功。若客户端完全忽略 abort 且不 settle，
-   本函数仍保留未 settle，不伪造已经物理停止。
-6. 仅本 timer 到期映射 `errorCode=timeout`，不把其他 transport/JSON 错误一律冒称本次期限。
-   保持现有 secret redaction；超时固定安全文案，不提供 terminalObservation。
-7. Registry 的 active writer 必须保持到原 native Promise/body 真实 settle。
-   drain timeout 不改变 membership、writer、lease、receipt 或远端状态。
+1. Provider deadline only modifies recoverable `pollSeedanceVideoTask`;Do not override submit/collect/nonrecoverable execute.
+2. After namespace/handle verification is completed, each poll creates its own AbortController and timer.
+   Use existing `timeoutMs`, if not configured, the live media default of 180 seconds will be used.
+3. Feed the signal into the actual GET. The timer starts before sending the request, covering headers, success JSON, and failure body.
+   Read the complete body EOF life cycle of guarded/native and no longer clear it in advance after receiving headers.
+4. Issue a real abort when the timer expires; always await the original HTTP/body Promise, without using Promise.race
+   Pretending to be physically stopped. All exit paths clear timer in finally.
+5. Check the abort of this controller after each await to avoid late returns from clients that follow weaker signal contracts.
+   When pending/terminal JSON is issued, business success is issued after timeout. If the client completely ignores abort and does not settle,
+   This function remains unsettled and is not physically stopped.
+6. Only this timer expires mapping `errorCode=timeout`, do not pass other transport/JSON errors as this period.
+   Keep existing secret redaction; timeout fixed security copy, no terminalObservation provided.
+7. The active writer of the Registry must remain until the original native Promise/body is truly settled.
+   drain timeout does not change membership, writer, lease, receipt, or remote status.
 
-## 验证门槛
+## Verification threshold
 
-冻结测试：`packages/daemon/test/seedance-poll-operation-deadline.test.mjs`。
+Freeze test:`packages/daemon/test/seedance-poll-operation-deadline.test.mjs`。
 
-- 实际 native loopback HTTP 低速 whitespace body，不 EOF、累计远小于 byte cap。
-- 验证实际 signal abort、原 native Promise reject/settle、真实 upstream body close
-  均发生在 fixture cleanup 前；无 completed response/exchange 或 remote terminal 伪证。
-- cancel/Registry局部shutdown仍同步发出local abort；完整Daemon shutdown按统一阶段执行：
-  所有domain及ActiveRuns准入同栈关闭（此时active=1、后继poll/forward拒绝），随后真实
-  abort阶段向原native sender发信号。信号必须先于物理settle/Store close，但不要求它在
-  `daemon.stop()`返回Promise前发生；不能为了旧同栈断言跳过全域准入关闭阶段。
-  只有原 operation/body 真正 settle 后才能 idle。
-  忽略 signal 的真实 sender 另测有限 drain 拒绝，不能用调用 abort 代替 settlement。
-- 正常完整 pending/terminal 不退化；后继跑现有 Seedance/transport/registry 邻近回归与类型构建。
-- 测试观察使用有限 race 只用来报告未 settle，不能以观察 timer 获胜作为产品通过。
+- The actual native loopback HTTP low-speed whitespace body has no EOF and the total is much smaller than the byte cap.
+- Verify actual signal abort, original native Promise reject/settle, real upstream body close
+  All occurred before fixture cleanup; no completed response/exchange or remote terminal perjury.
+- Cancel/Registry partial shutdown still issues local abort synchronously; complete Daemon shutdown is executed in the same phase:
+  All domain and ActiveRuns admissions are closed on the same stack (active=1 at this time, subsequent poll/forward rejection), and then true
+  The abort phase sends a signal to the original native sender. The signal must precede the physical settle/Store close, but it is not required to
+  `daemon.stop()`Occurs before returning a Promise; the global admission shutdown phase cannot be skipped for old same-stack assertions.
+  Only after the original operation/body is truly settled can it be idle.
+  Ignore the real sender of the signal and test for limited drain rejection. You cannot call abort instead of settlement.
+- Normal complete pending/terminal does not degrade; successor runs existing Seedance/transport/registry proximity regression and type construction.
+- The limited use of test observation race is only used to report unsettled, and cannot be used to observe the timer win as the product passes.
 
-## 本地生命周期与业务恢复
+## Local life cycle and business recovery
 
-- Registry 为每个 opaque generation 私有创建 AbortController。cancelJob、shutdown 与
-  source obsolete 只停止本 generation，不影响其他 job 或新 generation；旧 handle 不能停止后继。
-- guarded/native transport 将 Host signal 与原 Provider/调用方 signal 做 any 组合，
-  不改变实际 public-HTTP pin 的原 input/init 绑定。Provider timer 与 Host abort 各保留独立事实。
-- Registry active、reservation 与 completion 仍只随原 callback 和 cleanup settlement；
-  发出 abort 本身不清 membership、不释放 writer/lease，不生成 remote terminal 或 no-start receipt。
-- 真实 Daemon.stop 使用固定五秒 media drain；超时为 `media_local_drain_timeout`，details
-  只含 activeExecutions、activeCallbacks、pendingReservations 整数计数，不含路径/原始异常。
-  超时分支在 releaseAll/closeAll 前退出，准入保持关闭；原尾部真正结束后同 daemon 可以重试 stop。
-  五秒仅限公开调用对media的观察，不是全部domain总关机期限；它与同一内部真实drain并行，
-  不在晚于父执行器等待的settle阶段才启动。超时不写入内部永久failure、不取消/替换drain，
-  EOF后原drain可以自然完成；retry复用原work。其他domain真实失败继续保留，先观察到的
-  media超时不代表它是唯一故障。内部media barrier无timer，始终要求真实completion。
-- Adapter 可能把原生 abort 翻译成 network_error/failed，这不是远端失败。guarded native
-  仅在原 fetch/body 失败且 Host signal 已 abort 时，独立捕获 `media_local_aborted`。
-  两执行器现有 captured-failure 检查必须拒绝 business terminalization，保原 durable handle、
-  child Attempt 与 job 恢复状态；不得将本地 shutdown 投影为远端 failed/cancelled。
-- 正常完整 EOF 不走该失败分支，已观察的真实 terminal 和 late genuine submit ACK 仍可落盘。
-  ACK 后不得再次调度 poll；已经进入的真实 terminal/持久化尾部仍可合法完成。
-  本次不修改 Core 的原生 receipt真实性或 remote-safe 判定；无法证明的远端结果保持 unknown。
-- 非 captured manual job 需以 fresh Registry/Supervisor 重开原 SQLite 验证恢复，沿原 external
-  operation ID 继续 observation/collect，不重复 submit。Captured 跨重启恢复仍遵守原 Host authority，
-  不因 durable job 存在就制造新的 opaque capability。
+- Registry creates AbortController privately for each opaque generation. cancelJob, shutdown and
+  source obsolete only stops this generation and does not affect other jobs or new generations; old handle cannot stop successors.
+- The guarded/native transport combines the Host signal with the original Provider/caller signal in any way.
+  Does not change the original input/init binding of the actual public-HTTP pin. Provider timer and Host abort each retain independent facts.
+- Registry active, reservation and completion still only follow the original callback and cleanup settlement;
+  Issuing an abort does not clear membership, does not release writer/lease, and does not generate remote terminal or no-start receipt.
+- Real Daemon.stop uses a fixed five-second media drain; the timeout is `media_local_drain_timeout`，details
+  Contains only integer counts of activeExecutions, activeCallbacks, and pendingReservations, excluding path/original exceptions.
+  The timeout branch exits before releaseAll/closeAll, and the admission remains closed; after the original tail is actually completed, the same daemon can retry stop.
+  Five seconds is limited to public calls to observations on media, not the total shutdown period for all domains; it is parallel to the same internal real drain,
+  Do not start later than the settlement phase that the parent executor is waiting for. Do not write internal permanent failure when timeout, do not cancel/replace drain,
+  After EOF, the original drain can be completed naturally; retry reuses the original work. Real failures of other domains will continue to be retained, the one observed first
+  Media timeout does not mean it is the only fault. The internal media barrier has no timer and always requires true completion.
+- Adapter may translate native abort into network_error/failed, this is not a remote failure. guarded native
+  Capture independently only when the original fetch/body fails and the Host signal has been abort `media_local_aborted`。
+  Existing captured-failure checks on both executors must reject business terminalization, preserving the original durable handle,
+  child Attempt and job recovery status; local shutdown must not be projected as remote failed/cancelled.
+- Normal and complete EOF does not take the failed branch, and the observed real terminal and late genuine submit ACK can still be placed.
+  Poll must not be scheduled again after ACK; the real terminal/persistent tail that has been entered can still be completed legally.
+  This time, Core’s native receipt authenticity or remote-safe determination will not be modified; remote results that cannot be proven remain unknown.
+- Non-captured manual jobs need to restart the original SQLite verification recovery with fresh Registry/Supervisor, and follow the original external
+  The operation ID continues observation/collect without repeating submit. Captured recovery across reboots still respects the original Host authority.
+  Do not create new opaque capabilities just because durable jobs exist.
 
-模块边界：Provider 管单次 operation timer；Registry 管 generation lifetime 与 drain；native
-transport 管原请求/body settlement；guarded transport 管 Host 失效事实传递；执行器负责持久化业务状态。
-不新增表，不把这些状态机塞入 index.ts；生产组装只增加有限等待。
+Module boundary: Provider manages single operation timer; Registry manages generation lifetime and drain; native
+The transport manages the original request/body settlement; the guarded transport manages the Host failure fact delivery; the executor is responsible for persisting the business state.
+No new tables are added, and these state machines are not inserted into index.ts; production assembly only adds limited waiting.
 
-首个真实 Daemon.stop 回归为 1 pass/1 fail：不合作 sender 在 6.5 秒仍未 settle；
-加有限等待后原 deadline4/local6/完整stop2 联合12/12，actual exit0。
-业务恢复有效首跑两例均因真实状态错误写为 failed 而失败，actual exit1；原失败日志保留。
-首轮测试 fixture 的 null child读取错误及其自有进程清理单列，不冒称为业务反例。
-最终 producer restart、captured receipt、相邻回归和独立审阅尚待收口，不能以本组窄通过关闭总目标。
+The first real Daemon.stop returns to 1 pass/1 fail: the uncooperative sender has not yet settled in 6.5 seconds;
+After adding limited waiting, the original deadline4/local6/complete stop2 is combined with 12/12 and actual exit0.
+The first two cases of effective business recovery failed because the actual status error was written as failed, actual exit1; the original failure log is retained.
+The null child read error of the first round test fixture and its own process to clean up a single column are not falsely called business counterexamples.
+The final producer restart, captured receipt, adjacent regression and independent review have yet to be closed, and the overall goal cannot be closed with this group of narrow passes.
 
-## 未决判定
+## pending decision
 
-本次 A32 内部链路没有新增用户决策。Seedance 没有经验证的 remote cancel 映射，不能承诺
-远端已取消或不计费；未知响应保恢复/审计事实。真实 packaged macOS 与总验收仍单独完成。
+There are no new user decisions for the A32 internal link this time. Seedance has no verified remote cancel mapping and cannot commit
+The remote end has been canceled or not billed; unknown response guarantees recovery/auditing fact. True packaged macOS and general acceptance are still done separately.

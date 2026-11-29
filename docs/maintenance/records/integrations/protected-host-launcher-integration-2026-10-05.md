@@ -1,249 +1,250 @@
-# Protected Host：实际进程入口接线账本
+# Protected Host: Actual process entry wiring ledger
 
-日期：2026-10-05。状态：部分原入口已接线并验证，**全覆盖、实际保护 scope、产品 safe 尚未成立**。
+Date: 2026-10-05. Status: Some of the original entrances have been wired and verified,**Full coverage, actual protection scope, product safe have not yet been established**。
 
-本表记录已完成的源码追踪，恢复上下文时直接从第一个未完成 gate 继续，不重新调查已经核实的相同入口。
-用户边界是受控进程保护；不受限的 Full Access/manual UI/external 同 UID 不承诺隔离，不新增特权服务，不承诺路径/元数据隐藏。raw 只是启动方式，普通受控会话也可能使用它，不能据此授予 Full Access 豁免。
-分类取决于实际生产来源，不由名字、模型标志或可替换 config 决定。
+This table records the completed source code trace. When restoring the context, continue directly from the first unfinished gate without re-investigating the same entry that has been verified.
+User boundaries are protected by controlled processes; unrestricted Full Access/manual UI/external with the same UID does not promise isolation, does not add privileged services, and does not promise path/metadata hiding. raw is only a startup method and may also be used by normal controlled sessions, and Full Access exemption cannot be granted on this basis.
+Classification is determined by actual production source and not by name, model designation, or alternative config.
 
-### 当前增量（2026-10-06；source-owned foundation）
+### Current increment (2026-10-06; source-owned foundation)
 
-Original Host issuer14文件已受控应用，private fresh build receipt与lexical publication、
-canonical consumed-record issuer、永久App/ancestor custody/预算/unknown已接通。
-Root首tsc类型未窄化通过真实prepared/retained校验修正，freshbuild02 exit0；机制
-13/13、publication6/6、相邻134/134均exit0。ordinary/required实际bundler均exit0，
-新literal/helper/manifest/19source pins精确读回一致。收据：
+Original Host issuer14 file has been controlled and used, private fresh build receipt and lexical publication,
+canonical consumed-record issuer, permanent App/ancestor custody/budget/unknown is connected.
+Root first tsc type is not narrowed and corrected by true prepared/retained verification, freshbuild02 exit0; mechanism
+13/13, publication6/6, and adjacent 134/134 are all exit0. The actual bundlers of ordinary/required all exit0,
+The new literal/helper/manifest/19source pins are read back exactly the same. Receipt:
 `output/e6-20260928/PACKAGED-CODESIGN-ISSUER-ACCEPTANCE-20261006.md`。
-随后新issuer physical harness真实通过：default/one-shot/两registry/finally10个原FD
-custody/latebind全passed，build/copy-sign/run均exit0，3647inputs unchanged；无FS/spawn/
-native/versions mock。详 `output/e6-20260928/PACKAGED-CODESIGN-ISSUER-PHYSICAL-20261006.md`。
-这只闭合codesign槽，不能据此称全Host scope、Office正例或packaged GUI通过。
-直接推进Office fixed adapter/其余原family profile，不重跑新physical或旧copy/native，
-不拿静态manifest/hash或工具文本发证。
+Then the new issuer physical harness actually passed: default/one-shot/two registries/finally10 original FDs
+custody/latebind are all passed, build/copy-sign/run are all exit0, 3647 inputs are unchanged; no FS/spawn/
+native/versions mock. detailed `output/e6-20260928/PACKAGED-CODESIGN-ISSUER-PHYSICAL-20261006.md`。
+This only closes the codesign slot and cannot be used to pass the full Host scope, Office regular example or packaged GUI.
+Directly promote Office fixed adapter/other original family profiles without re-running new physical or old copy/native.
+Do not use static manifest/hash or tool text for certification.
 
-联合 native fault/actual 与 Host 固定 helper 接线已落地。freshbuild03 实际 exit0：
-Rust26passed+2ignored；原handshake19、input10、framing18全通过。随后显式实际能力
-对照 **2/2 exit0、0ignored**：registered三槽继承/count0真通信、threeNULL不通信；
-FD3 baseline真实pread/mmap/sharedwrite，CLOEXEC严格EBADF，父原identity/bytes读回。
-19source pins/binary/observer/rlib最终实核匹配。新Host协议精确19keys、immutableframe、
-35s outerwatchdog及helper/inner/error分轴接通，fresh Daemon tsc exit0；模拟focused
-117/117、相邻110/110均exit0。编译阶段两处test-only类型错误最小修正，原失败保留。
-详 `output/e6-20260928/CODESIGN-NATIVE-JOINT-HOST-20261006.md`，不重复本片测试。
-临时 App 副本随后真实无参 public default 与独立 canonical one-shot source 均通过，
-copy.actual02 exit0，无 spawnSync mock/override，原安装实例未改、inputs SHA前后不变。
-原 unsigned-helper 构造失败日志保留；显式签副本helper再签/验App后通过。证据
-`packaged-codesign-public-native-20261006-02.actual.log`；仍 candidate/非证书/无GUI。
-这些结果不代表 sourceissuer/custody、全inventory或GUI完成；私有
-issuer须在已有受信Host/build链内固定绑定reviewclosure/产物，不以普通manifest或helper
-自报铸证，也不额外引入防FullAccess/同UID篡改的新服务/PKI/权限门槛。原Office genuine
-nested positive 的 v1 mkdir/post-lstat 缺口仍须 production native-v2 接线处理。
+Combined native fault/actual and Host fixed helper wiring has been implemented. freshbuild03 actual exit0:
+Rust26passed+2ignored; the original handshake19, input10, and framing18 all passed. Subsequently explicit actual capabilities
+control **2/2 exit0、0ignored**: registered three slot inheritance/count0 true communication, threeNULL no communication;
+FD3 baseline real pread/mmap/sharedwrite, CLOEXEC strict EBADF, parent original identity/bytes read back.
+19source pins/binary/observer/rlib finally matches the actual verification. The new Host protocol is accurate to 19keys, immutableframe,
+35s outerwatchdog and helper/inner/error axis are connected, fresh Daemon tsc exit0; simulate focused
+117/117 and adjacent 110/110 are all exit0. Two test-only type errors in the compilation phase are minimally corrected, and the original failures are retained.
+detailed `output/e6-20260928/CODESIGN-NATIVE-JOINT-HOST-20261006.md`, do not repeat the test of this film.
+The temporary App copy then passes the real public default and independent canonical one-shot source,
+copy.actual02 exit0, no spawnSync mock/override, the original installation instance has not been changed, and the inputs SHA remains unchanged.
+The original unsigned-helper construction failure log is retained; the copy helper is explicitly signed and then passed after signing/verifying the App. evidence
+`packaged-codesign-public-native-20261006-02.actual.log`;still candidate/non-certificate/no GUI.
+These results do not represent sourceissuer/custody, full inventory or GUI completion; private
+The issuer must permanently bind the reviewclosure/product within the existing trusted Host/build chain and not use ordinary manifest or helper
+Self-reporting and casting of certificates does not introduce additional new services/PKI/permission thresholds to prevent FullAccess/same UID tampering. OriginalOffice genuine
+The nested positive v1 mkdir/post-lstat gap still needs to be handled by the production native-v2 wiring.
 
-最新native真实RED已闭合：旧helper将DEBUG/RESOURCE查询当作新child必须为空，DEBUG
-返回自有SEND|RECEIVE、RESOURCE getter条件不支持，导致fixedleaf主路径拒绝。独立2src
-修正删除无效getter-null gate，保留HOST/ACCESS校验；Completed改明确static no-parent-copy
-facts，不假装actual empty。freshbuild02 Rust11/handshake19/input10/framing18均exit0，
-14inputs/binary匹配。唯一QA actual03 **3case exit0**：真实codesign0、helper关闭额外FD3且
-父4096bytes原identity读回不变、wronginode exactrefusal；ownedfixturecleanup通过。
-详`output/e6-20260928/CODESIGN-NATIVE-LEAF-ACTUAL-20261006.md`。它不证明下游FD3
-EBADF/registered IPC清理，也不替代原Host source/issuer/全inventory；cert仍未发。
+The latest native real RED has been closed: the old helper treats the DEBUG/RESOURCE query as the new child must be empty, DEBUG
+Return ownSEND|The RECEIVE and RESOURCE getter conditions are not supported, causing the fixedleaf main path to be rejected. independent 2src
+Corrected deletion of invalid getter-null gate and retained HOST/ACCESS verification; changed Completed to specify static no-parent-copy
+facts, don't pretend to be actually empty. freshbuild02 Rust11/handshake19/input10/framing18 are all exit0,
+14inputs/binary matches. Only QA actual03 **3case exit0**: real codesign0, helper turns off extra FD3 and
+The original identity of the parent 4096 bytes is read back unchanged, wronginode exactrefusal; ownedfixturecleanup passes.
+detailed`output/e6-20260928/CODESIGN-NATIVE-LEAF-ACTUAL-20261006.md`. It does not prove downstream FD3
+EBADF/registered IPC cleanup does not replace the original Host source/issuer/full inventory; the cert has not yet been issued.
 
-固定 native codesign leaf 已由 Root 全文审读、受控 apply，8个目标逐字匹配冻结expected；
-独立静态审查无确定源码阻塞。fresh pinned/offline build01实际exit0，Rust11/11、原
-handshake19/19、原input-read10/10、新framing18/18、build-evidence19/19均通过。
-固定角色直接Darwin posix_spawn、实际额外FD关闭/精确三pipe、registered三NULL、完整
-exception mask及bootstrap NULL；普通OS host type3与fixedprivilegedtaskgated身份gate。
-上述只证明编译、parser与原mode回归，不证明实际Mach/FD闭包。原Host public source尚
-未接新helper；outerwatchdog/OS与fulltuple绑定、真实正负及故障证据仍未完成。
-manifest仍未认证/未ready；不凭helper返回字段或OS服务名称授证。
-证据：`output/e6-20260928/codesign-native-leaf-20261006-build01/`。
-旧TASK_ACCESS审查第42行结论越界已另稿澄清，原冻结文件不改；后续同时引用
+Fixed native codesign leaf has been fully reviewed by Root, controlled apply, 8 targets are matched verbatim and frozen expected;
+Independent static review without determining source code blocking. fresh pinned/offline build01 actual exit0, Rust11/11, original
+handshake19/19, original input-read10/10, new framing18/18, and build-evidence19/19 all passed.
+Fixed role direct Darwin posix_spawn, actual extra FD off/exact three pipe, registered three NULL, complete
+exception mask and bootstrap NULL; normal OS host type3 and fixedprivilegedtaskgated identity gate.
+The above only proves the compilation, parser and original mode regression, but does not prove the actual Mach/FD closure. Original Host public source Shang
+The new helper has not been connected; the binding of outerwatchdog/OS to fulltuple, true positive and negative, and fault evidence have not yet been completed.
+The manifest is still not authenticated/ready; it is not authenticated based on the helper return fields or OS service names.
+evidence:`output/e6-20260928/codesign-native-leaf-20261006-build01/`。
+Old TASK_The conclusion in line 42 of the ACCESS review is out of bounds and has been clarified in another draft. The original frozen document will not be changed; it will be quoted later.
 `codesign-native-task-access-origin-20261006.clarification.md`。
 
-已应用5src foundation：实际 codesign source 自持固定 singleton、私有单次 invocation、
-captured producer 与 exact native tuple；bootstrap 重导出同一对象。pure backend reader/Error
-机械拆分保持同一 runtime class。未知 dyld 只有完整原身份、FD、backend hash及成功 close
-之后的 fresh private unsupported provenance 才能继续 **candidate**；identity/cleanup失败
-不降级。没有 Host cert/第四resolver/unknown历史退休。独立静态审查无确定阻塞，fresh tsc
-exit0。首轮相邻102/104的唯一机制子项失败为旧夹具跨test缓存source observer（及parent），
-精准loader resolve已修，原13断言不改；新增14机制与原13合计27/27、完整六文件相邻
-118/118均exit0，fail/cancel/skip/todo0，3282 inputs前后及最终check相同。01失败日志保留，
-这不是新增输入全仓、实际Mach闭包或认证完成。
+Applied 5src foundation: actual codesign source self-sustaining fixed singleton, private single invocation,
+captured producer and exact native tuple; bootstrap re-exports the same object. pure backend reader/Error
+Mechanical splitting keeps the same runtime class. Unknown dyld only has the complete original identity, FD, backend hash and successful close
+After fresh private unsupported provenance can continue **candidate**;identity/cleanup failed
+No downgrade. No Host cert/fourth resolver/unknown historical retirement. Independent static review without deterministic blocking, fresh tsc
+exit0. The only mechanism sub-item failure in the first round of adjacent 102/104 is that the old fixture crosses the test cache source observer (and parent),
+The precise loader resolve has been revised, and the original 13 assertion remains unchanged; the new 14 mechanism is adjacent to the original 13, totaling 27/27, and six complete files.
+118/118 are all exit0, fail/cancel/skip/todo0, 3282 inputs before and after and the final check are the same. 01 Failure log is retained,
+This is not a new input full position, an actual Mach closure, or a certified completion.
 
-完整 Daemon snapshot已终态3208/3209、exit1，3278 inputs前后相同。唯一Office nested
-正例直接走v1 mkdir/post-lstat creator guard，不经过codesign；source认证不能替代其
-生产native-v2 writer、canonical/scope及原pair结算接线。保留原正例及失败记录。
+The complete Daemon snapshot has finalized state 3208/3209, exit1, and 3278 inputs are the same before and after. Only Office nested
+For example, use v1 mkdir/post-lstat creator guard directly without going through codesign; source certification cannot replace it.
+Produce native-v2 writer, canonical/scope and original pair settlement wiring. Keep the original positive examples and failure records.
 
-下一原生实现复用现有fixed helper的codesign role；direct Darwin posix_spawn、精确FD/Mach
-继承清理、原source/build/协议绑定及真实正反证据。既有 Mach/Crashpad审计只记录一次，
-不新增服务、系统用户或权限，不把代码编译/版本pin/handshake字段当认证。
-Root新实际slot probe确认：当前普通SIP下Host/TaskAccess NULL的setter均返回0，但真正
-spawn返回22；Bootstrap NULL正常spawn0。baseline/等待/query right释放均0，Host实际
-type3、TaskAccess实际user-port类型未定。不能以一条必失败的清空路径永久关闭能力，
-也不吞错误/关SIP；需在原生leaf对OS host/service capability给出受审核约束或可用替代。
-仅创建output诊断程序/新true子进程，不涉及当前Host/真实DB/GUI，不构成protected cert。
+The next native implementation reuses the codesign role of the existing fixed helper; direct Darwin posix_spawn, accurate FD/Mach
+Inheritance cleanup, original source/build/protocol binding and real positive and negative evidence. The existing Mach/Crashpad audit only records once,
+No new services, system users or permissions are added, and the code compilation/version pin/handshake fields are not used as authentication.
+Root's new actual slot probe confirms: Currently, the setters of Host/TaskAccess NULL under ordinary SIP all return 0, but the actual
+spawn returns 22; Bootstrap NULL normal spawn0. baseline/wait/query right release are all 0, Host actual
+type3, the actual user-port type of TaskAccess is undetermined. Capabilities cannot be permanently turned off with a clearing path that must fail,
+It also does not swallow errors/turn off SIP; the OS host/service capability needs to be audited or replaced in the native leaf.
+Only the output diagnostic program/new true sub-process is created, which does not involve the current Host/real DB/GUI and does not constitute a protected cert.
 
-## 当前静态清单与真正的物理入口
+## Current static inventory vs. real physical entry
 
-表内路径均相对仓库根。`D/` 为 `packages/daemon/src/`，`C/` 为 `packages/core/src/`。
+The paths in the table are all relative to the warehouse root.`D/` for `packages/daemon/src/`，`C/` for `packages/core/src/`。
 
-| 原入口 | 已核实的物理启动点 | 本轮状态 / 下一门槛 |
+| original entrance | Verified physical launch point | Current round status/next threshold |
 | --- | --- | --- |
-| macos_native_command | D/runtime/sandbox/macos-native-command.ts，prepared.spawn → sandbox-exec | 已接 immutable entry、私有单次 launch record、exact original actor/prepared；继续沿用原 certified 域，不授别的 launcher 该 actor |
-| unified_exec_raw | D/features/runs/unified-exec-raw-source.ts，spawnOwnedRaw → 原 spawn | 已接 exact 原入口；普通 legacy 为 controlled。持久化 source/fence/policy/Plan/Skill/审批 lineage + 完整 normalized request 双重重验、Core preclaim 只读门禁、私有单次 token；prepared 分支独立，未认证受控来源不得借权 |
-| unified_exec_full_access | 同上，独立私有 token 的原 spawn | 新增第二十槽 user_external；只接受真实持久化 Full Access selection/effective policy/有效 confirmation/当前审批，不把 undefined dispatch 或 raw 当授权；不保证隔离 |
-| native_input_capture | D/runtime/sandbox/native-input-capture.ts，spawnHelper | 已接原 effect guard 内 entry；unknown 保留。后续独立 input-read profile，原 certified 域拒原 workspace，不能借它 |
-| mcp_host_stdio | D/features/mcp/host-stdio-transport.ts，OwnedStdioTransport.start | 已接原 connection effect 内 actual spawn；unknown 保留，后续独立 stdio profile |
-| mcp_sdk_stdio | D/features/mcp/stdio-launcher.ts，private SDK original.start | 已接 public facade/private SDK object，constructor inert，metadata Client.connect 同 deferred gate；unknown 保留 |
-| workspace_changes_git | D/features/previews/workspace-changes.ts，boundedGitDiff / 共享 numstat git | 已接 bounded spawn 原entry；共享 status/numstat 走下一行entry。repo read profile未认证；禁 ext-diff 不等于禁 textconv |
-| managed_worktrees_git | D/features/workspaces/managed-worktrees.ts，git → execFileAsync | 已接共享原entry；read 和 worktree add/remove仍待分开profile，不把整槽称只读 |
-| action_classifier_git | D/features/runs/action-classifier.ts，sync git | 已接原同步entry及私有拒绝来源标记；两层catch重抛原physical前拒绝，普通Git错误保持旧降级；profile未认证 |
-| workspace_terminal | D/features/workspace-directory/terminal-runner.ts，默认 spawn | 已接原默认 producer；当前唯一来源 POST /workspace-terminal/commands，无 Run/Attempt，明确 manual raw。不是 human-gesture proof |
-| workspace_directory_picker | D/features/workspace-directory/directory-picker.ts，默认 execFilePromise | 原18槽漏项，本轮新增第19槽并接原默认 producer；POST /workspace-directory/select，manual UI/raw，不运行原生dialog测试 |
-| external_work_scheduler | C/external-work-scheduler.ts，runShellCommand，shell:true | 已接 Core-owned private record/original producer + Daemon同步guard；直接Core public poll不绕过；beforeRun在run attempt前，独立workflow/lease profile仍未认证 |
-| official_skill_git | C/managed-official-skill-source.ts，defaultGit.run | 已接 Core-owned private record/original producer + Daemon同步guard；原拒绝穿catch/自定义Git不继承proof；同步profile仍未认证，URL固定不等于可信OS启动 |
-| workspace_file_launch | D/features/previews/workspace-file-actions.ts，spawnDetachedProcess | 已接原file-open生产entry，仍raw/external。未来caller变动须重新核来源，不证明human gesture |
-| local_path_open | D/shared/local-path-open.ts，spawnDetached | 已接当前channels workspace POST open生产entry，仍raw/external，不证明human gesture |
-| workspace_file_probe | D/features/previews/workspace-file-actions.ts，open -Ra 与 which/where | 已接原probe entry；固定OS probe/PATH resolver不称trusted bootstrap，profile未认证，unknown保持 |
-| workspace_icon_probe | D/features/previews/workspace-file-open-icons.ts，defaultRuntime.execFile/safeExec | 已接默认original entry；私有拒绝来源穿safeExec/convert，普通失败/缓存/注入runtime不变。mdfind/plutil/sips处理用户可变plist/icon并写temp，bounded icon profile未认证 |
-| keychain_security | D/features/providers/keychain-secret-store.ts，四个固定security同步点 | 已接original entry/private单次record/真实gate provenance；未认证先controlled，四catch保留原gate错误，自定义store不继承default proof；Host/system profile仍待认证 |
-| packaged_codesign | D/runtime/sandbox/packaged-restricted-command-bootstrap.ts，verifyFinalMacosBundle | 已接original entry/private单次record和实际默认Host候选profile；真实Electron public默认verify已成功。candidate未认证，Supervisor前历史后绑定仍sticky；custom verifyBundle不借proof，kernel/issuer仍待接通 |
-| docker_probe | D/runtime/sandbox/docker.ts，runDockerCommand | 未接；尚未查到Daemon生产caller；config binary/PATH/plugins/socket不能靠readiness认证，激活需明确endpoint/argv/profile |
+| macos_native_command | D/runtime/sandbox/macos-native-command.ts，prepared.spawn → sandbox-exec | Received immutable entry, private single launch record, exact original actor/prepared; continue to use the original certified domain, and do not grant other launchers to this actor |
+| unified_exec_raw | D/features/runs/unified-exec-raw-source.ts, spawnOwnedRaw → original spawn | The exact original entry has been connected; the ordinary legacy is controlled. Persistence source/fence/policy/Plan/Skill/approval lineage + complete normalized request double re-verification, Core preclaim read-only access control, private single token; prepared branch is independent, uncertified controlled sources are not allowed to borrow rights |
+| unified_exec_full_access | Same as above, original spawn of independent private token | Added 20th slot user_external; only accepts real persistence Full Access selection/effective policy/effective confirmation/current approval, does not treat undefined dispatch or raw as authorization; does not guarantee isolation |
+| native_input_capture | D/runtime/sandbox/native-input-capture.ts，spawnHelper | The entry in the original effect guard has been connected; unknown is reserved. For subsequent independent input-read profiles, the original certified domain rejects the original workspace and cannot borrow it. |
+| mcp_host_stdio | D/features/mcp/host-stdio-transport.ts，OwnedStdioTransport.start | The actual spawn in the original connection effect has been connected; unknown is retained and will be independent stdio profile in the future. |
+| mcp_sdk_stdio | D/features/mcp/stdio-launcher.ts，private SDK original.start | Connected public facade/private SDK object, constructor inert, metadata Client.connect is the same as deferred gate; unknown reserved |
+| workspace_changes_git | D/features/previews/workspace-changes.ts,boundedGitDiff/share numstat git | Received bounded spawn original entry; shared status/numstat goes to the next row of entries. repo read profile is not authenticated; banning ext-diff is not equal to banning textconv |
+| managed_worktrees_git | D/features/workspaces/managed-worktrees.ts，git → execFileAsync | The shared original entry has been received; read and worktree add/remove still need to be separated from the profile, and the entire slot is not called read-only. |
+| action_classifier_git | D/features/runs/action-classifier.ts，sync git | The original synchronization entry and private rejection source mark have been connected; the two-layer catch rethrows the original physical rejection, and ordinary Git errors keep the old downgrade; the profile is not authenticated |
+| workspace_terminal | D/features/workspace-directory/terminal-runner.ts, default spawn | The original default producer has been connected; the current only source is POST /workspace-terminal/commands, no Run/Attempt, and clear manual raw. Not human-gesture proof |
+| workspace_directory_picker | D/features/workspace-directory/directory-picker.ts, default execFilePromise | The original 18 slots are missing items. This round, the 19th slot is added and connected to the original default producer; POST /workspace-directory/select, manual UI/raw, and the native dialog test is not run. |
+| external_work_scheduler | C/external-work-scheduler.ts，runShellCommand，shell:true | Received Core-owned private record/original producer + Daemon synchronization guard; direct Core public poll is not bypassed; beforeRun is before run attempt, independent workflow/lease profile has not been authenticated yet |
+| official_skill_git | C/managed-official-skill-source.ts，defaultGit.run | Core-owned private record/original producer + Daemon synchronization guard has been connected; the original catch/custom Git does not inherit the proof; the synchronization profile is still not authenticated, and the fixed URL does not mean that the trusted OS starts |
+| workspace_file_launch | D/features/previews/workspace-file-actions.ts，spawnDetachedProcess | The original file-open production entry has been connected and is still raw/external. Future caller changes must re-check the source and do not prove human gestures. |
+| local_path_open | D/shared/local-path-open.ts，spawnDetached | Received current channels workspace POST open production entry, still raw/external, does not prove human gesture |
+| workspace_file_probe | D/features/previews/workspace-file-actions.ts, open -Ra and which/where | The original probe entry has been connected; fixed OS probe/PATH resolver is not called trusted bootstrap, profile is not authenticated, and unknown remains |
+| workspace_icon_probe | D/features/previews/workspace-file-open-icons.ts，defaultRuntime.execFile/safeExec | The default original entry has been connected; the private rejection source passes through safeExec/convert, and the ordinary failure/caching/injection runtime remains unchanged. mdfind/plutil/sips processes user-variable plist/icon and writes temp, bounded icon profile is not authenticated |
+| keychain_security | D/features/providers/keychain-secret-store.ts, four fixed security synchronization points | Received original entry/private single record/real gate provenance; controlled before authentication, four catches retain original gate errors, custom store does not inherit default proof; Host/system profile still needs to be authenticated |
+| packaged_codesign | D/runtime/sandbox/packaged-restricted-command-bootstrap.ts，verifyFinalMacosBundle | The original entry/private single record and the actual default Host candidate profile have been connected; the real Electron public default verification has been successful. The candidate has not been authenticated, and the Supervisor's front and back bindings are still sticky; the custom verifyBundle does not borrow proof, and the kernel/issuer is still waiting to be connected. |
+| docker_probe | D/runtime/sandbox/docker.ts，runDockerCommand | Missed; Daemon production caller has not yet been found; config binary/PATH/plugins/socket cannot be authenticated by readiness, and activation requires clear endpoint/argv/profile |
 
-这20类仍是本次源码追踪范围，**不能仅凭槽数宣称任意未来/仓库外 producer 都覆盖**。静态
-`protected-host-original-entry-manifest.ts` 保持空 sentinel；不把 partial entries 或 fixture20槽填成全量verified。
-Core两个 producer 必须用依赖倒置的原 hook 接线，不反向 import Daemon。
+These 20 categories are still within the scope of this source code tracking.**You cannot claim that any future/outside producer will be covered based on the number of slots.**. static
+`protected-host-original-entry-manifest.ts` Keep sentinel empty; do not fill partial entries or fixture20 slots to fully verified.
+The two Core producers must be wired using the original hook with dependency inversion, and do not import Daemon in reverse.
 
-## 已验证切片及证据限制
+## Verified slices and evidence limits
 
-- Daemon构建 `office-original-entry-hooks-20261005-02.build.log`：实际工具 terminal exit0。01失败是SDK onmessage签名，原日志保留；已按当前SDK单参数透传，原start用Reflect.apply。
-- focused `office-original-entry-hooks-20261005-02.focused.log`：**26/26 exit0**，其中真实SQLite/Tracker14、manual UI2、source-hooks staged8+parent1+portable1。fail/cancel/skip/todo0，2681个Core dist/Daemon source/dist/test输入前后SHA一致。
-- source-hooks使用观察到的mock spawn，仅验证原入口/拒绝发生位置，不是新kernel/profile/descendants proof。manual terminal另有真实shell执行；目录选择器不打开dialog。
-- 五个存在的相邻源测试实际 **87/87 exit0**；原命令还含一个不存在的restricted-command-runtime测试名，被Node忽略，所以不宣称这个不存在套件已执行。正确restricted dispatch及input-post-spawn-failure另外实际**6/6 exit0**。前后manifest一致，最终2681个输入check exit0。
-- Tracker首轮3/14是新测试 matcher 漏完整领域前缀，01日志保留；改为精确Core/Tracker/Group三域code，不变更拒绝语义，14项在上述fresh组合通过。
-- 新Git/file-open六entry切片：Root Daemon tsc **exit0**；`office-git-file-entry-hooks-20261005-01.focused.log`**11/11 exit0**，fail/cancel/skip/todo0，完整Core dist/Daemon source/dist/test before/after SHA manifest匹配。Git8 children+parent、file UI2，均以原公共caller触达；mock producer只证明physical前门位置、catch语义与raw UI分类，不证明真实Git/probe保护域或descendants。
-- 同一输入下四个存在的相邻文件（channel-workspace、host-capability-input、workspace-change-recovery、workspace-file-open-icons）实际 **241/241 exit0**，fail/cancel/skip/todo0；日志 `office-git-file-entry-hooks-20261005-01.adjacent.log`，结束后完整输入 `shasum -c` exit0。
-- Icon默认producer切片：旧dist的公开loader在active stage仍进入原mock exec，mdfind路径3次、plutil路径2次，两个placement断言真RED；原Node24工具收据保留，缺export的4个临时skip未计为通过，最终test已全部移除该skip。Root Node22 fresh Daemon build **exit0**，最终**11/11** 和四相邻**237/237 exit0**，fail/cancel/skip/todo0；完整**3244** Core/Daemon source/dist/test before/after及final check一致。日志 `office-icon-source-hooks-20261005-01.{red,focused,adjacent}.log` 及build receipt。私有original refusal对象+私有defaultRuntime身份重抛，普通工具错误保持旧fallback；public sips late-attach只证明其原finally真实mkdtemp/rm与unknown保留，不证明前序Supervisor保护域。
-- 实际无stage公开loader读取本机VS Code应用图标，原plutil/sips及Promise适配器未替换，返回真实3479-byte PNG并验证cache返回同一对象，Node22 **exit0**、simulation=false。日志 `office-icon-source-hooks-20261005-02.actual-installed.log`；不是GUI/packaged/kernel/descendants验收。01实际运行有exec observer丢失custom promisify适配器，作为有扰动的诊断保留，不用作未改生产语义的验收证据。独立审查最终source SHA一致，无新增confirmed finding。静态manifest依旧空sentinel，未认证profile的unknown不清零。
+- Daemon build `office-original-entry-hooks-20261005-02.build.log`: The actual tool terminal exit0. The failure of 01 is the SDK onmessage signature, and the original log is retained; it has been transparently transmitted according to the current SDK single parameter, and the original start uses Reflect.apply.
+- focused `office-original-entry-hooks-20261005-02.focused.log`：**26/26 exit0**, including real SQLite/Tracker14, manual UI2, source-hooks staged8+parent1+portable1. fail/cancel/skip/todo0, 2681 Core dist/Daemon source/dist/test input SHA is consistent.
+- Source-hooks use observed mock spawns to only verify where the original entry/denial occurs, not the new kernel/profile/descendants proof. The manual terminal also has a real shell execution; the directory selector does not open the dialog.
+- Five existing adjacent sources test actual **87/87 exit0**;The original command also contains a non-existent restricted-command-runtime test name, which is ignored by Node, so it is not declared that this non-existent package has been executed. Correctly restricted dispatch and input-post-spawn-failure are actually **6/6 exit0**. The manifest before and after is consistent, and finally 2681 input check exit0.
+- Tracker's first round of 3/14 is a new test. The matcher leaks the complete domain prefix, and the 01 log is retained; it is changed to the precise Core/Tracker/Group three-domain code without changing the rejection semantics. 14 items are passed in the above fresh combination.
+- New Git/file-open six-entry slice: Root Daemon tsc **exit0**；`office-git-file-entry-hooks-20261005-01.focused.log` **11/11 exit0**, fail/cancel/skip/todo0, complete Core dist/Daemon source/dist/test before/after SHA manifest matching. Git8 children+parent and file UI2 are all reached through the original public caller; mock producer only proves the physical front door location, catch semantics and raw UI classification, but does not prove the real Git/probe protection domain or descendants.
+- Four adjacent files (channel-workspace, host-capability-input, workspace-change-recovery, workspace-file-open-icons) that exist under the same input are actually **241/241 exit0**, fail/cancel/skip/todo0; log `office-git-file-entry-hooks-20261005-01.adjacent.log`, enter it completely after finishing `shasum -c` exit0。
+- Icon default producer slice: the public loader of the old dist still enters the original mock exec in the active stage, the mdfind path is used 3 times, the plutil path is used 2 times, and the two placement assertions are true RED; the original Node24 tool receipt is retained, and the 4 temporary skips lacking export are not counted as passed. In the final test, all the skips have been removed. Root Node22 fresh Daemon build **exit0**,final **11/11** adjacent to four **237/237 exit0**, fail/cancel/skip/todo0; complete **3244** Core/Daemon source/dist/test before/after and final check are consistent. log `office-icon-source-hooks-20261005-01.{red,focused,adjacent}.log` and build receipt. Private original refusal object + private defaultRuntime identity is re-thrown, and ordinary tool errors keep the old fallback; public sips late-attach only proves that its original finally true mkdtemp/rm and unknown are retained, and does not prove the pre-order Supervisor protection domain.
+- There is actually no stage public loader to read the native VS Code application icon, the original plutil/sips and Promise adapter are not replaced, return the real 3479-byte PNG and verify that the cache returns the same object, Node22 **exit0**, simulation=false. log `office-icon-source-hooks-20261005-02.actual-installed.log`; Not GUI/packaged/kernel/descendants acceptance. 01 In actual operation, exec observer loses the custom promisify adapter, which is reserved as a perturbed diagnosis and is not used as acceptance evidence of unchanged production semantics. The independent review found that the source SHA was consistent and there was no new confirmed finding. The static manifest is still empty sentinel, and the unknown of the unauthenticated profile is not cleared.
 
-## 后续固定顺序与不可省略的生命周期门槛
+## Subsequent fixed order and non-omitable life cycle threshold
 
-2026-10-06：unified raw 根因修复已实现，不再仅是只读审计。原 undefined dispatch
-包含正常普通/私聊 Run，故普通 raw 与真实 Full Access 必须独立 source。完整 normalized
-request 在 capture/末次 SQLite check 重算比较，允许真实 input.cwd 的合法子目录；
+2026-10-06: Unified raw root cause fix implemented, no longer just read-only auditing. Original undefined dispatch
+Contains normal normal/private chat Run, so normal raw and real Full Access must be sourced independently. Complete normalized
+request recalculates the comparison in capture/last SQLite check, allowing legal subdirectories of the real input.cwd;
 current owner、workspace policy、Thread Plan、selected Skill profile、delegated requirement、
-exact approval/rule lineage 均重验。Full Access 的 ask/smart/always 都可合法，但缺/伪/未来
-confirmation、policy drift 不得降级普通 raw。Core journal 原 BEGIN IMMEDIATE 内同步
-只读 preflight 先于两条 claim；真实 producer 进入后无 child 的 throw 仍写 observed/unknown，
-前门拒绝才 no-start。旧 untracked settlement 的兼容行为未改，不声称所有内部误用已被禁止。
+Exact approval/rule lineage are re-inspected. Full Access's ask/smart/always are all legal, but missing/pseudo/future
+Confirmation and policy drift cannot be downgraded to normal raw. Core journal original BEGIN IMMEDIATE internal synchronization
+Read-only preflight precedes two claims; after the real producer enters, the throw without child still writes observed/unknown,
+No-start only if the front door refuses. The compatibility behavior of the old untracked settlement has not been changed, and it is not claimed that all internal misuse has been prohibited.
 
-Root fresh Core build exit0，focused28/28、相邻186/186、全套2251/2251 exit0；Daemon
-final build08 exit0，focused61/61、14相邻215/215 exit0，fail/cancel/skip/todo0。
-原 RED、首轮夹具失败和预取消失败日志保留，最终 fixture 修正未放宽产品授权。
-final source/normalizer/unified-exec 冻结输入只读审查无新 confirmed finding，cwd/shell/approvalId
-factory 缺口已闭合。Daemon 全套已 terminal **3121/3123、exit1**：原 genuine nested writer
-正例仍失败，另有审批恢复 QA fan-in 超时，窄同输入 **0/1 exit1**。隔离诊断确认旧
-正向 fixture 缺生产必备 teammateId/delegatedRequirement；只补 canonical step 来源后
-原窄 **1/1**、完整 workflow evidence**72/72 exit0**，不加长等待/不放宽 gate/fan-in/不跳过。
-3264项最终 before/after cmp 和 SHA check 均 exit0；fixture随后变更是新输入，不能借旧full标绿；日志统一为
-`output/e6-20260928/unified-raw-source-20261006-{01,02}.*`。这些源码/SQLite 回归不是
-kernel/profile/descendant/packaged 认证，固定 manifest 仍空、U gate 不开放。
+Root fresh Core build exit0, focused28/28, adjacent 186/186, full set 2251/2251 exit0; Daemon
+final build08 exit0, focused61/61, 14 adjacent 215/215 exit0, fail/cancel/skip/todo0.
+Original RED, first-round fixture failure and pre-cancellation failure logs are retained, and final fixture corrections do not relax product authorization.
+final source/normalizer/unified-exec freeze input read-only review no new confirmed finding, cwd/shell/approvalId
+factory The gap is closed. The complete set of Daemon has been terminal **3121/3123、exit1**：original genuine nested writer
+The positive example still fails, and there is another approval recovery QA fan-in timeout, narrow the same input **0/1 exit1**. Isolation diagnostic confirms old
+The forward fixture lacks the production necessary teammateId/delegatedRequirement; only the canonical step source is added.
+original narrow **1/1**, complete workflow evidence **72/72 exit0**, no longer wait/no relaxation of gate/fan-in/no skipping.
+The final before/after cmp and SHA check of 3264 items are both exit0; subsequent changes to the fixture are new inputs and cannot be borrowed from the old ones. The full mark is green; the logs are unified as
+`output/e6-20260928/unified-raw-source-20261006-{01,02}.*`. These source/SQLite regressions are not
+Kernel/profile/descendant/packaged authentication, fixed manifest is still empty and U gate is not open.
 
-### Core-owned hook 当前实现与验证边界（2026-10-06）
+### Core-owned hook current implementation and verification boundaries (2026-10-06)
 
-根因已经核实：Core 的私有 defaultGit.run / runShellCommand 原来直接到 native producer，
-业务 caller 的 options 检查会漏直接 Core 调用和异步物理点。下述 source/bridge 链已经应用，
-不是 profile/kernel/descendants 认证，也不发行完整 coverage：
+The root cause has been verified: Core's private defaultGit.run / runShellCommand originally went directly to the native producer.
+The options check of the business caller will miss direct Core calls and asynchronous physical points. The following source/bridge chain has been applied,
+Not profile/kernel/descendants certified, nor full coverage issued:
 
-- Core 自持 immutable original entry、私有 opaque 单次 record 和创建时捕获的原 producer；
-  record 绑定 native 参数，不公开 capture/ungated invokeOriginal 给调用者。不 import Daemon。
-- Daemon 只对两个真实 Core export 的 exact identity 安装一次同步 guard bridge；guard 只做
-  gate/entered 通知，不接收可替换 launch callback。直接 Core invoke 同样走 guard；拒绝 clones、
-  同名伪 source、重复安装、async/thenable/非 undefined 回调和借用 prepared actor。
-- 安装前已进入原 producer 的 sticky unknown 不能清零；每次 registry bind 都检查它，后绑定
-  也要关闭 coverage。多个 registry 共用同一 bridge，任一 active stage 拒绝即不得 native entry。
-- Official Git 的原 catch 仅对真实 guard refusal identity 重抛原对象，普通 Git 失败保持原
-  unavailable 包装。自定义 git 不触发默认 source，不把 single-flight 的同一 Promise 当来源证明。
-- Scheduler guard 位于原 spawn 前。内部 catch 不把前门拒绝写成 retry_wait/成功 artifact；
-  原 lease finally 仍释放。后台 timer 必须消费失败并明确记录/停止，不产生 unhandled rejection。
-  此处在 Run/Attempt 之前，不能伪造 Run actor；后续 profile 必须来自真实 workflow/lease 身份。
-- 新测试区分实际 SQLite stage + mock native placement 与无 stage 真实本地 shell 正例；
-  不连接 Git 网络，不借此宣称 kernel/profile/descendants 已认证，不填空 manifest。
+- Core has its own immutable original entry, private opaque single record and original producer captured at creation time;
+  record binds native parameters and does not expose capture/ungated invokeOriginal to the caller. Do not import Daemon.
+- Daemon only installs synchronization guard bridge once for the exact identity of two real Core exports; guard only does
+  gate/entered notification, does not receive replaceable launch callback. Direct Core invoke also uses guard; reject clones,
+  Same-name pseudo-sources, duplicate installations, async/thenable/non-undefined callbacks and borrowed prepared actors.
+- The sticky unknown that has been entered into the original producer before installation cannot be cleared; it is checked every time registry bind is performed and then bound.
+  Also turn off coverage. Multiple registries share the same bridge. If any active stage is rejected, native entry will not be allowed.
+- Official Git's original catch only rethrows the original object for real guard refusal identity. Ordinary Git fails to keep the original object.
+  unavailable packaging. Customized git does not trigger the default source, and does not use the same Promise of single-flight as source proof.
+- Scheduler guard is located in front of the original spawn. Internal catch does not write front door rejection as retry_wait/success artifact;
+  The original lease is finally released. The background timer must consume failures and clearly record/stop them without generating unhandled rejection.
+  Here before the Run/Attempt, the Run actor cannot be forged; subsequent profiles must come from the real workflow/lease identity.
+- New test differentiates between real SQLite stage + mock native placement and real native shell without stage;
+  Do not connect to the Git network, do not claim that kernel/profile/descendants is certified, and do not fill in the empty manifest.
 
-两registry guard先全部只读检查，只有全部允许进入原producer才写native history/coverage unknown。
-原inactive-first/active-second拒绝不能污染前registry；两个顺序的回归在关闭原stage后对原两个
-registry重新register/close，不reset或重建。prebinding或已进入的history不因后来成功而清零。
-Root Core/Daemon fresh构建均exit0；Core原相邻32/32、新source suite03 **30/30 exit0**、
-Core full **2251/2251 exit0**、Daemon十一相邻**216/216 exit0**，fail/cancel/skip/todo0。
-原 prebridge **13/30 exit1** 保留；fresh02**27/30 exit1** 中两child的递归Node runner环境
-已独立诊断，删除子env `NODE_TEST_CONTEXT` 后固定TAP/真实执行统计，未削弱安全断言。
-这不是17个独立产品缺陷或kernel测试。final03 Daemon full **3152/3153 exit1**，唯一原Office
-nested writer正例仍失败（731行），未删/skip/改为blocked；3271项before/after cmp与finalcheck
-均exit0。所有运行句柄已收terminal，不再等待或重跑旧input。证据 `core-original-hooks-20261006-{01,02,03}.*`。
-独立source和测试段审查无新confirmedfinding，manifest仍空sentinel，U gate保持关闭。
+The two registry guards first check all read-only, and only write native history/coverage unknown when all are allowed to enter the original producer.
+The original inactive-first/active-second rejection cannot pollute the former registry; the regression of the two sequences will affect the original two after closing the original stage.
+Registry re-register/close without reset or rebuild. Prebinding or entered history will not be cleared due to subsequent success.
+Root Core/Daemon fresh builds all exit0; Core original adjacent 32/32, new source suite03 **30/30 exit0**、
+Core full **2251/2251 exit0**, Daemon eleven adjacent **216/216 exit0**，fail/cancel/skip/todo0。
+original prebridge **13/30 exit1** Reserved; fresh02 **27/30 exit1** The recursive Node runner environment of the two children
+Diagnosed independently, deleted subenv `NODE_TEST_CONTEXT` Post-fixed TAP/real execution statistics without weakening security assertions.
+This is not 17 independent product defects or kernel testing. final03 Daemon full **3152/3153 exit1**, the only original Office
+The nested writer example still failed (line 731), the undeleted /skip/ was changed to blocked; 3271 items before/after cmp and finalcheck
+All exit0. All running handles have been closed to the terminal, and there is no need to wait or rerun the old input. evidence `core-original-hooks-20261006-{01,02,03}.*`。
+There is no new confirmed finding in the independent source and test segment review, the manifest is still empty sentinel, and the U gate remains closed.
 
-### Keychain/codesign 原入口与 generic 两阶段验证（2026-10-06）
+### Keychain/codesign original entrance and generic two-stage verification (2026-10-06)
 
-上述两个source现已接通；未认证的system标签不授豁免，暂为controlled+stickyunknown。
-自定义secret store/verifyBundle不继承默认sourceproof；CLI在Supervisor前的codesign原历史
-在后绑定仍保留。source私有WeakMap中的frozen opaque record先单次consume，再全registry
+The above two sources are now connected; the uncertified system tag is not exempted and is temporarily controlled+stickyunknown.
+Customized secret store/verifyBundle does not inherit the default sourceproof; CLI’s original codesign history before Supervisor
+The post-binding remains. The frozen opaque record in the source private WeakMap is consumed once, and then the entire registry is consumed.
 readonly gate；无效record/consumer错误不污染coverage、不制造本entry真实拒绝来源。
-只有exact entry实际gatecatch加入私有WeakSet；consumer、entered通知或原producer复用旧
-Error均撤旧标签；原native Promise的identity保留，ordinary thenable getter不执行。
-私有record和consumer不作为public factory依赖参数，不公开任意argv或native callback。
+Only the exact entry is actually added to the private WeakSet by gatecatch; the consumer, entered notification or original producer reuses the old
+Error removes the old labels; the identity of the original native Promise is retained, and the ordinary thenable getter is not executed.
+Private record and consumer are not used as public factory dependency parameters, and do not expose any argv or native callback.
 
-Root旧dist public suite **3/27 exit1**，明确四keychain/codesign active stage仍进入原observer；
-其余连带/缺export不宣称独立缺陷。apply后的build02 exit0、focused **49/51 exit1**：
-27source通过，额外通知抛旧Error反例失败。Root仅把通知纳入原producertry/catch，不清sticky；
-fresh build03 exit0，最终三套 **81/81 exit0**（27source/24inventory/30Core hooks）与十一相邻**218/218 exit0**，fail/cancel/skip/todo0。完整3273项before/after cmp/final SHA check exit0，
-actual delta独立审查无新confirmedfinding。证据 `bootstrap-original-hooks-20261006-{01,02,03}.*`。
-旧full **3152/3153** 为新Keychain/codesign前快照；未跑此增量下的新全仓/GUI验收。
-这里所有security/codesign均为原producer observer，没有读真实keychain或运行真实签名工具，
-dummy App配置不是trust/profile/kernel/descendant认证；不能据81+218发行scope或Core safe。
+Root old dist public suite **3/27 exit1**, it is clear that the four keychain/codesign active stages still enter the original observer;
+The remaining joint/missing exports do not claim independent defects. build02 exit0, focused after apply **49/51 exit1**：
+27source passed, and the additional notification failed to throw the old Error counterexample. Root only incorporates the notification into the original producertry/catch, not sticky;
+fresh build03 exit0, the final three sets **81/81 exit0**(27source/24inventory/30Core hooks) adjacent to eleven
+**218/218 exit0**, fail/cancel/skip/todo0. Complete 3273 items before/after cmp/final SHA check exit0,
+actual delta independent review no new confirmedfinding. evidence `bootstrap-original-hooks-20261006-{01,02,03}.*`。
+old full **3152/3153** This is a snapshot before the new Keychain/codesign; the new full warehouse/GUI acceptance under this increment has not been run.
+All security/codesign here are the original producer observer, without reading the real keychain or running the real signing tool.
+The dummy App configuration is not trust/profile/kernel/descendant certified; it cannot issue scope or Core safe according to 81+218.
 
-### Packaged codesign 实际候选增量（2026-10-06）
+### Packaged codesign actual candidate increment (2026-10-06)
 
-新 source 从原 Host 模块加载时的 Electron/executable/pid/epoch 捕获；原默认 public
-bootstrap 才走固定 sandbox-exec/codesign profile，注入 dependencies/custom verifier
-不借此身份。真实 App 与 ancestor/file FD、系统 executable/dyld 原 bytes 都在物理入口
-前重验。首个 acquired seal mismatch 仍关闭刚取得的自有 FD；后续 foreign reuse/EBADF
-保留 unknown，close failure 不重试整数。独立审查修订草稿 `86e351d8…` 无新 confirmed finding。
+The new source captures Electron/executable/pid/epoch when loading from the original Host module; the original default is public
+Bootstrap uses fixed sandbox-exec/codesign profile and injects dependencies/custom verifier
+Not by this identity. The real App, ancestor/file FD, system executable/dyld original bytes are all in the physical entrance
+Retest beforehand. The first acquired seal mismatch still closes the newly acquired own FD; subsequent foreign reuse/EBADF
+Reserve unknown, close failure not retry integer. Independent review of revised draft `86e351d8…` No new confirmed findings.
 
-Root apply 与 fresh Daemon build01 exit0。实际已安装 QA Electron44.1.1/Node24.19.0
-加载最新 dist，无 dependencies override 的 public bootstrap，经新 profile 验签成功
-exit0。bootstrap/inventory 相邻 **51/51**、packaged/native/staging**67/67 exit0**，
-fail/cancel/skip/todo0；五个候选源码/dist/patch 输入 SHA 检查一致。证据：
+Root apply with fresh Daemon build01 exit0. QA Electron44.1.1/Node24.19.0 is actually installed
+Load the latest dist, public bootstrap without dependencies override, and successfully verify the signature of the new profile
+exit0. bootstrap/inventory adjacent **51/51**、packaged/native/staging **67/67 exit0**，
+fail/cancel/skip/todo0; input SHA of five candidate source codes/dist/patch to check for consistency. evidence:
 `output/e6-20260928/packaged-codesign-host-profile-20261006-01.*`。
 
-这里只确认真实 original source/profile 能完成固定验签；没有访问真实 Keychain、启动
-Desktop/Host、写真实 DB 或新包 GUI 验收。仍 `candidate_unverified`，不借 Run actor，
-prebinding history 仍 unknown。新 source 机制模拟 **13/13 exit0**；loader仅提供两个精确
-compiled JS原bytes，App/OS/native仍虚拟，不作为认证。首次loader/依赖缺失日志保留。
+Here we only confirm that the real original source/profile can complete the fixed signature verification; there is no access to the real Keychain and startup
+Desktop/Host, write real DB or new package GUI acceptance. still `candidate_unverified`, without borrowing the Run actor,
+prebinding history is still unknown. New source mechanism simulation **13/13 exit0**;Loader only provides two precise
+The original bytes of compiled JS, App/OS/native are still virtual and are not used for authentication. The first loader/dependency missing log is retained.
 
-实际新 kernel02 **exit0**：原默认public tuple/source一致、实际native PID/status0；
-三个布局各五真实进程（fork/exec及doublefork/setsid均发生）。原pipe布局40项、额外
-FD3压力40项路径/IPC/SIGCONT均EPERM；原pipe五个Host文件FD均EBADF。
-**额外FD3实际可read/mmap RO/RW并写入**，不能声称profile撤销既有FD权限；认证
-必须固定原pipe、不传Host私有FD/port，跨record不能借proof。task_for_pid无沙盒
-控制同样被拒，结论inconclusive、不新增权限。unsigned dummy签名校验真实exit1，
-不把失败变为default签名成功。cleanup errors=[]，仅新临时SQLite/目录被创建和删除。
-kernel01 Ruby Gem预载被/Library EPERM阻断；仅probe加`--disable-gems`，生产profile/
-options未改。证据 `packaged-codesign-host-profile-20261006-{01,02}.kernel.log` 与
-`05.mechanism.log`，候选五输入check仍全匹配；不是GUI或完整scope证据。
+actual new kernel02 **exit0**: The original default public tuple/source is consistent with the actual native PID/status0;
+Each of the three layouts has five real processes (both fork/exec and doublefork/setsid occur). Original pipe layout 40 items, additional
+The 40 items of FD3 pressure path/IPC/SIGCONT are all EPERM; the original pipe's five Host files FD are all EBADF.
+**Additional FD3 can actually read/mmap RO/RW and write**, cannot claim profile to revoke existing FD permissions; authentication
+The original pipe must be fixed, the Host’s private FD/port must not be transferred, and proof cannot be borrowed across records. task_for_pid no sandbox
+Control is also denied, the conclusion is inclusive, and no new permissions are added. unsigned dummy signature verification true exit1,
+Do not change failure to default signature success. cleanup errors=[], only new temporary SQLite/ directories are created and deleted.
+kernel01 Ruby Gem preload is blocked by /Library EPERM; only probe is added`--disable-gems`, production profile/
+options have not been changed. evidence `packaged-codesign-host-profile-20261006-{01,02}.kernel.log` and
+`05.mechanism.log`, candidate five input check still fully matches; not GUI or full scope evidence.
 
-下个gate是原Host issuer/epoch/private record/domain held-FD custody。审核固定OS/
-renderer/producer规则、动态绑定actualApp，不静态pin旧QA全tuple。原certified历史需
-保留App/ancestor capability，不靠JSON、返回/exit计数退休；已有unknown不清。Node/
-libuv FD继承、fallback、App路径编码仍需静态审。CLI无catch，未知审核版本仅关保护
-能力，不能导致正常packaged Host全体启动失败；identity/tampering/genuinegate不得
-fallback。源码未接issuer，U与完整manifest仍关闭，不凭本有界矩阵发行证书。
+The next gate is the original Host issuer/epoch/private record/domain held-FD custody. Review fixed OS/
+Renderer/producer rules, dynamic binding to actualApp, no static pin old QA full tuple. Original certified history required
+Retain App/ancestor capability, do not rely on JSON, return/exit count and retire; it is unknown. Node/
+libuv FD inheritance, fallback, and App path encoding still require static review. CLI has no catch, and the unknown audit version is only for protection
+Ability, cannot cause normal packaged Host to fail to start as a whole; identity/tampering/genuinegate must not
+fallback. The source code is not connected to the issuer, U and the complete manifest are still closed, and the certificate is not issued based on this bounded matrix.
 
-下一gate为逐族实际profile/descendants与原native adapter。Docker尚无生产caller，不为
-完整槽位凭空启用。固定manifest仍空sentinel，不拿当前source GREEN证明逐族profile/closure。
+The next gate is the actual profile/descendants and the original native adapter by family. Docker does not yet have a production caller, not for
+Complete slots are enabled out of thin air. Fixed the manifest still empty sentinel, and the current source GREEN certificate is not used to prove the profile/closure by family.
 
-1. 接其余确切 original physical hooks，raw/external来源不能借字符串豁免。
-2. 逐族核新 input/stdio/Git/worktree/hooks/official-sync/icon profile，保留独立原source/caps；仅公用机械实现。
-3. unknown进程历史不能因leader exit、pipe close、kill、deadline或计数阈值退休；同步或Promise返回也不自动证明未知descendants已闭合。
-4. 目前永久unknown gate保守正确，但日常无stage Git/probe若仍raw启动，会使同Host后续Office scope一直不可发行。**不是清零tombstone解决**；需要认证其真实保护域，或具备完整原descendants closure事实后才能安全退休。保持普通无stage行为，未知scope failclosed。
-5. 真正完整静态manifest、同Supervisor原issuer、bootstrap异常原stage FD cleanup、原factory/reservation固定adapter接线后，才能进入scope成功发行验收。
+1. Following the remaining exact original physical hooks, raw/external sources cannot be exempted by strings.
+2. New input/stdio/Git/worktree/hooks/official-sync/icon profile family by family, retaining independent original source/caps; only public mechanical implementation.
+3. The unknown process history cannot be retired due to leader exit, pipe close, kill, deadline or count threshold; synchronization or Promise return does not automatically prove that unknown descendants have been closed.
+4. At present, the permanent unknown gate is conservatively correct, but if Git/probe without stage is still started raw, subsequent Office scopes of the same host will not be released.**It is not solved by clearing tombstone**; It is necessary to certify its true protection domain, or have complete original descendants closure facts before it can be safely retired. Maintain normal stageless behavior, unknown scope failclosed.
+5. Only after a truly complete static manifest, the original issuer of the Supervisor, the original stage FD cleanup of the bootstrap exception, and the original factory/reservation fixed adapter wiring can the scope be successfully released and accepted.
 
-未决用户选择：无。本账本不授权新特权或Full Access语义变化。未决实施证据为新profile/descendants、SDK实际artifact、Core原hook、Host/system binary与Docker启用来源；延后任何一项，相关Office capability仍不safe，U gate不开放。
+Pending user selections: None. This ledger does not authorize new privileges or changes to Full Access semantics. The pending implementation evidence is new profiles/descendants, actual SDK artifacts, Core original hooks, Host/system binary and Docker enablement sources; if any of them are delayed, the related Office capabilities are still unsafe and the U gate is not open.

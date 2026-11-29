@@ -1,57 +1,57 @@
-# A23 自动化上下文条目预算检查点
+# A23 Automation context entry budget checkpoint
 
-基线为 #549 merge `5da1152d72aa03aa2cf687d2f7c6f0c963eb5fa8`。
-本记录是 A23 源码与定向回归的检查点，不是 Office approved、真实 App 或 packaged acceptance 总体验收。
-主 CI 按用户要求不查、不启、不等、不作门槛，不作 CI-pass 宣称。
+The baseline is #549 merge `5da1152d72aa03aa2cf687d2f7c6f0c963eb5fa8`。
+This record is a checkpoint of A23 source code and directed regression, not Office approved, real App or packaged acceptance.
+The main CI will not be checked, opened, wait, or thresholded according to user requirements, and will not make CI-pass declarations.
 
-## 实现合同
+## realize the contract
 
-细设计见 `automation-context-item-budget-2026-10-15.md`。
-共享 Core validator 只接受缺省或正 safe integer；缺省不发明全局32上限。
-builder 按原 selector/query 顺序选完整 occurrence，每条同时拥有 ref 和完整 Markdown，
-brief 整块算一条、重复 selector 按次数计数。正文与 refs、context artifact、durable request、
-实际 Runner task 来自同一集合；省略提示保留，预算耗尽仍显示 missing/unsupported 警告。
+Detailed design opinions `automation-context-item-budget-2026-10-15.md`。
+The shared Core validator only accepts the default or positive safe integer; the default does not create a global upper limit of 32.
+The builder selects complete occurrences in the order of the original selector/query, and each item has both ref and complete Markdown.
+The whole block of brief is counted as one line, and the repeated selector is counted by the number of times. Text and refs, context artifact, durable request,
+The actual Runner tasks are from the same collection; omitting the prompt retention, missing/unsupported warnings are still shown when budget is exhausted.
 
-HTTP/Core/draft 写前拒绝非法预算，不留新 thread/definition；历史坏配置仍可禁用或归档。
-非 heartbeat 在 queued/idempotency 写入前构建；duplicate 先复用既有事实。
-heartbeat 保独立续跑路径，不截其指令、不新增 deterministic context/refs artifact。
-没有修改 selector 权限、query limits、recurrence、表、历史或执行权限。
+HTTP/Core/draft rejects illegal budgets before writing, leaving no new thread/definition; historical bad configurations can still be disabled or archived.
+Non-heartbeat builds before queued/idempotency is written; duplicate reuses existing facts first.
+heartbeat maintains an independent continuation path, does not intercept its instructions, and does not add deterministic context/refs artifacts.
+No modify selector permissions, query limits, recurrence, table, history, or execute permissions.
 
-## 实际验证
+## Actual verification
 
-Root 首次真实 public preview/run 为 1 pass / 2 fail：显式预算32收到33条；足预算64正例通过。
-原 RED 不改写，修复后 fresh Core/Daemon tsc 均 actual exit0。
+Root's first real public preview/run is 1 pass / 2 fail: 33 items were received with an explicit budget of 32; a positive example was passed with a full budget of 64.
+The original RED is not rewritten, and after the repair, the fresh Core/Daemon tsc is actual exit0.
 
 - public10 + pure33：43/43，actual exit0，3878.172875ms。
-- 新真实普通 source→heartbeat / completed-key replay：2/2，actual exit0，1368.934084ms。
-- API/draft race/recurrence/timer/Core Store五文件：138/138，actual exit0，31995.549167ms。
-- 当前 Desktop source-input：360/360，actual exit0，15348.100458ms。
-- 各组 fail/cancelled/skipped/todo 均0；43+2为分次执行，不伪称单次45项。
+- New real normal source→heartbeat/completed-key replay: 2/2, actual exit0, 1368.934084ms.
+- API/draft race/recurrence/timer/Core Store five files: 138/138, actual exit0, 31995.549167ms.
+- Current Desktop source-input: 360/360, actual exit0, 15348.100458ms.
+- The fail/cancelled/skipped/todo values ​​of each group are all 0; 43+2 is executed in batches, not pretending to be 45 items in a single time.
 
-Public 使用真实 loopback HTTP/SQLite/orchestration、原 Pi input assembler 和 no-model RecordingRunner；
-pure 使用明确 Store double。没有调用付费模型或日常数据库。
-Desktop esbuild 实际4106 runtime / 1211 authored runtime inputs，九 workspace dist inputs=0；
-native compiler/codesign synthetic、artifactExecuted=false，不冒真实安装/App通过。
+Public uses real loopback HTTP/SQLite/orchestration, original Pi input assembler and no-model RecordingRunner;
+pure uses an explicit Store double. There are no calls to paid models or daily databases.
+Desktop esbuild actual 4106 runtime / 1211 authored runtime inputs, nine workspace dist inputs=0;
+native compiler/codesign synthetic, artifactExecuted=false, do not risk the real installation/App passing.
 
-原23项source/dist/design/tests/inventory在运行后仍全匹配；加新heartbeat文件为最终24项。
-owned guard 所有当前网络拒绝计数为0；两guard记录共12次被 exec 前拒绝的 Keychain 尝试，
-没有实际系统Keychain读取，不能称全部suite零attempt，未绑定PID与suite故不擅自归因。
+The original 23 items of source/dist/design/tests/inventory still match after running; the new heartbeat file is added to the final 24 items.
+owned guard All current network rejection counts are 0; both guards record a total of 12 Keychain attempts that were rejected before exec,
+Without actual system Keychain reading, all suites cannot be said to have zero attempt. PIDs and suites are not bound, so unauthorized attribution is not allowed.
 
-## 证据绑定
+## evidence binding
 
-路径相对开发输出 `output/e6-20260928/a23-20261015/`，不宣称输出日志进入发布包。
+Path relative development output `output/e6-20260928/a23-20261015/`, does not claim that the output log enters the release package.
 
-| 记录 | SHA-256 |
+| Record | SHA-256 |
 | --- | --- |
-| 原RED `context-budget-first.log` | `9b05910f86222727e9c3199e2b7ccd4f5be878850da43b7c1f8b73f089f129c2` |
-| 修后43 `context-budget-first-postfix-full.log` | `eb2336c0dc3d0e184bacba32c1dba0e0c2304cf62e09e202fd42d704238b4edf` |
-| 新2 `heartbeat-and-duplicate-first.log` | `09d44d3e2e35b819500ccd58fa9343fc07c3f8fed200f838f7cd8ec9f77563c1` |
-| 相邻 `automation-neighbors.log` | `386d0ebeedfd133d9ac7420a484754d3a0adefe4b7987959297185e3e77a7092` |
+| Original RED `context-budget-first.log` | `9b05910f86222727e9c3199e2b7ccd4f5be878850da43b7c1f8b73f089f129c2` |
+| After revision 43 `context-budget-first-postfix-full.log` | `eb2336c0dc3d0e184bacba32c1dba0e0c2304cf62e09e202fd42d704238b4edf` |
+| New 2 `heartbeat-and-duplicate-first.log` | `09d44d3e2e35b819500ccd58fa9343fc07c3f8fed200f838f7cd8ec9f77563c1` |
+| adjacent `automation-neighbors.log` | `386d0ebeedfd133d9ac7420a484754d3a0adefe4b7987959297185e3e77a7092` |
 | Desktop `desktop-current-source-inputs.log` | `b9e5a585c7e2551374bd6f1f6e586869bb76f62c3189bef52f2dc1ff51eaa740` |
-| 最终24 manifest `final-source-dist-test-after.sha256` | `7c20660684857e80e0292737d400ab1fcb7550f2245997e6921ee7ae76aad71b` |
-| 未实施者独审 `final-independent-review-20261015.md` | `f7da47c70615bb74188849198d21d1fe4e7f8bf5b904cf739311027fac466fe8` |
+| Final 24 manifest `final-source-dist-test-after.sha256` | `7c20660684857e80e0292737d400ab1fcb7550f2245997e6921ee7ae76aad71b` |
+| Individual review for those who have not implemented it `final-independent-review-20261015.md` | `f7da47c70615bb74188849198d21d1fe4e7f8bf5b904cf739311027fac466fe8` |
 
-Root 已全文读独审并核hash；选定范围无剩余已确认缺陷，approved=false。
-小型 validator 和纯投影保模块边界；既有 routes/store/schemas 大文件只加必要入口校验，未扩成重构。
-A23 无未决产品选择；A24、其它具名项、A18强OSrace、具体Office用户批准、新包与12类真实GUI仍未完成。
-另一writer文档不改不纳入此检查点，根checkout不改；E6总目标保持active。
+Root has read the full text and independently reviewed and verified the hash; there are no remaining confirmed defects in the selected range, approved=false.
+Small validators and pure projections preserve module boundaries; the existing routes/store/schemas large files only add necessary entry verification and are not expanded and reconstructed.
+A23 No product selection pending; A24, other named items, A18 strong OSrace, specific Office user approvals, new packages and 12 types of real GUIs are not yet complete.
+If the other writer document is not changed, it will not be included in this checkpoint, and the root checkout will not be changed; the overall target of E6 remains active.

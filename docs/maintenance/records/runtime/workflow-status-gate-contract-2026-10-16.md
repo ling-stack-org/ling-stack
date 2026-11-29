@@ -1,72 +1,72 @@
-# B-008：Workflow 等待状态与 gate 限定不丢失
+# B-008: Workflow waiting state and gate restrictions are not lost
 
-日期：2026-10-16
-状态：三处产品最小修复已实施。首 RED 31 项 16 pass / 15 fail、actual exit 1；
-fresh Core/Daemon build actual exit 0，五完整文件最终 144/144 actual exit 0、零失败/取消/跳过。
-未实施者窄审 `b008-status-gate-independent-review-20261016.md` 无确认阻断，approved=false；不是 App 验收。
+Date: 2026-10-16
+Status: Three minimal product fixes implemented. First RED 31 items 16 pass / 15 fail, actual exit 1;
+fresh Core/Daemon build actual exit 0, five complete files final 144/144 actual exit 0, zero failures/cancellations/skips.
+Those who have not implemented will be subject to narrow review `b008-status-gate-independent-review-20261016.md` No confirmation blocking, approved=false; not App acceptance.
 
-## 根因和边界
+## Root causes and boundaries
 
-- `workspace-types.ts` 的 Workflow / Step union 已包含 `waiting_for_input`，但对应 runtime
-  arrays 缺少该值。状态机和真实 `commitUserInputYield` 支持此状态，GET query 及 custom
-  template parser 却依赖漏值数组而拒绝合法值。
-- graph gate parser 使用没有 allowed whitelist 的 string-array reader；编译后将 gate 直接
-  写入 step metadata。Core mapper 遇到未知列表，或漏值数组拒绝的合法 waiting 列表时，
-  把 `requiredForStatuses` 变为 `undefined`，但仍保留 gate。
-- orchestrator selector 把 absent 当 any；实际 post-gate 调用传入 `succeeded`。因此
-  waiting-only / unknown 列表可能变为 succeeded 后额外审批、阻塞，而不是准确的原限定。
-  目前只确认这条静态链，不声称日常数据库已发生误审批或权限绕过。
+- `workspace-types.ts` The Workflow / Step union is included `waiting_for_input`, but corresponding to runtime
+  The value is missing from arrays. State machines and reality `commitUserInputYield` Support this status, GET query and custom
+  The template parser however relies on leaky arrays and rejects legal values.
+- graph gate parser uses string-array reader without allowed whitelist; after compilation, gate will be directly
+  Write step metadata. When Core mapper encounters an unknown list, or a valid waiting list rejected by a leaky value array,
+  Bundle `requiredForStatuses` become `undefined`, but still retain the gate.
+- orchestrator selector treats absent as any; the actual post-gate call is passed in `succeeded`. therefore
+  The waiting-only / unknown list may become additional approval or blocking after succeeded, rather than the exact original limit.
+  Currently, we only confirm this static link and do not claim that misapproval or permission bypass has occurred in the daily database.
 
-## 最小完整合同
+## minimum complete contract
 
-| 列表输入 | HTTP graph / custom template | 持久化读取 | selector 原语义 |
+| List input | HTTP graph / custom template | Persistent reading | selector original semantics |
 | --- | --- | --- | --- |
-| 未提供 / undefined | 接受，保持未提供 | 保持未提供 | any-status（保留原行为） |
-| `[]` | 接受并保留 | 保留 `[]` | matches-none（保留原行为） |
-| 全部为合法 Step 状态的数组 | 接受，包含 `waiting_for_input` | 原样保留 | 仅匹配所列状态 |
-| unknown / 空字符串 / mixed / null / scalar | 拒绝，无编译写入 | 显式 invalid-record 错误，中止读取/编排 | 不允许退化为 any，不丢 gate |
+| Not provided / undefined | Accept, keep unoffered | remain unprovided | any-status (preserve original behavior) |
+| `[]` | accept and keep | reserve `[]` | matches-none (retain original behavior) |
+| An array of all legal Step states | accept, include `waiting_for_input` | Leave it as is | Matches only listed states |
+| unknown / empty string / mixed / null / scalar | Rejected, no compilation is written | Explicit invalid-record error, abort reading/arranging | Degradation to any is not allowed, and gate is not lost. |
 
-1. runtime arrays 与 union / state machine 的合法闭集一致；非法 GET status 仍拒绝。
-2. graph 与 custom template 使用同一 Core Step 闭集，不建立第二份产品枚举。
-3. mapper 区分 absent 和 present-but-invalid。最小实现可在非法 present list 时抛出可辨识的
-   `workflow_step_gate_statuses_invalid` 错误；不通过丢整 gate、过滤未知元素或用空数组
-   掩盖损坏。调用者不得捕获后继续当作无 gate 编排；合法数据读取不改变。
-4. 本项不改变 post-gate 触发时机：目前只在成功收尾时按 `succeeded` 选择；保留 waiting-only
-   列表不等于实现“等待输入时触发 post 审批”。不放宽 PATCH 任意状态，也不替代 Host
-   yield / answer 的原子协调。
-5. 不改 pre gate、autoStart 或其确认策略（B-013）；不扩 lease（B-011），不增加表，不修改
-   历史数据。坏记录保持显式故障，不自动猜测修复。
+1. runtime arrays are consistent with legal closures of union / state machine; illegal GET status is still rejected.
+2. graph and custom template use the same Core Step closure and do not create a second product enumeration.
+3. The mapper distinguishes between absent and present-but-invalid. A minimal implementation that throws an identifiable
+   `workflow_step_gate_statuses_invalid` Error; not passing integer gate, filtering unknown elements, or using empty array
+   Cover up the damage. The caller must not continue to treat it as gateless orchestration after capturing; legal data reading will not change.
+4. This item does not change the post-gate triggering time: currently it is only pressed when the ending is successful. `succeeded` Select; keep waiting-only
+   The list is not equivalent to implementing "trigger post approval while waiting for input". Does not relax PATCH arbitrary status, nor replace Host
+   Atomic coordination of yield / answer .
+5. Do not change pre gate, autoStart or their confirmation strategy (B-013); do not expand lease (B-011), do not add tables, do not modify
+   historical data. Bad records remain explicitly faulty, with no automatic guesswork repair.
 
-## Test-only 冻结
+## Test-only freeze
 
 `packages/daemon/test/workflow-status-gate-contract.test.mjs`：
 
-- 独立、显式 repo-local SQLite 路径；不读取真实 HOME、凭据或模型。只使用本地 fixture
-  runner，没有真实网络请求或真实 App/Daemon 服务。
-- 完整 runtime 闭集及 GET query 正/反例；真实 Core request + Host yield 后 Step 为 waiting，
-  再通过合法 workflow 状态迁移建立 parent waiting，走真实 GET collection handler。
-  此例不声称 Host yield 自动聚合 parent workflow 状态。
-- graph / custom template 合法 waiting、完整合法数组、absent、empty；非法 unknown / mixed /
-  null / scalar 一律在 parser 拒绝，不能进入 compile。
-- 实际 parse → compile → SQLite reopen 保留限定；运行真实 `executeRunRequest` 生命周期，
-  fixture runner 实际读取隔离文件并发出 read 事件，Host 产生 succeeded Run，再由真实
-  `finalizeOrchestratedWorkflowStepRun` 检验 waiting-only / empty 不产生 post approval，
-  absent / succeeded-only 仍产生原 post approval。
-- 测试拥有的 raw SQLite 故障注入仅用于 malformed persisted 列表。真实终态后注入，get 与
-  finalizer 必须显式错误，审批 / 状态 / artifacts / ledger 零新增，重开仍拒绝；不修改日常 DB。
+- Standalone, explicit repo-local SQLite path; does not read the real HOME, credentials, or model. Only use local fixtures
+  runner, no real network requests or real App/Daemon services.
+- Complete runtime closed set and GET query positive/negative examples; Step after real Core request + Host yield is waiting,
+  Then create parent waiting through legal workflow state migration, and use the real GET collection handler.
+  This example does not claim that Host yield automatically aggregates parent workflow state.
+- graph / custom template legal waiting, complete legal array, absent, empty; illegal unknown / mixed /
+  null / scalar are always rejected by parser and cannot enter compile.
+- real parse → compile → SQLite reopen preserve qualification; run real `executeRunRequest` life cycle,
+  The fixture runner actually reads the isolated file and issues the read event, and the Host generates succeeded Run, and then the real
+  `finalizeOrchestratedWorkflowStepRun` Testing waiting-only / empty does not produce post approval,
+  absent / succeeded-only still produces the original post approval.
+- Test owned raw SQLite fault injection only for malformed persisted lists. Inject after the real final state, get and
+  The finalizer must explicitly error, no new additions will be made to Approval/Status/Artifacts/Ledger, and it will still be rejected after reopening; the daily DB will not be modified.
 
-Root 已确认首 RED 为目标行为而非 setup，再实施产品、执行 fresh build / GREEN / 邻近回归，
-并完成未实施者限定审阅。原始 RED 保留，测试与设计不是 Office approved。
+Root has confirmed that the first RED is the target behavior rather than setup, then implements the product and executes fresh build / GREEN / adjacent regression,
+And complete the non-implemented review. Original RED retained, tested and designed not Office approved.
 
-## 实施范围与未决项
+## Implementation scope and pending items
 
-预期产品边界只涉及 Core runtime arrays、Core gate mapper 和 Daemon graph parser。Query / custom
-template 已依赖共享枚举；selector 的 absent / [] 语义不需要改写。不向大型 orchestrator 文件
-添加新流程。既有大 types / mapper 的模块规模是存量风险，不借本项扩重构。
+The expected product boundaries only involve Core runtime arrays, Core gate mapper and Daemon graph parser. Query/custom
+template already relies on shared enumerations; selector's absent / [] semantics do not need to be overridden. Do not contribute to large orchestrator files
+Add new process. The existing large types/mapper module size is an existing risk and cannot be expanded or reconstructed through this project.
 
-无新用户决策。坏记录恢复 UI / 自动迁移不属于本项；必须保持可观察错误，不能为了“可用”静默
-扩大状态范围。B-008 完成不等于 B-011 / B-013、全量内容审阅或 packaged GUI 验收完成。
+No new user decisions. Bad record recovery UI / automatic migration does not belong here; must keep errors observable, cannot be silent in order to be "available"
+Expand status range. Completion of B-008 does not equal completion of B-011 / B-013, full content review, or packaged GUI acceptance.
 
-独审边界：Store get/list 和 finalizer 遇坏限定会显式抛错、停止后续编排；部分既有 detached
-starter 会消费终态回调的 reject，尚不能保证所有后台路径都把该错误通知 UI。
-这不是按无 gate 继续执行，但后台诊断/通知仍须在总计划中跟踪，不能以本项 GREEN 宣称已覆盖。
+Independent review boundary: Store get/list and finalizer will explicitly throw an error and stop subsequent arrangement if they encounter bad restrictions; some existing detached
+The starter will consume the reject of the final callback, and there is no guarantee that all background paths will notify the UI of the error.
+This is not a gateless continuation, but background diagnostics/notifications must still be tracked in the overall plan and cannot be claimed to be covered by this GREEN.

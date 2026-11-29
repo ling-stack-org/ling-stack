@@ -1,90 +1,90 @@
-# A01 Browser descriptor 生命周期与跨实例协调
+# A01 Browser descriptor life cycle and cross-instance coordination
 
-状态：两个根因的真实隔离 RED→GREEN 与后继增量独审已完成；不是 Office 审核批准或 packaged GUI 验收。
-唯一实施树为 `ling-e6-continuation/ling-stack`，原 RED 基线 `360abd58`，最终实现基线为已合并的 `c557de47` 加本组冻结修改。
-延续 packaged acceptance 全量独审后继 A01，不重写浏览器授权或 Native Host 协议。
+Status: True isolation of two root causes RED→GREEN with subsequent incremental independent review completed; not Office review approval or packaged GUI acceptance.
+The only implementation tree is `ling-e6-continuation/ling-stack`, original RED baseline `360abd58`, the final implementation baseline is the merged `c557de47` Add this group to freeze modifications.
+Continuation of packaged acceptance, full independent review and successor A01, without rewriting browser authorization or Native Host agreement.
 
-## 目标与边界
+## goals and boundaries
 
-用户级 `runtime-v1.json` 可以由不同 workspace 的合法 Daemon 先后发布。
-关闭旧实例不能删除后继文件；关闭完成后不能有在途刷新重新发布旧端口。
-不同 workspace/port 的合法服务仍可运行，不能用 workspace 单例锁阻止它们。
-这是同用户受控进程间可靠性，不承诺隔离 Full Access 或其它不受限同用户程序。
-不改变 descriptor JSON schema、Native Host 路径、token/version/origin 校验或权限。
+user level `runtime-v1.json` It can be published successively by legal Daemons in different workspaces.
+The successor files cannot be deleted when the old instance is closed; the old port cannot be refreshed and republished after the shutdown is completed.
+Legitimate services in different workspaces/ports can still run, they cannot be blocked with workspace singleton locks.
+This is inter-user controlled process reliability and does not promise isolation from Full Access or other unrestricted same-user programs.
+Does not change descriptor JSON schema, Native Host path, token/version/origin verification or permissions.
 
-## 模块职责
+## Module responsibilities
 
-| 模块 | 唯一职责 |
+| module | sole responsibility |
 | --- | --- |
-| Browser Host 私有协调 helper | 稳定 sidecar 的跨进程临界区、异步有界锁获取、准确错误与连接释放 |
-| runtime-descriptor | 在同一临界区内作 generation 比较、真实 publish/remove、权限及 owned temp 清理 |
-| Daemon native-broker | 捕获每代生命周期，start/close/refresh single-flight，closing 准入与在途 drain |
-| Daemon stop 接缝 | broker 清理失败时继续既有其它 drain，最后准确上抛，不因新拒绝路径泄漏资源 |
-| 隔离测试 | 包装真实 owned FS/SQLite/socket 与 child IPC 时序，不新增生产 fixture API |
-| Desktop 审核 inventory | 新 authored helper 必须列入；冻结与具体用户批准另行完成，不继承旧 approved |
+| Browser Host private coordination helper | Stable sidecar's cross-process critical section, asynchronous bounded lock acquisition, accurate errors and connection release |
+| runtime-descriptor | Perform generation comparison, real publish/remove, permissions and owned temp cleanup in the same critical section |
+| Daemon native-broker | Capture each generation life cycle, start/close/refresh single-flight, closing admission and in-transit drain |
+| Daemon stop seam | When the broker cleanup fails, other drains will continue to exist, and finally thrown up accurately, without leaking resources due to new rejected paths. |
+| isolation test | Package real owned FS/SQLite/socket and child IPC timing, without adding production fixture API |
+| Desktop audit inventory | The new authored helper must be included; freezing and specific user approval are completed separately, and the old approved is not inherited |
 
-## 私有协调合同
+## private coordination contract
 
-采用与 descriptor 路径绑定的稳定 SQLite sidecar，无业务表，无 workspace Store 耦合。
-先独占创建或打开同一个文件并限制权限；不能 truncate、rename、unlink/recreate sidecar。
-目录 POSIX 0700、sidecar 0600；Windows 沿用既有 current-user ACL 链，不冒真实 Windows 验收。
-每操作独立连接，`PRAGMA busy_timeout=0`，`BEGIN IMMEDIATE` 获取后才进入 FS 临界区。
-只对 BEGIN 的真实 SQLITE_BUSY（Node `errcode` 主码 5）异步、有界重试；不得同步等待、
-重试 IO/损坏错误、重放已产生效果的 operation，或超时后退回无锁。超时不抢删文件。
-不对已开始的异步 FS/ACL 用 Promise.race 后释放锁；未 settle 就仍须持锁。
-finally 精确释放本连接，保留原操作与 cleanup 两种错误。SQLite rollback 不撤销 FS 效果。
+Using a stable SQLite sidecar bound to the descriptor path, no business tables, no workspace Store coupling.
+First create or open the same file exclusively and restrict permissions; cannot truncate, rename, unlink/recreate sidecar.
+Directory POSIX 0700, sidecar 0600; Windows uses the existing current-user ACL chain without risking real Windows acceptance.
+Each operation is connected independently,`PRAGMA busy_timeout=0`，`BEGIN IMMEDIATE` Enter the FS critical section only after obtaining it.
+Only true SQLITE for BEGIN_BUSY（Node `errcode` Main code 5) Asynchronous, bounded retry; synchronous waiting,
+Retry IO/corruption errors, replay operations that have produced effects, or return without locking after timeout. Files will not be deleted after timeout.
+Do not release the lock after using Promise.race on a started asynchronous FS/ACL; the lock must still be held before settling.
+finally releases the connection exactly, retaining the original operation and cleanup errors. SQLite rollback does not undo FS effects.
 
-startup 为显式接管；refresh 带生产 CAS `expectedGeneration`，在锁内读取现有 generation。
-缺失或不符为可区分的 superseded/no-write；坏 JSON、权限、IO 等继续失败，不当 superseded。
-remove 在同锁内 read/compare/rm，缺失或不属本代为 false，真实失败上抛。
-只清本操作用 wx 成功创建的 temp；EEXIST 不能删除他人文件。rename 后失败不得宣称零效果，
-清理已发布文件也必须在锁内或重新取得锁后校验本代，不能无条件删路径。
+startup means explicit takeover; refresh means production CAS `expectedGeneration`, reading the existing generation within the lock.
+Missing or inconsistent is distinguishable superseded/no-write; bad JSON, permissions, IO, etc. continue to fail, improperly superseded.
+remove is read/compare/rm in the same lock. If it is missing or does not belong to the current generation, it will be false. If it fails, it will be thrown.
+Only the temp successfully created with wx will be cleared in this operation; EEXIST cannot delete other people's files. Failure after rename may not claim zero effect,
+Cleaning up published files must also verify the current generation within the lock or after re-obtaining the lock, and the path cannot be deleted unconditionally.
 
-## Broker 与关闭合同
+## Broker and closing contract
 
-回调捕获 lifecycle 对象/epoch，不读取后继的 global server/descriptor 作旧代清理。
-close 同步标记 closing 并停 timer，拒新 publish；drain 已进入的 start/refresh 后再删除本代文件。
-重复 close 共用完成结果；并发 start 不创建两个 server；失败启动仍可在完整清理后重试。
-start 在 await 后检查 closing，不能关闭后继续 listen/publish/启动 timer。
-startup 失败清理不得反向等待包含自己的 start/close Promise；refresh 同理避免自等待。
-TTL candidate 仅在真实发布成功且仍为本代时更新本地 descriptor。
-被后继替代停止旧刷新，不关闭旧 workspace 的合法 server/transport，不抢回 descriptor。
-真实 refresh/cleanup failure 保留在可观测错误链；晚失败不清后继资源，不吞掉异常冒关闭成功。
-Daemon stop 延后仅这一 broker failure，继续原资源关闭；后续也失败须保留两者。
+The callback captures the lifecycle object/epoch and does not read the subsequent global server/descriptor for old generation cleanup.
+close synchronizes the closing mark and stops the timer, rejecting new publish; delete the current generation file after drain has entered start/refresh.
+Repeated closes share the completion result; concurrent start does not create two servers; failed startup can still be retried after complete cleanup.
+start checks closing after await and cannot continue listen/publish/start timer after closing.
+If startup fails to clean up, it must not wait for its own start/close Promise; refresh can avoid self-waiting in the same way.
+The TTL candidate only updates the local descriptor if the real release is successful and is still in the current generation.
+When replaced by a successor, the old refresh is stopped, the legal server/transport of the old workspace is not closed, and the descriptor is not snatched back.
+The real refresh/cleanup failure is retained in the observable error chain; late failure will not clear the subsequent resources, and the shutdown will be successful if the exception is not swallowed.
+Daemon stop delays only this broker failure and continues to close the original resource; if subsequent failures occur, both must be retained.
 
-## 行为证据与退出条件
+## Behavioral Evidence and Exit Conditions
 
-先保留原产品的可信 RED：refresh rename 前暂停后 close 可先返并复活；A read(A) 后 B
-publish(B)，释放 A 后误删 B。同进程与独立 child 版本均须真实 FS/端口，不用假文件事实。
-GREEN 必须观察真正 B 锁争用再释放 A，不能在 A 持锁时等 B 完成或以 timeout 充当争用。
-进一步验证：同进程让出事件循环；跨进程首次创建/互斥/崩溃释放同一 sidecar；superseded
-refresh；start/close/失败回调/重复关闭；写/rename/ACL/remove/锁错误的准确失败与释放；
-既有 handshake/expiry/generation/启动失败重试及 Desktop authored inventory 回归。
-每组保留源码/dist SHA、实际 exit、原始日志、隔离路径与 child marker，不重复累计测试。
+First retain the trusted RED of the original product: refresh rename before pausing and then close, you can return and revive first; A read(A) and then B
+publish(B) accidentally deletes B after releasing A. Both in-process and independent child versions must have real FS/ports, no fake file facts.
+GREEN must observe the real B lock contention before releasing A. It cannot wait for B to complete or use timeout to act as a contention while A holds the lock.
+Further verification: the same process gives up the event loop; cross-process creation/mutual exclusion/crash releases the same sidecar for the first time; superseded
+refresh; start/close/failure callback/repeated close; accurate failure and release of write/rename/ACL/remove/lock errors;
+Existing handshake/expiry/generation/startup failure retry and Desktop authored inventory regression.
+Each group retains the source code/dist SHA, actual exit, original log, isolation path and child marker, and does not repeat cumulative tests.
 
-首轮 RED 回执：`output/e6-20260928/a01-browser-descriptor-red-20261014.md`。
-真实 refresh/close 场景为 1 fail，同进程与跨进程 generation 删除场景为 2 fail，
-均 actual exit 1、零 cancel/skip；不是 fixture 超时失败。原始日志保持不改。
+First round RED receipt:`output/e6-20260928/a01-browser-descriptor-red-20261014.md`。
+The real refresh/close scenario is 1 fail, and the same-process and cross-process generation deletion scenario is 2 fail.
+All actual exit 1, zero cancel/skip; not fixture timeout failure. The original log remains unchanged.
 
-真实 Windows ACL、exact packaged/source 对应、macOS GUI 与完整 packaged acceptance 均各自独立，不因本
-合同或窄 GREEN 自动完成。当前无新增用户产品决策；所有实现判断仍需行为验证与增量独审。
+True Windows ACLs, exact packaged/source mapping, macOS GUI, and full packaged acceptance are independent of each other and do not depend on this
+CONTRACT OR Narrow GREEN autocomplete. There are currently no new user product decisions; all implementation judgments still require behavioral verification and incremental independent review.
 
-## 本组已完成验证
+## This group has completed verification
 
-最终核心五完整文件 22/22、Daemon 四完整邻近 31/31、BrowserHost 正向选取六例 6/6，
-均零 fail/cancel/skip、实际 exit 0；BrowserHost/Daemon direct TS build 实际 exit 0。
-Root Desktop source-only 审核输入完整回归 304/304，真实 esbuild 两新 helper 来源与
-source digest 相符，九 workspace 的 dist runtime inputs 为零。native compiler/codesign
-仍为明确 synthetic fixture，不冒原生 artifact 执行或正式批准。
+Final core five complete file 22/22, Daemon four complete proximity 31/31, BrowserHost forward selection of six cases 6/6,
+All zero fail/cancel/skip, actual exit 0; BrowserHost/Daemon direct TS build actual exit 0.
+Root Desktop source-only audit input complete regression 304/304, real esbuild two new helper sources and
+The source digest matches, and the dist runtime inputs of the nine workspaces are zero. native compiler/codesign
+Still an explicit synthetic fixture that does not assume native artifact execution or formal approval.
 
-作者冻结：`output/e6-20260928/a01-final-implementation-freeze-20261014.md`，
+Author Freeze:`output/e6-20260928/a01-final-implementation-freeze-20261014.md`，
 SHA `6ab1390f7ba14c9a168f4e10abf2b99fa2dde646f2d8ec8315d29c8c7187a807`。
-Root 回归：`output/e6-20260928/a01-root-desktop-validation-20261014.md`。
-未实施者最终独审：`output/e6-20260928/office-full-content-review-20261010/a01-final-incremental-independent-review-20261014.md`，
+Root returns:`output/e6-20260928/a01-root-desktop-validation-20261014.md`。
+Final independent review for those who have not implemented:`output/e6-20260928/office-full-content-review-20261010/a01-final-incremental-independent-review-20261014.md`，
 SHA `7d2943bc588135a2b16d1f86ddd40ebc31754343f9025a2b309f3015103133f1`，
-判词 `PASS_SCOPED_WITH_LIMITS / approved=false`，范围内无确认残留 P1/P2。
-该独审绑定本合同补充状态前 SHA `5adf2b6269e450c40da40530403bfaf5441d026465ef3071516fb3547e32c77b`；
-本节仅补真实验收状态和回执，不改变上述实现合同，不把新文档字节冒作原独审输入。
+Judgment `PASS_SCOPED_WITH_LIMITS / approved=false`, no remaining P1/P2 is confirmed within the range.
+The independent review binds this contract to supplement the state before SHA `5adf2b6269e450c40da40530403bfaf5441d026465ef3071516fb3547e32c77b`；
+This section only supplements the actual test acceptance status and receipt, does not change the above implementation contract, and does not pass the new document bytes as the original independent review input.
 
-真实 Node22、Windows ACL、Office 具体用户批准、新 macOS packaged GUI 与 packaged acceptance 其它项仍未完成；
-主 CI 保持停用，不再作为等待门。此处没有新增未解决产品选择。
+Real Node22, Windows ACLs, Office specific user approvals, new macOS packaged GUI and packaged acceptance and other items are still pending;
+The master CI remains deactivated and no longer acts as a waiting gate. There are no new unresolved product selections here.
