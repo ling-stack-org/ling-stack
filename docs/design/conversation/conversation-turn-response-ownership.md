@@ -74,7 +74,7 @@ Markdown, code, attachments and references use the existing body renderers.
   run-level warnings as readable paragraphs (unique prose), including interrupted
   execution and unconfirmed effects. Atomic status remains unchanged. Full
   attention details stay initially open and retain all risk/check identities;
-  their header is “Execution details”, not a repeated copy of the user objective.
+  their header is "Execution details", not a repeated copy of the user objective.
 - Failed/blocked/cancelled/partial outcomes, non-passed checks, incomplete
   participants and unresolved/unverified risks stay visible and initially open.
   A succeeded Host outcome with such attention is labelled as needing attention,
@@ -126,7 +126,7 @@ Markdown, code, attachments and references use the existing body renderers.
   its own Run, never an inherited parent Turn or sibling Workflow. A scope change
   immediately hides the previous resource; an old pending GET cannot publish into
   the next conversation. Summary and recovery controls share one scoped read.
-- The card's “View changes” opens the entire disclosed scoped set in the existing
+- The card's "View changes" opens the entire disclosed scoped set in the existing
   right dock. A file click opens that same set with `requestedPath` and highlights/
   locates its diff. It does not fall back to whole-workspace Git/WIP. File identity
   comes from Host path/id, not heuristic parsing of unified-diff headers.

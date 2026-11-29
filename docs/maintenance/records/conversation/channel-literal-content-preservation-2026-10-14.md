@@ -1,45 +1,45 @@
-# A10：文件内容与意图分类文本分离
+# A10: Separation of file content and intent classification text
 
-状态：产品、定向与相关邻近回归通过，Desktop 输入回归通过；等待最终增量独审。非 Office/packaged GUI 批准。
-范围是显式关闭 channel intentSelector 的 deterministic 路径；不替换默认 model V2。
+Status: Product, targeting and related proximity regression passed, Desktop input regression passed; awaiting final incremental independent review. Not Office/packaged GUI approved.
+Scope is a deterministic path that explicitly turns off the channel intentSelector; does not replace the default model V2.
 
-## 职责
+## Responsibilities
 
-- `file-request-content.ts` 只解析当前请求 literal 与 Markdown code block，返回原始内容、围栏外/内容外的 `instructionText`，或无法确定的状态；不处理授权、目标路径或 workflow 完成。
-- selector 的 normalized text 仅用于分类、目标和自然语言 objective。writer 的专用内容段与 Host exact QA 必须消费同一份原始内容。
-- 当前请求明确给了内容但无法安全解析时，使用既有结构化澄清；不能回退成上轮代码或相邻会话内容。
-- 所有目标、participant、权限、operation ownership 与 fan-in 合同保持不变。
+- `file-request-content.ts` Only parses the current request literal and Markdown code block, returning the original content, outside the fence/outside the content `instructionText`, or an undeterminable state; does not handle authorization, target paths, or workflow completion.
+- The normalized text of selector is only used for classification, objective and natural language objective. The writer's dedicated content segment and Host exact QA must consume the same original content.
+- When the content is clearly given in the current request but cannot be parsed safely, the existing structured clarification is used; it cannot fall back to the previous round of code or adjacent session content.
+- All targets, participants, permissions, operation ownership and fan-in contracts remain unchanged.
 
-## 字节与语法边界
+## Byte and syntax boundaries
 
-1. 显式多行内容冒号后的一次 LF/CRLF 属于起始语法；后续缩进、空行、tab、行内空格与 CRLF 是内容。
-2. 围栏 opener 行及 closer marker 属于语法；closer 前内容的最后行终止符保留，围栏内首尾空白不 trim。
-3. 验证/handoff suffix 只剥既有限定的围栏外指令。围栏内部类似 `;QA verify…` 的文本是文件字节。
-4. 既有 inline 请求保持其语法空白处理；需要精确头尾空白时使用明确多行/围栏。
-5. recent 同 thread code 仍按目标/语言选块，非空判断可以 trim，返回 payload 不得 trim。
-6. 未闭合围栏、围栏后实质内容或显式空内容，无法确定时澄清，不静默截断或更换来源。
-7. literal 内的命令示例不是执行指令。命令物化、验证意图和预算例外只读取 `instructionText`；显式围栏外的有界命令仍按现有 parser 和权限处理。
+1. One LF/CRLF after the colon of explicit multi-line content belongs to the starting syntax; subsequent indentation, blank lines, tabs, inline spaces and CRLF are the content.
+2. The fence opener line and closer marker belong to the grammar; the last line terminator of the content before the closer is retained, and the first and last blanks in the fence are not trimmed.
+3. Verify that /handoff suffix only strips existing suffixed instructions outside of the suffix. The inside of the fence is similar `;QA verify…` The text is file bytes.
+4. Existing inline requests maintain their syntax for whitespace handling; use explicit multiline/fences when precise leading and trailing whitespace is required.
+5. recent is the same as thread code. Blocks are still selected according to the target/language. If it is not empty, it can be trimmed. The returned payload cannot be trimmed.
+6. Unclosed fences, substantial content behind fences, or explicit empty content, clarification when uncertain, and no silent truncation or source replacement.
+7. Command examples within literal are not execution instructions. Command materialization, verify intent, and budget exceptions read only `instructionText`;Bounded commands outside explicit fences are still processed as existing parsers and permissions.
 
-## 验证预算与失败
+## Validate budget and fail
 
-Host exact QA 保持原 512 字符命令上限，用原始内容生成 base64 和固定比较程序后计量。
-无法放入预算且没有用户明确的有界验证命令时，必须 structured clarify/blocked；
-不能 normalize 压短后通过，不能省略 required QA，也不能降级成只验存在。
-不新增 Schema、安全例外或执行权限。错误字段遵循既有 clarification validator。
+Host exact QA maintains the original 512-character command limit, base64 generation with original content, and fixed comparer post-metering.
+When the budget cannot be placed and there is no user-specific bounded verification command, it must be structured clarified/blocked;
+It cannot be normalized and passed after shortening, required QA cannot be omitted, and it cannot be downgraded to only existence verification.
+No new schemas, security exceptions, or execution permissions are added. Error fields follow the existing clarification validator.
 
-## 退出证据
+## Exit evidence
 
-- canonical SQLite source、持久化 Host plan、participant/source ownership、writer 专用内容段和 QA decoded 原字节分别核对。
-- 正确字节由同一固定 Host Node argv 返回0，变形/压平字节返回1；使用 owned 文件、无 shell，不启动真实模型或伪造产品写入。
-- 原29完整focused、额外异常边界及受影响完整邻近实际通过；保真实 RED、失败分类、fresh build、SHA与原始日志。
-- 新 authored helper 纳入 Desktop 固定 inventory，缺 digest/变字节/缺 source 必须在执行前拒绝；真实 esbuild metafile 证明 source-only 来源。
-- 未实施者审阅最终冻结，不从已有输入审核继承新 SHA 的批准。macOS packaged 实际案例单独验收。
+- Canonical SQLite source, persistent Host plan, participant/source ownership, writer dedicated content segment and QA decoded original bytes are checked separately.
+- Returns 0 for correct bytes and 1 for warped/flattened bytes from the same fixed Host Node argv; uses owned files, no shell, does not start real model or fake product writes.
+- The original 29 complete focused, additional exception boundaries and affected complete adjacent actual pass; fidelity true RED, failure classification, fresh build, SHA and original log.
+- New authored helper is incorporated into Desktop fixed inventory, missing digest/variable bytes/missing source must be rejected before execution; real esbuild metafile proves source-only source.
+- Non-implementer reviews are eventually frozen and new SHA approvals are not inherited from existing input reviews. Actual cases of macOS packaged are individually accepted.
 
-## 本次局部实际结果
+## This local actual result
 
-- 最终源码 fresh Daemon TS build exit 0；原29项、额外6项内容边界和3项命令边界同次38/38通过。
-- 最终受影响完整三文件324/324通过；此前八文件365项有一条旧HTTP文案断言失败，保留原日志，不混称一次365全绿。
-- Root 完整 Desktop authored/source-input 回归308/308、零fail/cancel/skip。真实 esbuild 的1198个 workspace 输入全部来自 source，九个 workspace dist 输入为0；新helper缺digest、变字节、缺source均在构建前拒绝。
-- 原生编译与 codesign 仅使用明确的 synthetic fixture；这些结果不是实际 Office 包、真实模型或 macOS GUI 验收。日志与 SHA 见 `output/e6-20260928/a10-product-final-green-and-neighbors-20261014.md`、`a10-root-desktop-validation-20261014.md`。
+- The final source code fresh Daemon TS build exit 0; the original 29 items, the additional 6 content boundaries and the 3 command boundaries passed at the same time of 38/38.
+- In the end, the three affected complete files 324/324 passed; among the previous eight files, item 365, an old HTTP copywriting assertion failed, so the original log was retained and was not mixed and called 365 all green.
+- Root complete Desktop authored/source-input returns 308/308, zero fail/cancel/skip. The 1198 workspace inputs of the real esbuild all come from source, and the nine workspace dist inputs are 0; new helpers with missing digest, variable bytes, and missing sources are all rejected before building.
+- Native compilation and codesign only use explicit synthetic fixtures; these results are not actual Office packages, real models, or macOS GUI acceptance. Logs and SHA see `output/e6-20260928/a10-product-final-green-and-neighbors-20261014.md`、`a10-root-desktop-validation-20261014.md`。
 
-当前没有新增未解决产品决定。实际结果以本组最终回执为准，不将设计或准备矩阵当通过证据。
+There are currently no new unresolved product decisions. The actual results are subject to the final receipt of this group, and the design or preparation matrix will not be regarded as evidence of passing.

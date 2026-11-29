@@ -1,238 +1,238 @@
-# C01 路径引用与命令工作目录边界
+# C01 path reference and command working directory boundaries
 
-状态：源码修复及新 packaged GUI 的四项只读回归已通过；完整小项目与整个 packaged acceptance 尚未完成。
-唯一实施树仍为 `ling-e6-continuation/ling-stack`，不改根 checkout。
+Status: Source code fixes and four read-only regressions for the new packaged GUI have been passed; the full mini-project and the entire packaged acceptance have not yet been completed.
+The only implementation tree remains `ling-e6-continuation/ling-stack`, do not change the root checkout.
 
-## R8 输入坐标契约收口（2026-10-25，实施中）
+## R8 input coordinate contract closing (2026-10-25, under implementation)
 
-R8-C1 实际停在 `inputs.path`，原被拒候选未持久化，不能声称已还原其具体字段。
-独立临时目录探针 capture030/031 确认现有候选契约的表示歧义：无 `relativeTo`
-的 canonical 输入会被再次拼接 cwd；操作数字面引用与 canonical 引用混用会被拒绝。
-这不是授权扩大问题，也不能通过重发提示词或删除来源检查解决。
+R8-C1 actually stops at `inputs.path`, the original rejected candidate is not persisted and cannot claim to have restored its specific fields.
+Standalone temporary directory probe capture030/031 Confirms representation ambiguity of existing candidate contract: None `relativeTo`
+The canonical input will be spliced into cwd again; mixing operand surface references with canonical references will be rejected.
+This is not an authorization expansion issue and cannot be resolved by re-issuing the prompt word or removing the source check.
 
-从本切片起，候选路径与已有持久 binding 的坐标保持一致：
+Starting from this slice, the candidate path is consistent with the coordinates of the existing persistent binding:
 
-1. 没有 `relativeTo` 的 `inputs[].path` / `commandGoal.module.path` 一律相对 workspace，
-   与 `workingDirectory` 是否存在无关；Host 不按文件存在性、basename 或前缀猜测坐标。
-2. 只有显式 `relativeTo` 改变路径锚点。command input/module 可使用逐字引用的
-   `cli.js`、`../records.csv`，分别引用独立的 canonical workspace-relative 目录锚点。
-   锚点原始目录必须在归一化前检查，不能让 `../` 擦掉 symlink 或非目录。
-3. 路径、锚点各有真实来源引用；当前来源必须属于当前 operation 的责任块。
-   历史材料仍只取 canonical source registry，不因此获得新的执行意图。
-4. `workingDirectory` 只决定进程启动位置。原 command、owner、projectInputRoot、
-   sandbox/approval、producer dependsOn、Run/Attempt/fingerprint/evidence 检查不变。
-5. 仅 command input/module 的显式锚点形式归一化 `..`；普通 file target 不放宽。
-   持久 inputRefs/modulePath 仍是 canonical workspace-relative；不改表、历史或冻结 Run。
+1. No `relativeTo` of `inputs[].path` / `commandGoal.module.path` Always relative to workspace,
+   and `workingDirectory` Existence is irrelevant; the Host does not guess coordinates by file existence, basename, or prefix.
+2. only explicit `relativeTo` Change the path anchor point. command input/module can be quoted verbatim
+   `cli.js`、`../records.csv`, respectively refer to independent canonical workspace-relative directory anchors.
+   The anchor origin directory must be checked before normalization and cannot be allowed to `../` Erase symlink or non-directory.
+3. Paths and anchors each have true source references; the current source must belong to the responsibility block of the current operation.
+   Historical materials are still only obtained from the canonical source registry, and no new execution intentions are obtained from this.
+4. `workingDirectory` Only determines the process startup location. Original command, owner, projectInputRoot,
+   sandbox/approval, producer dependsOn, Run/Attempt/fingerprint/evidence check unchanged.
+5. Only explicit anchor form normalization of command input/module `..`; Ordinary file targets are not relaxed.
+   Persistent inputRefs/modulePath remains canonical workspace-relative; does not change tables, history, or freeze Run.
 
-同步修改 selector prompt、binder 与原生回归。旧 cwd 回归改为显式锚点夹具，保留其
-argv、canonical input、越界和 import 断言；新增反例覆盖 canonical 不重复加前缀、
-无锚点不隐式相对 cwd、来源/目录校验及 producer 精确匹配。旧 capture 和真实失败保留。
-本切片在新包真实项目通过前不能记为 C01/packaged acceptance 完成。
+Synchronously modify selector prompt, binder and native regression. Old cwd regression changed to explicit anchor point fixture, retaining its
+argv, canonical input, out-of-bounds and import assertions; new counterexamples cover canonical without repeated prefixes,
+No anchor does not implicitly match cwd, source/directory verification and producer exact matching. Old capture and true failure retention.
+This slice cannot be recorded as C01/packaged acceptance before the new package real project is passed.
 
-## 最新真实 GUI 回归（2026-10-25）
+## The latest real GUI return (2026-10-25)
 
-新包 ASAR `ffc306b6660098034c5054fa780f73ed56de96dcafebc8eaebb386ec9451cbc0`，
-UI任务 `E6-C01-CWD-R6-20261025-1453`，Host workflow
-`workflow_9f30e6f6-3113-4ff8-9348-62c51cd6e0aa` 已 succeeded。
-Engineer/QA 两个独立 Run 各自真实读取 constraints 并执行自己的精确 Node 命令；
-Host cwd、staging topology、原始 argv、exit0及输入来源均有实证。每条命令 prepare/settle 各一次。
-原8文件SHA不变；QA终态前父任务仍 running，最终仅一个有效父结果。
-证据位于 `output/e6-20260928/p3-bash-cwd-contract-live-20261025/`：capture010/011、
+New package ASAR `ffc306b6660098034c5054fa780f73ed56de96dcafebc8eaebb386ec9451cbc0`，
+UI tasks `E6-C01-CWD-R6-20261025-1453`，Host workflow
+`workflow_9f30e6f6-3113-4ff8-9348-62c51cd6e0aa` Has succeeded.
+The two independent Runs of Engineer/QA each actually read the constraints and execute their own precise Node commands;
+Host cwd, staging topology, original argv, exit0 and input source are all documented. Prepare/settle once for each command.
+The SHA of the original 8 files remains unchanged; the parent task is still running before the QA final state, and there is only one valid parent result in the end.
+The evidence is located `output/e6-20260928/p3-bash-cwd-contract-live-20261025/`：capture010/011、
 `r6-after-qa-approval-host-lineage.json`、`r6-terminal.png`、`r6-terminal-full.txt`。
 
-范围限制：只证明四项只读静态协作和本次 cwd 修复，不证明完整两文件项目、
-动态委派/整树停止或全部恢复通过。后继 R7 真实失败：意图 JSON 解析错误被
-accepted reply fallback 吞掉，未创建 workflow，普通回复错误声称没有工具。
-失败截图、AX、capture012 保留；不能用 R6 的成功覆盖它。
+Scope limitation: Only four read-only static collaborations and this cwd repair are certified, and the complete two-file project is not certified.
+Dynamic delegation/whole tree stop or full resume pass. Successor R7 real failure: Intent JSON parsing error was
+The accepted reply fallback swallowed, the workflow was not created, and the normal reply error claimed that there was no tool.
+Failed screenshot, AX, capture012 reserved; cannot overwrite it with R6's success.
 
-R7 后继修复契约：压缩重试、格式修正、来源绑定修正共用最多两次 selector 调用；
-仍无法解析时发布 Host-owned `channel_intent_selection_failed` blocked 结果，
-不调用普通回复模型、不产生执行计划或额外权限。诊断 item 是半持久化恢复锚点，
-同 source 的重放/重启不重复选择或发布。Host apply/持久化异常必须向上保留，
-不能混入 selector 异常，更不能用诊断掩盖已创建 proposal 的 lineage 缺口。
-合法普通回复及独立可答内容的防误澄清不变。
-验证：新增异常回归14/14；完整澄清、operation bindings、capability blocker三文件47/47；
-channel-workspace公开入口定向1/1；编译及diff-check通过。四份完整回归文件加一个入口
-共62项，无失败/取消/skip；不是channel-workspace全文件、Daemon全套或真实外部模型验证。
-三文件精确字节的独立增量审阅0未闭环finding，证据capture018–022及
-`intent-failure-independent-review-20261025.md`。尚未打新包复验。
+R7 successor repair contract: compression retry, format correction, and source binding correction share up to two selector calls;
+Published when still unresolvable Host-owned `channel_intent_selection_failed` blocked result,
+No normal reply model is called, no execution plan or additional permissions are generated. The diagnostic item is a semi-persistent recovery anchor,
+Replay/restart of the same source does not duplicate selections or releases. Host apply/persistence exceptions must be retained upwards,
+Selector exceptions cannot be mixed in, and diagnostics cannot be used to cover up lineage gaps in created proposals.
+The error-proof clarification of legal ordinary replies and independent answerable content remains unchanged.
+Verification: New exception regression 14/14; complete clarification, operation bindings, and capability blocker documents 47/47;
+The channel-workspace public entrance is directed to 1/1; compilation and diff-check passed. Four complete regression files plus one entry
+62 items in total, no failure/cancellation/skip; not channel-workspace full file, Daemon full set or real external model verification.
+Independent incremental review of three files with exact bytes 0 unclosed loop finding, evidence capture018–022 and
+`intent-failure-independent-review-20261025.md`. Haven't repackaged it yet for re-inspection.
 
-R5 要求重述已确认是 current-turn sourceQuote 约束，不是 SQLite 历史丢失；
-后续需以用户明确承接与 canonical 历史来源为依据设计，不能直接取消 source authority。
-R6 审批 pending 提示独立待查；每条真实命令仅执行一次，原失败历史保留。
+The R5 requirement restatement is confirmed to be a current-turn sourceQuote constraint, not a SQLite history loss;
+Subsequent design must be based on the user's explicit acceptance and canonical historical sources, and the source authority cannot be directly canceled.
+R6 approval pending prompts independent investigation; each real command is only executed once, and the original failure history is retained.
 
-以下为原设计与实施历史，当前执行顺序以上述检查点为准。
+The following is the original design and implementation history. The current execution sequence is based on the above checkpoints.
 
-## 1. 已复现的根因
+## 1. Recurring root causes
 
-真实 C01 请求在项目子目录执行 `node cli.js ../records.csv`，提前得到
-“路径不在当前工作区内”的回复。根因链如下：
+The real C01 request is executed in the project subdirectory `node cli.js ../records.csv`, get it in advance
+"The path is not within the current workspace" reply. The root cause chain is as follows:
 
-1. `composer-input-parts.ts` 从正文识别路径，原先四处提交映射都把词法识别结果
-   标成 `source: composer`，与显式文件引用混在一起。
-2. `ling-agent-turn-envelope.ts` 对所有这些引用以 workspace root 为基准解析，
-   将命令操作数 `../records.csv` 标成 blocked，即使真正的命令工作目录应在项目内。
-3. `channel-intent-selector.ts` 在模型意图选择之前检查 blocked file refs，
-   整轮请求因此被提前改成文件越界澄清。
-4. 普通会话和私聊 canonical ingest 还会把原始来源统一改写为 `explicit_text`，
-   仅改频道判断不足以保留同一语义。
+1. `composer-input-parts.ts` From the text recognition path, the original mapping submissions all included the lexical recognition results.
+   marked as `source: composer`, mixed with explicit file references.
+2. `ling-agent-turn-envelope.ts` All these references are resolved against the workspace root,
+   The command operand `../records.csv` Marked as blocked even though the real command working directory should be within the project.
+3. `channel-intent-selector.ts` Check blocked file refs before model intent selection,
+   The entire round of requests was therefore changed in advance to document out-of-bounds clarification.
+4. Ordinary conversations and private messages canonical ingest will also uniformly rewrite the original source as `explicit_text`，
+   Simply changing the channel judgment is not enough to preserve the same semantics.
 
-这与工具边界拒绝真正越界是两件不同的事，不能通过允许任意 `..`、删除审批、
-给命令整个 workspace 的读取权限或把 shell 命令改成 `cd ... && ...` 来绕过。
+This is two different things than tool boundary refusal to truly cross the boundary, which cannot be achieved by allowing arbitrary `..`, delete approval,
+Give the command read access to the entire workspace or change the shell command to `cd ... && ...` to bypass.
 
-## 2. 第一切片：正文词法引用不升级为文件读取请求
+## 2. First slice: Text lexical references are not upgraded to file read requests
 
-本轮实现：
+Achieved this round:
 
-- 新增 `source: inferred_text`，仅表示正文的展示性路径识别。
-- 三种会话的真实提交及频道预览统一写入这个来源；正文、路径标签和跳转信息不变。
-- HTTP 校验、Core SQLite parser、canonical ConversationItem、normal prepared
-  request 和私聊 ingest 保留该来源，不把它降成无来源或升级成显式请求。
-- 频道 turn envelope 不对 inferred refs 做 stat、缓存内容载入或越界澄清，
-  原始字面内容仍完整留在 body 中供模型理解。
-- 普通和私聊的模型上下文不再把它重复列成“Workspace file references”。
-- `composer`（显式提交）、`explicit_text`、`api` 的原文件边界不变；
-  独立的 `file:` / `path:` 显式语法不被同路径 inferred token 遮蔽。
-- 不迁移历史记录、不新增表、不改变命令允许范围、不修改已冻结 Run。
+- New `source: inferred_text`, only represents the display path identification of the main text.
+- The actual submissions and channel previews of the three conversations are written to this source uniformly; the text, path labels and jump information remain unchanged.
+- HTTP verification, Core SQLite parser, canonical ConversationItem, normal prepared
+  request and private chat ingest retain this source without downgrading it to unsourced or upgrading it to an explicit request.
+- Channel turn envelope does not do stat, cache content loading or out-of-bounds clarification on inferred refs.
+  The original literal content remains intact in the body for the model to understand.
+- The model context of normal and private chat no longer lists it as "Workspace file references" repeatedly.
+- `composer`(explicit submission),`explicit_text`、`api` The original file boundaries remain unchanged;
+  independent `file:` / `path:` Explicit syntax is not obscured by same-path inferred tokens.
+- No historical records will be migrated, no new tables will be added, the allowed range of commands will not be changed, and frozen runs will not be modified.
 
-验证：新增 `inferred-file-reference-boundary.test.mjs` 在原 dist 上真实
-5 fail / 3 pass；修复并编译后 8/8 pass。失败涵盖误 materialize、HTTP enum、
-canonical 来源升级、模型选择被提前拦截，以及显式引用被同路径 token 遮蔽。
-修复后原三种显式越界拒绝仍全部通过。
+Verification: New `inferred-file-reference-boundary.test.mjs` true on original dist
+5 fail / 3 pass; 8/8 pass after repair and compilation. Failure covers errors materialize, HTTP enum,
+Canonical source upgrades, model selections are blocked early, and explicit references are obscured by same-path tokens.
+After the repair, all three types of explicit out-of-bounds rejections are still passed.
 
-当前相邻 6 个 Daemon 文件 88/88 pass、无 skip，包含 normal request、私聊
-ingest/context、意图澄清、prepared execution/no-replay。Web typecheck exit0；
-Contracts Continuity v2 14/14、私聊 timeline 23/23 均 exit0。
-扩大邻接的进程/日志为
-`output/e6-20260928/run-inferred-reference-adjacency-20261025.mjs` 和
-`inferred-reference-adjacency-20261025.log`；该批实际 exit1：额外 Daemon 291/291、
-Core 持久化 29/29、Contracts 全套 95/95 通过，Web 775/797、22 fail。
+Currently 6 adjacent Daemon files 88/88 pass, no skip, including normal request, private chat
+ingest/context, intent clarification, prepared execution/no-replay. Web typecheck exit0;
+Contracts Continuity v2 14/14, private chat timeline 23/23 both exit0.
+Expand the adjacency's process/log to
+`output/e6-20260928/run-inferred-reference-adjacency-20261025.mjs` and
+`inferred-reference-adjacency-20261025.log`;The actual exit1 of this batch: additional Daemon 291/291,
+Core persistence 29/29, Contracts full set 95/95 passed, Web 775/797, 22 fail.
 
-### Web 邻接失败已收口（不是新包 GUI）
+### Web adjacency failed and closed (not new package GUI)
 
-22 个失败在单独三文件组合中再次稳定复现，actual exit1。两类原因：
+22 failures were reproducible reliably in a single three-file combination, actual exit1. Two types of reasons:
 
-- `workspace-client-view.types.ts` 使用 Core 根入口导入 `AiTeammateTemplate`，
-  违反浏览器边界；改用已有 `@ling-stack/core/skill-types` 子路径，未新增导出或运行逻辑。
-- #584 的组合模型控件替代旧推理按钮，但旧 C011 测试仍要求旧按钮 class，
-  新控件也未保留原来的推理关闭说明及专用可访问性标签。保留组合控件，
-  补回 `Thinking off`、关闭说明和 `Selected thinking mode`，测试改为验证真实新控件，
-  而不是恢复旧 UI。off 不发送 thinkingLevel、high 原值发送、锁定无法提交的校验均保留。
+- `workspace-client-view.types.ts` Import using Core root entry `AiTeammateTemplate`，
+  Violates browser boundaries; use existing ones instead `@ling-stack/core/skill-types` Subpath, no new export or run logic is added.
+- #584's combined model control replaces the old inference button, but old C011 tests still require the old button class,
+  The new control also does not retain the original inference closing instructions and dedicated accessibility labels. Keep the combination control,
+  Make up for it `Thinking off`, closing description and `Selected thinking mode`, the test is changed to verify the real new control,
+  Instead of restoring the old UI. Off does not send thinkingLevel, high sends the original value, and the verification that cannot be submitted due to locking is retained.
 
-修复后定向三文件 75/75、Web 全套 **797/797**，零失败/取消/skip，actual exit0；
-Web typecheck exit0。新全套只重跑受影响的 Web，不重复已通过的 Daemon/Core/Contracts。
+Repaired three-file orientation 75/75, Web full set **797/797**, zero fail/cancel/skip, actual exit0;
+Web typecheck exit0. The new full set only reruns the affected web and does not repeat the passed Daemon/Core/Contracts.
 runner `output/e6-20260928/run-web-boundary-repair-20261025.mjs`，
-日志 `web-boundary-repair-20261025.log`，SHA256
+log `web-boundary-repair-20261025.log`，SHA256
 `34d8bad72bfe379e7de73d0ac7ba258908624b6c4eb0b58cb0cf80a56dd6eda8`。
-1867 输入前后指纹相同：
+1867 The fingerprints before and after input are the same:
 `aca0ee3c0b0cdd30fa774eae1a2be10560c3fae79123e89cea63d304b289edfc`。
-session58138 已实际 exit0，不再等待。这是自动回归和 SSR consumer 证据，非 packaged GUI。
+session58138 has actually exited 0, no longer waiting. This is evidence of auto-regression and SSR consumer, non-packaged GUI.
 
-## 3. 第二切片：每条命令的 source-bound cwd
+## 3. Second slice: source-bound cwd of each command
 
-源码链路已接通，正在做扩大回归和独立差量审阅；尚未进入新 QA 包或 GUI 验收。
-第一切片仅纠正提前误拦。原先另外存在 Run/tool cwd 强制相等、命令输入禁止父级操作数、
-staging 始终从 workspace root 执行的问题。Pi 仍传 session cwd，没有假设它支持每命令 cwd。
+The source code link has been connected and is undergoing expanded regression and independent delta review; it has not yet entered the new QA package or GUI acceptance.
+The first slice only corrects early false stops. Originally, there were other features such as Run/tool cwd to force equality, command input to prohibit parent operands, and
+Staging is always executed from the workspace root. The Pi still passes session cwd, there is no assumption that it supports per-command cwd.
 
-当前实现保持 `Run.cwd` 是 workspace 权威根，另行冻结每条命令工作目录：
+The current implementation remains `Run.cwd` Is the authoritative root of the workspace, and separately freezes the working directory of each command:
 
-1. Candidate/Host binding 增加可选的 workspace-relative `workingDirectory`，
-   自带当前操作的用户原文 sourceRefs。缺省表示原 workspace root，不推断目录。
-   目录不能仅来自脚本路径前缀、历史模型文本或候选的 `verified=true`。
-2. 原始命令保持逐字匹配，不静默改写 argv。输入可相对这个明确目录解析，
-   但持久化的 inputRefs 必须仍是 canonical workspace-relative 路径。
-   `project/../records.csv` 可在验证后归一为 `records.csv`；越过 workspace
-   的路径和 symlink/目录身份变化继续拒绝，不能全局放宽 path validator。
-3. Host 从唯一匹配的不可变 operation 选 cwd，不相信模型任意指定的工具 cwd。
-   如工具显式带 cwd，必须与所绑定目录一致。审批所展示的原始工作目录、
-   normalized action / similar-command grant、operation fingerprint 和 journal
-   都要绑定这个目录，不能同命令换目录后复用原批准。
-4. 保留 staging 的 workspace 拓扑；实际进程在 `staging/workspace/project`
-   启动，读取父级输入只能命中独立授权并已捕获的 `staging/workspace/records.csv`。
-   不把 staging root 改成 project 后再向外复制 `../`，也不扩大 project input scope。
-5. sandbox policyHash、operationHash、真实 original/execution cwd、输入捕获与
-   action evidence 记录同一选择。目录 identity 在异步准备后及原子启动前重验。
-6. 审批恢复、SSE reconnect、Daemon restart 只使用冻结 binding，不重新解释原文。
-   stale writer、目录替换、未结算效果继续 blocked，不重放已执行的工具。
+1. Candidate/Host binding adds optional workspace-relative `workingDirectory`，
+   Comes with the user sourceRefs of the current operation. The default indicates the original workspace root, and the directory is not inferred.
+   Directories cannot come only from script path prefixes, historical model text, or candidate `verified=true`。
+2. The original command remains matched verbatim and argv is not silently rewritten. Input can be parsed relative to this explicit directory,
+   But persisted inputRefs must still be canonical workspace-relative paths.
+   `project/../records.csv` can be normalized to `records.csv`;over workspace
+   Changes to the path and symlink/directory identity continue to be rejected and the path validator cannot be relaxed globally.
+3. Host selects the cwd from the only matching immutable operation and does not trust the model's arbitrarily specified tool cwd.
+   If the tool explicitly contains cwd, it must be consistent with the directory it is bound to. Approval of the original working directory displayed,
+   normalized action / similar-command grant, operation fingerprint and journal
+   This directory must be bound, and the original approval cannot be reused after changing directories with the same command.
+4. Preserves staging's workspace topology; actual processes are in `staging/workspace/project`
+   At startup, reading parent input can only hit independently authorized and captured `staging/workspace/records.csv`。
+   Do not change the staging root to project before copying externally. `../`, nor expand the project input scope.
+5. sandbox policyHash, operationHash, real original/execution cwd, input capture and
+   action evidence records the same choice. Directory identity is rechecked after asynchronous preparation and before atomic start.
+6. Approval recovery, SSE reconnect, and Daemon restart only use frozen binding and do not reinterpret the original text.
+   Stale writer, directory replacement, and unsettled effects continue to be blocked and executed tools are not replayed.
 
-实现位置：Contracts binding/goal/validator 与 Host selector 保留来源和 canonical input；
-`workflow-command-cwd.ts` 在审批、Broker、unified exec 和 restricted dispatch 的入口
-统一绑定冻结目录。`restricted-command-directory.ts` 捕获并在异步边界、spawn 前复核
-目录链的 dev/ino。原 Host protected actor 仍使用 Run workspace 根，不扩大其权限。
-similar-command proposal 的 fingerprint 纳入 cwd；持久规则从原 source approval 派生 cwd，
-无可信来源不匹配，不新增 SQLite 表或列。审批与设置 UI 展示规则的运行目录。
-固定 Office authored 清单显式加入两份新模块，仅登记输入，不自动更新 approved。
+Implementation location: Contracts binding/goal/validator and Host selector retain source and canonical input;
+`workflow-command-cwd.ts` At the entrance of approval, Broker, unified exec and restricted dispatch
+Unified binding of frozen directories.`restricted-command-directory.ts` Capture and review before asynchronous boundary, spawn
+dev/ino of the directory chain. The original Host protected actor still uses the Run workspace root and does not expand its permissions.
+The fingerprint of the similar-command proposal is incorporated into the cwd; the persistence rule derives the cwd from the original source approval,
+No trusted source mismatch, no new SQLite table or column. Run directory for approval and setting UI display rules.
+Fixed the Office authored list to explicitly add two new modules, which only register input and do not automatically update approved.
 
-定向证据：新 binding 测试 6/6；runtime/SQLite/Broker/fan-in 5/5。
-真实 native conformance 的五个场景均已执行通过：审批/目录/journal 一致、未授权父级输入拒绝、
-准备后目录替换拒绝、异步捕获期间强制替换拒绝、Host 函数目标的 cwd-relative import。
-使用当前 dist 与旧已签名 QA 包内未变的 helper/Electron 资源，bootstrap 实际执行 codesign，
-没有覆写 verifyBundle。它不是新 packaged GUI 证明；正式组合回归正在另存不可覆盖日志。
-先前新夹具漏 Run owner、误要求任意 node 脚本有 prefix rule、未区分 macOS canonical
-`/private/var`、合成 tool_end 缺正式结果字段的问题均已在测试中修正，没有放松产品检查。
+Directional evidence: new binding test 6/6; runtime/SQLite/Broker/fan-in 5/5.
+Five scenarios of real native conformance have been executed and passed: approval/directory/journal consistency, unauthorized parent input rejection,
+Directory replacement rejection after preparation, force replacement rejection during async capture, cwd-relative import for Host function target.
+Using the current dist and the unchanged helper/Electron resources in the old signed QA package, bootstrap actually executes the codesign,
+verifyBundle is not overridden. It is not proof of the new packaged GUI; the official package regression is in the process of saving non-overwriteable logs.
+Previously, the new fixture leaked Run owner, mistakenly required any node script to have a prefix rule, and did not differentiate between macOS canonical
+`/private/var`, synthesis tool_end The problems of missing formal result fields have been corrected in testing, and product inspection has not been relaxed.
 
-必要回归包括：实际子目录 Node 命令与显式父级数据；错误/无 source quote；
-未授权父级文件、workspace escape、symlink/目录替换；相同命令不同 cwd 不复用批准；
-approval pending/retry/restart 不改 cwd；无 workingDirectory 的原 root 行为。
-完成后才对对应 runtime/权限/打包输入做增量独审，更新精确 QA packet 并重打新包。
+Necessary regressions include: actual subdirectory Node command with explicit parent data; error/no source quote;
+Unauthorized parent file, workspace escape, symlink/directory replacement; same command with different cwd will not be reused for approval;
+Approval pending/retry/restart does not change cwd; there is no original root behavior of workingDirectory.
+After completion, perform an incremental independent review of the corresponding runtime/permissions/packaging input, update the accurate QA packet, and repackage the new package.
 
-## 4. 完成边界与接续
+## 4. Complete boundaries and connections
 
-### 第三切片：模型可见的 cwd 与三种会话的审批一致性
+### Third slice: Approval consistency between model-visible cwd and three sessions
 
-后继 QA 包已启动并真实发送 C01 R4。Engineer 读取后显式 blocked：Bash schema
-没有 cwd，模型不能同时满足“子目录运行”和“命令逐字不变”。这不是工具执行成功，
-也不能用 Run succeeded 代替 workflow/step evidence；QA 尚未运行，原失败保留。
+Subsequent QA packets are initiated and C01 R4 is actually sent. Engineer is explicitly blocked after reading: Bash schema
+Without cwd, the model cannot simultaneously satisfy "subdirectory execution" and "command verbatim unchanged". This is not a successful execution of the tool,
+Run succeeded cannot be used instead of workflow/step evidence; QA has not been run yet, and the original failure is retained.
 
-Runner 现在公开可选 `cwd`，相对路径仍以 session workspace 为基准，参数原样交给
-Host，不改 command、不改变 `Run.cwd`、没有 SDK local Bash fallback。省略参数时，
-typed workflow 使用不可变 operation 目录；ordinary/private 使用 session 根目录。
-typed 显式参数只是和冻结目录的一致性检查，不能赋予另一目录或额外文件的权限。
+Runner is now publicly optional `cwd`, the relative path is still based on session workspace, and the parameters are handed over as they are.
+Host, do not change command, do not change `Run.cwd`, no SDK local Bash fallback. When parameters are omitted,
+Typed workflow uses the immutable operation directory; ordinary/private uses the session root directory.
+The typed explicit parameter is only a consistency check with the frozen directory and cannot grant permissions to another directory or additional files.
 
-公开此参数必须同时补齐普通/私聊的 Host 入口。原 legacy 分支直接返回 session cwd，
-后面的 execution normalizer 却消费 input.cwd，导致审批展示、批准指纹、相似命令规则
-和实际进程目录分叉。真实临时 SQLite/原生 producer 回归已复现根目录一次批准和规则
-可错误启动子目录命令，不能只修频道或仅在 UI 显示目录。
+To expose this parameter, you must also complete the Host entry for normal/private chat. The original legacy branch directly returns session cwd.
+The subsequent execution normalizer consumes input.cwd, resulting in approval display, approval fingerprint, and similar command rules.
+Forked from the actual process directory. Real temporary SQLite/native producer return has reproduced the root directory once approval and rules
+The subdirectory command can be started incorrectly, and the channel cannot be repaired or the directory can only be displayed in the UI.
 
-共享 `normalizeBashWorkingDirectory` 在审批前选定 effective cwd；同一结果贯穿
-approval payload/proposal、规则匹配、Broker identity 和 original launch 检查。
-最终 execution normalization 复用同一函数，拒绝非字符串、空白和 workspace 外目录。
-保持 Run workspace 权威根、原 command/input、typed immutable authority 和原权限策略。
-目录选择不是读取授权，也不是 Full Access；原文件/sandbox/launch 校验仍必须通过。
+shared `normalizeBashWorkingDirectory` Select effective cwd before approval; same result throughout
+approval payload/proposal, rule matching, Broker identity and original launch checks.
+The final execution normalization reuses the same function and rejects non-strings, blanks, and directories outside the workspace.
+Maintain the Run workspace authoritative root, original command/input, typed immutable authority, and original permission policy.
+Directory selection is not read authorization, nor is it Full Access; the original file /sandbox/launch verification must still pass.
 
-新回归分别覆盖：普通和真实 teammate Run 的幂等绑定；审批事件、持久 payload、
-新规则与实际结果目录一致；根目录一次批准/规则不能用于子目录；被拒绝时零 producer、
-真实 Host no-start；有效子目录审批后能执行；原 typed consistency/malformed 拒绝。
-Runner 17/17 和全套 569/569 已通过；Host 最终10个完整文件215/215、真实macOS
-native conformance 5/5均actual exit0，零失败/取消/skip；回归冻结输入前后一致。
-9文件最终独立静态复审0个未闭环finding，原始source factory另行防止直接调用借root grant。
-新ordinary raw正例使用Node默认文件进程隔离，不清除产品sticky actor history。
-这不是整个Daemon全套或新包GUI结果；下一步更新具体QA packet、重包，新nonce复验C01。
+The new regressions respectively cover: idempotent binding of ordinary and real teammate Run; approval events, persistent payload,
+The new rule is consistent with the actual result directory; the root directory is approved once/the rule cannot be used for subdirectories; zero producer,
+Real Host no-start; can be executed after valid subdirectory approval; original typed consistency/malformed rejection.
+Runner 17/17 and full set 569/569 passed; Host final 10 complete files 215/215, real macOS
+Native conformance 5/5 are all actual exit0, zero failure/cancellation/skip; regression freeze input is consistent.
+9 files were finally independently statically reviewed with 0 unclosed loop finds, and the original source factory was prevented from directly calling the root grant.
+The new ordinary raw example uses Node's default file process isolation and does not clear the product's sticky actor history.
+This is not the entire Daemon set or the new package GUI result; the next step is to update the specific QA packet, repackage, and recheck C01 with the new nonce.
 
-### 独审后补齐的内部边界
+### Internal boundaries completed after independent review
 
-前一扩大回归（444 Daemon / 183 Core / 95 Contracts / 797 Web / 5 native）和
-1466 项 Office source closure 已实际退出通过，但独审仍发现三个未覆盖入口。
-typed 命令缺省目录必须和显式目录一样校验真实 evidence cwd；私聊共用 admission
-不能把 inferred refs 当真实文件请求；normal queue/interrupt 的 source 必须贯穿
-HTTP、SQLite、pending projection 和 continuation request，不能在后续轮次升级。
-intervention prompt 的文件列表也必须排除 inferred refs，原 body 不变。
+The previous expansion returns (444 Daemon / 183 Core / 95 Contracts / 797 Web / 5 native) and
+1,466 Office source closures were actually passed, but an independent review still found three uncovered entries.
+The default directory of the typed command must be the same as the explicit directory to verify the real evidence cwd; private chat shared admission
+Inferred refs cannot be treated as real file requests; the source of normal queue/interrupt must run through
+HTTP, SQLite, pending projection and continuation request cannot be upgraded in subsequent rounds.
+The file list of intervention prompt must also exclude inferred refs, and the original body remains unchanged.
 
-跨 Run 依赖命令另已用正式 SQLite/action projection 复现：按消费方 cwd 校验会拒绝
-生产方正确证据，也可能借错目录。typed dependency 现按 owning Run 的 frozen cwd
-验证，不能仅依赖 action 的命令和 exit0。历史无 typed binding 的 generic 规则不变。
-以上均有 RED→GREEN，当前定向64/64；尚待新字节全套与差量独审，详见
-`output/e6-20260928/cwd-boundary-review-repairs-20261025.md`，不把前一全绿当修后证明。
+The cross-run dependency command has also been reproduced using formal SQLite/action projection: the consumer cwd verification will be rejected
+Proof of correctness from the producer may also result in the wrong catalogue. typed dependency now click frozen cwd of owning Run
+Verify that you cannot rely solely on the action command and exit0. The generic rules of history without typed binding remain unchanged.
+All of the above have RED→GREEN, the current orientation is 64/64; the full set of new bytes and the difference are yet to be independently reviewed. For details, see
+`output/e6-20260928/cwd-boundary-review-repairs-20261025.md`, do not regard the previous one as completely green as the proof after repair.
 
-`7f214629` 已推送并按远端 exact hash 读回，是第一切片之前的证据 checkpoint。
-原 Daemon 完整回归 7534 pass / 0 fail / 12 existing skip 只覆盖该旧冻结输入，
-不能直接宣称覆盖本轮新源码。原 raw 证据日志未改写。
+`7f214629` It has been pushed and read back according to the remote exact hash, which is the evidence checkpoint before the first slice.
+The original Daemon returns completely 7534 pass / 0 fail / 12 existing skip only overwrites the old frozen input.
+It cannot be directly claimed to cover this round of new source code. The original raw evidence log has not been rewritten.
 
-本轮尚未重打 QA 包、未做上述新源码 GUI 验收、未新建 PR/合并 main，也未发布。
-最近内置 Cua 请求 timeout，旧 Main/Daemon PID 和 17928 listener 已不在；
-这不是客户端已通过，也不能据此声称当前依旧锁屏。重启时先用原 owned-profile
-参数和隔离端口，再核对真实进程归属，不能无参数拉起日常实例。
+In this round, the QA package has not been re-released, the above-mentioned new source code GUI acceptance has not been done, no PR has been created/main has been merged, and it has not been released.
+Recently built-in Cua request timeout, old Main/Daemon PID and 17928 listener are no longer there;
+This does not mean that the client has passed, nor can it be claimed that the screen is still locked. When restarting, use the original owned-profile first.
+Parameters and isolation port, and then check the real process ownership. Daily instances cannot be launched without parameters.
 
-继续第二切片扩大回归、独审和新包复验，以及新的真实两 required participants/full project C01，随后继续总计划
-P3 的断线/重启、动态委派、Office GUI，和 P4 H09。不要重复 P1 资源重建、
-时长格式化、旧 CPA cap 调查或旧已完成的测试。
+Continue the second slice to expand the regression, independent review and new package retest, as well as the new real two required participants/full project C01, and then continue the overall plan
+Disconnect/restart, dynamic delegation, Office GUI for P3, and P4 H09. Do not repeat P1 resource reconstruction,
+Duration formatting, old CPA cap surveys, or old completed tests.

@@ -332,7 +332,7 @@ Detailed implementation plan:
 
 ## Acceptance Criteria
 
-- A short follow-up such as `400字`, `继续`, or `改短点` resolves against the relevant
+- A short follow-up such as `400 words`, `Continue`, or `Make it shorter` resolves against the relevant
   channel context before Ling Agent asks for a missing topic.
 - Ordinary replies, selectors, workflow proposals, and workflow steps share context
   source builders where practical.

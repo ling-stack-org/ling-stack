@@ -313,13 +313,14 @@ are disabled.
 | Normal conversation | `Message Ling Stack... (type / for commands)` |
 | Teammate private chat | `Message this AI teammate privately... (type / for commands)` |
 
-Chinese copy should follow the same boundary:
+Localized Chinese copy should follow the same boundary. The strings below are exact Chinese
+placeholder labels, with English glosses for this document:
 
-| Surface | Chinese placeholder |
-| --- | --- |
-| Channel | `输入消息...（输入 / 唤起命令，@ 队友协作）` |
-| Normal conversation | `输入消息...（输入 / 唤起命令）` |
-| Teammate private chat | `私聊这位队友...（输入 / 唤起命令）` |
+| Surface | Chinese placeholder (exact localized copy) | English gloss |
+| --- | --- | --- |
+| Channel | `输入消息...（输入 / 唤起命令，@ 队友协作）` | `Message... (type / for commands, @ to collaborate with teammates)` |
+| Normal conversation | `输入消息...（输入 / 唤起命令）` | `Message... (type / for commands)` |
+| Teammate private chat | `私聊这位队友...（输入 / 唤起命令）` | `Chat privately with this teammate... (type / for commands)` |
 
 ## Unified Visual Contract
 

@@ -190,7 +190,7 @@ Independent Codex context `01a2089e-d773-7a81-8a86-40676888cbf2` recomputed the
 fixed digests, reviewed the startup deadlines and returned `VERDICT: CLEAN` for
 this development packaging record. Desktop type checking and all 56 focused
 lifecycle tests passed. The hosted daemon measurements used to set the resource
-deadline are recorded in [Independent Plugin Packaging](../../docs/design/integrations/plugin-independent-packaging.md#候选构建证据).
+deadline are recorded in [Independent Plugin Packaging](../../docs/design/integrations/plugin-independent-packaging.md#candidate-build-evidence).
 
 ## Official Plugin Packaging Source Closure
 

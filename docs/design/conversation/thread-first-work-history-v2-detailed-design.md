@@ -138,7 +138,7 @@ Phase 1 must prove that:
 - active operation blocks mutate in place;
 - terminal operation blocks commit as folded history, not deleted process rows;
 - multi-agent process rows remain folded under `AgentActivitySpan`;
-- coordinator copy is never parsed by fixed phrases such as `确认需求` or `完成`.
+- coordinator copy is never parsed by fixed phrases such as `Confirm requirements` or `Completed`.
 
 Right floating popover, right drawer, and source-summary affordances are later surfaces.
 They consume `ConversationTranscriptTurn`; they do not define or repair it.
@@ -166,8 +166,8 @@ They consume `ConversationTranscriptTurn`; they do not define or repair it.
   content.
 - Do not display hidden model reasoning. V2 displays auditable actions and evidence, not
   private chain-of-thought.
-- Do not force coordinator messages into fixed copy templates such as `确认需求`, `完成`,
-  `执行`, or `结论`. Those phrases can appear naturally, but structure must come from
+- Do not force coordinator messages into fixed copy templates such as `Confirm requirements`, `Completed`,
+  `Execute`, or `Conclusion`. Those phrases can appear naturally, but structure must come from
   metadata and block kinds.
 
 ## User-Facing Information Architecture
@@ -642,8 +642,8 @@ one or more run attempts through `ling_turn_runs`. This keeps conversation conti
 segmentation, summary coverage, resume, and multi-agent recovery on one durable turn
 boundary.
 
-Do not infer this boundary by matching assistant copy. A message that says `确认需求` is not
-automatically executable work, and a message that omits `完成` can still be terminal. Turn
+Do not infer this boundary by matching assistant copy. A message that says `Confirm requirements` is not
+automatically executable work, and a message that omits `Completed` can still be terminal. Turn
 creation comes from accepted input or an explicit system lifecycle; execution and terminal
 state come from intent, target resolution, runtime state, and explicit metadata.
 

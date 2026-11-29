@@ -712,7 +712,7 @@ direct processing, startup recovery, report APIs, and conversation projection.
   audit and compatibility, but report collection/detail APIs and the channel timeline do
   not expose it;
 - eligibility never depends on matching visible markdown, titles, or phrases such as
-  `Done` or `任务已完成`.
+  `Done` or `Task completed`.
 
 This filtering is intentionally non-destructive. It repairs the user-facing projection
 without rewriting or deleting historical user data.
@@ -820,7 +820,7 @@ Validation is mandatory before publication.
   termination policy. The atomic publication transaction revalidates the same typed
   expected read-set before it writes the Item, publication marker, Turn event, or
   invalidation.
-- Assistant-message `ready` state and statements such as “I will execute” are never
+- Assistant-message `ready` state and statements such as "I will execute" are never
   delegated outcomes and cannot satisfy participant or operation requirements.
 - A workflow or step with a missing, failed, cancelled, timed-out, non-zero, or
   out-of-order required operation cannot be reported as succeeded even when its linked

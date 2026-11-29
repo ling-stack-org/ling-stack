@@ -2,8 +2,7 @@
 
 ## Status and relationship
 
-**Status:** Accepted, implemented and locally validated.
-**Parent policy:** [Lock-Aware Task Continuation and Computer Control Policy](locked-computer-control-policy.md).
+**Status:** Accepted, implemented and locally validated.**Parent policy:** [Lock-Aware Task Continuation and Computer Control Policy](locked-computer-control-policy.md).
 
 The separately installed Darwin protected-session backend is specified in
 [macOS protected Computer Use](macos-locked-use.md). This document describes the
@@ -13,7 +12,7 @@ default continuation and Computer Control fence.
 
 - Persist a default-On preference for non-visual task continuation.
 - Cooperatively pause the embedded run at safe boundaries when the preference is Off and
-  the OS is locked/suspended.
+ the OS is locked/suspended.
 - Resume the same run on unlock without spending idle/hard timeout budget while waiting.
 - Keep Computer Control unconditionally fail-closed across lock/suspend.
 - Use one shared macOS/Windows contract, with Windows real-machine acceptance handed off.
@@ -46,7 +45,7 @@ writes that document as a whole. A focused store avoids cross-feature lost updat
 2. Missing, invalid JSON, wrong schema or non-boolean content resolves to schema v1 On.
 3. The Renderer requests only `{ continueWhileLocked }` through main-window IPC.
 4. After daemon startup/restart, Desktop republishes the loaded preference and current
-   aggregate lock state.
+ aggregate lock state.
 
 ### Write
 
@@ -56,11 +55,11 @@ writes that document as a whole. A focused store avoids cross-feature lost updat
 4. The focused store atomically writes the desired value.
 5. Desktop publishes the desired value and current aggregate lock state to the daemon.
 6. If the desired file write fails, Desktop keeps the previous value and returns a rejected
-   command result.
+ command result.
 7. If daemon publication fails after the desired value reached disk, Desktop attempts an
-   atomic write of the previous value and best-effort republishes it.
+ atomic write of the previous value and best-effort republishes it.
 8. If that rollback write also fails, the newly written value remains the durable truth;
-   Desktop keeps it in memory and Renderer rereads it instead of showing a false rollback.
+ Desktop keeps it in memory and Renderer rereads it instead of showing a false rollback.
 9. Renderer reconciles from Desktop after any rejected command and shows inline feedback.
 
 Concurrent writes are ordered by invocation. The final invocation wins both in memory and
@@ -158,14 +157,14 @@ hidden behind process suspension.
 ## Timeout and heartbeat behavior
 
 - Idle and hard timeout accounting pauses only when that specific run actually enters
-  `waitForTaskContinuation()`. A globally blocked gate does not pause unrelated work that
-  has not reached a continuation boundary.
+ `waitForTaskContinuation()`. A globally blocked gate does not pause unrelated work that
+ has not reached a continuation boundary.
 - While a run is actually waiting, idle checks refresh its local activity baseline rather
-  than cancelling it.
+ than cancelling it.
 - Hard timeout uses a monotonic `performance.now()` budget. It subtracts only active
-  elapsed time and cannot gain or lose budget when the wall clock jumps.
+ elapsed time and cannot gain or lose budget when the wall clock jumps.
 - The orchestrator records `locked_task_continuation_waiting` and `..._resumed` heartbeat
-  events at an actual wait.
+ events at an actual wait.
 - User cancellation and existing abort flows reject the waiter immediately.
 
 The run/status model is not changed to a new public `paused` state in this slice. The run
@@ -205,13 +204,13 @@ truth and falls back to the prior checked state only if that read also fails.
 ## Concurrency invariants
 
 - One load promise reads the preference; later callers see the current mutable value, not a
-  stale initially-resolved object.
+ stale initially-resolved object.
 - One preference/sync queue preserves publication order across rapid toggles and reordered
-  lock events.
+ lock events.
 - Lock/suspend booleans latch before asynchronous work.
 - Initial publication waits for the OS state probe; unknown startup state fails closed.
 - One Desktop owner and expiring lease prevent stale external-daemon state from living
-  beyond Desktop's lifecycle.
+ beyond Desktop's lifecycle.
 - A task publication failure cannot skip Computer Control suspension.
 - Both system boundaries must clear before publishing unlocked.
 - Toggle On while locked releases task waiters but never calls Computer Control resume.
@@ -240,7 +239,7 @@ truth and falls back to the prior checked state only if that read also fails.
 - Desktop preference store: default, sanitize, mode, atomic and last-write-wins.
 - Desktop client: URL, bridge header, body and response invariant validation.
 - Desktop Runtime: load-once/start sync, initial locked probe, Off plus dual boundaries, On
-  while locked, durable rollback failure and lifecycle release.
+ while locked, durable rollback failure and lifecycle release.
 - IPC/preload: main-window authority, boolean validation and capability shape.
 - Daemon route: token, method, workspace, CORS and state response.
 - Gate: default allowed, block/release, lease expiry/owner release and abort cleanup.

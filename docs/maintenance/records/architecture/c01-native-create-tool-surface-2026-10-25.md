@@ -1,51 +1,51 @@
-# C01：类型化新增文件的工具声明与 Host 执行契约
+# C01: Tool declaration and Host execution contract for typed new files
 
-## 真实问题与范围
+## Real Issues and Scope
 
-R10 的 Engineer Run `run_15ea1c9e-e09d-4032-9aca-fb7b58278282` 成功读取三个输入后，
-调用 `write({patchText: "*** Begin Patch…*** Add File…"})`。Host 在文件执行前返回
-`operation_binding_content_form_unsupported`。后继 `checkpoint.effect_unknown` 是拒绝工具后的
-保守检查点阻断，不是首次错误。QA 未启动，工作流 blocked；原八文件 SHA 未变，两交付不存在。
+R10's Engineer Run `run_15ea1c9e-e09d-4032-9aca-fb7b58278282` After successfully reading three inputs,
+call `write({patchText: "*** Begin Patch…*** Add File…"})`. Host returns before file execution
+`operation_binding_content_form_unsupported`. Successor `checkpoint.effect_unknown` after rejecting the tool
+Conservative checkpoint blocking, not a first-time error. QA has not been started and the workflow is blocked; the original eight file SHAs have not changed and the two deliveries do not exist.
 
-证据保留在本地 `output/e6-20260928/p3-bash-cwd-contract-live-20261025/`：
-capture 073、`r10-write-failed-host-state.json` 与真实截图/AX。该目录不作为公开产物提交。
+Evidence remains local `output/e6-20260928/p3-bash-cwd-contract-live-20261025/`：
+capture 073、`r10-write-failed-host-state.json` with real screenshots/AX. This catalog is not submitted as a public product.
 
-根因是协议声明错配：Runner 向所有 Run 宣传 `write.patchText`，但类型化 `file_create`
-只允许 `path/content`，要求 Host 原子防覆盖。模型遵循了被广告的合法工具格式，却不能执行。
-这不是权限不足，不应通过允许覆盖、重发任务、改提示词碰运气或代写产物解决。
+The root cause is protocol declaration mismatch: Runner advertises to all Run `write.patchText`, but typed `file_create`
+only allowed `path/content`, requiring Host atomic defense coverage. The model follows the advertised legal tool format, but does not execute.
+This is not a lack of permissions and should not be resolved by allowing overrides, reissuing tasks, changing prompt words, or ghostwriting products.
 
-## 设计
+## design
 
-1. Host 从已接收的 `workflowOperationExecution` 选择 `initialToolSurface.nativeFileCreate`，
-   必须在真实 SDK prepared input 生成之前设置。该字段不接收模型选择，不授予文件权限。
-2. 选择后仅 `write` 的模型声明变成 `path/content` 两个必填字段，禁止额外字段；说明独占新增、
-   不覆盖、不隐式创建目录。`edit`、普通/私聊/无类型计划的 `write.patchText` 保持原能力。
-3. 初次准备、实际执行、恢复重建使用同一 Runner 工具注册路径。SDK fingerprint 必须覆盖真实
-   工具声明；Host 将选择与 prepared 输入一起冻结。恢复时 native/non-native 变化双向拒绝，
-   不能用旧宽 schema 恢复到新 typed 执行，也不能把 typed 冻结输入改成宽 schema。
-4. 反序列化验证选择与实际 `write` 描述符一致，拒绝仅篡改选项的快照。没有 `write` 工具时，
-   该选项不激活任何新工具。
-5. Host 原执行准入、所有者/来源/Attempt 校验、文件路径和内容约束、原子 no-clobber、审批、
-   工具 evidence/fan-in、未知效果检查点不变。模型仍可能给出坏参数；声明不是安全边界。
+1. Host received from `workflowOperationExecution` choose `initialToolSurface.nativeFileCreate`，
+   Must be set before real SDK prepared input is generated. This field does not receive model selections and does not grant file permissions.
+2. After selecting only `write` The model declaration becomes `path/content` Two required fields, additional fields are prohibited; description of exclusive new,
+   Do not overwrite or create directories implicitly.`edit`, normal/private chat/no type plan `write.patchText` Maintain original capabilities.
+3. The same Runner tool registration path is used for initial preparation, actual execution, recovery and reconstruction. SDK fingerprint must cover the real
+   Tool declaration; Host freezes the selection with prepared input. Native/non-native changes are rejected in both directions when restoring,
+   You cannot revert to a new typed execution using the old wide schema, nor can you change typed frozen input to a wide schema.
+4. Deserialization validation select vs. actual `write` Descriptors consistent, reject snapshots with only tamper option. No `write` tool,
+   This option does not activate any new tools.
+5. Host original execution access, owner/source/Attempt verification, file path and content constraints, atomic no-clobber, approval,
+   Tool evidence/fan-in, unknown effect checkpoint unchanged. The model may still give bad parameters; the declaration is not a safe boundary.
 
-## 回归与验收
+## Return and Acceptance
 
 Value: protects=typed write schema and frozen recovery agree with exclusive-create Host;
 fails_when=typed Runner advertises patches or restore changes schema mode;
 why_new=existing tests exercise native success and patch denial but not the advertised schema;
 seam=none; no_claim=loopback SDK tests do not prove external-model or packaged GUI success.
 
-- 修前 capture 074：新增三项回归均失败。Runner 的 required 仍为空，Host 不认识选择字段；
-  这验证了协议链路缺口，未重放失败真实任务。
-- Runner 用真实 Pi SDK 检查准备与实际请求 schema 一致、普通 patch 保留、fingerprint 变化及
-  schema 漂移在 Provider 请求前拒绝。
-- Host 冻结/恢复表覆盖两种选择与反向变化、字段篡改。
-- 原 real Pi + loopback SSE 双模式测试增加 wire/持久快照断言，继续验证真实读取、新增、
-  审批一次、检查点及终态，不使用自造工具 evidence。
-- 原防覆盖、并发、缺父目录、补丁拒绝与取消测试必须保持通过。
-- 完成定向回归、差量审阅后才重新打隔离 QA 包；新真实项目通过前，不能称 R10 或 P3 成功。
+- Pre-revision capture 074: Three new regressions failed. The Runner's required is still empty, and the Host does not recognize the selection field;
+  This verifies that the protocol link gap is not replaying the failed real task.
+- Runner uses the real Pi SDK to check whether the preparation is consistent with the actual request schema, ordinary patch retention, fingerprint changes and
+  Schema drift rejected before Provider request.
+- Host freeze/restore table covers both options and reverse changes, field tampering.
+- The original real Pi + loopback SSE dual-mode test adds wire/persistent snapshot assertions to continue to verify real reads, new
+  Approval once, checkpoint and final status, without using self-made tool evidence.
+- The original coverage, concurrency, missing parent directory, patch rejection and cancellation tests must remain passed.
+- The isolation QA package will be reissued only after directional regression and differential review are completed; R10 or P3 cannot be called successful until the new real project is passed.
 
-## 独立遗留
+## independent legacy
 
-失败 consequential tool 在缺独立无效果持久凭据时仍保守阻断，不凭 `isError=true` 推断可重试。
-本次不放松该门禁，不自动续跑 R10。R5 确认承接、R6 审批 toast、其余 P3/P4/P5 仍按总计划推进。
+Failure consequential tool still blocks conservatively in the absence of independent and ineffective persistent credentials. `isError=true` Inference can be retried.
+This time, the access control will not be relaxed and R10 will not be automatically continued. R5 confirms the undertaking, R6 approves the toast, and the remaining P3/P4/P5 are still progressing according to the overall plan.

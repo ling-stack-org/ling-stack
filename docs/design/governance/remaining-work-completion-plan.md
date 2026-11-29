@@ -1,4 +1,4 @@
-# Ling Stack 未完成工作收口计划
+# Ling Stack unfinished work closing plan
 
 Status: active release-candidate plan; delivery evidence for this batch is tracked in [PR #732](https://github.com/ling-stack-org/ling-stack/pull/732)
 Owner: Ling maintainers; one integration owner for each delivery batch
@@ -13,248 +13,248 @@ Code and test anchors: each work package keeps its owning plan and contract
 M0 audit packet: [Baseline And Decisions](remaining-work-m0-baseline-and-decisions.md)
 14-item execution overlay: [Remaining Work 14-Item Delivery Plan](remaining-work-14-item-delivery-plan.md)
 
-## 执行状态
+## Execution status
 
-执行分支为 `codex/automations-p2-completion`，实现保存在独立 Git worktree 中。当前目标由本工作线程推进，
-整合责任由本线程承担；外部平台验收的人员与环境仍待落实。
+The execution branch is `codex/automations-p2-completion`, and the implementation is stored in a separate Git worktree. The current goal is promoted by this working thread,
+The integration responsibility lies with this thread; the personnel and environment for external platform acceptance still need to be implemented.
 
-- M0 的 main 基线、隔离分支、计划索引、PR 快照、owner/平台资源审计表和六项决策包已记录在
-  [M0 Baseline And Decisions](remaining-work-m0-baseline-and-decisions.md)。六项产品决策、每项 active
-  work 的命名 owner/平台预约及 PR/CI 逐项闭环尚未完成，因此 M0 尚未整体完成。
-- 本批次在隔离工作树集成 `origin/main@acf448a9`。PR #732 记录实际通过检查的提交和最终合并状态。
-- 当前批次覆盖 External Work 8.0/8.1、Channel Context lineage/quote/redaction/startup reconstruction、F5
-  rerun/approval/capacity/stop/recovery、Automation ingress、Goal supervision 和 Runner
-  input rebind；这些是本地 branch implementation，不能写成远端合并或已发布。
-- F5-04 已在本地实现事务内 source/policy 复核、持久化幂等意图和 POST/GET caller；F5-05
-  已接入独立 node-rerun approval owner、checkpoint 和 post-commit 绑定；F5-06 已在同一
-  writer 内创建冻结的目标 Run/WorkUnit/Attempt/fence 和 receipt。定向审批、迁移/恢复、
-  SDK 输入重新绑定、目标提交及普通入口隔离回归通过，Contracts/Core/Daemon/API client/
-  Runner 生产/测试类型检查和受影响包构建通过。F5-07 已接入只读代次依赖投影，分叉/
-  汇合、原结果不变、冻结 pins、reopen 及 Origin/scope 回归通过。F5-08a 已接入从未派发
-  目标的专属取消与同源保留位释放，具备幂等/回滚/重启和损坏审计回归。F5-08b 已接入
-  当前执行前只读复核，重验审批/源/策略/产物/runtime/冻结输入，并补齐本地回调和历史
-  启动证据的阻断；F5 与路由 145 项、合同与客户端 15 项及四包类型检查/构建通过。
-  F5-08c1 已接入重跑专属容量 owner、workspace migration 229 和 Host 全局 schema v3；
-  旧容量凭据/释放历史/外键保留及精确 v1/v2 升级回归通过，229 专项 32 项、全局 Store
-  69 项、registry migration 44 项、运行时容量 137 项和 F5/路由 145 项通过；Core 构建及
-  Core/Daemon 生产和测试类型检查通过。F5-08c2 专属容量 prepare/reserve/attach 已接入；
-  交接与 F5/路由合计 205 项、Core 容量及 continuation 37 项通过，Core 构建及 Core/Daemon
-  类型检查通过。F5-08c3 已接入从未派发容量的取消释放：取消事务撤销已 attach gate 并写入
-  durable release outbox，迟到 reservation 可在恢复路径按原身份释放，Host/ACK 中断保留
-  同一 outbox；释放后重新准备容量必须经过新的 intent、approval 和 owner identity。c3 的
-  handoff 窗口、迟到 attach、损坏审计/部分 receipt、失败回滚、HTTP 释放和 fresh-intent
-  回归已通过。F5-08c4 已在 workspace writer 内接入冻结重跑目标的完整本地资源组准入：按
-  持久化 runner input、写锁策略、Provider、Runner 和 Channel 推导 lease/semaphore，原子
-  写入并保持 Host dispatch gate 未消费；重复调用返回同一 capacity record。F5-08c5 已接入
-  专属一次性 dispatch gate：通用 gate 仍拒绝 rerun owner，只有专属 wrapper 在资源组完整、
-  source/owner/digest/prestart 均复核后消费一次；随后由专属 Host receiver 在同一 SQLite
-  writer 内原子 claim 目标 Task/WorkUnit，并通过冻结的 Runner input 进入既有执行监督链。
-  F5-08d 已接入已派发目标的 exact-fence stop boundary：停止请求只进入 cancelling、触发
-  active run，并保留 Host capacity，直到 local writer drain 与 Host effect coverage 形成停止证明。
-  本地 finalizer/retry、Host stopped release、capacity ACK 和无 live registry 的 HTTP recovery 已实现并
-  通过回归。F5-08e 已接入原始 Pi receiver 的本地 streaming Provider smoke：目标通过真实适配器
-  完成一次请求，完成后 capacity release 仍由只读 durable dispatch receipt 支撑首个响应和重复
-  请求的幂等判断；该 receipt 不重新授予执行权限。启动恢复现在会重新读取已派发重跑的
-  exact receipt：终态且 Host drain/effect coverage 完整时写入 stopped release，否则写入一次
-  `diagnostic_stuck_detected` unknown-outcome 诊断并保留 Host capacity，绝不自动重派。两个独立
-  daemon 进程共享临时 Host/SQLite 的本地重启回归已通过；真实 Runner/Provider 停止确认、外部
-  Provider/Daemon 验收仍未完成。
-- 本分支的源码、定向验证、远端合并和发布验收分别记录，不能相互替代。
-- 2026-11-18 的 14 项状态复核已转成独立执行台账。权限预览
-  `POST /runs/policy-preview` 已完成本地切片：它复用实际 Run dispatch 的
-  `resolveSessionRunPolicy`，校验 channel/task 归属和 approval profile，标记 full access 的确认要求，
-  并保证不创建 Run、Approval、Artifact 或状态迁移。随后 Automations P2 已完成第一段本地切片：
-  monitor trigger 解析、doctor/runtime/approval/external-work/GitHub CI 的有界本地快照、SQLite
-  fingerprint CAS、condition 过滤、`record_noop`/`skip` 历史以及将变化快照作为不可信事实注入触发 Run
-  上下文均已接入；Core/Daemon 定向回归、类型检查和 Daemon build 通过。两条切片已推送到
-  [PR #732](https://github.com/ling-stack-org/ling-stack/pull/732)；Hosted CI、review、合并、部署和平台验收
-  仍分别记录，head 以 GitHub 当前读回为准。
-- Automations P2 的第二段本地收口已写入[专项计划](../../maintenance/records/providers/automations-p2-completion-plan-2026-11-18.md)：匹配监控条件现在创建
-  finding artifact 并持久化到 `AutomationRun.outputArtifactIds`，通知 journal 增加 monitor finding 事件，scheduler
-  contract 和 Web 页面暴露最新 fingerprint/outcome。匹配观测只在关联本轮 Run 后更新指纹；失败或已有
-  Run 占用时保留下轮重试机会。相同轮询时隙可幂等重放，A→B→A 会产生三次独立发现。PR #732
-  的 Hosted CI、review、合并、部署和真实 Provider/平台验收分别记录。
-- 2026-11-18 的本地回归刷新已修复后置 migration overlay 对历史 211–222 fixture 的污染：Channel Context
-  lineage writer 现在使用可组合 savepoint，历史 predecessor fixture 会在构造器探针后恢复空 overlay，且
-  225–229 的 schema/marker 不再被旧 migration 测试误当作 211–222 的一部分。受影响的 Core
-  context/runtime/registry/migration 定向测试 291/291、Daemon context/automation/F5/policy preview/External
-  Work 定向测试 315/315，Core/Daemon typecheck 与 Daemon build 均通过；这些是分支本地证据，Hosted required
-  CI、review、合并和平台验收仍待完成。
+- M0's main baseline, isolated branch, plan index, PR snapshot, owner/platform resource audit table and six decision packages have been recorded in
+  [M0 Baseline And Decisions](remaining-work-m0-baseline-and-decisions.md). Six product decisions, each active
+  The naming of the work owner/platform reservation and the PR/CI item-by-item closed loop have not yet been completed, so M0 has not yet been completed as a whole.
+- This batch integrates `origin/main@acf448a9` in the isolated working tree. PR #732 Document commits that actually passed the check and final merge status.
+- The current batch covers External Work 8.0/8.1, Channel Context lineage/quote/redaction/startup reconstruction, F5
+  rerun/approval/capacity/stop/recovery, Automation ingress, Goal supervision and Runner
+  input rebind; these are local branch implementations and cannot be written as remote merges or published.
+- F5-04 has implemented local source/policy review, persistent idempotent intent and POST/GET caller within transactions; F5-05
+  Already connected to independent node-rerun approval owner, checkpoint and post-commit bindings; F5-06 is already in the same
+  Create frozen targets Run/WorkUnit/Attempt/fence and receipt within the writer. Targeted approval, migration/recovery,
+  SDK input rebinding, target submission and common entry isolation regression passed, Contracts/Core/Daemon/API client/
+  Runner production/test type checks and affected package builds pass. F5-07 Read-only generation dependent projection has been connected, fork /
+  Convergence, original result unchanged, frozen pins, reopen and Origin/scope regression passed. F5-08a has been accessed but never dispatched
+  Target's exclusive cancellation and same-origin reserved bit release, with idempotent/rollback/restart and damage audit regression. F5-08b has been connected
+  Read-only review before current execution, re-verify approval/source/policy/product/runtime/frozen input, and complete local callbacks and history
+  Blocking of startup evidence; 145 items for F5 and routing, 15 items for contracts and clients, and four package type checks/builds passed.
+  F5-08c1 has been connected to the rerun exclusive capacity owner, workspace migration 229 and Host global schema v3;
+  Old capacity credentials/release history/foreign key retention and accurate v1/v2 upgrade regression passed, 229 special items 32 items, global store
+  69 passes, registry migration 44 passes, runtime capacity 137 passes, and F5/routing 145 passes; Core build and
+  Core/Daemon production and test type checks pass. F5-08c2 exclusive capacity prepare/reserve/attach has been accessed;
+  Handover and F5/routing total 205 items, Core capacity and continuation 37 items passed, Core construction and Core/Daemon
+  Type check passed. F5-08c3 Cancel release of attached undistributed capacity: Cancel transaction undo attached gate and write
+  Durable release outbox, late reservation can be released as the original identity in the recovery path, Host/ACK interrupt is retained
+  Same outbox; re-preparing capacity after release must go through new intent, approval and owner identity. c3's
+  handoff window, late attach, corruption audit/partial receipt, failed rollback, HTTP release and fresh-intent
+  Return passed. F5-08c4 Complete local resource group access to the frozen rerun target has been accessed in the workspace writer: Press
+  Persistent runner input, write lock strategy, Provider, Runner and Channel derivation lease/semaphore, atomic
+  Write and keep the Host dispatch gate unconsumed; repeated calls return the same capacity record. F5-08c5 has been connected
+  Exclusive one-time dispatch gate: The general gate still rejects the rerun owner, and only the exclusive wrapper has a complete resource group and
+  source/owner/digest/prestart are reviewed and consumed once; then the dedicated Host receiver will consume them in the same SQLite
+  The atomic claim target Task/WorkUnit in the writer enters the existing execution supervision chain through the frozen Runner input.
+  F5-08d has been connected to the exact-fence stop boundary of the dispatched target: the stop request only enters cancelling, triggering
+  active run, and retains Host capacity until local writer drain and Host effect coverage become stop-proof.
+  Local finalizer/retry, Host stopped release, capacity ACK and HTTP recovery without live registry have been implemented and
+  By returning. F5-08e has been connected to the original Pi receiver's local streaming Provider smoke: the target is through the real adapter
+  Complete a request. After completion, the capacity release is still supported by the read-only durable dispatch receipt for the first response and repetition.
+  The request is idempotent; the receipt does not re-grant execution permissions. Startup recovery now reloads the reruns that have been dispatched
+  exact receipt: write stopped release when final state and Host drain/effect coverage is complete, otherwise write once
+  `diagnostic_stuck_detected` unknown-outcome Diagnoses and reserves Host capacity, never automatically redeploys. Two independent
+  Daemon process shared temporary Host/SQLite local restart regression passed; real Runner/Provider stop confirmation, external
+  Provider/Daemon acceptance is still incomplete.
+- The source code, directional verification, remote merging and release acceptance of this branch are recorded separately and cannot replace each other.
+- The 14 status reviews on 2026-11-18 have been converted into independent execution ledgers. Permissions preview
+  `POST /runs/policy-preview` is done with local slicing: it reuses the actual Run dispatch
+  `resolveSessionRunPolicy`, verify channel/task ownership and approval profile, mark full access confirmation requirements,
+  And guarantee not to create Run, Approval, Artifact or state migration. Then Automations P2 has completed the first local slice:
+  monitor trigger parsing, bounded local snapshot of doctor/runtime/approval/external-work/GitHub CI, SQLite
+  fingerprint CAS, condition filtering, `record_noop`/`skip` history, and injecting change snapshots as untrusted facts into trigger Run
+  Contexts are all connected; Core/Daemon directed regression, type checking and Daemon build pass. Two slices have been pushed to
+  [PR #732](https://github.com/ling-stack-org/ling-stack/pull/732); hosted CI, review, merge, deployment, and platform acceptance
+  They are still recorded separately, and the head is based on the current reading back by GitHub.
+- The second local closure of Automations P2 has been written into [Special Plan](../../maintenance/records/providers/automations-p2-completion-plan-2026-11-18.md): matching monitoring conditions are now created
+  find artifact and persist it to `AutomationRun.outputArtifactIds`, notify the journal to add monitor finding event, scheduler
+  Contracts and web pages expose the latest fingerprint/outcome. Matching observations only update fingerprints after associating this round of Run; fail or already exist
+  When Run is occupied, the next round of retry opportunities are reserved. The same polling time slot can be replayed idempotently, and A→B→A will generate three independent discoveries. PR #732
+  Hosted CI, review, merge, deployment and real provider/platform acceptance are recorded separately.
+- Local regression refresh on 2026-11-18 has fixed post-migration overlay contamination of historical 211–222 fixtures: Channel Context
+  The lineage writer now uses composable savepoints, the historical predecessor fixture restores the empty overlay after the constructor probe, and
+  Schema/markers 225–229 are no longer mistaken as part of 211–222 by old migration tests. Affected Cores
+  context/runtime/registry/migration directed test 291/291, Daemon context/automation/F5/policy preview/External
+  Work directed test 315/315, Core/Daemon typecheck and Daemon build both passed; these are branch local evidence, Hosted required
+  CI, review, merge and platform acceptance are still to be completed.
 
-## 1. 目标与完成定义
+## 1. Definition of goals and completion
 
-本计划把当前未完成工作收敛成一个可验收的 Release Candidate 目标。目标是完成
-当前已经批准、可以直接推进的主线，并把需要产品决策或新的产品设计的事项从交付
-队列中明确隔离。它不承诺在一个周期内把所有长期设想全部实现。
+This plan converges the current unfinished work into an acceptable Release Candidate goal. goal is to complete
+Main lines that are currently approved and can be advanced directly, and matters that require product decisions or new product designs are removed from delivery
+Explicit isolation in the queue. It does not promise to realize all long-term assumptions in one cycle.
 
-到目标日期，以下条件必须同时满足：
+By the target date, the following conditions must be met:
 
-1. 运行安全、审批、恢复、重跑和证据链在 Core、Daemon、Web 的受影响路径上闭环；
-2. 关键主线通过定向测试、类型检查、构建、浏览器验收和至少一次真实 Provider smoke；
-3. 需要发布的桌面能力通过签名、干净机器、macOS/Windows、无障碍和升级路径验收；
-4. Chrome、Office/WPS、媒体任务和 External Work 的已纳入能力都有可复现的验收证据；
-5. 未知副作用、审批越权、跨会话泄漏、重启重复执行和旧入口误调用均保持 fail closed；
-6. `implementation-status.md`、各 owning contract 和发布证据与实际结果一致，未把本地
-   源码通过写成已发布或已部署。
+1. Operation security, approval, recovery, re-run and evidence chain are closed on the affected paths of Core, Daemon and Web;
+2. Key main lines pass directed testing, type checking, construction, browser acceptance and at least one real Provider smoke;
+3. Desktop capabilities need to be released through signature, clean machine, macOS/Windows, accessibility and upgrade path acceptance;
+4. The built-in capabilities of Chrome, Office/WPS, Media Tasks, and External Work all have reproducible evidence of acceptance;
+5. Unknown side effects, approval override, cross-session leakage, restart repeated execution, and incorrect calls to old entries all remain fail closed;
+6. `implementation-status.md`, each owning contract and release evidence are consistent with the actual results, and the local
+   Source code is written as published or deployed.
 
-## 2. 范围决策
+## 2. Scope Decision
 
-### 2.1 本轮必须完成：Active Delivery / Platform Closure
+### 2.1 This round must be completed: Active Delivery / Platform Closure
 
-这部分进入 16 周主线，但“完成”包括源代码、验证、review、合并和平台收口，不只是
-本地实现：
+This part enters the 16-week main line, but "completion" includes source code, verification, review, merging and platform closing, not just
+Local implementation:
 
-- **运行与可靠性**：Ling Multi-Agent Safe Concurrency、F5 Node Rerun Contract、Native
-  Execution Engines、Channel Execution Completion、Channel Context Processing、Ling
-  Agent Session、Memory Review Policy。
-- **会话与审批体验**：P2 Conversation Experience、Conversation Surface、Right Dock
-  Responsive Visibility、Workspace Command Rule Approval、Permission Presets、Sidebar/
-  Approval/Proposal Dialogs、Thread-First Work History、Project Defect Remediation。
-- **集成与执行工具**：Chrome Browser Built-in Plugin、Bundled CUA Driver、Desktop
-  Computer Use PiP、Office Documents Native Plugin、Bundled GStack Client、Conversation
-  Media Generation、External Work Phase 8.0/8.1。
-- **桌面与视觉交付**：Desktop Theme Persistence、Shared Component Theme Presentation、
-  Official Scene Themes/Custom Media Background、Ling Journey UI Visual Adaptation。
-- **持续维护项**：Provider Model Catalog and Discovery 以正常目录审查和连接器维护为闭环；
-  不再把它当作新的功能开发目标。
+- **Operation and Reliability**: Ling Multi-Agent Safe Concurrency, F5 Node Rerun Contract, Native
+  Execution Engines, Channel Execution Completion, Channel Context Processing, Ling
+  Agent Session, Memory Review Policy.
+- **Conversation and Approval Experience**: P2 Conversation Experience, Conversation Surface, Right Dock
+  Responsive Visibility, Workspace Command Rule Approval, Permission Presets, Sidebar/
+  Approval/Proposal Dialogs, Thread-First Work History, Project Defect Remediation.
+- **Integration and execution tools**: Chrome Browser Built-in Plugin, Bundled CUA Driver, Desktop
+  Computer Use PiP, Office Documents Native Plugin, Bundled GStack Client, Conversation
+  Media Generation, External Work Phase 8.0/8.1.
+- **Desktop and visual delivery**: Desktop Theme Persistence, Shared Component Theme Presentation,
+  Official Scene Themes/Custom Media Background, Ling Journey UI Visual Adaptation.
+- **Ongoing maintenance items**: Provider Model Catalog and Discovery uses normal catalog review and connector maintenance as a closed loop;
+  Stop treating it as a new feature development target.
 
-### 2.2 本轮只做决策，不默认开发：Pending Product Reopening / Architecture Decision
+### 2.2 This round only makes decisions and does not default to development: Pending Product Reopening / Architecture Decision
 
-第 1 阶段完成决策包和安全审查；只有明确批准的条目才进入后续小周期：
+Phase 1 completes the decision package and security review; only explicitly approved items advance to subsequent mini-cycles:
 
-- External Agent Skill Discovery and Adoption；
-- Core Tools Runtime Boundary；
-- Mobile Remote Access；
-- Work Board；
-- Startup and Diagnostics；
-- Workspace Tools Embedded。
+- External Agent Skill Discovery and Adoption;
+- Core Tools Runtime Boundary;
+- Mobile Remote Access;
+- Work Board;
+- Startup and Diagnostics;
+- Workspace Tools Embedded.
 
-Mobile 继续保持在当前产品验收范围之外，除非安全评审和产品负责人明确重新开放。
+Mobile continues to remain outside the current product acceptance scope unless explicitly reopened by a security review and product owner.
 
-### 2.3 本轮建立候选池，不承诺完成：Tracked Follow-ups
+### 2.3 Establish a candidate pool in this round and do not promise to complete: Tracked Follow-ups
 
-以下事项保留合同和入口，但不与 Release Candidate 争抢执行资源：
+The following matters retain contracts and entries, but do not compete with Release Candidate for execution resources:
 
-- Jimeng live generation、stored-artifact image-edit、image-to-video 的真实 Provider 验收；
-- Provider profile 清理、Keychain 迁移、Workspace State Storage rollout；
-- AI Councils、治理通知、会话记忆引用、活动摘要与 exploration batching、富输入物化；
-- Multi-Agent Requirement Shaping、Native Skill Recording 后续入口；
-- SQLite 继续模块化、Automations 的桌面通知/外部目的地；finding artifact、monitor 通知 journal 和 Web projection
-  已进入本轮本地实现批次，合并与平台验收仍按专项计划记录。
+- Jimeng live generation, stored-artifact image-edit, image-to-video real Provider acceptance;
+- Provider profile cleanup, Keychain migration, Workspace State Storage rollout;
+- AI Councils, governance notifications, session memory references, activity summaries and exploration batching, rich input materialization;
+- Multi-Agent Requirement Shaping, Native Skill Recording follow-up entrance;
+- SQLite continues to be modular, desktop notifications/external destinations for Automations; finding artifacts, monitor notification journal and web projection
+  It has entered this round of local implementation batches, and the merger and platform acceptance are still recorded according to the special plan.
 
-这些事项在本轮末做一次重新排序；没有产品负责人、成功指标、依赖和验收方式的条目不进入开发。
+These items will be reordered at the end of this round; items without product owners, success indicators, dependencies and acceptance methods will not enter development.
 
-## 3. 交付顺序与里程碑
+## 3. Delivery sequence and milestones
 
-计划按 16 周执行。每个阶段先在干净的 `origin/main` worktree 中建立基线，保留当前
-`codex/ling-companion` 工作树和其他 WIP，不执行 reset、clean 或覆盖。
+Plans are run on a 16-week basis. Each stage first establishes a baseline in a clean `origin/main` worktree and retains the current
+`codex/ling-companion` Working tree and other WIP, do not perform reset, clean or overwrite.
 
-| 阶段 | 周期 | 交付内容 | 阶段出口 |
+| Phase | Cycle | Deliverable Content | Phase Exit |
 |---|---:|---|---|
-| M0 基线与分流 | 第 1 周 | 已建立 worktree、PR/CI 快照、owner/平台矩阵和六项 decision packet；继续完成命名 owner、资源预约与明确的 approve/defer 结果 | 范围冻结；每项 active work 有命名 owner、输入、输出和验收；决策项有明确的 approve/defer 结果 |
-| M1 运行安全闭环 | 第 2–5 周 | Safe Concurrency 的 review/CI/merge 收口；F5 从只读 plan 接到 Run/WorkUnit/Attempt/fence/approval、下游失效、取消、重启、重复点击和真实 Provider；Native Engine T7；Channel Execution Completion 合并与远端 main 核验 | 重跑至多一次副作用；未知效果保持阻塞；并发默认仍关闭，目标组合有真实 daemon/Provider 证据 |
-| M2 上下文与会话闭环 | 第 4–8 周 | Context condensation、quote eligibility、持久化/重启恢复、redaction ownership；Permission/Command Approval；Conversation Surface、Right Dock、Sidebar/Proposal、Thread-first、P2 和 Ling Agent Session 的浏览器与恢复验收 | Channel、普通 Conversation、私聊三类入口共享同一权限和证据语义；无跨 scope 泄漏；失败、过期、空态和恢复均可观察 |
-| M3 集成、媒体与桌面 | 第 7–11 周 | Chrome 自动 Host/双平台/真实 Chrome；CUA/PiP；Office/WPS；GStack 包；媒体任务统一注册、付费任务幂等、恢复投影；External Work 8.0/8.1；主题与背景包 | 真实浏览器、真实 Office/WPS、目标媒体 Provider 和包内资源均有证据；付费操作有审批和成本边界 |
-| M4 发布收口 | 第 12–15 周 | macOS arm64、Windows x64 签名包；干净机器、升级/损坏资源、无障碍、Chrome Store、依赖/许可证/公开仓库检查；补齐 Memory/Skill Learning 等发布门 | 所有宣称能力都有平台和结果记录；无未解释的 failed/unknown；CI、review、merge 完成 |
-| M5 目标审计 | 第 16 周 | 复核主线、关闭已完成计划、更新状态索引和 release evidence；整理 2.2/2.3 的下一周期候选 | `origin/main` 上形成可复现 Release Candidate；未完成项都有明确去向和下一动作 |
+| M0 baseline and offload | Week 1 | The worktree, PR/CI snapshot, owner/platform matrix and six decision packets have been established; continue to complete the named owner, resource reservation and clear approve/defer results | Scope freeze; each active work has named owner, input, output and acceptance; decision items have clear approve/defer results |
+| M1 running safety closed loop | Week 2-5 | Safe Concurrency review/CI/merge closure; F5 from read-only plan to Run/WorkUnit/Attempt/fence/approval, downstream failure, cancellation, restart, repeated clicks and real Provider; Native Engine T7; Channel Execution Completion merge and remote main verification | Rerun at most one side effect; unknown effects remain blocked; concurrency remains off by default, target combination has real daemon/Provider evidence |
+| M2 Context and Session Closed Loop | Weeks 4–8 | Context condensation, quote eligibility, persistence/restart recovery, redaction ownership; Permission/Command Approval; browser and recovery acceptance of Conversation Surface, Right Dock, Sidebar/Proposal, Thread-first, P2 and Ling Agent Session | Channel, ordinary Conversation, and private chat three types of entrances share the same permissions and evidence semantics; no cross-scope Leaks; failures, expirations, empty states, and recoveries are all observable |
+| M3 Integration, Media & Desktop | Weeks 7–11 | Chrome Auto Host/Dual Platform/Real Chrome; CUA/PiP; Office/WPS; GStack package; unified registration of media tasks, paid task idempotent, resume projection; External Work 8.0/8.1; theme and background package | Evidence of real browser, real Office/WPS, target media provider and package resources; paid operations have approval and cost boundaries |
+| M4 Release Closing | Weeks 12–15 | macOS arm64, Windows x64 signed packages; clean machine, upgraded/damaged resources, accessibility, Chrome Store, dependency/license/public repository check; complete release gates such as Memory/Skill Learning | All claimed capabilities have platform and result records; no unexplained failed/unknown; CI, review, merge completed |
+| M5 Target Audit | Week 16 | Review the main line, close completed plans, update status index and release evidence; organize the candidates for the next cycle of 2.2/2.3 | Form a reproducible Release Candidate on `origin/main`; unfinished items have clear destinations and next actions |
 
-阶段允许小范围并行，但 M1 的安全、租约、fence、恢复和审批契约是 M2/M3 的前置条件。
-任何阶段不得用 UI 通过或静态测试通过替代真实执行、平台或发布验收。
+Phases allow for small-scale parallelism, but M1's security, lease, fence, recovery, and approval covenants are prerequisites for M2/M3.
+UI pass or static test pass should not be used as a substitute for real execution, platform or release acceptance at any stage.
 
-## 4. 关键工作包
+## 4. Key work packages
 
-### 4.1 F5 节点重跑
+### 4.1 F5 node rerun
 
-当前分支已完成 F5-01/02/03 的合同预检、Host 只读观察和 admission plan，并在本地完成
-F5-04/05/06/07/08a/08b/08c1/08c2/08c3/08c4/08c5/08d；后续实现顺序为：
+The current branch has completed the contract pre-check, Host read-only observation and admission plan of F5-01/02/03, and completed it locally
+F5-04/05/06/07/08a/08b/08c1/08c2/08c3/08c4/08c5/08d; subsequent implementation sequence is:
 
-1. 根据不可变 source snapshot、policy 和 idempotency key 创建唯一 rerun intent；
-2. 原子提交新的 Run/WorkUnit/Attempt/fence 和 approval lineage，不复制旧 Attempt；
-3. 在提交前重新校验 stop、lease、effect、dependency、artifact 和 graph facts；
-4. 对下游 WorkUnit 做精确失效，处理取消、重启、超时和重复点击；
-5. 已完成从未派发目标的容量取消释放：在 cancellation writer 内撤销 gate、保留释放
-   outbox，并在 Host/ACK 恢复中只处理同一容量身份；释放后必须新建 intent、approval
-   和容量 owner，旧 intent 不得复用；
-6. 已完成专属完整资源组准入：在 workspace writer 内按冻结输入原子取得 lease/semaphore，
-   不消费 Host dispatch gate，重复调用只返回同一 capacity record；
-7. 已接入专属一次性 dispatch gate：只允许完整本地资源组的同一 rerun owner 消费一次，通用
-   dispatch 入口继续拒绝该 owner；
-8. 已接入已派发目标的 exact-fence 停止请求、active-run AbortSignal、local writer drain 与
-   Host completion/effect coverage gate；证据不足时保留 execution authority 和 capacity；
-9. 已接入原始 Pi Runner receiver 及本地恢复观察；未知副作用不得自动重放。receiver 的 HTTP
-   回执在 live capacity 释放后读取 durable dispatch receipt，不能把历史回执当作新的执行授权；
-10. 已接入启动恢复对派发 receipt 的 unknown-outcome 保留：只有终态、精确 Attempt 和完整
-   Host drain/effect coverage 才允许 stopped release；未知副作用写入可重入诊断并保持 blocked，
-   不自动重放。两个独立 daemon 进程的本地重启回归已覆盖保留 capacity、终态不变和诊断幂等；
-   仍需外部真实 Provider、停止确认、A17/A18 证据；
-11. 完成 Web/CLI/daemon acceptance 后，才开放显式 rerun 入口。
+1. Create unique rerun intent based on immutable source snapshot, policy and idempotency key;
+2. Submit new Run/WorkUnit/Attempt/fence and approval lineage atomically without copying old Attempt;
+3. Recheck stop, lease, effect, dependency, artifact and graph facts before submission;
+4. Do precise invalidation of downstream WorkUnits, handling cancellations, restarts, timeouts, and repeated clicks;
+5. Completed capacity cancellation of undispatched targets: canceling gate, retaining release in cancellation writer
+   outbox, and only process the same capacity identity in Host/ACK recovery; after release, new intent and approval must be created
+   and capacity owner, old intents cannot be reused;
+6. Completed exclusive complete resource group admission: press freeze input atomic in workspace writer to obtain lease/semaphore,
+   The Host dispatch gate is not consumed, and repeated calls only return the same capacity record;
+7. Connected to exclusive one-time dispatch gate: only allow the same rerun owner of the complete local resource group to consume once, universal
+   The dispatch entry continues to reject the owner;
+8. Exact-fence stop request, active-run AbortSignal, local writer drain and
+   Host completion/effect coverage gate; retain execution authority and capacity when evidence is insufficient;
+9. The original Pi Runner receiver and local resume observation are connected; unknown side effects must not be automatically replayed. receiver HTTP
+   Durable dispatch receipts are read after the live capacity is released, and historical receipts cannot be regarded as new execution authorizations;
+10. Accessed startup recovery is reserved for unknown-outcome of dispatched receipts: only final state, precise Attempt and complete
+   Host drain/effect coverage only allows stopped release; unknown side effects are written to reentrant diagnostics and remain blocked,
+   No automatic replay. The local restart regression of two independent daemon processes has covered reserved capacity, unchanged final state and diagnostic idempotence;
+   Still need external real provider, stop confirmation, A17/A18 evidence;
+11. Only after completing Web/CLI/daemon acceptance will the explicit rerun entry be opened.
 
-### 4.2 上下文处理
+### 4.2 Context processing
 
-保留 durable messages、memory、artifacts、workflow 和 approvals 为唯一权威；缓存视图只能
-重建。summary 生成、替换和失效由一个 owner 负责；引用统一检查 stale/deleted/private/
-policy-blocked；重启和 late materialization 使用版本/CAS 拒绝旧写入；prompt、API 和 artifact
-redaction 统一且失败时 fail closed。
+Retain durable messages, memory, artifacts, workflows, and approvals as sole authoritative; cached views can only
+reconstruction. One owner is responsible for summary generation, replacement and invalidation; the reference is uniformly checked stale/deleted/private/
+policy-blocked; restart and late materialization reject old writes using version/CAS; prompts, APIs and artifacts
+Redaction is unified and fail closed when it fails.
 
-目标分支已先落地摘要协调器的 source-fence/CAS 边界、摘要输入与结果脱敏，以及会话回复/引用项
-的 exact-effective、scope、visibility 检查和 id-only rejection diagnostics。source-level quote
-eligibility 已接入 proposal source-reference 和 channel/workflow context-pack caller；context view
-lineage 已以 SQLite migration 225 持久化，并覆盖 reopen、旧投影和匹配 CAS 的拒绝回归。daemon
-重启时从 durable sources 重建 canonical projection，并对 private-chat、workflow-proposal、workflow-step、
-channel reply 和 selector 视图做只读复水；workflow/private/proposal 视图做 view fingerprint 复核，
-reply/selector 的 freshness 继续由 durable projection 判定，避免把 request-specific prompt envelope 当作持久事实。
-specialist/inspect 现在由 durable source turn、角色投影和协议/active-work 元数据重建 prompt envelope；
-specialist 必须带精确 consumer teammate，inspect 使用 operator projection，启动恢复不写回 lineage。
-API/artifact redaction 已在公开 artifact/workflow-evidence 投影层完成本地收口；Web/security 和平台验收仍未完成，本地定向测试通过不等于
-PR、合并、部署或发布验收。
+The target branch has first implemented the source-fence/CAS boundary of the summary coordinator, summary input and result desensitization, and session reply/reference items.
+Exact-effectiveness, scope, visibility checks and id-only rejection diagnostics. source-level quote
+eligibility has access to proposal source-reference and channel/workflow context-pack caller; context view
+lineage has been persisted with SQLite migration 225 and overrides reopen, old projections and reject regressions matching CAS. daemon
+Rebuild canonical projection from durable sources on restart, and update private-chat, workflow-proposal, workflow-step,
+The channel reply and selector views perform read-only reply; the workflow/private/proposal view performs view fingerprint review.
+Reply/selector freshness continues to be determined by durable projection, avoiding request-specific prompt envelopes being treated as persistent facts.
+specialist/inspect now rebuilds the prompt envelope from durable source turn, role projection and protocol/active-work metadata;
+The specialist must bring an accurate consumer teammate, inspect uses operator projection, and startup recovery does not write back lineage.
+API/artifact redaction has been closed locally in the public artifact/workflow-evidence projection layer; Web/security and platform acceptance have not yet been completed, and passing the local directional test does not mean
+PR, merge, deployment or release acceptance.
 
-### 4.3 多 Agent 与原生执行
+### 4.3 Multi-Agent and native execution
 
-先完成 Host enforcement、隔离 worktree、候选结果、审批 apply、清理 journal 和恢复证据的
-发布门，再考虑扩大 Provider 或跨平台范围。Native Engine 保留协议 Adapter，把启动归属、
-监督、取消、停止证据、资源释放和续跑统一到主线控制模块；OpenClaw approval/remote-stop、
-Electron 交互、签名和其他平台在 T7 中逐项验收。
+First complete Host enforcement, isolation worktree, candidate results, approval apply, clean journal and recovery evidence
+Release the gate and then consider expanding the provider or cross-platform scope. Native Engine retains the protocol Adapter and transfers startup ownership,
+Supervision, cancellation, stop evidence, resource release and continuation are unified into the main line control module; OpenClaw approval/remote-stop,
+Electron interactions, signatures, and other platforms are accepted piecemeal in T7.
 
-### 4.4 会话、审批和外部集成
+### 4.4 Sessions, Approvals and External Integration
 
-共享 Composer、WorkCell、evidence、attachment、approval queue 和 proposal dialog 的状态
-必须来自同一 daemon contract。Workspace command approval 要证明 once/persistent、revoke、
-restart 和 unsafe-command rejection；Chrome/Office/CUA/媒体/External Work 只通过已有审批、
-artifact、audit 和权限边界接入，不另建平行执行路径。
+Share the status of Composer, WorkCell, evidence, attachment, approval queue and proposal dialog
+Must be from the same daemon contract. Workspace command approval requires proof of once/persistent, revoke,
+restart and unsafe-command rejection; Chrome/Office/CUA/Media/External Work only passes existing approvals,
+Artifact, audit and permission boundary access, no additional parallel execution paths are created.
 
-## 5. 验收矩阵
+## 5. Acceptance Matrix
 
-| 层级 | 必须覆盖 |
+| Level | Must override |
 |---|---|
-| Contract/Core | 状态机、CAS、fence、lease、approval、redaction、migration、unknown effect、idempotency |
-| Daemon/Integration | SQLite reopen、daemon restart、SSE/reload、Git/worktree、late result、cancel/drain、真实 Provider smoke |
-| Web/Browser | Channel、普通 Conversation、private chat、Sidebar、Work Board 相关入口；空/错/过期/恢复/窄屏；真实浏览器而非只看 DOM |
-| Native/External | Chrome Native Messaging、Office/WPS、CUA/PiP、OpenClaw/Kimi/Codex 目标场景、真实媒体任务的付费与取消边界 |
-| Distribution | macOS arm64、Windows x64、签名、干净机器、升级/损坏资源、无障碍、Store/发布流程 |
-| Repository | `typecheck`、受影响 package tests、`build`、`check:docs`、`check:i18n`、`check:licenses`、`check:public`、dependency-security |
+| Contract/Core | State machine, CAS, fence, lease, approval, redaction, migration, unknown effect, idempotency |
+| Daemon/Integration | SQLite reopen, daemon restart, SSE/reload, Git/worktree, late result, cancel/drain, real Provider smoke |
+| Web/Browser | Channel, normal Conversation, private chat, Sidebar, Work Board related entrances; empty/error/expired/restore/narrow screen; real browser instead of just looking at DOM |
+| Native/External | Chrome Native Messaging, Office/WPS, CUA/PiP, OpenClaw/Kimi/Codex target scenarios, payment and cancellation boundaries of real media tasks |
+| Distribution | macOS arm64, Windows x64, signing, clean machine, upgraded/corrupted resources, accessibility, Store/release process |
+| Repository | `typecheck`, affected package tests, `build`, `check:docs`, `check:i18n`, `check:licenses`, `check:public`, dependency-security |
 
-最小验证顺序：先跑受影响 package 的定向测试和 typecheck，再跑 Web/daemon/native 集成；
-阶段出口通过后才跑完整构建和平台包。测试失败时先修复或重新划定范围，不通过删除断言或扩大 skip。
+Minimum verification order: first run targeted tests and typecheck of the affected package, then run Web/daemon/native integration;
+The complete build and platform package are run only after the stage exit is passed. Fix or rescope tests first if they fail, not by removing assertions or enlarging skips.
 
-## 6. 风险控制
+## 6. Risk control
 
-- **范围膨胀**：2.2/2.3 不得偷偷进入 M1–M4；任何新增工作先说明替代项和对目标日期的影响。
-- **工作树污染**：所有实现从干净 `origin/main` worktree 开始；当前 `codex/ling-companion` 的 WIP
-  只读、保留，不做 reset/clean/强制 rebase。
-- **平台证据滞后**：第 1 周建立 macOS/Windows/Chrome/Office/Provider 预约和负责人；没有平台证据
-  就不能标记完成。
-- **未知副作用**：重跑、取消、恢复和媒体付费操作都以 unknown/blocked 为默认安全结果，不靠超时猜测。
-- **发布与实现混淆**：源代码合并、CI 通过、PR 合并、签名包、现场验收分别记录，不用其中一项代替其他项。
-- **付费与外部操作**：真实 Provider 和外部 action 只在已有预算、审批、停止条件和审计账本下执行。
+- **Scope Expansion**: 2.2/2.3 No sneaking into M1–M4; any additional work first explains alternatives and impact on target date.
+- **Worktree Pollution**: All implementations start with a clean `origin/main` worktree; current WIP of `codex/ling-companion`
+  Read-only, reserved, no reset/clean/forced rebase.
+- **Platform Evidence Lag**: Week 1 establishing macOS/Windows/Chrome/Office/Provider appointments and owners; no platform evidence
+  Just can't mark it as done.
+- **Unknown side effects**: Rerun, cancel, resume and media payment operations all have unknown/blocked as the default safe result and do not rely on timeout guessing.
+- **Release and Implementation Confusion**: Source code merging, CI approval, PR merging, signature package, and on-site acceptance are recorded separately, and one of them does not replace the other.
+- **Paid and external actions**: Real Provider and external actions are only executed under existing budget, approval, stop conditions and audit ledgers.
 
-## 7. 目标日期与调整规则
+## 7. Target date and adjustment rules
 
-建议把 **2027-03-15** 设为本轮 Release Candidate 目标日。该日期假定有一名整合负责人、
-每个工作包至少一名执行者，并允许平台验收资源按阶段提供；它不是对缺少资源时程的承诺。
+It is recommended to set **2027-03-15** as the target date of this round of Release Candidate. This date assumes an integration lead,
+There is at least one executor per work package and allows the platform to accept that resources are provided on a phased basis; it is not a commitment to a missing resource schedule.
 
-若 M1 结束时 F5 或 Safe Concurrency 仍没有可复现的恢复/副作用证据，目标不得通过增加 UI
-范围来掩盖，应将 M3 中的主题、GStack 或非核心媒体适配移到下一周期。若 M4 仍缺签名或干净
-机器证据，发布目标只能降级为 source-complete，不能称为 Release Candidate。
+If there is still no reproducible evidence of recovery/side effects from F5 or Safe Concurrency at the end of M1, the target must not increase the UI by
+scope to cover, themes, GStack or non-core media adaptations in M3 should be moved to the next cycle. If M4 is still missing signature or clean
+Machine evidence, the release target can only be downgraded to source-complete and cannot be called Release Candidate.
 
-本计划完成后，已闭环计划移交 owning contract 并从 unfinished index 删除；决策项和长期候选
-仍保留，但必须带有新的 owner、范围和目标日期。
+After the completion of this plan, the closed-loop plan is transferred to the owning contract and deleted from the unfinished index; decision items and long-term candidates
+Remains, but must have new owner, scope, and target date.

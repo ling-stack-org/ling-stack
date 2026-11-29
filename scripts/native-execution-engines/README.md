@@ -1,16 +1,12 @@
-# 原生 Codex 候选验收
+# Native Codex Candidate Acceptance
 
-用于已获授权的独立临时工作区测试。此工具使用构建后的真实 probe 和 owned execution，
-不启动生产 dispatcher，不修改用户配置，不发布生产认证。需要事先构建相关 workspace 包；
-工具本身不会安装依赖或自动编译。
+Use this for authorized testing in an isolated temporary workspace. The tool uses the built real probe and owned execution. It does not start the production dispatcher, modify user configuration, or publish production credentials. Build the relevant workspace packages first. The tool itself does not install dependencies or compile automatically.
 
 ```sh
 node scripts/native-execution-engines/verify-codex.mjs --config /absolute/test-config.json --output /absolute/new-private-report
 ```
 
-配置只允许以下字段。`executablePath` 必须指向当前平台的原生二进制本体，不能是 npm
-的 `codex.js` launcher。当前固定命令场景使用 POSIX `/usr/bin/touch`；Windows 需单独
-实现并验收相应场景，不算本工具的已验证平台。
+Only the following fields are allowed in the configuration. `executablePath` must point to the native binary itself for the current platform, not the npm `codex.js` launcher. The current fixed-command scenario uses POSIX `/usr/bin/touch`. Windows requires separate implementation and acceptance of the corresponding scenario and is not a verified platform for this tool.
 
 ```json
 {
@@ -26,40 +22,21 @@ node scripts/native-execution-engines/verify-codex.mjs --config /absolute/test-c
 }
 ```
 
-通过本次进程环境提供指定变量，不要把密钥放进命令参数、配置文件、版本库或验收报告。
-变量名必须以 `LING_NATIVE_CANDIDATE_` 开头。provider 使用固定
-`requires_openai_auth=true` 与临时 file auth；不会复制用户的 hooks、MCP 或插件配置。
-URL 不允许内嵌凭证、查询参数或 fragment；HTTP 仅允许 loopback。
+Provide the specified variable through this process environment. Do not put secrets in command arguments, configuration files, the repository, or the acceptance report. Variable names must start with `LING_NATIVE_CANDIDATE_`. The provider uses fixed `requires_openai_auth=true` and temporary file auth. It does not copy the user's hooks, MCP, or plugin configuration. URLs must not contain embedded credentials, query parameters, or fragments. HTTP is allowed only on loopback.
 
-输出必须是仓库外的全新目录，父目录已存在。报告与记录使用私有权限、禁止覆盖。
-工具自行冻结源码和实际 package dist 字节，并在运行后复核；分别稳定不证明构建与源码
-对应，报告会明确该限制及依赖字节仅通过 lockfile 关联的限制。
+The output must be a new directory outside the repository, with an existing parent directory. Reports and records use private permissions and cannot overwrite existing files. The tool freezes the source and actual package dist bytes itself and rechecks them after the run. Stability of each separately does not prove that the build corresponds to the source. The report states this limitation and the limitation that dependency bytes are linked only through the lockfile.
 
-固定候选场景包括连接、无工具精确回复、SQLite 重开同 native binding 恢复、turn 开始
-后的取消、唯一临时 touch 命令批准与拒绝、唯一文件的原生 apply_patch。任何其他审批
-默认拒绝，失败或未知状态阻止后续写场景。记录包含持久 submission/审批关联、事件序列、
-文件内容摘要与子进程/回调排空事实；原始密钥、认证文件内容和任意异常正文不写入报告。
+Fixed candidate scenarios include connection, an exact no-tools response, SQLite reopen recovery with the same native binding, cancellation after turn start, approval and rejection of the sole temporary touch command, and native apply_patch of the sole file. Any other approval is rejected by default. A failure or unknown state blocks subsequent write scenarios. Records include persistent submission/approval links, event sequences, file-content digests, and subprocess/callback-drain facts. Raw secrets, authentication-file contents, and arbitrary exception bodies are not written to the report.
 
-另有 `candidateObservations.productionRejection`：经现有嵌入接口使用不访问钥匙串的
-降级凭据解析器并关闭浏览器 broker，启动隔离 daemon，保存显式 v2 授权后经真实
-HTTP/RunStore 路径核对缺证据时的拒绝和 canonical 输入关联。它不注入 target、
-安装探测或 accepted evidence，也不发模型请求。完整默认启动仍为 `not_run`；
-生产 target 当前固定 `openai` provider，其他 provider 的 owned 候选成功不代表
-生产配置等价。起停或请求无法确认排空时，保留临时目录及隔离环境，不继续清理。
+There is also `candidateObservations.productionRejection`. It starts an isolated daemon through the existing embedded interface, using the fallback credential resolver that does not access the keychain and with the browser broker disabled. After saving explicit v2 authorization, it verifies rejection when evidence is missing along the real HTTP/RunStore path and records the canonical input association. It does not inject a target, installation probe, or accepted evidence, and it does not make model requests. The complete default startup remains `not_run`. The production target is currently fixed to the `openai` provider. A successful owned candidate with another provider does not imply production-configuration equivalence. If startup, shutdown, or request draining cannot be confirmed, retain the temporary directory and isolated environment and do not continue cleanup.
 
-`candidateObservations` 只表示这些窄场景的结果。完整 release checks、生产调度与资源
-准入、跨工作区约束、身份认证及签名目标包验收仍为 `not_run`，不能拿候选报告导入
-`RunnerAcceptanceStore`。`productionCertification` 和 `published` 始终为 `false`。
-完整可信检查编排与发布后生产请求验收仍属于 [T7 计划](../../docs/design/integrations/plans/native-execution-engines-implementation-plan.md)。
+`candidateObservations` represents only the results of these narrow scenarios. Complete release checks, production scheduling and resource admission, cross-workspace constraints, identity authentication, and signed target-package acceptance remain `not_run`. Do not import the candidate report into `RunnerAcceptanceStore`. `productionCertification` and `published` are always `false`. Complete trusted-check orchestration and post-publication production-request acceptance remain part of the [T7 plan](../../docs/design/integrations/plans/native-execution-engines-implementation-plan.md).
 
-退出码：场景/身份/清理失败为 1，候选场景成功但完整验收有缺项为 2。此版本不会返回
-生产验收成功。排空确认后只移除本次临时根目录；无法确认时报告失败并保留目录供定位，
-不要把它当作安全清理完成。
+Exit codes are 1 for scenario, identity, or cleanup failure, and 2 when candidate scenarios succeed but complete acceptance has gaps. This version never returns production-acceptance success. After draining is confirmed, it removes only this run's temporary root directory. If draining cannot be confirmed, it reports failure and retains the directory for investigation. Do not treat this as completed safe cleanup.
 
 ```sh
 node --test scripts/native-execution-engines/verify-codex.test.mjs
 node --test packages/daemon/test/native-codex-candidate.test.mjs
 ```
 
-后者需要已有构建产物，使用受控协议 peer 验证工具行为，不能认证真实引擎。
-其新增 HTTP 拒绝用例只允许版本探测，并核对未发生原生任务提交。
+The latter requires existing build artifacts and uses a controlled-protocol peer to verify tool behavior. It cannot authenticate a real engine. Its added HTTP-rejection case permits only version probing and verifies that no native task submission occurred.

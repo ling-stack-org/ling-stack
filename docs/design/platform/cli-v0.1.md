@@ -9,7 +9,7 @@ This design depends on:
 - [Session persistence](session-persistence.md)
 - [Provider presets](../providers/provider-presets.md)
 - [Approval policy](approval-policy.md)
-- [Ling UI 2.0 整体升级方案](../clients/ui/00-UI2.0整体升级方案.md)
+- [Ling UI 2.0 overall upgrade plan](../clients/ui/00-ui-overall-upgrade-plan.md)
 - [Codex-Inspired Runtime Tools](codex-inspired-runtime-tools.md)
 
 The current `packages/cli` package can initialize a workspace, diagnose readiness, manage providers, channels, channel runtime policy, tasks, runs, approvals, approval policy, daemon lifecycle, shell completion, and Web UI launch through daemon APIs.

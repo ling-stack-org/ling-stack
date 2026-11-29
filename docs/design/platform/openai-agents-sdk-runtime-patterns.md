@@ -2,7 +2,7 @@
 
 ## Status
 
-Ling-owned trace、checkpoint、handoff、tool namespace、sandbox readiness and conformance patterns are
+Ling-owned trace, checkpoint, handoff, tool namespace, sandbox readiness and conformance patterns are
 implemented. A real OpenAI Agents SDK runner/sidecar remains deliberately deferred behind adapter conformance.
 
 This document records which OpenAI Agents SDK patterns Ling Stack should borrow, how

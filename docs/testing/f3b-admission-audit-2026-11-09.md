@@ -1,53 +1,53 @@
-# F3-B 真实试点准入审计
+# F3-B Real Pilot Access Audit
 
-- 状态：**BLOCKED**
-- 审计日期：2026-11-09
-- 审计基线：`origin/main@0e56b76babc3ea10d7b023df3d5aaaab8a3c0011`（PR #659 合并提交）
-- 审计范围：只读代码、测试、分支和运行资源核查；不启动真实 Run、Provider、模型或付费任务，不修改并发实现工作区。
+- Status: **BLOCKED**
+- Audit date: 2026-11-09
+- Audit baseline: `origin/main@0e56b76babc3ea10d7b023df3d5aaaab8a3c0011` (PR #659 merge commit)
+- Audit scope: only read code, tests, branches and running resource verification; do not start real Run, Provider, model or paid tasks, do not modify the concurrent implementation workspace.
 
-## 结论
+## in conclusion
 
-F3-B 当前不能启动真实试点。主线已经具备 F1/F2 和 F3-A/F4-01 的证据格式与只读适配，但 F3-B 要求的执行授权、可信隔离、真实运行闭环和统一预算仍未在同一已合并基线上闭合。
+F3-B is currently unable to launch a real pilot. The mainline already has the evidence format and read-only adaptation of F1/F2 and F3-A/F4-01, but the execution authorization, trusted isolation, real operation closed loop and unified budget required by F3-B are still not closed on the same merged baseline.
 
-并发写任务的启动条件更严格：安全并发分支已有本地实现和受控传输测试，但分支尚未推送、创建 PR 或合并；其自身计划也明确真实 Provider、packaged、跨平台及 review/CI/merge 门禁未完成，普通 workflow 写并发保持关闭。因此不能把在途分支的代码或测试当作当前主线的执行许可。
+The startup conditions for concurrent write tasks are more stringent: the safe concurrent branch has local implementation and controlled transfer testing, but the branch has not yet been pushed, PR created, or merged; its own plan also makes it clear that the real provider, packaged, cross-platform, and review/CI/merge access control has not been completed, and ordinary workflow write concurrency remains closed. Therefore, the code or tests of the in-progress branch cannot be regarded as the execution permission of the current mainline.
 
-## 基线与证据
+## Baseline and evidence
 
-| 项目 | 实际证据 | 判定边界 |
+| Project | Actual Evidence | Decision Boundary |
 | --- | --- | --- |
-| 主线 | `origin/main` 为 `0e56b76b`，对应 [PR #659](https://github.com/ling-stack-org/ling-stack/pull/659) 的合并提交 | 该提交包含 F3-A/F4-01 适配，不包含安全并发实现 |
-| F3-A 回归 | `node --test --test-concurrency=1 scripts/framework-assurance/execution-evidence.test.mjs scripts/framework-assurance/diagnostics.test.mjs`：31 passed、0 failed、0 skipped、0 cancelled | 证明 fixture 身份和只读诊断边界，不证明真实 Host 执行 |
-| F3-A 语义 | `execution-evidence.mjs` 将结果标为 `fixture_replay`、`not_assessed`，并保留 `no_live_run_acceptance` 限制 | 不能作为 A13 真实 Run -> evaluation 证据链 |
-| 在途并发实现 | 本地 `codex/ling-multi-agent-safe-concurrency` 为 `9af03db6`，相对主线 `33 behind / 36 ahead`；`codex/ling-multi-agent-delivery` 为 `3243b25d`，相对主线 `33 behind / 38 ahead` | 两分支均不是主线祖先；GitHub 分支搜索没有对应远端分支 |
-| 在途测试 | 在途分支包含 `workflow-isolated-parallel-integration.test.mjs`、`workflow-multibranch-integration.test.mjs`、`workflow-repository-fence.test.mjs` 等文件 | 文件存在和本地记录不能替代合并后的 review、CI、Host 及平台验收 |
-| 当前资源现场 | 当前审计 worktree 独立；`LING_STACK_HOME` 未设置。另一会话已有隔离 fixture 占用 `64817`，Web preview 占用 `4192`；磁盘可用约 `370 GiB` | 没有为 F3-B 建立专用运行数据根、端口、输出目录和完整资源余量证明；本轮不抢占现有进程 |
+| Mainline | `origin/main` is `0e56b76b`, corresponding to the merge commit of [PR #659](https://github.com/ling-stack-org/ling-stack/pull/659) | This commit contains F3-A/F4-01 adaptation and does not contain safe concurrency implementation |
+| F3-A Regression | `node --test --test-concurrency=1 scripts/framework-assurance/execution-evidence.test.mjs scripts/framework-assurance/diagnostics.test.mjs`: 31 passed, 0 failed, 0 skipped, 0 canceled | Proves fixture identity and read-only diagnostic bounds, does not prove real Host execution |
+| F3-A semantics | `execution-evidence.mjs` marks the results as `fixture_replay`, `not_assessed`, and retains the `no_live_run_acceptance` restriction | cannot be used as A13 real Run -> evaluation evidence chain |
+| In-transit concurrent implementation | Local `codex/ling-multi-agent-safe-concurrency` is `9af03db6`, relative to mainline `33 behind / 36 ahead`; `codex/ling-multi-agent-delivery` is `3243b25d`, relative to mainline `33 behind / 38 ahead` | Neither branch is an ancestor of the mainline; GitHub branch search does not have a corresponding remote branch |
+| In-transit testing | In-transit branches include `workflow-isolated-parallel-integration.test.mjs`, `workflow-multibranch-integration.test.mjs`, `workflow-repository-fence.test.mjs` and other files | File existence and local records cannot replace the merged review, CI, Host and platform acceptance |
+| current resource site | current audit worktree standalone; `LING_STACK_HOME` is not set. Another session already has an isolation fixture occupying `64817`, and the Web preview occupies `4192`; the disk is available about `370 GiB` | No dedicated running data root, port, output directory and complete resource margin certificate have been established for F3-B; no existing processes are preempted in this round |
 
-## 八项准入核查
+## Eight access checks
 
-| # | 准入项 | 状态 | 证据与影响 |
+| # | Access Items | Status | Evidence & Impact |
 | --- | --- | --- | --- |
-| 1 | 源代码进入核实的实施基线 | **阻断** | 主线搜索不到 `pi_host_isolated_files_v1`、`workflow-isolation-execution`、`workflow-merge-apply`、`workflow-repository-fence` 和并发集成测试。相关实现只在本地未合并分支。 |
-| 2 | Host 权限、能力分类、admission、执行代次约束 | **阻断** | 主线有普通 Run/approval/fence/runner acceptance 合同，但没有 F3-B 隔离 profile 的完整 Host admission 链。不能把通用权限检查推导成并发执行授权。 |
-| 3 | 可信隔离执行 profile | **阻断** | 主线没有可供 F3-B 试点使用的真实 isolated execution profile。当前规则禁止回退到主机任意 shell；在途分支的 Pi/Host 测试使用受控 transport，未形成主线上的真实 Provider 或 packaged 证据。 |
-| 4 | Run/evaluation 身份、artifact 封存和恢复 fixture | **部分通过** | F3-A 31 项回归覆盖 Run/WorkUnit/Attempt、runtime/fence、快照、artifact、claim、unknown effect 和幂等重放。适配器返回 `fixture_replay/not_assessed`，真实 Run/Host 封存接口仍未接入，因此仅满足 fixture 前置，不满足 A13。 |
-| 5 | 停止、取消、重启、授权失效 | **阻断** | 主线已有普通执行的取消和恢复合同；没有证据证明这些语义已绑定到 F3-B 的 isolated execution type。必须在同一合并基线证明取消后的真实 drain、旧 generation 拒绝、权限撤销和重启不重派。 |
-| 6 | 并发写隔离、结果汇合、冲突、审批应用 | **并发阶段阻断** | 在途分支包含对应模块和受控测试，但未合并；其计划仍将普通 workflow 写并发保持关闭。串行 F3-B 也不能借用这组未合并证据。 |
-| 7 | Provider/总预算/子调用/工具循环/grader/在途预留/超限停止 | **阻断** | 主线 `runner-pi` 已有单次 Provider invocation 的 reservation/settlement 端口和 token 约束；尚未证明一个 F3-B 试点跨所有子调用、工具循环、grader 的总金额/币种账本、在途预留和超限停止。未知用量必须停止继续派发。 |
-| 8 | 数据目录、端口、输出位置和资源余量隔离 | **阻断** | 当前 worktree 与代码目录隔离，但本轮没有专用 `LING_STACK_HOME`、端口和输出目录；现场已有其他会话 fixture。磁盘余量已观察，CPU、内存、Provider 配额和本次完整运行资源预算尚未形成证据。 |
+| 1 | Implementation baseline for source code verification | **Blocking** | Mainline search cannot find `pi_host_isolated_files_v1`, `workflow-isolation-execution`, `workflow-merge-apply`, `workflow-repository-fence` and concurrent integration tests. The relevant implementation only has local unmerged branches. |
+| 2 | Host permissions, capability classification, admission, execution generation constraints | **Blocking** | The main line has a normal Run/approval/fence/runner acceptance contract, but there is no complete Host admission chain of the F3-B isolation profile. General permission checks cannot be extrapolated to concurrent execution authorization. |
+| 3 | Trusted isolated execution profile | **Blocking** | Mainline does not have a real isolated execution profile available for use by the F3-B pilot. The current rules prohibit fallback to any shell on the host; the Pi/Host test of the in-transit branch uses a controlled transport and does not form a real Provider or packaged evidence on the mainline. |
+| 4 | Run/evaluation identity, artifact archiving and restoration fixtures | **Partially Passed** | F3-A 31-item regression covering Run/WorkUnit/Attempt, runtime/fence, snapshots, artifact, claim, unknown effect, and idempotent replay. The adapter returns `fixture_replay/not_assessed`, and the real Run/Host archiving interface is not yet connected, so it only satisfies the fixture prerequisite and does not satisfy A13. |
+| 5 | Stop, cancel, restart, authorization invalidation | **Block** | The mainline already has cancellation and resume contracts for normal execution; there is no evidence that these semantics have been bound to F3-B's isolated execution type. True drains after cancellation, old generation rejection, permission revocation and restart non-redispatch must be demonstrated on the same merge baseline. |
+| 6 | Concurrent write isolation, result merging, conflict, approval application | **Concurrency phase blocking** | The in-transit branch contains the corresponding module and controlled tests, but is not merged; its plan will still keep normal workflow write concurrency turned off. Serial F3-B also cannot borrow from this set of unmerged evidence. |
+| 7 | Provider/Total Budget/Subcalls/Tool Loops/grader/In-Transit Reservations/Over-limit Stops | **Block** | Mainline `runner-pi` Already have reservation/settlement ports and token constraints for a single Provider invocation; an F3-B pilot has not yet been demonstrated across all sub-calls, tool loops, grader's total amount/currency ledger, in-transit reservations, and over-limit stops. Distribution of unknown amounts must be stopped. |
+| 8 | Isolation of data directories, ports, output locations, and resource margins | **Block** | The current worktree is isolated from the code directory, but there are no dedicated `LING_STACK_HOME`, ports, and output directories this round; there are other session fixtures in place. The disk margin has been observed, but the CPU, memory, provider quota, and resource budget for this complete run have not yet been evidenced. |
 
-## 允许继续的范围
+## Allowed to continue
 
-- 继续维护 F3-A/F4-01 的 fixture、只读诊断和报告格式。
-- 对安全并发分支做代码审查、合同核对和测试设计；不把它当成主线能力，不在其工作区补改动。
-- F5 继续做 A17 合同检查；不实现节点重跑、不新增 rerun API、按钮、状态或审批动作。
+- Continued maintenance of fixtures, read-only diagnostics and reporting formats for F3-A/F4-01.
+- Conduct code review, contract verification and test design on the safe concurrent branch; do not regard it as a mainline capability and do not make changes in its work area.
+- F5 continues to perform A17 contract inspection; it does not implement node rerun, and does not add rerun API, buttons, status or approval actions.
 
-## 解阻顺序
+## Unblocking sequence
 
-1. 将安全并发实现拆成可审查 PR，完成 review、CI、合并，并记录实际 `main` merge SHA；重新以该 SHA 进行审计。
-2. 在合并基线上补齐并验证 F3-B 的 Host admission、isolated profile、generation/fence、停止与恢复闭环；没有 profile 时保持 blocked。
-3. 把真实 Host 的 Run/WorkUnit/Attempt、artifact 封存和 evaluation 关联接入 F3-A，留下 A13 的真实证据链及失败/缺证据/取消未确认停止样本。
-4. 为一次试点冻结 Provider、模型、金额和币种、最大请求/Token、工具循环、子代理、grader、在途预留、超限和未知结果停止规则，形成 A14 账本。
-5. 运行前为本次试点分配独立 `LING_STACK_HOME`、workspace cwd、临时输出目录和未占用端口，核实其他会话的端口/进程不被复用；先运行 T01 只读任务。
-6. 只有 A13/A14 通过后，才按 A15 评估并发；写任务必须先完成 worktree、结果汇合、冲突、审批应用、取消和重启的联合验收。
+1. Split the safe concurrency implementation into auditable PRs, complete review, CI, merge, and record the actual `main` merge SHA; re-audit with this SHA.
+2. Complete and verify F3-B's Host admission, isolated profile, generation/fence, stop and resume closed loop on the merged baseline; remain blocked when there is no profile.
+3. Connect the Run/WorkUnit/Attempt, artifact archive and evaluation associations of the real Host to F3-A, leaving the real evidence chain and failure/lack of evidence/cancellation unconfirmed stop samples of A13.
+4. Freeze Provider, model, amount and currency, maximum request/Token, tool cycle, sub-agent, grader, in-transit reservation, over-limit and unknown result stop rules for a pilot to form an A14 ledger.
+5. Before running, allocate independent `LING_STACK_HOME`, workspace cwd, temporary output directory and unoccupied ports for this pilot, and verify that the ports/processes of other sessions are not reused; run the T01 read-only task first.
+6. Only after A13/A14 is passed, the concurrency will be evaluated according to A15; writing tasks must first complete the joint acceptance of worktree, result convergence, conflict, approval application, cancellation and restart.
 
-在上述条件全部闭合前，结论保持 `F3-B BLOCKED`；不运行真实模型、Provider 或付费任务。
+Until all the above conditions are closed, the conclusion remains `F3-B BLOCKED`; no real models, providers or paid tasks are run.

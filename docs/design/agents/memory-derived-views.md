@@ -72,7 +72,7 @@ links, counts, search or reports. Archived/unknown owners are rejected.
 Inputs are active/enabled non-secret memory and local-user-confirmed active channel
 decisions. Legacy synthetic manual provenance is reported as missing evidence and does not
 produce a page. Expired/replaced memory appears only in the corresponding owner report.
-Explicit `conflict`, `contradiction` and `矛盾` tags produce marked-conflict reports; there is
+Explicit `conflict`, `contradiction`, and the localized `矛盾` tag produce marked-conflict reports; there is
 no automatic semantic contradiction detection. No repository, whole-chat or web crawler runs.
 
 Each conclusion includes source id/type/version, scope, evidence pointer, confidence label,

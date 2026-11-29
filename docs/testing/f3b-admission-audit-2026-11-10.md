@@ -1,67 +1,67 @@
-# F3-B 真实试点准入审计（准入证据前置增量）
+# F3-B real pilot access audit (additional access evidence pre-increment)
 
-- 状态：**BLOCKED**
-- 审计日期：2026-11-11
-- 实施起点：`origin/main@841dab4d`；实际合并基线：`5990095f06d9a03c95ceb307e57f529afd462dcb`（PR #676）
-- 实施分支：PR #684，`codex/ling-evaluation-association`；已整合 #676 的准入证据和 #685 的根 Run 预算修复
-- 审计范围：准入证据投影、合同、客户端适配器和受控 SQLite/Git 回归；不启动真实 Provider、模型、daemon 生产进程或付费任务。
+- Status: **BLOCKED**
+- Audit date: 2026-11-11
+- Implementation starting point: `origin/main@841dab4d`; actual merged baseline: `5990095f06d9a03c95ceb307e57f529afd462dcb` (PR #676)
+- Implementation branch: PR #684, `codex/ling-evaluation-association`; Incorporated admission proofs for #676 and root run budget fixes for #685
+- Audit scope: Admission evidence projections, contracts, client adapters, and controlled SQLite/Git regressions; does not start real providers, models, daemon production processes, or paid tasks.
 
-## 结论
+## in conclusion
 
-F3-B 真实试点仍不能启动。本轮已经实现“准入证据前置”能力：Daemon 可以从已初始化的
-workspace Store 只读投影 Run/WorkUnit/Attempt、fence、停止证据、artifact digest、delegation
-完成状态、预算和 isolated workflow 的 binding/merge/approval/apply 状态；framework-assurance
-客户端可以把该投影与冻结任务输入关联，并在未知或不完整时保持 `not_assessed` 或 fail-closed。
+The F3-B real pilot still cannot be launched. This round has implemented the "admission evidence pre-positioning" capability: Daemon can start from the initialized
+workspace Store read-only projection Run/WorkUnit/Attempt, fence, stop evidence, artifact digest, delegation
+Completion status, budget, and binding/merge/approval/apply status for isolated workflow; framework-assurance
+Clients can associate this projection with a frozen task input and keep it `not_assessed` or fail-closed when unknown or incomplete.
 
-这项能力解决了“真实试点开始前如何核查证据”的接口缺口，但不等于真实试点已经获得执行许可。
-准入证据实现已通过 PR #676 合并，PR #685 又补齐了零 delegation step 时根 Run budget/Provider
-charge 被错误投影为 `not_applicable` 的 fail-closed 缺口。真实 Provider、生产 daemon、packaged、
-跨平台、完整 evaluation 关联和独立资源预算尚未完成同一合并基线上的验收。Run/evaluation 只读关联
-在 PR #684 中单独验证，不替代真实试点验收。本轮没有运行真实模型、Provider 或付费任务。
+This capability solves the interface gap of "how to verify evidence before starting a real pilot", but it does not mean that the real pilot has obtained execution permission.
+Admission proof implementation has been merged through PR #676, and PR #685 has completed the zero delegation step time root Run budget/Provider
+charge was incorrectly projected as a fail-closed gap of `not_applicable`. Real Provider, production daemon, packaged,
+Cross-platform, full evaluation correlation and independent resource budgeting have not yet completed acceptance on the same consolidated baseline. Run/evaluation read-only association
+Validated separately in PR #684 and does not replace real pilot acceptance. No real models, providers, or paid tasks were run this round.
 
-## 已实现的证据边界
+## Realized evidence boundaries
 
-| 能力 | 实现与证据 | 当前边界 |
+| Capabilities | Implementation and Evidence | Current Boundaries |
 | --- | --- | --- |
-| 只读 Host 投影 | `GET /runs/:id/assurance-evidence`；只解析已初始化 Store，不创建 Store、不触发 recovery、不派发 Run | 仍需合并后在正式 daemon 路径复验 |
-| 执行身份 | Run、WorkUnit、Attempt、runtime instance、fencing token、Run/WorkUnit/Attempt snapshot digest | 投影不包含 claim token、任务输入、resume handle |
-| 生命周期与停止 | 当前/历史 Attempt、generation、取消、drain、effect settlement 和 reusable 状态；isolated admission 要求 Run/WorkUnit/当前 Attempt 正常终止、当前 claim 为 terminal_retained、生命周期 drained 且 effect confirmed；lost claim 固定为 expired | 受控 fixture 已验收，真实进程重启和外部 effect 仍待验收 |
-| 结果与预算 | delegation completion、artifact pin、reservation/charge、pending/over/unknown/missing/invalid 状态；无子代理时仍投影根 Run 的冻结预算和 Provider charge，未满足的 completion 或预算状态阻断 isolated admission，原始 issue/blocker 保留 | 尚未形成一次真实试点的完整 Provider/子调用/grader 账本 |
-| 隔离与合并 | safety plan、isolated binding、integration round、effects/receipts、branch result、candidate、approval、apply；candidate 的分支摘要与全部参与者结果按数量精确匹配，空集合阻断 | 仅受控 SQLite/Git fixture；不打开普通 workflow 写并发 |
-| 客户端适配 | `collectLiveExecutionEvidence()` 读取投影并关联冻结任务输入；输出 `live_execution`、`not_assessed` | 不把读取结果自动升级为 pass，也不触发执行 |
+| Read-only Host projection | `GET /runs/:id/assurance-evidence`; only parses the initialized Store, does not create the Store, does not trigger recovery, and does not dispatch Run | Still needs to be re-verified in the official daemon path after merging |
+| Execution identity | Run, WorkUnit, Attempt, runtime instance, fencing token, Run/WorkUnit/Attempt snapshot digest | Projection does not include claim token, task input, resume handle |
+| Life cycle and stop | Current/historical Attempt, generation, cancellation, drain, effect settlement and reusable status; isolated admission requires normal termination of Run/WorkUnit/current Attempt, current claim is terminal_retained, life cycle drained and effect confirmed; lost claim is fixed to expired | Controlled fixture has been accepted, real process restart and external effect still need to be accepted |
+| Results and budget | delegation completion, artifact pin, reservation/charge, pending/over/unknown/missing/invalid status; root Run's frozen budget and Provider charge still projected when no subagent, unmet completion or budget status blocks isolated admission, original issue/blocker retained | Complete Provider/subcall/grader ledger that has not yet formed a real pilot |
+| Isolation and merging | safety plan, isolated binding, integration round, effects/receipts, branch result, candidate, approval, apply; candidate's branch summary exactly matches the results of all participants by number, empty set blocking | Only controlled SQLite/Git fixtures; do not open ordinary workflow to write concurrency |
+| Client adaptation | `collectLiveExecutionEvidence()` reads the projection and associates the frozen task input; outputs `live_execution`, `not_assessed` | Does not automatically upgrade the read result to pass, nor trigger execution |
 
-## 验证结果
+## Verification results
 
-| 检查 | 结果 |
+| Check | Results |
 | --- | --- |
-| framework-assurance 全套 | `node --test scripts/framework-assurance/*.test.mjs`：98 passed、0 failed、0 skipped、0 cancelled |
-| Daemon 证据/API/隔离/预算/准入/解析回归 | PR #676 合并基线 Node 22 复验 84 passed；根预算修复分支预算矩阵 17/17、六文件证据回归 96/96。新增回归覆盖普通空 Run 的 `not_applicable`、根 budget/Provider charge、pending/unknown/over/missing、原始 issue、真实 SQLite Host writer→HTTP 投影和输入边界；修复前确定复现 11 项失败 |
-| API client 全套 | 139 passed |
-| Contracts/API client/Daemon 构建 | `build:ci` 全部通过 |
-| Contracts/API client/Daemon 类型检查 | `typecheck` / `typecheck:ci` 全部通过，含新增 TypeScript 测试 |
-| 工作树格式检查 | `git diff --check` 通过 |
-| 托管门禁与合并后复验 | #676 最终候选 `90bca175` 的完整 CI/CodeQL 共 35 项检查全部成功，审查项全部解决；实际合并提交 `5990095f` 与候选 tree 相同，Node 22 相关回归 84/84、零模型 preflight 通过 |
-| 根预算修复范围 | PR #685 只修改 `projectDelegationBudgetEvidence()` 的 `not_applicable` 条件；不修改 Core 账本、计费、调度、数据库 schema 或执行授权 |
+| framework-assurance full set | `node --test scripts/framework-assurance/*.test.mjs`: 98 passed, 0 failed, 0 skipped, 0 canceled |
+| Daemon evidence/API/isolation/budget/admission/parsing regression | PR #676 Merge baseline Node 22 retest 84 passed; root budget fix branch budget matrix 17/17, six-file evidence regression 96/96. Added regressions covering `not_applicable` of normal empty Run, root budget/Provider charge, pending/unknown/over/missing, original issue, real SQLite Host writer→HTTP projection and input boundaries; 11 failures identified before fixing |
+| API client full set | 139 passed |
+| Contracts/API client/Daemon build | `build:ci` All passed |
+| Contracts/API client/Daemon type checking | `typecheck` / `typecheck:ci` all passed, including new TypeScript tests |
+| Working tree format check | `git diff --check` passed |
+| Managed access control and post-merge re-inspection | #676 A total of 35 complete CI/CodeQL checks for the final candidate `90bca175` were all successful, and all review items were resolved; the actual merge submission `5990095f` is the same as the candidate tree, Node 22 related regression 84/84, zero model preflight passed |
+| Root budget repair scope | PR #685 only modifies the `not_applicable` condition of `projectDelegationBudgetEvidence()`; does not modify the Core ledger, billing, scheduling, database schema or execution authorization |
 
-## 八项准入核查
+## Eight access checks
 
-| # | 准入项 | 状态 | 证据与影响 |
+| # | Access Items | Status | Evidence & Impact |
 | --- | --- | --- | --- |
-| 1 | 源代码进入核实的实施基线 | **通过（#676/#685）** | 准入证据合同、Daemon endpoint、客户端适配和根 Run 预算投影已进入当前主线；#684 的 evaluation 关联增量仍需完成本次审查与合并。 |
-| 2 | Host 权限、能力分类、admission、执行代次约束 | **部分通过** | projection 会暴露 safety plan、Tool Broker、binding/fence 并在不满足时 fail-closed；尚未完成合并基线上的完整 Host 生产验收。 |
-| 3 | 可信隔离执行 profile | **部分通过** | 受控回归验证 `pi_host_isolated_files_v1`、scope plan 和 binding；真实 Provider、packaged 和平台边界未验收。 |
-| 4 | Run/evaluation 身份、artifact 封存和恢复 | **部分通过** | 真实 SQLite fixture 已投影 Run/WorkUnit/Attempt、artifact digest 和历史 Attempt；evaluation grade 仍明确不在本接口中。 |
-| 5 | 停止、取消、重启、授权失效 | **部分通过** | 取消、旧 Attempt、drain 和未知 effect 有受控回归；真实 daemon 重启、权限撤销和不重派仍待同一合并基线验证。 |
-| 6 | 并发写隔离、结果汇合、冲突、审批应用 | **部分通过** | 受控 Git/SQLite 回归覆盖 candidate、branch result、approval 和 apply；普通 workflow 写并发仍关闭，真实跨平台联合验收未完成。 |
-| 7 | Provider/总预算/子调用/工具循环/grader/在途预留/超限停止 | **部分通过** | 根 Run 与 delegation 的 reservation、charge、unknown/pending/over/missing/invalid 投影和 fail-closed 回归已具备；尚无真实试点的全链路账本。 |
-| 8 | 数据目录、端口、输出位置和资源余量隔离 | **阻断** | 本轮只使用临时 SQLite/Git fixture 和测试 HTTP server；尚未为真实试点冻结独立 `LING_STACK_HOME`、端口、输出目录和 Provider 预算。 |
+| 1 | The source code enters the verified implementation baseline | **Passed (#676/#685)** | The admission evidence contract, Daemon endpoint, client adaptation and root Run budget projection have entered the current mainline; the evaluation associated increment of #684 still needs to complete this review and merge. |
+| 2 | Host permissions, capability classification, admission, execution generation constraints | **Partially passed** | The projection will expose the safety plan, Tool Broker, binding/fence and fail-closed when not satisfied; the complete Host production acceptance on the merged baseline has not yet been completed. |
+| 3 | Trusted isolation execution profile | **Partially passed** | Controlled regression verification `pi_host_isolated_files_v1`, scope plan and binding; real Provider, packaged and platform boundaries not accepted. |
+| 4 | Run/evaluation identity, artifact archive and restore | **Partially Passed** | Real SQLite fixture has projected Run/WorkUnit/Attempt, artifact digest, and historical Attempt; evaluation grade is still explicitly not in this interface. |
+| 5 | Stop, cancel, restart, authorization invalidation | **Partially passed** | Cancellation, old Attempt, drain and unknown effects have controlled regression; real daemon restart, permission revocation and non-reassignment are still to be verified by the same merge baseline. |
+| 6 | Concurrent write isolation, result convergence, conflict, approval application | **Partially passed** | Controlled Git/SQLite regression covers candidate, branch result, approval and apply; ordinary workflow write concurrency is still closed, and the real cross-platform joint acceptance has not been completed. |
+| 7 | Provider/Total Budget/Subcall/Tool Loop/grader/In-transit Reservation/Overlimit Stop | **Partially passed** | The reservation, charge, unknown/pending/over/missing/invalid projection and fail-closed regression of root Run and delegation are already available; there is no full-link ledger for real pilots. |
+| 8 | Isolation of data directories, ports, output directories and resource margins | **Blocking** | Only temporary SQLite/Git fixtures and test HTTP servers are used this round; independent `LING_STACK_HOME`, ports, output directories and Provider budgets have not been frozen for real pilots. |
 
-## 解阻顺序
+## Unblocking sequence
 
-1. 已完成：#676 准入证据通过审查、完整门禁并合并到 `5990095f`；#685 根 Run 预算修复已通过 CI 并合并到 `df5c03df`。
-2. 完成 PR #684 的审查、CI、推送和合并，再以实际 merge SHA 复核 Run/evaluation 关联证据。
-3. 接入真实 Host Run 与既有 evaluation 的完整关联，补齐失败、缺证据、取消未确认停止样本。
-4. 为试点冻结 Provider、模型、金额/币种、请求/Token、工具循环、子代理、grader、在途预留和未知结果停止规则。
-5. 为一次只读 T01 试点分配独立数据根、workspace、输出目录和端口；A13/A14 通过后才评估并发。
+1. Completed: #676 Admission evidence passed review, full gating, and merged into `5990095f`; #685 Root Run budget fix passed CI and merged into `df5c03df`.
+2. Complete review, CI, push and merge of PR #684, then review the Run/evaluation correlation evidence with the actual merge SHA.
+3. Access the complete association between the real Host Run and the existing evaluation, complete the failure, lack of evidence, and cancel unconfirmed stop samples.
+4. Freeze Provider, Model, Amount/Currency, Request/Token, Tool Loop, Subagent, Grader, In-Transit Reservation, and Unknown Result Stop rules for the pilot.
+5. Allocate an independent data root, workspace, output directory and port for the read-only T01 pilot; concurrency is evaluated after A13/A14 passes.
 
-在上述条件全部闭合前，结论保持 `F3-B BLOCKED`；本接口只能提供证据和阻断理由，不能替代真实执行许可。
+Before all the above conditions are closed, the conclusion remains `F3-B BLOCKED`; this interface can only provide evidence and blocking reasons, and cannot replace the real execution permission.

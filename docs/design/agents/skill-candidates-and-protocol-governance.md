@@ -582,7 +582,7 @@ interface ProcedureValidationStep {
 
 Observation creation should be selective:
 
-- explicit user phrases such as "save this as a skill", "next time do this", or "以后都按这个";
+- explicit user phrases such as "save this as a skill", "next time do this", or "click this in the future";
 - user corrections that describe a repeatable procedure, not a one-off preference;
 - a long successful tool chain with clear validation evidence;
 - the same procedure pattern appearing across several runs or teammates;

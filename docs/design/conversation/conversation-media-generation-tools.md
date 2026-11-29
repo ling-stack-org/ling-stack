@@ -10,92 +10,92 @@ Related docs:
 - [Conversation Surface Contract](conversation-surface-contract.md)
 - [Provider Generation Runtime Resolver](../providers/provider-generation-runtime.md)
 - [Model Workbench](../clients/ui/modules/09-Model-Workbench.md)
-- [Media Jobs And Production](../clients/ui/modules/12-媒体生产.md)
+- [Media Jobs And Production](../clients/ui/modules/12-media-production.md)
 
 ## Problem
 
-Ling 已经能在媒体任务与媒体生产页面通过 Provider Preset 或 ComfyUI Workflow
-生成图片和视频，但普通对话、频道和队友私聊没有受控的原生生成工具。聊天模型只能把
-“帮我生成图片”理解成文字请求，或者错误地建议用户自己打开媒体页面。
+Ling can already use Provider Preset or ComfyUI Workflow on the media tasks and media production pages.
+Images and videos are generated, but there are no controlled native generation tools for normal conversations, channels, and private chats with teammates. The chat model can only
+"Generate a picture for me" is interpreted as a text request, or incorrectly suggests that users open the media page themselves.
 
-这个能力不能依赖固定关键词，也不能把供应商地址、密钥或 raw 配置暴露给聊天模型。
-当工作区存在多个图片或视频目标时，更不能使用“最早配置的模型”这类不可解释规则。
+This capability cannot rely on fixed keywords, nor can it expose vendor addresses, keys, or raw configurations to the chat model.
+When there are multiple image or video targets in the workspace, uninterpretable rules such as "earliest configured model" cannot be used.
 
 ## Goals
 
-- 用户可用自然语言表达生成意图，不要求说出固定命令或“调用媒体模型”。
-- 聊天模型通过原生 `image_generate` 和 `video_generate` 工具进行语义调用。
-- 图片与视频分别拥有工作区默认生成目标。
-- Provider Preset 与 ComfyUI Workflow 都能成为生成目标。
-- 普通对话、频道和队友私聊共享同一工具、路由、后台任务和结果投影。
-- 长任务在后台运行；会话先显示稳定任务状态，成功后显示真实 artifact。
-- 付费任务创建具备幂等性，重放工具事件不得重复向供应商提交。
+- Users can express generated intentions in natural language and are not required to speak fixed commands or "call the media model."
+- The chat model is semantically called via the native `image_generate` and `video_generate` facilities.
+- Pictures and videos have default workspace generation targets respectively.
+- Provider Preset and ComfyUI Workflow can both be build targets.
+- Regular conversations, channels, and private chats with teammates share the same tools, routing, background tasks, and result projections.
+- Long tasks run in the background; the session first displays the stable task status, and then displays the real artifact after success.
+- Paid task creation is idempotent, and replay tool events must not be submitted to the supplier repeatedly.
 
 ## Non-goals
 
-- 不增加关键词匹配、正则意图识别或独立 LLM 分类器。
-- 不让聊天模型读取 API Key、Base URL、Provider raw health 或 ComfyUI graph。
-- 不让聊天模型自由挑选没有被用户配置、检查和启用的供应商。
-- 不新增媒体任务、审批或产物业务表。
-- 不把媒体 artifact 再复制成 Run artifact。
-- 不在本轮支持图片编辑、时间线编辑、拼接、字幕、配音或视频后处理。
-- 不改变 Media Production 的场景审批与批量运行语义。
-- 不给 Observer、总结、审计或其他非用户可见运行注入付费生成工具。
-- 不把移动端作为本轮验收范围。
+- Does not add keyword matching, regular intent recognition, or independent LLM classifiers.
+- Do not let the chat model read the API Key, Base URL, Provider raw health, or ComfyUI graph.
+- Don't give chat models the freedom to pick vendors that haven't been configured, checked, and enabled by users.
+- No new media tasks, approvals or product business sheets will be added.
+- Media artifacts are not copied into Run artifacts.
+- Image editing, timeline editing, splicing, subtitles, dubbing or video post-processing are not supported in this round.
+- The scene approval and batch running semantics of Media Production are not changed.
+- Do not inject paid generators into Observers, summaries, audits, or other non-user-visible runs.
+- The mobile terminal is not considered as the scope of acceptance in this round.
 
 ## Vocabulary
 
 | Term | Meaning |
 | --- | --- |
-| Generation target | 用户可识别、可运行的图片或视频后端 |
-| Target reference | 工作区设置中保存的稳定引用；Provider 指向 Preset，Workflow 指向 Definition |
-| Resolved target | 一次工具调用锁定后的 `MediaExecutionSource` 与显示快照 |
-| Conversation media | 父 Run 发起、由 MediaJob 执行并投影回会话的生成任务 |
-| Explicit target | 用户在当前消息中明确指定，并由模型写入工具参数的目标名称或 id |
+| Generation target | User-recognizable, runnable image or video backend |
+| Target reference | A stable reference saved in the workspace settings; Provider points to Preset, Workflow points to Definition |
+| Resolved target | `MediaExecutionSource` locked and displayed snapshot after a tool call |
+| Conversation media | Build tasks initiated by the parent Run, executed by the MediaJob and projected back into the session |
+| Explicit target | A target name or id explicitly specified by the user in the current message and written by the model as a tool parameter |
 
 ## First-party Runner Tools
 
-Runner 只注册两个第一方工具：
+Runner only registers two first-party tools:
 
 ```text
 image_generate({ prompt, target?, aspectRatio?, count? })
 video_generate({ prompt, target?, aspectRatio?, durationSeconds? })
 ```
 
-规则：
+rule:
 
-1. 工具描述列出当前运行真正可用的目标显示名及受支持能力。
-2. 模型根据用户自然语言和工具描述决定是否调用，不使用 Ling 侧关键词表。
-3. `target` 是可选的当前调用偏好，不是 Provider 配置，也不能携带 URL 或密钥。
-4. 用户明确说出目标时，模型应原样传入最接近的唯一目标名称或稳定 id。
-5. 用户没有指定目标时，模型省略 `target`，由 daemon 按权威路由决策。
-6. 工具结果只返回任务 id、产品化状态、目标显示名和可重试提示，不返回 raw Provider 响应。
-7. 工具完成表示 MediaJob 已持久化并进入后台执行，不等待长视频生成结束。
+1. The tool description lists the target display names and supported capabilities that are actually available for the current run.
+2. The model decides whether to call based on the user's natural language and tool description, without using the Ling side keyword table.
+3. `target` is optional for the current calling preference, is not a Provider configuration, and cannot carry a URL or key.
+4. When the user explicitly speaks a target, the model should pass in the closest unique target name or stable id unchanged.
+5. When the user does not specify a target, the model omits `target`, and the daemon makes authoritative routing decisions.
+6. The tool results only return the task id, production status, target display name and retryable prompt, and do not return the raw Provider response.
+7. The completion of the tool means that the MediaJob has been persisted and executed in the background without waiting for the end of long video generation.
 
-目标能力描述与运行时校验使用同一权威清单：未声明 ratio/duration/count 能力表示不支持该参数，
-声明能力但没有有限选项表示接受目标自己的自由值，声明有限选项则只能使用列出的值。用户要求的比例、
-时长或数量不能被 Provider/Workflow 静默忽略；目标无法兑现时返回 `generation_input_invalid`，不创建任务。
+The target capability description and runtime verification use the same authoritative list: not declaring the ratio/duration/count capability means that the parameter is not supported.
+Declaring a capability without limited options accepts the target's own free values, while declaring limited options only uses the listed values. The proportion required by users,
+Duration or quantity cannot be silently ignored by Provider/Workflow; if the goal cannot be fulfilled, `generation_input_invalid` is returned and no task is created.
 
-`image_generate` 和 `video_generate` 是 daemon-handled 第一方工具，不进入 MCP，也不复用
-文件写入审批。MediaJob 已声明 `approvalGate: media_cost` 时，现有 executor 的等待、批准、拒绝与过期
-语义继续生效；本轮不为会话或媒体生产入口新增、移除或自动启用费用审批策略。
+`image_generate` and `video_generate` are daemon-handled first-party tools that do not enter MCP and are not reused.
+File write approval. Waiting, approval, rejection and expiration of existing executors when MediaJob has declared `approvalGate: media_cost`
+The semantics continue to take effect; no fee approval policies will be added, removed, or automatically enabled for sessions or media production portals in this round.
 
 ## Conditional Registration
 
-只有以下条件全部满足时才向用户可见 Run 注册对应工具：
+The Run registration corresponding tool will be visible to the user only if all the following conditions are met:
 
-- RunRequest 明确由 `local-user` 创建，且本次 WorkUnit owner 是 `conversation_run`、
-  `channel_ai_reply` 或 `teammate_direct_reply`；不能只因复用了一个用户 turn 就获得工具；
-- 工作区至少存在一个对应类型的可运行目标；
-- 当前 Runner 支持 Ling 第一方扩展工具；
-- 运行不是 Observer、总结、后台学习、自动审计或系统维护运行。
+- RunRequest is clearly created by `local-user`, and this time the WorkUnit owner is `conversation_run`,
+  `channel_ai_reply` or `teammate_direct_reply`; tools cannot be obtained just because a user turn is reused;
+- There is at least one runnable target of the corresponding type in the workspace;
+- Currently Runner supports Ling first-party extension tools;
+- The run is not an Observer, summary, background learning, automated audit, or system maintenance run.
 
-没有可运行图片目标时不注册 `image_generate`；没有可运行视频目标时不注册
-`video_generate`。能力未知时失败关闭，不向模型展示一个必然失败的工具。
+Do not register when there is no executable picture target `image_generate`; do not register when there is no executable video target
+`video_generate`. Failure is closed when capabilities are unknown, without presenting the model with a tool that is bound to fail.
 
 ## Generation Target Model
 
-工作区设置保存两个互不影响的默认值：
+Workspace settings save two default values that do not affect each other:
 
 ```ts
 interface WorkspaceMediaGenerationDefaults {
@@ -108,53 +108,53 @@ type MediaGenerationTargetRef =
   | { readonly kind: "workflow"; readonly workflowDefinitionId: string };
 ```
 
-- Provider 引用 Preset，因为 Preset 是模型工作台中的稳定用户配置对象。
-- Workflow 引用 Definition，而不是 Version；每次运行解析并锁定当前 active version，历史
-  MediaJob 继续保存不可变的 `workflowVersionId`。
-- 删除、停用或归档目标前必须检查默认引用。失效引用不被静默迁移到其他目标。
-- 客户端新增或切换默认时，daemon 必须校验目标存在、类型匹配且当前可运行；客户端不能直接写入
-  任意 Provider/Workflow id。已有默认后来失效时允许原引用保留，以便用户逐项修复或清除。
-- 图片和视频默认可以分别指向不同目标；一个同时支持两类能力的目标也可以同时成为两个默认。
-- 更换默认只影响后续未明确指定目标的工具调用，不重写已有 MediaJob。
+- Provider references Preset because Preset is a stable user configuration object in the model workbench.
+- Workflow refers to Definition, not Version; each run parses and locks the current active version, history
+  MediaJob continues to save immutable `workflowVersionId`.
+- Default references must be checked before deleting, deactivating, or archiving a target. Stale references are not silently migrated to other targets.
+- When adding a new client or switching the default, the daemon must verify that the target exists, the type matches, and is currently executable; the client cannot directly write
+  Any Provider/Workflow id. By default, the original reference is allowed to remain when it expires, so that users can repair or clear it one by one.
+- Pictures and videos can point to different targets by default; a target that supports both types of capabilities can also become two defaults at the same time.
+- Changing the default only affects subsequent tool calls without explicitly specifying a target, and does not rewrite existing MediaJobs.
 
 ## Runnable Target Inventory
 
-daemon 构建唯一权威清单：
+The daemon builds a unique authoritative manifest:
 
 ### Provider target
 
-- Preset 已启用；
-- 声明对应 generation capability；
-- `Provider Generation Runtime Resolver` 返回 `canRun=true`；
-- 最近一次模型检查通过；未检查或最近检查失败的目标仍可用于修复展示，但不能注册为会话生成工具；
-- Provider/Model 的用户可见名称可唯一解析。
+- Preset is enabled;
+- The declaration corresponds to the generation capability;
+- `Provider Generation Runtime Resolver` returns `canRun=true`;
+- The most recent model check passed; targets that were not checked or that failed the most recent check can still be used to repair presentations, but cannot be registered as session generation tools;
+- The user-visible name of the Provider/Model is uniquely resolvable.
 
 ### Workflow target
 
-- Definition 状态为 `ready`，且存在 `currentVersionId`；
-- 当前 Version 校验通过；
-- 对应 Connection 已启用且状态为 `ready`；
-- Version output rules 至少包含目标类型；
-- 必填输入除 prompt 外必须有 default value，或本次工具参数能够提供该语义值。
+- Definition status is `ready`, and `currentVersionId` exists;
+- The current Version verification passed;
+- The corresponding Connection is enabled and the status is `ready`;
+- Version output rules contain at least the target type;
+- Required inputs must have a default value except prompt, or this tool parameter can provide this semantic value.
 
-目标清单包含稳定 id、显示名、来源类型、支持 operation 和有限输入元数据，不包含连接地址、
-密钥、graph、checksum 或 raw health。
+The target list contains the stable id, display name, source type, supported operations and limited input metadata, but does not include the connection address,
+Key, graph, checksum or raw health.
 
 ## Target Resolution Ladder
 
-每次工具调用严格按以下顺序解析：
+Each tool call is parsed strictly in the following order:
 
-1. **当前消息明确指定。** `target` 必须唯一匹配一个当前可运行且能力相符的目标。
-2. **工作区类型默认。** 没有显式目标时使用图片或视频对应默认值。
-3. **唯一可运行目标。** 没有默认且只有一个可运行目标时直接使用。
-4. **需要用户选择。** 没有默认且有多个目标时，工具返回结构化
-   `target_selection_required`，模型用目标显示名向用户询问。
-5. **没有可运行目标。** 返回 `generation_target_unavailable` 和产品化修复路径。
+1. **The current message is explicitly specified.** `target` must uniquely match a currently runnable target with matching capabilities.
+2. **Workspace type default.** Use the image or video corresponding default value when there is no explicit target.
+3. **Only runnable target.** Used directly when there is no default and only one runnable target.
+4. **Requires user selection.** When there is no default and there are multiple targets, the tool returns the structured
+   `target_selection_required`, the model asks the user for the target display name.
+5. **There are no runnable targets.** Returns `generation_target_unavailable` and the production fix path.
 
-不得使用创建时间、列表顺序、Provider id 字典序或聊天模型猜测来打破平局。
+Creation time, list order, Provider id lexicographic order, or chat model guessing may not be used to break ties.
 
-显式指定只覆盖当前工具调用，不改变工作区默认。若指定名称歧义、目标停用、检查失败或能力不匹配，
-当前调用失败并说明原因；不得悄悄改用默认或另一个模型。
+Explicitly specifying only overrides the current tool invocation and does not change the workspace default. If the specified name is ambiguous, the target is disabled, the check fails, or the capabilities do not match,
+The current call fails with a reason; you must not silently switch to the default or another model.
 
 ## Tool Call And Media Job Lifecycle
 
@@ -178,37 +178,37 @@ sequenceDiagram
   M-->>V: Status/artifact projection updates
 ```
 
-- 幂等键为 `media_tool:${runId}:${toolCallId}`。
-- 同一幂等键重放时返回已存在 MediaJob，不创建第二个付费任务。
-- 同一 daemon 内对同一 MediaJob 的并发 dispatch 必须复用一个 in-flight execution promise；后台 timer、
-  手动运行与重复回调不能同时跨过 submit 边界。跨进程仍由 workspace runtime authority 保证只有一个 daemon。
-- Provider 接受付费任务后，poll/recovery 始终绑定原目标；不得跨模型重试。
-- 工具调用创建的 MediaJob 立即进入现有后台 executor。
-- 父 Run 可以在媒体任务仍运行时完成文字回复；MediaJob 生命周期独立恢复。
-- 停止父 Run 只取消尚未创建的工具调用。已被供应商接受的 MediaJob 使用现有媒体取消能力，
-  不能假装被取消。
-- daemon 重启只自动恢复状态为 `queued` 或 `running` 的 MediaJob。`failed`、`cancelled` 和
-  `succeeded` 任务不得被后台恢复复活；只有用户显式执行既有“重试任务”动作、任务尚无外部
-  operation handle，且既有 executor 恢复/取消边界允许时，终态任务才可重新排队。带外部 handle 的
-  终态任务只能收口原 operation，不能重新 submit。外部 operation 已被接受后，其 handle 必须作为
-  durable 幂等凭据保留并停止 poll；不得为了清理运行时绑定而删除 handle，导致后续显式重试重新提交。
-  此时重复调用既有 `POST /media-jobs/:id/run` 以 HTTP 200 返回持久化失败快照，兼容原媒体生产客户端，
-  但不得新增 attempt、恢复 poll 或再次调用供应商。
-- 重启前已启动的 child WorkUnit 必须在恢复时把旧 attempt 标记为 `lost`，再通过既有
-  `stale -> retry -> queued` 转换复用同一个 WorkUnit 并创建新 attempt。无论任务是在提交前还是
-  Provider/Workflow 已返回可恢复 handle 后中断，都不得创建第二个 child WorkUnit；已持久化的外部
-  operation handle 必须重新绑定新 attempt 后继续 poll。
+- The idempotent key is `media_tool:${runId}:${toolCallId}`.
+- When replaying the same idempotent key, the existing MediaJob will be returned and a second paid task will not be created.
+- Concurrent dispatch of the same MediaJob within the same daemon must reuse an in-flight execution promise; background timer,
+  Manual running and repeated callbacks cannot cross the submit boundary at the same time. Cross-process is still guaranteed by the workspace runtime authority to have only one daemon.
+- After Provider accepts a paid task, poll/recovery is always bound to the original target; retry across models is not allowed.
+- The tool calls the created MediaJob immediately into the existing background executor.
+- The parent Run can complete the text reply while the media task is still running; the MediaJob life cycle resumes independently.
+- Stopping the parent Run only cancels tool calls that have not yet been created. MediaJobs that have been accepted by the vendor use existing media cancellation capabilities,
+  Can't pretend to be cancelled.
+- Restarting the daemon will only automatically restore MediaJobs with status `queued` or `running`. `failed`, `cancelled` and
+  `succeeded` The task must not be restored and resurrected by the background; only the user explicitly executes the existing "retry task" action, and the task has no external
+  Operation handle, and the existing executor recovery/cancellation boundary allows, the final task can be requeued. With external handle
+  The final task can only close the original operation and cannot resubmit. After an external operation has been accepted, its handle must be
+  durable Idempotent credentials are preserved and polling is stopped; handles must not be removed to clean up runtime bindings, causing subsequent explicit retries to be resubmitted.
+  At this time, the existing `POST /media-jobs/:id/run` is called repeatedly to return the persistence failure snapshot with HTTP 200, which is compatible with the original media production client.
+  However, new attempts, poll resumes, or provider calls cannot be made again.
+- The child WorkUnit that was started before restarting must mark the old attempt as `lost` when restoring, and then pass the existing
+  `stale -> retry -> queued` transformation reuses the same WorkUnit and creates a new attempt. Whether the task is submitted before or
+  Provider/Workflow must not create a second child WorkUnit after it has returned a resumable handle and is interrupted; persisted external
+  The operation handle must rebind the new attempt and continue polling.
 
 ## Durable Ownership And Projection
 
-持久化所有权保持单一：
+Persistent ownership remains single:
 
-- `RunSession` 是用户可见会话回复的父运行；
-- `MediaJob` 是生成任务和其 artifact 的权威 owner；
-- `media_job` WorkUnit 同时保存 `linkedRunId`、`linkedMessageId` 和
-  `linkedMediaJobId`，表达父子关系；
-- `RunArtifact.mediaJobId` 保持原有归属，不额外写入 `runId`；
-- Conversation API 由这些权威记录构建共享只读投影。
+- `RunSession` is the parent run of user-visible session replies;
+- `MediaJob` is the authoritative owner of the build task and its artifacts;
+- `media_job` WorkUnit also saves `linkedRunId`, `linkedMessageId` and
+  `linkedMediaJobId`, expresses the parent-child relationship;
+- `RunArtifact.mediaJobId` maintains the original ownership and does not write additional `runId`;
+- The Conversation API builds a shared read-only projection from these authoritative records.
 
 ```ts
 interface ConversationGeneratedMedia {
@@ -237,123 +237,123 @@ interface ConversationGeneratedMedia {
 }
 ```
 
-API 不依赖 Web 根据运行事件猜测关联关系。普通对话、频道与私聊 adapter 只把共享投影附着到对应
-assistant turn/message，不分别查询和拼装 MediaJob。
+The API does not rely on the web to guess correlations based on running events. The normal conversation, channel and private chat adapter only attaches the shared projection to the corresponding
+assistant turn/message, does not query and assemble MediaJob separately.
 
-会话投影只根据 child WorkUnit 的稳定错误码生成 `failureCode`。Provider/ComfyUI 原始错误、URL、
-HTTP 响应、节点信息和 graph 只保留在受控媒体任务诊断面，不得直接复制为会话 `errorMessage`。
-产品文案必须准确区分目标未配置、凭据失败、内容策略拒绝、超时和“上游已响应但没有返回目标媒体数据”。
-后者使用 `generation_result_unavailable`，不得回退成 `generation_configuration_required`。会话可显示经过
-脱敏、可执行的上游失败类别和下一步，但不得显示 raw response body、request id、密钥或 Provider URL。
-child WorkUnit 被 executor 接管后必须与 MediaJob 同步进入 succeeded、failed 或 cancelled 终态，不能在
-MediaJob 已终止时继续显示 running。
-通用 RuntimeSupervisor 不得根据父 Run 的终态替 media child WorkUnit 判定成功或失败。父 Run 完成只表示
-本轮对话结束；MediaJob 和其 child WorkUnit 必须继续由媒体执行状态机独立收口。
+Session projection only generates `failureCode` based on the child WorkUnit's stable error code. Provider/ComfyUI raw error, URL,
+HTTP responses, node information, and graph are retained only in the controlled media task diagnostic side and may not be copied directly into session `errorMessage`.
+Product copy must accurately differentiate between target not configured, credential failure, content policy denial, timeout, and "upstream responded but did not return target media data."
+The latter uses `generation_result_unavailable` and must not fall back to `generation_configuration_required`. Conversation can show the progress of
+Desensitized, executable upstream failure category and next step, but must not display the raw response body, request id, key, or Provider URL.
+After the child WorkUnit is taken over by the executor, it must enter the succeeded, failed or canceled final state synchronously with the MediaJob. It cannot be in
+Continues to show running when the MediaJob has been terminated.
+The generic RuntimeSupervisor must not determine success or failure for a media child WorkUnit based on the final state of the parent Run. Parent Run completion only means
+This round of dialogue ends; the MediaJob and its child WorkUnit must continue to be closed independently by the media execution state machine.
 
 ## Background Events
 
-Control Plane 使用现有 domain，不新增 `media` domain：
+Control Plane uses the existing domain and does not add a new `media` domain:
 
-- 子 WorkUnit 创建和状态变化继续发布 `work_units`；
-- Media artifact 创建继续发布 `artifacts`；
-- MediaJob 状态变化额外发布产品事件到既有 `work_units` owner 投影，事件数据只含 id、状态和关联 id；
-- Web 以 `linkedRunId` 或当前 thread owner 判断是否刷新会话投影。AppShell 的同一条 Control Plane
-  订阅同时使当前普通对话、当前频道消息页和当前队友私聊快照失效；不得为媒体块新增独立 SSE 或 polling。
+- Child WorkUnit creation and state changes continue to be issued `work_units`;
+- Media artifact creation continues publishing `artifacts`;
+- MediaJob status changes additionally publish product events to the existing `work_units` owner projection. The event data only contains id, status and association id;
+- Web uses `linkedRunId` or the current thread owner to determine whether to refresh the session projection. The same Control Plane for AppShell
+  Subscription also invalidates the current normal conversation, current channel message page, and current teammate private chat snapshot; no independent SSE or polling can be added to the media block.
 
-后台事件只用于失效与及时刷新；Conversation API 仍是重连、刷新和应用重启后的权威快照。
+Background events are only used for invalidation and timely refresh; the Conversation API is still the authoritative snapshot after reconnection, refresh and application restart.
 
 ## Conversation Surface Contract
 
-三种会话使用一个 `ConversationGeneratedMediaBlock`：
+Three sessions use one `ConversationGeneratedMediaBlock`:
 
-- 排队和生成中的图片任务显示方形点阵占位。底部状态栏显示任务状态、目标名称和共享 `Spinner`。
-  开启系统的减少动态效果选项时，点阵保持静止。
-- 排队和生成中的视频任务以及等待确认的媒体任务使用紧凑状态栏，显示任务状态、目标名称和共享 `Spinner`。
-  原始轮询信息留在媒体执行层。
-- succeeded 的预览与 assistant 正文左边缘对齐。单图显示图片预览，视频使用自带播放控制的预览。
-  同一图片任务返回多张图片时，按任务保存的输出顺序显示为可播放的帧序列。主题标题取自该任务的生成请求，
-  封面取首帧，缩略图和帧计数对应实际图片数量。播放从首帧开始循环，停止回到首帧。
-  缩略图和进度条支持逐帧定位。打开和下载作用于当前预览，在媒体 hover 或操作获得键盘焦点时
-  显示于预览右上角。
-- 只有与 operation 匹配的 `image` 或 `video` artifact 进入媒体预览；日志、JSON 和其他辅助 artifact
-  继续留在媒体任务详情，不得伪装成图片；
-- failed/cancelled：根据有限 `failureCode` 持续显示本地化原因和可执行修复路径；
-- 多个工具调用按创建顺序附着在同一 assistant turn 下；
-- 普通对话、频道和私聊的卡片、排版、加载和错误状态完全一致；
-- 频道只保留既有 speaker/mention 差异，不增加单独媒体生成 UI；
-- 结果更新不得插入一条伪造 assistant 文本消息，也不得暴露模型思考过程。
+- Queued and generated image tasks display square lattice placeholders. The bottom status bar displays the task status, target name, and share `Spinner`.
+  When the system's Reduce Motion option is turned on, the dot matrix remains stationary.
+- Queued and building video tasks and media tasks awaiting confirmation use a compact status bar that displays the task status, target name, and share `Spinner`.
+  The original polling information remains at the media execution layer.
+- The preview of succeeded is aligned with the left edge of the assistant text. A single picture displays a picture preview, and the video uses a preview with built-in playback control.
+  When the same picture task returns multiple pictures, they will be displayed as a playable frame sequence in the output order saved by the task. The topic title is taken from the task's build request,
+  The cover takes the first frame, and the thumbnail and frame count correspond to the actual number of pictures. Playback starts looping from the first frame and stops returning to the first frame.
+  Thumbnails and progress bars support frame-by-frame positioning. Open and download act on the current preview, on media hover or when the action gets keyboard focus
+  Displayed in the upper right corner of the preview.
+- Only `image` or `video` artifacts matching operation enter the media preview; logs, JSON, and other ancillary artifacts
+  Remain in media assignment details and may not be disguised as pictures;
+- failed/cancelled: Persistent display of localized reasons and executable repair paths based on limited `failureCode`;
+- Multiple tool calls are attached to the same assistant turn in the order of creation;
+- The cards, layout, loading and error status of ordinary conversations, channels and private messages are exactly the same;
+- The channel only retains the existing speaker/mention differences and does not add a separate media generation UI;
+- Results updates must not insert a fake assistant text message or expose the model's thought process.
 
-普通对话已完成的助手回复提供「给回复添加视频」操作。用户输入该次运行工作区内的 MP4 路径，
-daemon 把成片保存为 Run 的视频产物，并在对应回复中显示内联播放器。播放器从产物接口按 HTTP
-字节范围读取，长视频可按需加载和定位。HTML、时间线及源素材属于 HyperFrames 编辑工程，导出后的
-MP4 是可以发布到回复的成片。
+The Assistant's reply to a completed normal conversation provides the "Add video to reply" operation. The user enters the MP4 path in the workspace of this run.
+The daemon saves the finished video as a Run video product and displays an inline player in the corresponding response. The player presses HTTP from the product interface
+Byte range reading, long videos can be loaded and positioned on demand. HTML, timeline and source materials belong to the HyperFrames editing project, and the exported
+MP4 is a finished piece that can be posted to replies.
 
-普通频道回复的 `channel_ai_reply` 是会话回答，不是独立已执行任务。即使该 Run 调用了媒体工具或产生
-了 execution evidence，也不得再生成 Terminal Report 或“任务已完成”消息；媒体任务状态完全由共享
-媒体块表达。该资格规则必须同时用于实时调度、直接处理、daemon 启动恢复、Terminal Report API 和频道
-消息投影。升级前已持久化的错误报告保留在数据库供审计，但在报告 API 与频道消息列表中隐藏，不删除
-用户数据。合法 workflow、显式任务和真正 executed-work report 继续按 Terminal Report 合同展示。
+The `channel_ai_reply` of the ordinary channel reply is a conversation reply, not an independent executed task. Even if the Run calls a media tool or produces
+execution evidence, no more Terminal Report or "Task Completed" messages must be generated; the media task status is entirely determined by the shared
+Media block expression. This eligibility rule must be used for both real-time scheduling, direct processing, daemon startup recovery, Terminal Report API, and channels
+Message projection. Error reports that have been persisted before the upgrade are retained in the database for auditing, but are hidden in the reporting API and channel message list and will not be deleted.
+User data. Legal workflow, explicit tasks and real executed-work reports continue to be displayed according to the Terminal Report contract.
 
-聊天模型可以在工具被接受后回复“已开始生成”，但产品 UI 不依赖这句话表达任务状态。
+The chat model can reply "Build started" after the tool is accepted, but the product UI does not rely on this sentence to express the task status.
 
-如果成功的父 Run 已经持久化至少一个可投影的会话媒体任务，媒体块本身就是该轮的可显示结果。
-此时即使聊天模型在工具调用后没有再输出正文，assistant 消息也必须保持成功并静默留空；不得合成
-“已开始生成”、`AI reply completed without text` 或“模型没有返回可显示内容”。只有成功 Run 同时
-没有可显示正文、没有媒体投影时，才沿用 `empty_response` 的消息级失败语义。普通对话、频道首次
-回复、频道排队续跑和队友私聊必须执行同一规则。
+If the successful parent Run has persisted at least one projectable session media task, the media block itself is the displayable result of that round.
+At this time, even if the chat model does not output the text after the tool is called, the assistant message must remain successful and remain blank silently; it must not be synthesized
+"Generation started", `AI reply completed without text`, or "Model returned no displayable content". Only successful Run at the same time
+When there is no displayable text and no media projection, the message-level failure semantics of `empty_response` will be used. Normal conversation, channel first time
+Replies, channel queue continuation and teammate private chat must follow the same rules.
 
-频道讨论继续禁止工作区工具、MCP 和其他副作用，但这条限制不得覆盖 daemon 注入的
-`image_generate` / `video_generate`。当且仅当本次 Run 实际注册了对应第一方工具且用户请求生成
-媒体时，频道模型可以调用；目标选择、审批、幂等与后台执行仍由既有生成路由负责。
+Channel discussions continue to ban workspace tools, MCP, and other side effects, but this restriction must not override daemon-injected
+`image_generate` / `video_generate`. If and only if this Run actually registers the corresponding first-party tool and the user requests to generate
+When media is generated, the channel model can be called; target selection, approval, idempotence, and background execution are still the responsibility of the existing generated route.
 
 ## Default Selection UI
 
-- 模型工作台在筛选与模型列表上方常显一条无卡片外框的用途配置栏，不显示多余的“默认用途”标题：
-  `聊天 [下拉] | 图片 [下拉] | 视频 [下拉]`。标签与紧凑下拉保持同一行；三个控件直接显示当前目标，不藏在更多菜单或 tooltip 中。
-  未配置时显示产品化空态，用户无需打开下拉框即可知道当前状态。
-- 自定义兼容入口批量导入的模型在目标 inventory、Runner 工具、会话快照和用途下拉中都使用具体模型名，
-  不把入口名称重复拼到每个选项；同名模型仅在确有歧义时追加最小来源信息，Workflow 直接显示其名称。
-- 聊天只列出可运行聊天模型；图片和视频同时列出可运行 generation Provider 与 active
-  ComfyUI Workflow，并以模型/ComfyUI 来源图标和文字区分。
-- 模型表格中的单一星形按钮不再承担多种默认语义。默认用途统一在配置栏修改；模型行继续常显
-  检查、编辑和更多操作。
-- generation Provider 的列表主状态、顶部摘要与“就绪”筛选必须复用默认目标的可运行口径：Provider
-  generation runtime 可用且最新检查通过。仅启用、密钥存在或基础配置完整不能显示“就绪”；同一模型
-  不得在列表显示“就绪”而在生图/生视频目标中显示“需处理”。未检查时的修复提示必须指向“检查”，
-  不得错误解释为“不可聊天”。
-- 未保存显式媒体默认且只有一个可运行目标时，选择器以该目标名作为当前自动目标；多个目标或没有目标时显示“未配置”。
-- 默认值失效但目标记录仍存在时保留目标名并显示“需处理”；引用已经悬空时显示“原默认目标不可用 ·
-  需处理”。当前设置只保存稳定引用，不伪造无法从权威数据恢复的历史名称，也不自动替换用户的显式引用。
-- 聊天默认模型与媒体默认目标是三个独立概念，UI 文案不得都简称为“默认模型”。
-- 每个会话生成结果低调显示实际使用目标，例如“由 Seedream 4.0 生成”，使单次显式覆盖和
-  自动选择都可验证。
+- The model workbench always displays a usage configuration bar without a card frame above the filter and model list, and does not display the redundant "Default Usage" title:
+  `Chat [dropdown] | Image [dropdown] | Video [dropdown]`. Labels remain on the same line as the compact dropdown; the three controls directly display the current target, not hidden in more menus or tooltips.
+  When not configured, the productized empty state is displayed, and the user can know the current status without opening the drop-down box.
+- Models imported in batches by custom compatible portals use specific model names in the target inventory, Runner tool, session snapshot and usage drop-down.
+  Do not spell the entry name repeatedly into each option; the model with the same name only appends the minimum source information when there is ambiguity, and Workflow directly displays its name.
+- Chat only lists runnable chat models; pictures and videos list both runnable generation Provider and active
+  ComfyUI Workflow, and distinguished by model/ComfyUI source icon and text.
+- A single star button in a model table no longer assumes multiple default semantics. The default usage can be modified in the configuration bar; the model row will continue to be displayed.
+  Check, edit and more.
+- The generation Provider's list main status, top summary, and "ready" filter must reuse the runnable caliber of the default target: Provider
+  The generation runtime is available and the latest check passes. Only enabled, key present, or basic configuration complete does not show "Ready"; same model
+  Do not display "Ready" in the list and "Needing Processing" in the raw image/raw video target. The repair prompt when not checked must point to "Check",
+  It must not be misinterpreted as "not available for chatting".
+- When the explicit media default is not saved and there is only one runnable target, the selector uses the target name as the current automatic target; when there are multiple targets or no target, "Not configured" is displayed.
+- When the default value is invalid but the target record still exists, the target name is retained and "Needs Processing" is displayed; when the reference is left vacant, "Original default target is not available·" is displayed.
+  Needs processing". The current setting only saves stable references, does not forge historical names that cannot be recovered from authoritative data, and does not automatically replace explicit references by users.
+- The chat default model and the media default target are three independent concepts, and UI copywriting must not both be referred to as "default model".
+- Per-session build results discreetly show the actual usage target, such as "Built by Seedream 4.0", making a single explicit override and
+  Automatic selections are all verifiable.
 
 ## Security And Cost Boundaries
 
-- Tool schema、prompt 和结果进入现有 redaction 路径。
-- 不保存或回传 Provider raw response、ComfyUI graph、连接 URL 或密钥。
-- prompt 和用户提供的 generation input 作为 MediaJob 输入审计保存；平台安全策略与用户自建
-  ComfyUI 内容责任边界保持不变。
-- Standalone 会话生成沿用现有 MediaJob 执行边界；不绕过 Provider readiness、网络策略、
-  artifact 下载检查或 MediaJob 已声明的费用审批 gate。
-- 付费任务一旦被目标接受，不得因为聊天重试、SSE 重连或 Runner 重放而重复创建。
-- 图片比例、尺寸和张数必须来自 Core 中模型级、已验证的执行能力映射。仅按模型族或上游
-  `supportedParameters` 推断不足以形成运行承诺；无法证明的可选参数必须从 Tool schema 隐藏。
-- DALL-E 3 只能请求一张图片，不能暴露 `count`；不同 OpenAI Images 模型的比例必须映射到各自实际
-  `size`，不得把一套固定尺寸应用到整个图片模型族。ComfyUI 继续以当前 active workflow 输入定义为准。
+- Tool schema, prompt, and results go into the existing redaction path.
+- Does not save or post back the Provider raw response, ComfyUI graph, connection URL, or key.
+- prompt and generation input provided by the user are saved as MediaJob input audit; platform security policy and user-created
+  ComfyUI content responsibility boundaries remain unchanged.
+- Standalone session generation follows existing MediaJob execution boundaries; does not bypass Provider readiness, network policy,
+  artifact download check or MediaJob declared expense approval gate.
+- Once a paid task is accepted by the target, it cannot be re-created due to chat retries, SSE reconnects, or Runner replays.
+- Image proportions, dimensions, and number of images must come from model-level, verified execution capability mappings in Core. By model family or upstream only
+  `supportedParameters` Inference is not sufficient to form a running promise; unprovable optional parameters must be hidden from the Tool schema.
+- DALL-E 3 can only request one image and cannot expose `count`; the proportions of different OpenAI Images models must be mapped to their actual
+  `size`, a set of fixed dimensions must not be applied to an entire image model family. ComfyUI continues to be based on the current active workflow input definition.
 
 ## Failure Contract
 
 | Code | Meaning | Required behavior |
 | --- | --- | --- |
-| `generation_target_unavailable` | 没有可运行目标 | 不调用供应商，提示去模型工作台或工作流库配置 |
-| `target_selection_required` | 多个目标且无默认 | 返回候选显示名，让模型向用户询问 |
-| `generation_target_ambiguous` | 显式名称匹配多个目标 | 不猜测，不回退 |
-| `generation_target_not_found` | 显式目标不存在 | 不回退，列出可用目标 |
-| `generation_target_not_runnable` | 目标停用、失效或能力不符 | 不回退，给出修复路径 |
-| `generation_content_policy_blocked` | 供应商内容安全策略拒绝本次请求 | 提示调整描述后重试，不误报为模型配置问题，不展示 raw response |
-| `generation_input_invalid` | prompt 或受控输入不合法 | 不创建 MediaJob |
-| `media_job_execution_failed` | 后台执行失败 | 保留任务与错误投影，可从媒体任务查看 |
+| `generation_target_unavailable` | No runnable target | Does not call the supplier, prompts to go to the model workbench or workflow library configuration |
+| `target_selection_required` | Multiple targets and no default | Returns a candidate display name for the model to ask the user for |
+| `generation_target_ambiguous` | Explicit name matches multiple targets | No guessing, no fallback |
+| `generation_target_not_found` | Explicit target does not exist | No fallback, list available targets |
+| `generation_target_not_runnable` | Target deactivation, failure or inconsistent capabilities | No rollback, repair path given |
+| `generation_content_policy_blocked` | The supplier content security policy rejects this request | Prompt to adjust the description and try again. It will not be falsely reported as a model configuration problem and the raw response will not be displayed |
+| `generation_input_invalid` | Illegal prompt or controlled input | MediaJob not created |
+| `media_job_execution_failed` | Background execution failed | Retain the task and error projection, which can be viewed from the media task |
 
 ## Open-source Design References
 
@@ -369,30 +369,30 @@ approval, artifact and recovery authorities remain the implementation source of 
 
 ## Hard Stops
 
-- 不得增加关键词路由或独立意图分类器。
-- 不得把“最早配置”作为多目标默认。
-- 不得让聊天模型选择或构造密钥、URL、Provider payload 或 ComfyUI graph。
-- 不得绕过 generation runtime resolver、Workflow readiness 或现有 Media executor。
-- 不得复制 MediaJob artifact 为第二份 Run artifact。
-- 不得为三个会话分别实现工具状态机或媒体卡片。
-- 不得让 Observer、总结或后台系统 Run 创建付费媒体任务。
-- 若必须改变审批 enforcement、Provider 状态机、MediaJob schema 或供应商恢复语义，停止并重新设计。
+- No keyword routing or independent intent classifiers may be added.
+- "Earliest configuration" must not be used as the multi-target default.
+- Chat models must not be allowed to select or construct keys, URLs, Provider payloads, or ComfyUI graphs.
+- Must not bypass generation runtime resolver, Workflow readiness, or existing Media executor.
+- The MediaJob artifact must not be copied into a second Run artifact.
+- You may not implement tool state machines or media cards for each of the three sessions.
+- Don't let Observer, summary, or backend system Run create paid media tasks.
+- If you must change approval enforcement, Provider state machines, MediaJob schema, or provider recovery semantics, stop and redesign.
 
 ## Acceptance
 
-- 用户说“帮我生成一张日落图片”即可触发工具，无固定短语要求。
-- 用户明确指定唯一目标时本次使用该目标，默认值不改变。
-- 多目标无默认时询问选择，不选择最早配置项。
-- 图片和视频默认分别生效；聊天默认模型不受影响。
-- Provider 和 ready ComfyUI Workflow 都能创建标准 MediaJob。
-- Runner 工具重放不会重复创建或提交付费任务。
-- 刷新、SSE 重连和应用重启后，会话仍能恢复生成中、成功或失败投影。
-- 普通对话、频道和队友私聊显示同一媒体块和状态文案。
-- 排队和生成中的图片任务展示方形占位，成功后在同一媒体块中显示图片预览。
-- 同一图片任务的多图结果显示各自的请求主题、首帧封面和实际帧数。选择任意帧后播放从首帧开始，
-  停止回到首帧，打开和下载对应当前预览帧。
-- queued/running 的共享 `Spinner` 持续旋转。
-- 普通 `channel_ai_reply` 在实时路径和启动恢复后都不会追加重复的 Terminal Report；升级前的错误报告
-  保留在存储中但不再投影到会话或报告 API。
-- 上游成功响应但缺少图片或视频数据时显示脱敏的上游空结果提示，不误报模型未配置。
-- 密钥、URL、raw response、reasoning 和 ComfyUI graph 不进入会话或 Runner 事件。
+- Users can trigger the tool by saying "generate a sunset picture for me", and there is no fixed phrase requirement.
+- When the user explicitly specifies a unique target, this target is used this time, and the default value does not change.
+- When there is no default for multiple targets, it will ask for selection and the earliest configuration item will not be selected.
+- Pictures and videos take effect separately by default; the default chat model is not affected.
+- Both Provider and ready ComfyUI Workflow can create standard MediaJobs.
+- Runner Tool Replay does not re-create or submit paid tasks.
+- Sessions can still resume generating, successful, or failed projections after refreshes, SSE reconnects, and application restarts.
+- Normal conversations, channels, and teammate private messages display the same media block and status text.
+- Queued and generated image tasks display a square placeholder, and after success, an image preview is displayed in the same media block.
+- Multiple image results for the same image task show their respective requested topics, first frame cover, and actual frame number. After selecting any frame, playback starts from the first frame.
+  Stop returning to the first frame, open and download the corresponding current preview frame.
+- The queued/running share `Spinner` keeps spinning.
+- Normal `channel_ai_reply` will not append duplicate Terminal Report in the live path and after startup recovery; error report before upgrade
+  Remains in storage but is no longer projected to the session or reporting API.
+- When the upstream responds successfully but lacks picture or video data, a desensitized upstream empty result prompt is displayed, and no false positives are reported. The model is not configured.
+- Keys, URLs, raw response, reasoning, and ComfyUI graph do not enter session or Runner events.

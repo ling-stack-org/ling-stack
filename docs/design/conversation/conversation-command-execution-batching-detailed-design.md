@@ -18,13 +18,13 @@ v3.9.1 note: command batching remains a pure projection consumed by the shared
 `ConversationTimeline` fact renderer. `ConversationWorkCell` is a migration input only;
 batching never owns completion, fan-in, or a second visible action row.
 
-实现时必须把既有 operation rows 转换为 canonical `commandExecution` items，再由唯一
-registry 渲染 `commandBatch`。新代码不得向 `ConversationWorkCell.tsx` 添加 batch、排序、
-状态文案或完成判断；历史提到的旧类型只用于说明 adapter 的输入形状。
+During implementation, existing operation rows must be converted into canonical `commandExecution` items, and then unique
+registry renders `commandBatch`. New code must not add batch, sort,
+Status copy or completion judgment; the old type mentioned historically is only used to illustrate the input shape of the adapter.
 
-该投影只消费 `TimelineSnapshot` 中的 atomic items；daemon 的原始记录属于
-`TimelineSourceSnapshot`，不能直接进入 batching 或 React。这样 live evidence、分页
-coverage 和 UI disclosure 不会被混成同一个快照。
+This projection only consumes atomic items in `TimelineSnapshot`; the daemon's original record belongs to
+`TimelineSourceSnapshot`, cannot enter batching or React directly. This way live evidence, paging
+Coverage and UI disclosure are not mixed into the same snapshot.
 
 ## 1. Purpose
 

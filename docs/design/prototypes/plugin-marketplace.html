@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ling 插件商店 · 设计稿</title>
+  <title>Ling Plugin Marketplace · Design Prototype</title>
   <style>
     :root {
       --bg: #f5f6f8;
@@ -107,64 +107,64 @@
 </head>
 <body>
   <main class="canvas">
-    <section class="window" aria-label="Ling 插件商店设计稿">
-      <nav class="rail" aria-label="主导航">
+    <section class="window" aria-label="Ling plugin marketplace design prototype">
+      <nav class="rail" aria-label="Primary navigation">
         <div class="brand">L</div>
-        <button class="rail-item" aria-label="对话"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5.5h14v10H9l-4 3v-13Z"/></svg></button>
-        <button class="rail-item active" aria-label="插件"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 4 2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1-3.7-3.6 5.1-.7L12 4Z"/></svg></button>
-        <button class="rail-item" aria-label="设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z"/><path d="m19.4 13.5 1.1.9-1.8 3-1.4-.5a8 8 0 0 1-1.9 1.1l-.3 1.5h-3.5l-.3-1.5a8 8 0 0 1-1.9-1.1l-1.4.5-1.8-3 1.1-.9a8 8 0 0 1 0-2.2l-1.1-.9 1.8-3 1.4.5a8 8 0 0 1 1.9-1.1l.3-1.5h3.5l.3 1.5a8 8 0 0 1 1.9 1.1l1.4-.5 1.8 3-1.1.9a8 8 0 0 1 0 2.2Z"/></svg></button>
-        <div class="rail-bottom"><button class="rail-item" aria-label="帮助"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.4a2.5 2.5 0 1 1 3.4 2.3c-.9.4-1.2.9-1.2 1.7v.3M12 16.8h.01"/></svg></button></div>
+        <button class="rail-item" aria-label="Conversations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5.5h14v10H9l-4 3v-13Z"/></svg></button>
+        <button class="rail-item active" aria-label="Plugins"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 4 2.2 4.7 5.1.7-3.7 3.6.9 5.1-4.5-2.4-4.5 2.4.9-5.1-3.7-3.6 5.1-.7L12 4Z"/></svg></button>
+        <button class="rail-item" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8.1a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 0 0 0-7.8Z"/><path d="m19.4 13.5 1.1.9-1.8 3-1.4-.5a8 8 0 0 1-1.9 1.1l-.3 1.5h-3.5l-.3-1.5a8 8 0 0 1-1.9-1.1l-1.4.5-1.8-3 1.1-.9a8 8 0 0 1 0-2.2l-1.1-.9 1.8-3 1.4.5a8 8 0 0 1 1.9-1.1l.3-1.5h3.5l.3 1.5a8 8 0 0 1 1.9 1.1l1.4-.5 1.8 3-1.1.9a8 8 0 0 1 0 2.2Z"/></svg></button>
+        <div class="rail-bottom"><button class="rail-item" aria-label="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.4a2.5 2.5 0 1 1 3.4 2.3c-.9.4-1.2.9-1.2 1.7v.3M12 16.8h.01"/></svg></button></div>
       </nav>
       <aside class="sources">
-        <h1>插件</h1>
-        <p class="sources-caption">从官方源选择要安装的能力</p>
+        <h1>Plugins</h1>
+        <p class="sources-caption">Choose capabilities to install from official sources</p>
         <div class="source-group">
-          <div class="source-label">插件源</div>
-          <button class="source active"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"/><path d="m4.4 7.7 7.6 3.4 7.6-3.4M12 11.1V20"/></svg></span><span>官方插件</span><strong>4</strong></button>
-          <button class="source"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.5h9l3 3v12H6v-15Z"/><path d="M14.5 4.5v4h3M8.5 12h7M8.5 15.5h5"/></svg></span><span>已安装</span><strong>2</strong></button>
-          <button class="source"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5.5h14v10H9l-4 3v-13Z"/></svg></span><span>本地插件</span><strong>1</strong></button>
+          <div class="source-label">Plugin sources</div>
+          <button class="source active"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"/><path d="m4.4 7.7 7.6 3.4 7.6-3.4M12 11.1V20"/></svg></span><span>Official plugins</span><strong>4</strong></button>
+          <button class="source"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.5h9l3 3v12H6v-15Z"/><path d="M14.5 4.5v4h3M8.5 12h7M8.5 15.5h5"/></svg></span><span>Installed</span><strong>2</strong></button>
+          <button class="source"><span class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 5.5h14v10H9l-4 3v-13Z"/></svg></span><span>Local plugins</span><strong>1</strong></button>
         </div>
-        <div class="source-footer"><span class="dot"></span><span>官方源已验证</span></div>
+        <div class="source-footer"><span class="dot"></span><span>Official source verified</span></div>
       </aside>
       <section class="content">
         <div class="header">
-          <div><p class="eyebrow">Marketplace</p><h2 class="title">官方插件</h2><p class="subtitle">安装经过 Ling 验证的浏览器、文档与自动化能力。每个插件都可单独更新和卸载。</p></div>
-          <div class="source-state" id="source-state"><span class="dot"></span>源已连接 · v0.4.0</div>
+          <div><p class="eyebrow">Marketplace</p><h2 class="title">Official plugins</h2><p class="subtitle">Install Ling-verified browser, document, and automation capabilities. Each plugin can be updated and uninstalled independently.</p></div>
+          <div class="source-state" id="source-state"><span class="dot"></span>Source connected · v0.4.0</div>
         </div>
-        <div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></svg><input aria-label="搜索插件" placeholder="搜索插件" /></label></div>
+        <div class="toolbar"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></svg><input aria-label="Search plugins" placeholder="Search plugins" /></label></div>
         <div class="list" id="list">
-          <article class="row"><div class="plugin-icon chrome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/><path d="M12 8.6h8M9.1 14.9 5 8M14.9 14.9 11.5 20"/></svg></div><div class="row-copy"><div class="row-name"><strong>Chrome 浏览器</strong><span class="official">官方</span><span class="install-status">已安装</span></div><div class="description">让 Ling 读取页面、点击控件并执行浏览器自动化。</div><div class="meta"><span>v1.2.0</span><span>macOS · Windows</span><span>18 MB</span></div></div><button class="action installed">已安装</button></article>
-          <article class="row"><div class="plugin-icon office"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5.5h9.5L19 10v8.5H5v-13Z"/><path d="M14.5 5.5V10H19M8 13h8M8 16h5"/></svg></div><div class="row-copy"><div class="row-name"><strong>Office 文档</strong><span class="official">官方</span><span class="install-status">未安装</span></div><div class="description">读取、编辑并生成 Word、Excel 和 PowerPoint 文档。</div><div class="meta"><span>v0.9.4</span><span>macOS · Windows</span><span>26 MB</span></div></div><button class="action primary">安装</button></article>
-          <article class="row"><div class="plugin-icon cua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4.5h12v15H6z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg></div><div class="row-copy"><div class="row-name"><strong>桌面控制</strong><span class="official">官方</span><span class="install-status">未安装</span></div><div class="description">在授权范围内操作桌面窗口和本地应用。</div><div class="meta"><span>v0.6.1</span><span>macOS</span><span>34 MB</span></div></div><button class="action primary">安装</button></article>
-          <article class="row"><div class="plugin-icon auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4l2.8 1.8M5.5 5.5 4 4M18.5 5.5 20 4"/></svg></div><div class="row-copy"><div class="row-name"><strong>自动化任务</strong><span class="official">官方</span><span class="install-status">未安装</span></div><div class="description">按计划执行重复任务，并在对话中查看结果。</div><div class="meta"><span>v0.4.0</span><span>全部平台</span><span>8 MB</span></div></div><button class="action primary">安装</button></article>
+          <article class="row"><div class="plugin-icon chrome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/><path d="M12 8.6h8M9.1 14.9 5 8M14.9 14.9 11.5 20"/></svg></div><div class="row-copy"><div class="row-name"><strong>Chrome Browser</strong><span class="official">Official</span><span class="install-status">Installed</span></div><div class="description">Let Ling read pages, click controls, and run browser automation.</div><div class="meta"><span>v1.2.0</span><span>macOS · Windows</span><span>18 MB</span></div></div><button class="action installed">Installed</button></article>
+          <article class="row"><div class="plugin-icon office"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 5.5h9.5L19 10v8.5H5v-13Z"/><path d="M14.5 5.5V10H19M8 13h8M8 16h5"/></svg></div><div class="row-copy"><div class="row-name"><strong>Office Documents</strong><span class="official">Official</span><span class="install-status">Not installed</span></div><div class="description">Read, edit, and create Word, Excel, and PowerPoint documents.</div><div class="meta"><span>v0.9.4</span><span>macOS · Windows</span><span>26 MB</span></div></div><button class="action primary">Install</button></article>
+          <article class="row"><div class="plugin-icon cua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4.5h12v15H6z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></svg></div><div class="row-copy"><div class="row-name"><strong>Desktop Control</strong><span class="official">Official</span><span class="install-status">Not installed</span></div><div class="description">Operate desktop windows and local apps within the authorized scope.</div><div class="meta"><span>v0.6.1</span><span>macOS</span><span>34 MB</span></div></div><button class="action primary">Install</button></article>
+          <article class="row"><div class="plugin-icon auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4l2.8 1.8M5.5 5.5 4 4M18.5 5.5 20 4"/></svg></div><div class="row-copy"><div class="row-name"><strong>Automation Tasks</strong><span class="official">Official</span><span class="install-status">Not installed</span></div><div class="description">Run recurring tasks on a schedule and view results in conversation.</div><div class="meta"><span>v0.4.0</span><span>All platforms</span><span>8 MB</span></div></div><button class="action primary">Install</button></article>
         </div>
-        <div class="footnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5 20 7v5.5c0 4.4-3.4 7.2-8 8-4.6-.8-8-3.6-8-8V7l8-3.5Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><span>插件来自 Ling 官方 GitHub Release，安装前会校验签名与 SHA-256。</span></div>
+        <div class="footnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5 20 7v5.5c0 4.4-3.4 7.2-8 8-4.6-.8-8-3.6-8-8V7l8-3.5Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg><span>Plugins are distributed through Ling's official GitHub Releases; signatures and SHA-256 are verified before installation.</span></div>
       </section>
     </section>
   </main>
-  <div class="state-switcher" aria-label="设计稿状态切换"><button data-state="ready" class="active">有源</button><button data-state="loading">加载中</button><button data-state="empty">无源</button></div>
+  <div class="state-switcher" aria-label="Prototype state switcher"><button data-state="ready" class="active">Ready</button><button data-state="loading">Loading</button><button data-state="empty">No source</button></div>
   <script>
     const list = document.querySelector('#list');
     const readyMarkup = list.innerHTML;
     const loadingMarkup = '<div class="loading">' + [1,2,3,4].map(() => '<article class="row"><div class="plugin-icon"></div><div class="row-copy"><div class="skeleton short"></div><div class="skeleton long"></div><div class="skeleton" style="width:35%"></div></div><div class="skeleton" style="width:68px"></div></article>').join('') + '</div>';
-    const emptyMarkup = '<div class="empty"><div class="empty-inner"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"/><path d="M4.5 8 12 11.3 19.5 8M12 11.3V20"/></svg></div><h2>官方插件源暂时不可用</h2><p>无法读取插件列表。请检查网络或本地服务，恢复后再试。已有安装的插件仍可继续使用。</p><button class="action" onclick="setState(\'ready\')">重新加载</button></div></div>';
+    const emptyMarkup = '<div class="empty"><div class="empty-inner"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7.5 12 4l8 3.5v9L12 20l-8-3.5v-9Z"/><path d="M4.5 8 12 11.3 19.5 8M12 11.3V20"/></svg></div><h2>Official plugin source is temporarily unavailable</h2><p>Unable to load the plugin list. Check the network or local service and try again. Installed plugins remain available.</p><button class="action" onclick="setState(\'ready\')">Reload</button></div></div>';
     function bindInstallButtons() {
       document.querySelectorAll('.action.primary').forEach(btn => btn.addEventListener('click', () => {
         btn.className = 'action installed';
-        btn.textContent = '已安装';
+        btn.textContent = 'Installed';
       }));
     }
     function updateSourceState(state) {
       const badge = document.querySelector('#source-state');
       if (state === 'empty') {
         badge.className = 'source-state unavailable';
-        badge.innerHTML = '<span class="dot"></span>源不可用';
+        badge.innerHTML = '<span class="dot"></span>Source unavailable';
       } else if (state === 'loading') {
         badge.className = 'source-state loading-state';
-        badge.innerHTML = '<span class="dot"></span>正在读取插件';
+        badge.innerHTML = '<span class="dot"></span>Loading plugins';
       } else {
         badge.className = 'source-state';
-        badge.innerHTML = '<span class="dot"></span>源已连接 · v0.4.0';
+        badge.innerHTML = '<span class="dot"></span>Source connected · v0.4.0';
       }
     }
     function setState(state) {

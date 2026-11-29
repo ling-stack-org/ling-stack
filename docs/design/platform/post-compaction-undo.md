@@ -342,7 +342,7 @@ restore may be offered only when all conditions hold:
 - every snapshot entry is available and checksum-verified;
 - the current workspace fingerprint exactly matches the target Turn post-state;
 - no active Run, approval, or recovery operation references the workspace;
-- the user explicitly selects “restore snapshot” and the UI shows the affected paths.
+- the user explicitly selects "restore snapshot" and the UI shows the affected paths.
 
 If any condition fails, downgrade to selective inverse patch or block. Never implement
 snapshot restore as `git reset --hard`, directory replacement, or a broad delete. Missing
@@ -409,13 +409,13 @@ of the attempt but no installed checkpoint.
 
 | Situation | Required result | User-visible behavior |
 | --- | --- | --- |
-| Compaction followed by a new Turn editing a touched file | Block target undo because post-state no longer matches. | “Workspace changed after this Turn; review or choose a separately supported rebase flow.” |
+| Compaction followed by a new Turn editing a touched file | Block target undo because post-state no longer matches. | "Workspace changed after this Turn; review or choose a separately supported rebase flow." |
 | Two Runs edit the same file | Serialize by workspace lock, then hash-check in mutation order. | One target may undo; the other shows a conflict until the user chooses a target. |
 | Daemon crashes before `recovery_started` | No durable mutation was attempted by Ling. | Request can be retried. |
 | Crash after `recovery_started`, before all writes | Reconcile before/after hashes. | Mixed state is blocked, never silently rolled back. |
 | Crash after all writes, before terminal event | Reconcile all after hashes and append the terminal event idempotently. | UI eventually shows completed undo. |
 | Missing snapshot but complete inverse patch | Use selective inverse patch. | Snapshot restore is unavailable; undo remains available if CAS passes. |
-| Missing inverse patch or mutation record | Block. | “Undo unavailable: durable workspace provenance is incomplete.” |
+| Missing inverse patch or mutation record | Block. | "Undo unavailable: durable workspace provenance is incomplete." |
 | Stale artifact or approval payload | Revalidate content hash and source refs. | Block with an artifact/provenance reason. |
 | Repeated undo request | Return the existing idempotent result. | No second file mutation. |
 | Undo and reapply race | One recovery lock and one idempotency/CAS winner. | Losing request receives current state/conflict. |
@@ -536,8 +536,8 @@ one SQLite reopen/replay path where applicable:
 - It does not implement a `workspace_knowledge` provider.
 - It does not implement full-workspace snapshot restore; selective inverse patch is the only
   automatic recovery path.
-- It does not use `git reset`, directory replacement, force overwrite, or an implicit “force
-  undo” path.
+- It does not use `git reset`, directory replacement, force overwrite, or an implicit "force
+  undo" path.
 
 ## Final design verdict
 

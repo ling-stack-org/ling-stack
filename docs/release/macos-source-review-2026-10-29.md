@@ -42,7 +42,7 @@ fixed Builder configuration and pinned archive-reader selections. Existing Main
 graph exclusions remain; this is a scoped packaging review of inherited code,
 not a complete semantic or security certification of every product feature.
 
-Both records now admit Electron **44.9.1**, retaining embedded Node **24.22.0**
+Both records now admit Electron **44.9.1**, retaining embedded Node**24.22.0**
 and libuv **1.52.1**. Actual local Electron runtime and OS observations exactly
 match the hosted observations. All 15 Office and 19 sandbox native input hashes
 remain unchanged. Darwin 25.6.0, backend/codesign/template identities, Rust 1.97.1,

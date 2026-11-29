@@ -19,13 +19,13 @@ v3.9.1 note: this document defines only the pure, display-only batch projection.
 canonical owner is `ConversationTimeline`; `ConversationWorkCell` is a pre-v3.7
 migration input and must not remain as a production renderer or summary owner.
 
-实现映射固定为：durable action → canonical atomic item →
-`commandBatch`/`explorationBatch` display wrapper。任何 batch header、membership 或
-disclosure 都不能写回 `conversation_items`，也不能被 TerminalReport、fan-in 或
-`contextSegmentId` 读取。
+The implementation mapping is fixed as: durable action → canonical atomic item →
+`commandBatch`/`explorationBatch` display wrapper. any batch header, membership or
+disclosure cannot be written back to `conversation_items`, nor can it be used by TerminalReport, fan-in or
+`contextSegmentId` Read.
 
-batching 只接收 `TimelineSnapshot` 的 atomic items；`TimelineSourceSnapshot` 仍由
-evidence fold/projector 负责，不能被 UI 直接读取或按可见行数重新分组。
+batching only receives atomic items of `TimelineSnapshot`; `TimelineSourceSnapshot` is still used by
+The evidence fold/projector is responsible and cannot be read directly by the UI or regrouped by the number of visible rows.
 
 ## 1. Purpose
 
@@ -35,11 +35,11 @@ visual noise:
 
 ```text
 read_only
-  已读取
+  Read
 read_only
-  已读取
+  Read
 read_only
-  已读取
+  Read
 ```
 
 The target presentation has two layers:
@@ -94,7 +94,7 @@ canonical channel/item projection directly and must not restore the legacy
 v3.9.1 does not render a cross-kind row such as:
 
 ```text
-已编辑 2 个文件 · 已读取 8 项 · 已运行 3 个命令
+Edited 2 files · Read 8 items · Ran 3 commands
 ```
 
 That row duplicates the owning file, exploration, and command facts and caused the
@@ -127,7 +127,7 @@ Rules:
 The first slice groups adjacent successful read-family operations:
 
 ```text
-已读取 8 项
+Read 8 items
 ```
 
 Expanding the batch reveals the original rows in transcript order. Each child remains
@@ -288,9 +288,9 @@ legacy `ConversationWorkCell`.
 Suggested copy:
 
 ```text
-已读取 8 项
-已展开读取记录
-折叠读取记录
+Read 8 items
+Expand read records
+Collapse read records
 ```
 
 ## 7. Refresh And Recovery

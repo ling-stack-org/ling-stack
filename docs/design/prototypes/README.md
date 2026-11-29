@@ -1,16 +1,16 @@
-# 设计原型
+# Design prototype
 
-## 插件商店
+## plugin store
 
-这是用于确认插件页面信息架构的独立原型，不接生产 API，也不修改生产页面。
+This is an independent prototype used to confirm the information structure of the plug-in page. It does not connect to the production API and does not modify the production page.
 
 ```bash
 python3 -m http.server 4173 --directory docs/design/prototypes
 ```
 
-打开 <http://127.0.0.1:4173/plugin-marketplace.html>，右下角可切换“有源 / 加载中 / 无源”状态。也可以直接使用 `?state=empty` 或 `?state=loading`。
+Open <http://127.0.0.1:4173/plugin-marketplace.html>, and the "active/loading/passive" status can be switched in the lower right corner. You can also use `?state=empty` or `?state=loading` directly.
 
-## 设置页概念图
+## Settings page concept map
 
-[工作树、设备存储、浏览器设置](settings-storage-browser/README.md)是三张静态布局稿。
-其中目录、容量、网站和工作树条目都是示例数据，不是产品运行证据。
+[The [worktree, device storage, and browser settings](settings-storage-browser/README.md) are three static layout studies.
+The directory, capacity, website and work tree entries are sample data and are not evidence of product operation.

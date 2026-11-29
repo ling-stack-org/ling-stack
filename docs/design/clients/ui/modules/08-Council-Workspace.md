@@ -2,52 +2,52 @@
 
 ## Product Boundary
 
-Council 是可管理的协作配置，不是另一个运行引擎。当前 UI 只投影 Core/daemon 已有的 list、health、
-create、clone、members、channel policy、settings、pause/resume 和 archive 能力。
+Council is a managed collaboration configuration, not another running engine. The current UI only projects Core/daemon's existing list, health,
+create, clone, members, channel policy, settings, pause/resume and archive capabilities.
 
-- `source=user` 的 Council 可编辑；`builtin/template` 只读并通过 Clone 产生自定义副本。
-- Health 是带 `generatedAt` 和完整度的权威报告；缺失、过期、截断或 mutation 后尚未刷新时不得显示 Ready。
-- 当前没有稳定 Council runtime provenance，不能从成员、频道、时间戳或 Health 推断运行、成功率或调度。
-- 不新增 Delete、Restore、Archived catalog、审批引擎、权限状态机或数据库/API 字段。
+- Council of `source=user` is editable; `builtin/template` is read-only and can be cloned to produce a custom copy.
+- Health is the authoritative report with `generatedAt` and completeness; Ready must not be displayed if it is missing, expired, truncated, or has not been refreshed after mutation.
+- There is currently no stable Council runtime provenance and no runs, success rates, or schedules can be inferred from members, channels, timestamps, or Health.
+- No new Delete, Restore, Archived catalog, approval engine, permission state machine, or database/API fields are added.
 
 ## List And Selection
 
-- 搜索匹配用户可见名称和说明；筛选只使用真实 source/lifecycle/readiness。
-- 一行只显示一个主状态。partial Health 可以显示明确 finding，但不能证明其他对象正常。
-- initial loading 使用 Skeleton；refresh 保留旧列表并标 stale；切换 Council 时旧请求不得写入新对象。
-- 长列表内部滚动，操作列固定；选择行打开 Workspace，不增加重复“详情”按钮。
+- Search matches user-visible name and description; filter uses only true source/lifecycle/readiness.
+- Only one main state is displayed per line. partial Health can show a clear finding, but cannot prove that other objects are healthy.
+- initial loading uses Skeleton; refresh retains the old list and marks it as stale; old requests must not write new objects when switching Council.
+- The long list scrolls internally, and the operation column is fixed; select a row to open the Workspace, and no duplicate "Details" button is added.
 
 ## Create And Clone
 
-- Create 只收集当前 API 支持的名称、说明和成员配置；提交前校验必填与重复。
-- Clone 明确复制哪些配置，不复制 runtime、Health、审批或历史；响应是新对象的权威来源。
-- 保存失败保留用户输入；成功后选择新 Council。managed Council 的编辑行动始终指向 Clone。
+- Create only collects the names, descriptions and member configurations supported by the current API; verify required fields and duplicates before submission.
+- Clone explicitly copies what configuration, not runtime, health, approvals, or history; the response is the authoritative source of new objects.
+- Retain user input on failure to save; select a new Council on success. Managed Council editing actions are always directed to Clone.
 
 ## Members
 
-- 成员顺序仅表达管理顺序，不暗示调度优先级。首版使用上下箭头，不增加拖拽语义。
-- Add、enable/disable、reorder、remove 都通过完整成员数组 PUT；提交前读取最新 fingerprint，检测到
-  冲突时不覆盖远端。
-- PUT 成功后等待更新的 Health generation；Health 刷新失败不回滚已保存成员配置。
-- 移除只解除 Council membership，不删除队友，也不改变直接频道成员关系。
-- builtin/template 成员只读；状态优先显示缺失、隐藏、未启用等明确 finding，再显示 pending/ready。
+- Member order only expresses management order and does not imply scheduling priority. The first version uses up and down arrows without adding drag semantics.
+- Add, enable/disable, reorder, and remove all pass PUT through the complete member array; read the latest fingerprint before submitting, and detect
+  The remote end is not covered in case of conflict.
+- Wait for the updated Health generation after PUT is successful; the saved member configuration will not be rolled back if Health refresh fails.
+- Removal only cancels Council membership, does not delete teammates, and does not change direct channel membership.
+- Builtin/template members are read-only; the status will first display clear findings such as missing, hidden, and not enabled, and then pending/ready.
 
 ## Channels
 
-- Channel policy 只管理 Council 与频道的现有引用，不覆盖频道直接成员或各队友模型。
-- 保存以服务端响应为权威；切换频道、Council 或旧请求返回时使用 identity guard。
-- Council paused/archived 或 readiness 不完整时，UI 明确说明影响，不伪造可运行状态。
+- Channel policy only manages existing references to Council and channels, and does not cover direct members of the channel or individual teammate models.
+- Save with server response as authoritative; use identity guard when switching channels, council, or old requests return.
+- When Council paused/archived or readiness is incomplete, the UI clearly states the impact and does not fake the runnable state.
 
 ## Settings And Archive
 
-- 自定义 Council 可编辑名称、说明、置顶和 active/paused；dirty draft 与 authority 分离。
-- 保存失败保留草稿，reset 回到最新 authority。生命周期 action 使用独立 busy。
-- Archive 使用共享 Dialog；提交中阻止重复提交，失败保留 Dialog，成功后从 active list 移除。
-- Archive 不是永久删除。Core 负责清理频道引用，前端不发送第二次伪 cleanup。
-- managed Council 不发送 PATCH，只展示只读边界和 Clone。
+- Customized Council can edit name, description, pinned and active/paused; dirty draft is separated from authority.
+- If saving fails, the draft will be retained, and reset will return to the latest authority. Lifecycle actions use independent busy.
+- Archive uses a shared Dialog; duplicate submissions are prevented during submission, the Dialog is retained upon failure, and is removed from the active list upon success.
+- Archive is not permanently deleted. Core is responsible for cleaning up channel references, and the front end does not send a second pseudo cleanup.
+- The managed Council does not send PATCH, only shows read-only boundaries and Clone.
 
 ## Presentation
 
-- 页面使用列表 + 按需 Workspace/Inspector；默认层不展示 raw ID、workspace ID、payload、route 或时间戳。
-- 失败靠近所属 panel；明显的列表变化不再追加成功 Toast。
-- `1280x800` 下表单单列、动作不遮挡身份；Dialog、列表和 Inspector 各自拥有唯一滚动 owner。
+- Page uses list + on-demand Workspace/Inspector; default layer does not display raw ID, workspace ID, payload, route or timestamp.
+- Failure is close to the owning panel; obvious list changes no longer append successful Toasts.
+- `1280x800` The form has a single column and the action does not obscure the identity; Dialog, list and Inspector each have a unique scrolling owner.

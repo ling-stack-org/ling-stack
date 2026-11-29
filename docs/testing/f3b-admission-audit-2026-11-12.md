@@ -1,52 +1,52 @@
-# F3-B 合并基线准入复核（Host readiness 收口）
+# F3-B merged baseline admission review (Host readiness closing)
 
-- 状态：**BLOCKED**
-- 审计日期：2026-11-12
-- 核实基线：`main@878e422ae90b18ce0a7f9607ddf86f4fb2e6e94e`（PR #691 合并提交）
-- 功能基线：PR #690 `edb820f00c0b10542e546620cd2b5782219f8231` 已合并，Host readiness review gate 已进入主线
-- 前置合并：PR #676 `5990095f`、PR #685 `df5c03df`、PR #684 `9af7ad54`、PR #688 `f3282429`、PR #689 `91a4469f`、PR #690 `edb820f0`、PR #691 `878e422a`
-- 审计范围：合并后源码、托管门禁、只读准入投影及临时 SQLite/Git/HTTP 回归；不启动真实 Provider、模型、生产 daemon、付费任务或共享 Store。
+- Status: **BLOCKED**
+- Audit date: 2026-11-12
+- Verify baseline: `main@878e422ae90b18ce0a7f9607ddf86f4fb2e6e94e` (PR #691 merge commit)
+- Functional baseline: PR #690 `edb820f00c0b10542e546620cd2b5782219f8231` has been merged, and the Host readiness review gate has entered the mainline
+- Pre-merge: PR #676 `5990095f`, PR #685 `df5c03df`, PR #684 `9af7ad54`, PR #688 `f3282429`, PR #689 `91a4469f`, PR #690 `edb820f0`, PR #691 `878e422a`
+- Audit scope: merged source code, managed access control, read-only access projection and temporary SQLite/Git/HTTP regression; do not start real providers, models, production daemons, paid tasks or shared stores.
 
-## 结论
+## in conclusion
 
-PR #684 已进入 `main`，Run/evaluation 的精确只读关联和 collector 到 F4 的适配已经成为核实基线。PR #690 又将 Host readiness review gate 合入主线：它强制 lifecycle、completion、budget、isolation、admission 五域及跨域 lineage 一致，并始终保持 `executionAuthorized=false`。PR #691 随后同步了主线状态文档，当前核实提交为 `878e422a`。本轮重新运行的 Host readiness 相关受控 Daemon 套件为 `204/204`，framework-assurance 全套为 `127/127`，`corepack pnpm typecheck:ci-tests` 和 Daemon 构建通过。
+PR #684 has gone into `main`, the exact read-only association of Run/evaluation and the adaptation of the collector to F4 have become a verification baseline. PR #690 integrates the Host readiness review gate into the main line: it forces the five domains of lifecycle, completion, budget, isolation, admission and cross-domain lineage to be consistent, and always maintains `executionAuthorized=false`. PR #691 subsequently synchronized the mainline status document, and the current verification commit is `878e422a`. The host readiness-related controlled Daemon package re-run this round is `204/204`, the framework-assurance full set is `127/127`, `corepack pnpm typecheck:ci-tests` and the Daemon build passed.
 
-这些证据证明准入观察链已经可以在不派发任务的条件下复核 Run、Host 和 evaluation 的身份关系。它们没有证明真实 Provider、真实生产 daemon、完整费用账本、跨平台 packaged 运行或独立试点资源已经验收，因此 F3-B 真实试点继续保持 `BLOCKED`。
+This evidence proves that the access observation chain can already review the identity relationship between Run, Host and evaluation without dispatching tasks. They do not prove that a real provider, a real production daemon, a full expense ledger, a cross-platform packaged run, or a standalone pilot resource have been accepted, so F3-B real pilots continue to remain `BLOCKED`.
 
-## 本轮增量复核（PR #692）
+## Incremental review this round (PR #692)
 
-在上述主线基线之上，本轮补齐了准入投影的一个证据边界：delegation result 只有合法的 64 位内容 SHA-256（`artifactContentSha256` 或 `artifactPayloadSha256`）才会进入公开 result artifact pin 并允许 required step 标记为 `verified`；artifact 元数据指纹不再被当作内容摘要。`satisfied` 但存在未验证 required step 的 completion 会降为 `blocked`；零步骤但存在 completion issue 时保留 issue 状态，不再误报为 `not_applicable`。
+On top of the above mainline baseline, this round has completed an evidence boundary for admission projection: only legal 64-bit content SHA-256 of delegation result (`artifactContentSha256` or `artifactPayloadSha256`) will enter the public result artifact pin and allow the required step to be marked as `verified`; artifact metadata fingerprint is no longer regarded as content digest. `satisfied` but the completion with unverified required step will be reduced to `blocked`; if there is zero step but there is a completion issue, the issue status will be retained and it will no longer be falsely reported as `not_applicable`.
 
-本轮新增回归包括真实 SQLite/Git/HTTP evidence 通过 `collectHostReadiness()` 的只读受控验收，以及上述 completion projection 负例。已运行：Daemon assurance 定向套件 `121/121`、framework-assurance 全套 `127/127`、Daemon `typecheck:ci`、Daemon build 和 `git diff --check`。这些结果只证明证据投影与 review gate 的边界，不改变真实 Provider、生产 daemon、付费任务或 packaged acceptance 尚未验收的结论。
+New regressions in this round include real SQLite/Git/HTTP evidence through read-only controlled acceptance of `collectHostReadiness()`, as well as the completion projection negative example mentioned above. Run: Daemon assurance targeting suite `121/121`, framework-assurance full set `127/127`, Daemon `typecheck:ci`, Daemon build and `git diff --check`. These results only prove the boundary between the evidence projection and the review gate, and do not change the conclusion that the real provider, production daemon, paid task or packaged acceptance have not yet been accepted.
 
-## 当前证据
+## current evidence
 
-| 能力 | 合并后状态 | 证据边界 |
+| Capabilities | Post-merger status | Evidence boundaries |
 | --- | --- | --- |
-| Run/evaluation 关联 | 已进入 main | 指定 evaluation、16 字段 identity/key、六份冻结输入、Host snapshot、Run/root lineage、artifact owner/字节和 grade pin 可只读核对；不写 Store、不触发 recovery 或 dispatch |
-| Host 准入观察 | 已进入 main | 只投影已初始化 Store 的 Run/WorkUnit/Attempt、fence、停止、隔离流程、completion 和预算状态；缺证据仍 fail-closed |
-| F4 诊断适配 | 已进入 main | collector 输出经过三字段 F4 envelope 校验，保留 `not_assessed`，不把观察升级为执行授权 |
-| 多代理隔离与合并 | 已有受控实现 | SQLite/Git fixture 覆盖 binding、candidate、approval、apply 和冲突边界；普通 workspace 写入并发和真实跨平台联合验收仍关闭 |
-| F3-02 试点前置预检 | 已实现离线前置 | 可信绑定的 T01 trial manifest、七组输入摘要、Provider/model、预算/停止规则、外置目录、loopback 端口和 CPU/内存/磁盘检查均 fail-closed；`ready-for-review` 仍不授予执行权限 |
-| Host readiness review gate | 已进入 `main@878e422a`（功能合并于 `edb820f0`） | 强制 lifecycle、completion、budget、isolation、admission 五域及跨域 lineage；输出 `ready-for-trial-review` / `blocked`，始终 `executionAuthorized=false`；不代表真实 Host 验收 |
+| Run/evaluation association | Entered main | Specify evaluation, 16-field identity/key, six frozen inputs, Host snapshot, Run/root lineage, artifact owner/bytes and grade pin for read-only verification; do not write to Store, do not trigger recovery or dispatch |
+| Host admission observation | Entered main | Only the Run/WorkUnit/Attempt, fence, stop, isolation process, completion and budget status of the initialized Store are projected; lack of evidence is still fail-closed |
+| F4 diagnostic adaptation | Entered main | The collector output is verified by the three-field F4 envelope, retains `not_assessed`, and does not upgrade the observation to execution authorization |
+| Multi-agent isolation and merging | Already controlled implementation | SQLite/Git fixtures cover binding, candidate, approve, apply and conflict boundaries; normal workspace write concurrency and true cross-platform joint acceptance are still turned off |
+| F3-02 pilot pre-inspection | Offline pre-inspection has been implemented | Trusted binding T01 trial manifest, seven sets of input summaries, Provider/model, budget/stop rules, external directory, loopback port and CPU/memory/disk check are all fail-closed; `ready-for-review` still does not grant execution permission |
+| Host readiness review gate | Entered `main@878e422a` (function merged into `edb820f0`) | Mandatory lifecycle, completion, budget, isolation, admission five domains and cross-domain lineage; output `ready-for-trial-review` / `blocked`, always `executionAuthorized=false`; does not represent the real Host acceptance |
 
-## 八项准入核查
+## Eight access checks
 
-| # | 准入项 | 状态 | 当前判断 |
+| # | Access items | Status | Current judgment |
 | --- | --- | --- | --- |
-| 1 | 源代码进入核实的实施基线 | **通过** | #676、#685、#684、#688、#689、#690、#691 均已合并；当前核实基线为 `main@878e422a`，Host readiness 已进入主线。 |
-| 2 | Host 权限、能力分类、admission、执行代次约束 | **部分通过** | 主线 review gate 强制五域投影、当前 Attempt/runtime/fence/generation 一致、Tool Broker `enforce` 和 fail-closed blocker；真实生产 Host 生命周期和跨平台 acceptance 仍未完成。 |
-| 3 | 可信隔离执行 profile | **部分通过** | `pi_host_isolated_files_v1`、scope plan 和 binding 有受控回归；真实 Provider、packaged 和全部目标平台仍未验收。 |
-| 4 | Run/evaluation 身份、artifact 封存和恢复 | **部分通过** | 精确 evaluation association 已合并；本轮包含 association、Host evidence、预算、隔离与交付边界的定向 Daemon 套件 `204/204` 通过。普通 artifact 没有独立 Attempt/fence 归属，真实 producer、恢复和完整 live grade 链仍缺证据。 |
-| 5 | 停止、取消、重启、授权失效 | **部分通过** | 受控回归和候选 gate 覆盖取消未确认、旧 Attempt、drain、settle 和未知 effect 的阻断；真实 daemon 重启、权限撤销和不重派仍未验收。 |
-| 6 | 并发写隔离、结果汇合、冲突、审批应用 | **部分通过** | 多代理隔离、candidate、approval、apply 和冲突有受控覆盖；候选 gate 会消费这些只读投影，但真实跨平台联合运行、重启/取消期间的合并应用仍未验收，普通 workspace 写并发保持关闭。 |
-| 7 | Provider/总预算/子调用/工具循环/grader/在途预留/超限停止 | **部分通过** | 根 Run 和 delegation 的 reservation、charge、pending/unknown/over/missing/invalid 可投影并阻断；尚无一次真实试点的完整 Provider、子调用、工具循环和 grader 账本。 |
-| 8 | 数据目录、端口、输出位置和资源余量隔离 | **部分通过，真实试点仍阻断** | 已有离线 preflight 严格冻结并检查独立 `LING_STACK_HOME`、workspace、trial output、loopback 端口和 CPU/内存/磁盘最低值；尚未在真实 Host 启动前后完成资源重查和完整 T01 验收。 |
+| 1 | Implementation baseline for source code verification | **Passed** | #676, #685, #684, #688, #689, #690, #691 have all been merged; the current verification baseline is `main@878e422a`, and Host readiness has entered the mainline. |
+| 2 | Host permissions, capability classification, admission, execution generation constraints | **Partially passed** | Mainline review gate enforces five-domain projection, current Attempt/runtime/fence/generation consistency, Tool Broker `enforce` and fail-closed blocker; the real production Host life cycle and cross-platform acceptance are still not completed. |
+| 3 | Trusted isolation execution profile | **Partially passed** | `pi_host_isolated_files_v1`, scope plan and binding have controlled regressions; the real provider, packaged and all target platforms are still not accepted. |
+| 4 | Run/evaluation Identity, artifact archiving and recovery | **Partially passed** | Accurate evaluation association has been merged; this round contains the targeted Daemon suite `204/204` of association, Host evidence, budget, isolation and delivery boundaries passed. Ordinary artifacts do not have independent Attempt/Fence ownership, and there is still a lack of evidence of the real producer, recovery, and complete live grade chain. |
+| 5 | Stop, cancel, restart, authorization invalidation | **Partially passed** | Controlled regression and candidate gate coverage cancel unconfirmed, old Attempt, drain, settle and unknown effect blocking; real daemon restart, permission revocation and non-reassignment have not yet been accepted. |
+| 6 | Concurrent write isolation, result merging, conflicts, approval applications | **Partially passed** | Multi-agent isolation, candidate, approve, apply and conflicts have controlled coverage; the candidate gate will consume these read-only projections, but the real cross-platform joint operation, merge application during restart/cancellation has not yet been accepted, and ordinary workspace write concurrency remains closed. |
+| 7 | Provider/Total Budget/Subcalls/Tool Loops/grader/In-Transit Reservation/Overstop | **Partially Passed** | Reservation, charge, pending/unknown/over/missing/invalid for root Run and delegation can be projected and blocked; there is no complete Provider, subcall, tool loop and grader ledger for a real pilot. |
+| 8 | Data directory, port, output location and resource margin isolation | **Partially passed, real pilot is still blocked** | Offline preflight has been strictly frozen and checked for independent `LING_STACK_HOME`, workspace, trial output, loopback port and CPU/memory/disk minimum values; resource recheck and full T01 acceptance have not been completed before and after real Host startup. |
 
-## 下一步
+## Next step
 
-F3-02 的受控前置能力已完成：T01 输入、Provider/model 标识、金额/币种、请求和 token 上限、工具循环、子代理、grader、在途预留和未知结果停止规则已固化为可信绑定的 trial manifest，并通过零派发资源 preflight。Host readiness 已合入主线，强制 lifecycle、completion、budget、isolation、admission 五域和跨域 lineage 一致；当前受控回归包括 Host readiness 相关 Daemon `204/204` 与 framework-assurance `127/127`，类型检查和 Daemon 构建通过。该结果不启动模型或 Provider，也不把 preflight 或 Host readiness report 当作真实验收。
+The controlled front-end capabilities of F3-02 have been completed: T01 input, Provider/model identification, amount/currency, request and token upper limit, tool loop, sub-agent, grader, in-transit reservation and unknown result stop rules have been solidified into a trusted binding trial manifest, and distributed resource preflight through zero. Host readiness has been integrated into the main line, forcing the five domains of lifecycle, completion, budget, isolation, admission and cross-domain lineage to be consistent; the current controlled regression includes Host readiness related Daemon `204/204` and framework-assurance `127/127`, and the type check and Daemon construction passed. This result does not activate models or providers, nor does it accept preflight or Host readiness reports as real experiments.
 
-下一步仍需补齐 A13/A14 所需的真实 Host 生命周期、隔离执行、恢复/取消、结果合并和完整预算账本证据。资源与端口在真正启动前必须再次检查。只有在这些真实证据完整且获得单独运行授权后，才重新评估一次只读 T01；在此之前不启动 F3-B 真实试点，也不打开并发写任务。
+The next step still needs to complete the real host life cycle, isolated execution, recovery/cancellation, result consolidation and complete budget ledger evidence required by A13/A14. Resources and ports must be checked again before they are actually started. Read-only T01 is re-evaluated only once these real evidences are complete and authorized to run alone; before then, the F3-B real pilot is not started, and concurrent write tasks are not opened.
 
-前一阶段的准入证据前置记录见[2026-11-10 审计](f3b-admission-audit-2026-11-10.md)。
+For the pre-record of access evidence in the previous stage, please see [2026-11-10 Audit](f3b-admission-audit-2026-11-10.md).

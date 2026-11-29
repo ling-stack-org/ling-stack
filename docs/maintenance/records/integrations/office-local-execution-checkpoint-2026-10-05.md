@@ -17,9 +17,8 @@ generic validation remain unchanged. The original failure logs are preserved.
 
 Fresh Core/Daemon direct builds exit0. New failure positives reproduce **0/3 RED**
 against the old dist; the fixed Core suite passes **43/43** and the original actual
-mkdirat EEXIST passes **1/1**. Five adjacent Core suites pass **196/196**, four
-portable Daemon suites **29/29**, and complete actual adapter conformance
-**12/12**, all exit0 with no failed/cancelled/skipped/todo tests. The latter includes
+mkdirat EEXIST passes **1/1**. Five adjacent Core suites pass**196/196**, four
+portable Daemon suites **29/29**, and complete actual adapter conformance**12/12**, all exit0 with no failed/cancelled/skipped/todo tests. The latter includes
 genuine nested DOCX/XLSX/PPTX bytes and two post-install projection-loss cases.
 The install may have physically happened even if installationEntered=false under
 unknown. No-start/retry/safe release is rejected; prior confirmed file closure is
@@ -95,8 +94,7 @@ original identity/read/FD/close checks; identity or cleanup failures never
 downgrade. No Host certificate, fourth resolver or unknown-history retirement
 was added. Original 13 assertions are unchanged; fixing the fixture's precise
 bootstrap-to-source module resolution closes its captured-observer cache error.
-Original plus new mechanism tests pass **27/27**, and six adjacent files pass
-**118/118**, exit0, no fail/cancel/skip/todo. All 3282 input hashes match before,
+Original plus new mechanism tests pass **27/27**, and six adjacent files pass**118/118**, exit0, no fail/cancel/skip/todo. All 3282 input hashes match before,
 after and final check. Evidence: `packaged-codesign-host-foundation-20261006-02.*`.
 
 New actual Darwin diagnostics show why a naive all-special-ports-NULL launcher
@@ -120,7 +118,7 @@ review of draft `86e351d8…` closed the two initial cleanup findings.
 Root fresh Daemon build01 exits 0. Actual installed QA Electron44.1.1/Node24.19.0
 loads the newest dist and calls public bootstrap with no dependency override:
 strict verification through the candidate sandbox exits 0. Adjacent suites pass
-**51/51** and **67/67**, no fail/cancel/skip/todo; five frozen inputs match.
+**51/51** and**67/67**, no fail/cancel/skip/todo; five frozen inputs match.
 Evidence: `output/e6-20260928/packaged-codesign-host-profile-20261006-01.*`.
 This is not a fresh packaged GUI, whole-tree GREEN, Host certificate or safe
 receipt. No Desktop/Host service, real Keychain or database was used. Exact
@@ -169,8 +167,7 @@ entered producer throw without a returned child and post-spawn COMMIT failure
 retain unknown effects. The old untracked settlement compatibility behavior
 was not changed and is not a universal no-start safety guarantee.
 
-Root fresh Core build, focused **28/28**, adjacent **186/186**, and full suite
-**2251/2251** exit 0. Final Daemon build08, focused **61/61** and fourteen adjacent
+Root fresh Core build, focused **28/28**, adjacent**186/186**, and full suite**2251/2251** exit 0. Final Daemon build08, focused**61/61** and fourteen adjacent
 suites **215/215** exit 0, with no failures/cancellations/skips/todos. Original RED
 and first-run failure logs are preserved; the fixture path-source correction
 does not relax production equality checks. Final frozen-source review has no
@@ -181,7 +178,7 @@ still fails. The other failure was approval-resume QA fan-in: isolated diagnosti
 proved `unified_exec_raw_requirement_invalid`, caused by a positive fixture that
 omitted production teammate/requirement lineage. Only canonical fixture inputs
 were corrected; product gate/fan-in/timeout were not relaxed. The original narrow
-case now passes **1/1** and its complete workflow evidence file **72/72, exit0**.
+case now passes **1/1** and its complete workflow evidence file**72/72, exit0**.
 All 3264 full-suite before/after hashes and final check match; the subsequent
 fixture change is a new input, not proof of latest whole-tree GREEN.
 Evidence: `output/e6-20260928/unified-raw-source-20261006-{02,03}.*`.
@@ -196,8 +193,7 @@ sticky; all attached registries preflight read-only before recording native entr
 Genuine refusal stops background requeueing, while ordinary Git errors, custom
 Git injection and scheduler retry retain their existing behavior.
 
-Fresh Core and Daemon builds exit 0. New source suite **30/30**, Core full suite
-**2251/2251**, and eleven adjacent Daemon files **216/216** exit 0 with no
+Fresh Core and Daemon builds exit 0. New source suite **30/30**, Core full suite**2251/2251**, and eleven adjacent Daemon files**216/216** exit 0 with no
 failures/cancellations/skips/todos. The original pre-bridge 13/30 RED remains;
 fresh02's two child failures were diagnosed as inherited `NODE_TEST_CONTEXT`
 silently skipping child files. Only the child environment/explicit TAP startup
@@ -224,7 +220,7 @@ The old-dist public suite is **3/27 RED**, with actual observer entry during an
 active stage. Fresh build02 exited 0; **49/51** then exposed the extra
 entered-notification Error-reuse regression. The notification was moved into
 the same entered exception boundary, with its original assertion retained.
-Final build03, combined focused **81/81** and eleven adjacent files **218/218**
+Final build03, combined focused **81/81** and eleven adjacent files**218/218**
 exit 0, no failed/cancelled/skipped/todo tests. All **3273** before/after inputs
 and final check match; final actual-delta review has no confirmed finding.
 Evidence: `output/e6-20260928/bootstrap-original-hooks-20261006-{01,02,03}.*`.
@@ -248,11 +244,11 @@ The five directory-v2 suites first produced **191/193, exit 1**: two negative
 fixture mutators accidentally selected effect parameters instead of binding facts
 and threw before the verifier. Only that test helper was changed to visit actual
 observation bindings and terminal resource bindings. Both original rejection
-assertions remain. Narrow **2/2** and fresh complete **193/193** then exited **0**;
+assertions remain. Narrow **2/2** and fresh complete**193/193** then exited**0**;
 fail/cancel/skip/todo are all zero. The first failure log is retained.
 
 Eight existing Office journal/facts/replay/terminal/migration suites pass
-**683/683, exit 0**, also without fail/cancel/skip/todo. All **1296** Core
+**683/683, exit 0**, also without fail/cancel/skip/todo. All**1296** Core
 source/dist/test inputs match the 02 before/after manifests and final full
 `shasum -c` check. These facts describe that frozen Core snapshot; subsequent
 approval-owner fence work requires its own fresh build and tests.
@@ -300,8 +296,7 @@ administrative behavior remain covered.
 
 Root fresh Core then Daemon builds **04 both exited 0**, with actual tool receipts
 in `office-approval-preview-20261005-04.{core,daemon}-build-receipt.json`.
-Core focused **11/11** and five adjacent suites **161/161** pass. Daemon focused
-**19/19** and ten adjacent approval/Harness/recovery/source-hook suites **205/205**
+Core focused **11/11** and five adjacent suites**161/161** pass. Daemon focused**19/19** and ten adjacent approval/Harness/recovery/source-hook suites**205/205**
 pass. All fail/cancel/skip/todo counts are zero. The 19 cases include callback
 start/abandon failures and two genuinely queued requests with independent pause
 ownership; a throwing Host abandon callback is not claimed to prove physical
@@ -337,13 +332,13 @@ Supervisor front-door or isolation evidence.
 The old-dist public-loader placement failure is preserved in a truthful tool
 receipt (Node24, five actual mock-producer entries across two failed cases;
 missing-export skips were not successes and are absent from the final tests).
-Root Node22 fresh Daemon build exits **0**; focused **11/11** and four adjacent
-suites **237/237** pass, all fail/cancel/skip/todo zero. Complete **3244**
+Root Node22 fresh Daemon build exits **0**; focused**11/11** and four adjacent
+suites **237/237** pass, all fail/cancel/skip/todo zero. Complete**3244**
 Core/Daemon source/dist/test manifests and final check match (exit 0).
 Independent review found no confirmed new defect in the frozen source.
 
 An uninstrumented real default-loader run returns the installed VS Code icon as
-a **3479-byte PNG**, checks its PNG signature and exact cache object, exit **0**,
+a **3479-byte PNG**, checks its PNG signature and exact cache object, exit**0**,
 simulation=false. The actual native and custom Promise adapters are unchanged.
 Log: `office-icon-source-hooks-20261005-02.actual-installed.log`. The first
 instrumented run is preserved as a diagnostic only: its observer dropped the
@@ -414,7 +409,7 @@ Two new narrow suites ran against that build on Node 22.22.1:
   coordinator/authority/member change. It is not a full-branch pre-landing review.
 
 The directory regression previously failed against the old dist: original
-real repro **0/1**, exit 1; standard suite **0/2**, exit 1. The foreign directory
+real repro **0/1**, exit 1; standard suite**0/2**, exit 1. The foreign directory
 received four actual mutations (open, write, link, unlink). The old writer and
 terminal reported published even though final Core settlement refused safe.
 The new coordinator's initial missing-module import failure is a build/collection
@@ -520,8 +515,8 @@ These changes are local WIP after saved HEAD
   no-start; it cannot invent a prepared execution or strand a generic producer.
 
 Fresh final Daemon TypeScript build exited 0. Against that exact build on Node
-22.22.1: production route file **39/39**, original accessor repro **2/2**, original
-function `.call` repro **1/1**, and seven adjacent standard files **128/128**,
+22.22.1: production route file **39/39**, original accessor repro**2/2**, original
+function `.call` repro **1/1**, and seven adjacent standard files**128/128**,
 all terminal exit 0. Six after-open/before-native revoke/cancel/factory cases
 record zero new forward writes/native calls/preparations and one original FD
 cleanup close. Nineteen route inputs match before/after SHA256. Local evidence:
@@ -713,8 +708,7 @@ guard before the intended topology rejection. Snapshot 03 changes only that
 fixture to explicit 0700 and keeps the strong topology rejection assertion.
 Both first-run logs are preserved; neither fixture failure is a product RED.
 
-Final snapshot 03: narrow **1/1**, full focused **24/24**, seven adjacent files
-**100/100**. All actual terminal exit 0, zero fail/cancel/skip/todo. The 24
+Final snapshot 03: narrow **1/1**, full focused**24/24**, seven adjacent files**100/100**. All actual terminal exit 0, zero fail/cancel/skip/todo. The 24
 focused cases include 258 real controlled commands and 66 close/re-register
 stage lifetimes, before/after-stage actors, bootstrap unknown, source/policy
 obsolescence, actual EBADF/FD reuse and explicit cleanup. EIO/EINTR wrappers and

@@ -23,7 +23,7 @@ For documentation-only changes, use the checks in
 any platform or runtime acceptance that remains unverified.
 
 For new Node.js or TypeScript workspace modules, follow the
-[workspace CI contract](docs/maintenance/ci.md#新模块接入-ci). Declare workspace
+[workspace CI contract](docs/maintenance/ci.md#adding-a-module-to-ci). Declare workspace
 dependencies in the consuming manifest and keep CI entrypoints aligned with
 test discovery and type checking.
 
@@ -36,4 +36,4 @@ jobs and retain full regression when the impact is broad or uncertain.
 
 Record the scope decision and evidence in the PR. Preserve required checks and
 applicable dependency, security, native, and release validation when narrowing
-scope. Follow the [PR CI review procedure](docs/maintenance/ci.md#pr-ci-范围检查).
+scope. Follow the [PR CI review procedure](docs/maintenance/ci.md#pr-ci-scope-review).

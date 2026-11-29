@@ -1,37 +1,37 @@
-# 审批结果与执行生命周期分离
+# Separation of approval results and execution life cycle
 
-状态：2026-10-26 源码修复及自动回归已完成；当前 packaged GUI 后继复验待做。
+Status: 2026-10-26 Source code repair and automatic regression have been completed; subsequent re-verification of the packaged GUI is currently pending.
 
-## 真实问题
+## real question
 
-A-01 真实拒绝案例中，Host action、approval、checkpoint 均为 `denied`，
-没有命令 prepared/settled、输出或文件，亦无重试。客户端却把命令行显示为 `Failed`。
-根因是 canonical projector 为聚合将 `denied/expired` 映射为 `failed`，
-共享事实行只拿到了折叠后的执行生命周期，无法保留审批结果。
+In the real rejection case of A-01, Host action, approval, and checkpoint are all `denied`，
+No commands prepared/settled, output or files, and no retries. The client displays the command line as `Failed`。
+The root cause is that the canonical projector aggregates `denied/expired` mapped to `failed`，
+The shared fact row only gets the collapsed execution life cycle and cannot retain the approval results.
 
-## 契约
+## contract
 
-- `ConversationTimelineItemBase.approvalOutcome` 仅保存 Host 的 `denied | expired`。
-  action 必须同时有 `approvalId`；独立 supplemental approval 使用本身的权威 ID/status。
-- 此属性是派生视图，不新增 SQLite 字段或表，不写回历史，不创建权限或操作。
-- lifecycle 仍为非成功 `failed`，terminal evidence、fan-in 和批次隔离规则不变。
-  不能把“拒绝”当作命令执行失败，也不能把“未执行”当成完成整个任务。
-- standalone approval 的 `decision` 从原始状态映射。`expired` 不折为 `denied`，
-  普通 `failed/blocked` 不推断用户拒绝。
-- 唯一 `TimelineFactRow` 优先显示明确的 `Denied/Expired`；命令、文件、工具、审批
-  及普通/私聊/频道/子 Agent 均复用，不增加各表面的特例。
-- 不生成虚假的模型收尾。没有模型文本时，现有 Host 通用失败正文仍是 Host 状态，
-  不声称它是 agentMessage 的真实模型总结；本次仅恢复原子审批事实的明确表达。
+- `ConversationTimelineItemBase.approvalOutcome` Save only Host's `denied | expired`。
+  action must be present at the same time `approvalId`; Standalone supplemental approval uses its own authoritative ID/status.
+- This property is a derived view and does not add new SQLite fields or tables, does not write back history, and does not create permissions or operations.
+- lifecycle is still not successful `failed`, terminal evidence, fan-in and batch isolation rules remain unchanged.
+  "Rejection" cannot be regarded as a failure to execute the command, nor can "not executed" be regarded as completion of the entire task.
+- standalone approval `decision` Map from original state.`expired` not reduced to `denied`，
+  ordinary `failed/blocked` User rejection is not inferred.
+- only `TimelineFactRow` Prioritize explicit `Denied/Expired`;Commands, files, tools, approvals
+  and normal/private chat/channel/sub-Agent are all reused without adding special cases for each surface.
+- Does not generate spurious model endings. When there is no model text, the existing Host generic failure text is still Host status,
+  No claim is made that it is a true model summary of agentMessage; this time only an explicit expression of the atomic approval fact is restored.
 
-## 验证与后继
+## Verification and follow-up
 
-- 永久回归：`apps/web/test/approval-outcome.regression-1.test.mjs`，使用真实 canonical
-  projector 与 React SSR renderer，不调用模型、Runner 或真实数据库。
-- 修前 9 fail/1 pass；相邻 raw-decision 检查另复现 expiry→denied 和 generic failed→denied。
-  修后 11/11，Core UI 全套 197/197，Web 全套 858/858，Web typecheck 与 diff-check 通过。
-- 四份源码/测试冻结输入完成独立只读差量审阅，0 项确定问题。
-- 真实原案例、截图/AX、只读 Host 及不可覆盖的失败判定位于本地
-  `output/e6-20260928/a01-deny-packaged-live-20261026/`；源码修复证据在相邻
-  `a01-deny-outcome-repair-20261026/`。这些本机产物不纳入公开提交。
-- 后继新包只读打开原 A-01 历史，核对“已拒绝”且 marker 仍不存在；不重发或批准原命令。
-  expiry 的自动回归不代替真实时钟过期验收；R-02 真断线、其它 P3/P4/P5 仍开放。
+- Permanent return:`apps/web/test/approval-outcome.regression-1.test.mjs`, use true canonical
+  projector and React SSR renderer, no calls to models, runners or real databases.
+- 9 fail/1 pass before repair; adjacent raw-decision check also reoccurs expiry→denied and generic failed→denied.
+  After revision 11/11, Core UI full set 197/197, Web full set 858/858, Web typecheck and diff-check passed.
+- Four source code/test freeze inputs completed independent read-only differential review, with 0 identified issues.
+- The real original case, screenshot/AX, read-only Host and non-overridable failure judgment are located locally
+  `output/e6-20260928/a01-deny-packaged-live-20261026/`; Source code repair evidence is adjacent
+  `a01-deny-outcome-repair-20261026/`. These native products are not included in public submissions.
+- The subsequent new package will only open the original A-01 history for read-only, check "rejected" and the marker still does not exist; the original command will not be reissued or approved.
+  The automatic return of expiry does not replace the real clock expiration acceptance; R-02 is truly disconnected, and other P3/P4/P5 are still open.

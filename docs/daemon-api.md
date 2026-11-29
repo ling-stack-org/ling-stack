@@ -1401,6 +1401,10 @@ POST /companions/:id/proactive?cwd=/path/to/project
 
 The message request is intentionally small:
 
+The example body is the Chinese user request “Chat with me today”; it is retained as
+an input fixture so clients can verify that the daemon treats message text as opaque
+user content.
+
 ```json
 { "body": "今天陪我聊聊", "idempotencyKey": "client-message-1" }
 ```
@@ -1606,6 +1610,9 @@ preview ids, file refs, optional reply supervision, and optional `requestAiReply
 Referenced attachments and link previews must belong to the same channel. The user item
 and owning `LingTurn` are committed atomically. If no provider is ready, the accepted user
 item remains durable and any requested assistant item becomes blocked.
+
+The fixture below uses the Chinese request “@Engineer, improve the requirements”; the
+request remains unchanged to exercise mention extraction independently of interface locale.
 
 ```json
 {
@@ -3970,7 +3977,7 @@ document against its size and digest before rendering. The document limit is
 5,000,000 bytes (5 MB). A session can read up to 156 chunks per minute, enough for
 four maximum-size documents. The Gateway returns retryable `rate_limited` errors
 when this budget is exhausted.
-See [Conversation Visualization Design](design/conversation/conversation-inline-visualizations.md#读取与跨设备兼容).
+See [Conversation Visualization Design](design/conversation/conversation-inline-visualizations.md#read-and-cross-device-compatible).
 
 ## Media Jobs
 

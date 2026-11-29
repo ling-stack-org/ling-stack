@@ -69,55 +69,55 @@ inputs, not target renderers or independent fact owners. During the v3.7 cutover
 > `topic:<id>` string, or `channel:<id>` as a synthetic transcript thread. Unresolved
 > scope becomes `diagnostic(scope_mismatch)` and never falls back to the parent feed.
 
-同样，历史章节中出现的“user message 右对齐”“assistant row 的独立 work cell”以及
-“MessageRow/EvidenceBundlePanel/WorkCell”组合，只用于解释旧版本行为和迁移来源。v3.7
-实现一律以左对齐 document lane、共享 `ConversationTimeline` 和单一 fact owner 为准；
-实现者不得从历史章节复制这些几何或组件边界。若历史描述与本节 override 或视觉规范
-冲突，以 v3.7 规范为准，不需要再保留兼容 CSS。
+Similarly, the "user message right-aligned" and "assistant row independent work cell" that appear in the history chapter and
+The "MessageRow/EvidenceBundlePanel/WorkCell" combination is only used to explain the behavior of the old version and the source of migration. v3.7
+The implementation is always based on left-aligned document lane, shared `ConversationTimeline` and single fact owner;
+Implementers may not copy these geometries or component boundaries from historical chapters. If historical descriptions are inconsistent with this section's override or visual specifications
+Conflicts, subject to the v3.7 specification, no longer need to remain compatible with CSS.
 
 If any later paragraph conflicts with this override, the v3.9.1 typed transcript design
 and visual specification win.
 
-### v3.9.1-final 全 surface parity 速查
+### v3.9.1-final full surface parity quick check
 
-普通会话、队友私聊、频道 root/topic/branch 和 depth-1 子 Agent 不是四套会话产品，
-而是同一 `ConversationTimeline` 的不同 scope/chrome。实现者只需记住下面这条组合：
+Ordinary conversations, teammate private chats, channel root/topic/branch and depth-1 sub-Agent are not four sets of conversation products.
+But different scopes/chromes of the same `ConversationTimeline`. Implementers only need to remember the following combination:
 
 ```text
 route state -> real LingThread.id + scope -> TimelineSourceSnapshot
-           -> EvidenceFold -> atomic TimelineSnapshot -> mountConversationTimeline (一次)
+           -> EvidenceFold -> atomic TimelineSnapshot -> mountConversationTimeline (once)
 ```
 
-| 允许变化 | 必须一致 |
+| Variations allowed | Must be consistent |
 | --- | --- |
-| 标题、roster、participant rail、topic/branch 控件、权限提示、Host callback 可用性 | item union、rendererKey、排序、状态文案、行高、disclosure、lineage、scroll owner |
+| title,roster,participant rail,topic/branch control,permission prompt,Host callback availability |item union,rendererKey,sorting,status copy,line height,disclosure,lineage,scroll owner |
 
-私聊保持一对一和权限收敛，但不再保持另一套 transcript renderer；它与 normal/channel
-一样显示 document lane、fact rail、result lane，只有参与者 chrome 和 policy 不同。频道的
-多 Agent 只增加 participant rail 和 child span，不改变 child 的 item renderer。任何旧
-章节中出现的“compact WorkCell”“private-only activity card”均只代表迁移输入，不是
-v3.9.1-final 生产实现。
+Private chat maintains one-to-one and permission convergence, but no longer maintains another set of transcript renderers; it is the same as normal/channel
+The document lane, fact rail, and result lane are displayed the same, only the participants chrome and policy are different. channel
+Multi-Agent only adds participant rail and child span, and does not change the child's item renderer. any old
+The "compact WorkCell" and "private-only activity card" that appear in the chapter only represent migration input, not
+v3.9.1-final production implementation.
 
-这里的“一次”是每个 surface viewport 一次，不是每条 message/activity 一次。当前
-`NormalConversationMessageRow`、`TeammatePrivateChatFeed`、`ChannelMessageRenderers` 内部
-分别 mount shared Timeline 的过渡形态仍然是多个 transcript owner，surface migration 必须删除。actor、
-附件、引用、feedback/edit/reply/create-task 和 protocol action 进入 shared typed
-presentation/interaction contract；不能靠外层 `MessageRow`、route-local card 或任意
-`ReactNode` slot 维持旧组合。细化见组件设计 §28 和实施计划 §4.14。
+The "once" here is once for each surface viewport, not once for each message/activity. current
+`NormalConversationMessageRow`, `TeammatePrivateChatFeed`, `ChannelMessageRenderers` Internal
+The transitional form of mounting shared Timeline respectively is still multiple transcript owners, and surface migration must be deleted. actor,
+Attachments, references, feedback/edit/reply/create-task and protocol actions enter shared typed
+presentation/interaction contract; cannot rely on outer layer `MessageRow`, route-local card or any
+`ReactNode` slot maintains the old combination. See Component Design §28 and Implementation Plan §4.14 for details.
 
 ### Canonical type names
 
-本文件后面的旧章节仍会出现 `ConversationSurfacePolicy`、`ConversationSurfaceView` 和
-`ConversationRowView`。这些名称只描述 v3.6 及更早版本的迁移输入，不是 v3.7 的新 API。
-实现代码统一使用 `ConversationInteractionPolicy`、`ResolvedConversationSurface` 和
-`TimelineSnapshot`；旧类型不得在新 surface 中重新导出，也不得据此增加第二个 renderer。
+Older sections later in this document will still appear `ConversationSurfacePolicy`, `ConversationSurfaceView` and
+`ConversationRowView`. These names only describe migration inputs for v3.6 and earlier, not the new API for v3.7.
+Implement code unified use of `ConversationInteractionPolicy`, `ResolvedConversationSurface` and
+`TimelineSnapshot`;Old types may not be re-exported in the new surface, nor may a second renderer be added accordingly.
 
-## v3.7 Surface Adapter、Viewer 和状态所有权细化
+## v3.7 Surface Adapter, Viewer and state ownership refinements
 
-这一节把“统一会话组件”落成可直接实现的接口。普通会话、队友私聊、频道
-root/topic/branch 和 depth-1 子 Agent 都必须先解析成同一个 `ResolvedConversationSurface`，
-再调用唯一的 `mountConversationTimeline`。surface 只提供 scope、policy、chrome 和 Host
-回调；它不能自行排序、分组、解析 Markdown 或渲染第二份 activity。
+This section turns the "unified session component" into a directly implementable interface. Normal conversation, teammate private chat, channel
+Both root/topic/branch and depth-1 sub-Agent must be resolved into the same `ResolvedConversationSurface` first.
+Then call the only `mountConversationTimeline`. surface only provides scope, policy, chrome and Host
+callback; it cannot sort, group, parse Markdown, or render a second activity on its own.
 
 ```ts
 type ResolvedConversationSurface = {
@@ -148,62 +148,62 @@ type ConversationSurfaceCallbacks = {
 };
 ```
 
-`ConversationSurfaceCallbacks` 只由 shell/Composer/approval gate 使用；它不是
-`ConversationTimelineCallbacks`，也不能通过 `renderFactActions` 注入 Timeline。Timeline
-中的 approval/protocol row 只呈现状态、详情和 focus；allow/deny、stop、retry 各自只有
-一个 shell 控件 owner。
+`ConversationSurfaceCallbacks` is only used by the shell/Composer/approval gate; it is not
+`ConversationTimelineCallbacks`, and Timeline cannot be injected through `renderFactActions`. Timeline
+The approval/protocol row in it only displays status, details and focus; allow/deny, stop and retry only have
+A shell control owner.
 
-Conversation detail 不再把裸 `TerminalReportDto[]` 当作可排序历史；它返回
-`ConversationTerminalReportProjectionDto[]`，每项同时携带 `report`、`generation` 和
-`resultItemId`，并由专用 `conversation_item(kind="terminal_report")` 锚定。surface 不得
-按 `committedAt`、数组位置或 Markdown 内容选择结果，也不得把 TerminalReport 重新包装成
-`assistant_message`。reply 使用 `assistant_message.presentationRole="reply_result"`；execute
-使用唯一 `terminal_report` result Item，provider 的 `execution_summary` 只进入 audit/
-synthesis。
+Conversation detail no longer treats bare `TerminalReportDto[]` as sortable history; it returns
+`ConversationTerminalReportProjectionDto[]`, each item carries `report`, `generation` and
+`resultItemId`, and anchored by the dedicated `conversation_item(kind="terminal_report")`. surface must not
+Select results by `committedAt`, array position, or Markdown content, nor repackage TerminalReport into
+`assistant_message`. reply uses `assistant_message.presentationRole="reply_result"`; execute
+Using unique `terminal_report` result Item, provider's `execution_summary` only enters audit/
+synthesis.
 
-滚动所有权也固定在 shell：`ConversationFeed`/`ConversationVirtualFeed` 是唯一的
-`ConversationFeedViewport`，负责纵向 `overflow`、贴底、加载旧记录和历史 anchor。
-`ConversationTimeline` 以及 depth-1 child、batch、fact detail 都是普通文档流，不得创建
-第二个纵向滚动容器；这条规则适用于 normal、private、channel、topic、branch 和 child。
+Rolling ownership is also fixed in the shell: `ConversationFeed`/`ConversationVirtualFeed` is unique
+`ConversationFeedViewport`, responsible for vertical `overflow`, pasting the bottom, loading old records and historical anchors.
+`ConversationTimeline` and depth-1 child, batch, fact detail are ordinary document streams and must not be created
+Second vertical scroll container; this rule applies to normal, private, channel, topic, branch, and child.
 
-`onOpenSourceRef` 的第二个参数是 renderer 已经拥有的 lineage，不允许 callback 再从
-路径字符串、surface 名称或当前选中项猜 scope。点击链路固定为：
+The second parameter of `onOpenSourceRef` is the lineage already owned by renderer. Callback is not allowed to return from
+Path string, surface name, or scope of the currently selected item. The click link is fixed to:
 
 ```text
 display-only ref
-  -> daemon issue capability（workspace/thread/run/action/participant/step/ref）
+  -> daemon issues a capability (workspace/thread/run/action/participant/step/ref)
   -> user click
-  -> daemon redeem + TTL/epoch/realpath/permission 二次校验
-  -> 专用 viewer
+  -> daemon redeems it and rechecks TTL/epoch/realpath/permission
+  -> dedicated viewer
 ```
 
-Host viewer 的目标不可混用：
+Host viewer targets cannot be mixed:
 
-| capability target | 唯一 viewer | 允许的结果 |
+| capability target | unique viewer | allowed results |
 | --- | --- | --- |
-| `open_file` | files/right-dock file preview | 查看或编辑单个文件 |
-| `open_diff` | review/diff viewer | 结构化 diff、hunk、回到 owning row |
-| `open_artifact` | artifact preview/review viewer | 完整日志、报告或生成物 |
+| `open_file` | files/right-dock file preview | View or edit a single file |
+| `open_diff` | review/diff viewer | Structured diff, hunk, return to owning row |
+| `open_artifact` | artifact preview/review viewer | Full log, report or artifact |
 
-失败时仍显示 basename、完整路径 tooltip 和复制入口，但只生成
-`diagnostic(blocked)`，不得静默降级成普通文件打开。daemon restart 会使旧 capability
-失效；事实行仍从 SQLite 恢复，下一次点击重新签发。
+On failure, the basename, full path tooltip, and copy entry are still displayed, but only the
+`diagnostic(blocked)`, must not be silently downgraded to a normal file to open. daemon restart will make the old capability
+Invalid; fact rows are still restored from SQLite, re-issue on next click.
 
-状态所有权固定如下：
+State ownership is fixed as follows:
 
-| 区域 | 唯一拥有 | 只能提供/明确禁止 |
+| Region | Solely Owned | Available Only/Explicitly Prohibited |
 | --- | --- | --- |
-| `ConversationFeedViewport`（`ConversationFeed`/`ConversationVirtualFeed`） | 唯一纵向 overflow、贴底、历史 anchor、加载旧记录 | 只承载已投影 Timeline DOM；禁止读取 SQLite/SSE、排序 item 或判断完成 |
-| `ConversationTimeline` | item、revision、disclosure、focus | focus/source callback；不得创建第二个纵向 overflow、不得拥有完成判定 |
-| `Composer` / approval gate | 输入、stop、retry、allow/deny | 定位 owning row |
-| `EnvironmentPopover` | 当前 active run/action 的两行 ambient hint | focus owning row |
-| right dock / viewer | source ref 的预览 | 返回 Timeline |
-| `terminalReport` result row / fan-in | atomic evidence 的结论 | lineage/source link；禁止在 Timeline 外再挂结果卡 |
+| `ConversationFeedViewport` (`ConversationFeed`/`ConversationVirtualFeed`) | The only vertical overflow, bottom posting, historical anchor, loading old records | Only carries the projected Timeline DOM; prohibits reading SQLite/SSE, sorting items or judging completion |
+| `ConversationTimeline` | item, revision, disclosure, focus | focus/source callback; must not create a second vertical overflow, must not have completion judgment |
+| `Composer` / approval gate | input, stop, retry, allow/deny | position owning row |
+| `EnvironmentPopover` | Two rows of currently active run/action ambient hint | focus owning row |
+| right dock / viewer | preview of source ref | return to Timeline |
+| `terminalReport` result row / fan-in | Conclusion of atomic evidence | lineage/source link; It is forbidden to add result cards outside Timeline |
 
-同一 canonical fixture 在 normal/private/channel/topic/branch/child 中必须产生相同的
-`itemKinds`、顺序、`rendererKeys`、状态文案、行高和 disclosure 数；只允许 shell title、
-roster、participant rail 和 policy hints 不同。这个 fingerprint 是 cutover 的退出条件，
-截图只能作为补充证据。
+The same canonical fixture in normal/private/channel/topic/branch/child must produce the same
+`itemKinds`, order, `rendererKeys`, status text, line height, and disclosure number; only shell title,
+roster, participant rail, and policy hints are different. This fingerprint is the exit condition of cutover.
+Screenshots can only be used as supplementary evidence.
 
 2026-07-30 model ownership update: private chat still has no composer model picker. A
 user-created teammate uses its fixed model; a built-in teammate explicitly follows the
@@ -226,7 +226,7 @@ and current-tab save ownership remain unchanged.
 
 ## Purpose
 
-Channel conversation identity follows [频道下多会话](channel-sessions-detailed-design.md):
+Channel conversation identity follows [Multiple conversations under channel](channel-sessions-detailed-design.md):
 the shared channel shell hosts the default `channel_root`, empty `channel_session` and
 lineage-bearing `branch` conversations. Transcript, drafts, pending sends, stop targets,
 confirmation and read positions belong to the canonical thread, while channel configuration
@@ -959,9 +959,9 @@ but the shared renderer receives the common state vocabulary.
 
 ## Historical v3.6 Data Contract (migration input only)
 
-> 本节保留旧字段，方便 adapter 对照。v3.7 新代码不得直接消费这里的
-> `ConversationTurnView`/`ConversationSurfaceView`，必须先转换到
-> `ResolvedConversationSurface + TimelineSnapshot`。
+> This section retains the old fields to facilitate adapter comparison. v3.7 new code must not directly consume here
+> `ConversationTurnView`/`ConversationSurfaceView`, must be converted to
+> `ResolvedConversationSurface + TimelineSnapshot`.
 
 The Web can continue deriving this from existing stores during the next slice, but the
 view model should converge toward this shape:
@@ -1032,8 +1032,8 @@ whether `threadId` is present.
 
 ## Historical v3.6 Detailed Surface View Contract (migration input only)
 
-> 下面的 `rows`、`workCell`、`floatingActivity` 是旧投影的输入形状。它们不能直接进入
-> 生产 DOM；统一入口是 `mountConversationTimeline()`，重复内容必须在 adapter 阶段归一化。
+> The following `rows`, `workCell`, `floatingActivity` are the input shapes of the old projection. They cannot enter directly
+> Production DOM; the unified entry is `mountConversationTimeline()`, and duplicate content must be normalized in the adapter stage.
 
 Shared conversation UI should receive an already-scoped surface view. It should not fetch
 daemon state, resolve channel membership, inspect teammate settings, or guess context from
@@ -1356,10 +1356,10 @@ Every future slice touching conversation UI should keep or add focused tests for
 
 ## Implementation Slice Status
 
-> 这些 Slice 的 `implemented` 状态记录的是 v3.6 shared-surface baseline，不等于
-> v3.7 typed transcript 已完成。v3.7 cutover 后，WorkCell、旧 operation block 和
-> summary 只能作为 adapter 输入；是否完成以 canonical Timeline fingerprint、atomic
-> recovery 和 packaged macOS evidence 为准。
+> The `implemented` status of these Slices records the v3.6 shared-surface baseline, which is not equal to
+> v3.7 typed transcript completed. After v3.7 cutover, WorkCell, old operation block and
+> summary can only be input as adapter; whether to complete canonical Timeline fingerprint, atomic
+> recovery and packaged macOS evidence shall prevail.
 
 ### Slice 2A: Contract And Component Boundary
 

@@ -1,99 +1,95 @@
-# Ling Stack 首发与首批用户验证材料
+# Ling Stack first launch and first batch of user verification materials
 
-这份材料供维护者审核、复制和发布。它不代表帖子已发布、用户已邀请或演示已验收。
-新文档合入默认分支后再发布包含其链接的帖子；录像、截图和用户反馈只在实际取得后补充。
+This material is available for review, copying, and distribution by the maintainer. It does not mean that the post has been published, the user has been invited, or the demo has been accepted.
+Posts containing links to new documents will be published after they are merged into the default branch; videos, screenshots and user feedback will only be added after they are actually obtained.
 
-## 一句话介绍
+## One sentence introduction
 
-**Ling Stack 是一个本地 AI 协作工作台：在同一个项目中组织使用不同模型的 AI 队友，集中查看对话、工具活动、审批和结果。**
+**Ling Stack is a local AI collaboration workbench: organize AI teammates working on different models on the same project, and view conversations, tool activity, approvals, and results in one place.**
 
-首发面向已有模型 API 使用经验、愿意从源码运行的开发者。先展示一个小任务，不把媒体生成、Office 或 Computer Use 作为首轮体验的必需项。
+The first release is aimed at developers who already have experience using model APIs and are willing to run from source code. Show off a small task first, without making Media Generation, Office or Computer Use required for the first pass.
 
-## 发布口径
+## Release caliber
 
-- 当前是 MIT 许可的 **source-first Alpha**，默认试用路径是从源码启动 Web UI、daemon 和 CLI。
-- 模型由用户自行配置，API key 和模型费用来自自己的 provider 账号；模型检查也会联系 provider，可能产生费用。
-- 工作区状态、对话历史和运行证据保存在本地；请求及其上下文会发送给用户选择的模型或工具 provider。不要称为“完全离线”或“所有数据不出本机”。
-- 队友的角色或 skill 不会自动授予工具和文件权限。工具可用性取决于配置、工作区权限和平台就绪情况。
-- 桌面安装包属于开发预览。稳定签名安装包、正式生产发行版和部分原生集成仍有独立验收门槛。
-- 宣传材料不能把某个 provider、平台或工具的局部成功推广为全部支持；不承诺无人值守完成任意任务。
+- It is currently **source-first Alpha** licensed by MIT, and the default trial path is to start the Web UI, daemon and CLI from the source code.
+- The model is configured by the user, and the API key and model fee come from their own provider account; model checking will also contact the provider, which may incur fees.
+- Workspace state, conversation history, and run evidence are saved locally; requests and their context are sent to the model or tool provider of the user's choice. Don't call it "completely offline" or "all data stays on the machine."
+- Tool and file permissions are not automatically granted by a teammate's role or skill. Tool availability depends on configuration, workspace permissions, and platform readiness.
+- The desktop installation package is a development preview. There are still independent acceptance thresholds for stable signed installation packages, official production releases, and some native integrations.
+- Promotional materials cannot promote partial success of a provider, platform, or tool as full support; they do not promise unattended completion of any task.
 
-口径来源：[README](../../README.md)、[入门指南](../getting-started.md)、[支持范围](../../SUPPORT.md)、[实现状态](../design/governance/implementation-status.md)和[桌面开发包说明](../release/development-packages.md)。
+Caliber sources: [README](../../README.md), [Getting Started Guide](../getting-started.md), [Support Scope](../../SUPPORT.md), [Implementation Status](../design/governance/implementation-status.md) and [Desktop Development Kit Description](../release/development-packages.md).
 
-## 宣传图
+## Promotional picture
 
-- [README 横幅](../assets/ling-stack-banner.jpg)（1600 × 540）。
-- [伙伴角色概念图](../assets/ling-stack-companion-banner.jpg)（1600 × 540），单独展示智能伙伴 Yui。
-- [Yui 角色设计模板](../design/assets/yui-character-design-template.png)，用于后续伙伴视觉设计。
-- [英文分享图](../assets/ling-stack-share-en.jpg)（1280 × 640），适合 GitHub Social Preview 或英文社区配图。
-- [中文分享图](../assets/ling-stack-share-zh-CN.jpg)（1280 × 640），可配合下方中文首发稿使用。
-- 项目评审介绍图使用真实 Web 界面和预置示例对话。[英文版](../assets/ling-project-review-en.jpg) · [中文版](../assets/ling-project-review-zh-CN.jpg)
-- 跨设备路线图以车机联调为例，电脑发起连接检查，手机确认测试。[概念图](../assets/ling-device-roadmap.jpg) · [实现与实机验收计划](../design/integrations/plans/ling-device-support-platform-implementation-plan.md)
+- [README banner](../assets/ling-stack-banner.jpg) (1600 × 540).
+- [Partner Character Concept Art](../assets/ling-stack-companion-banner.jpg) (1600 × 540), showing the intelligent companion Yui alone.
+- [Yui character design template](../design/assets/yui-character-design-template.png), used for subsequent partner visual design.
+- [English sharing picture](../assets/ling-stack-share-en.jpg) (1280 × 640), suitable for GitHub Social Preview or English community matching.
+- [Chinese sharing picture](../assets/ling-stack-share-zh-CN.jpg) (1280 × 640), can be used with the Chinese first draft below.
+- Project review intro diagram uses a real web interface and pre-built example dialogues. [English version](../assets/ling-project-review-en.jpg) · [Chinese version](../assets/ling-project-review-zh-CN.jpg)
+- The cross-device roadmap takes vehicle-machine joint debugging as an example. The computer initiates the connection check and the mobile phone confirms the test. [Concept map](../assets/ling-device-roadmap.jpg) · [Implementation and actual machine acceptance plan](../design/integrations/plans/ling-device-support-platform-implementation-plan.md)
 
-## V2EX 首发稿
+## V2EX first release
 
-**标题：** 我开源了 Ling Stack：在一个本地项目里组织不同模型的 AI 队友
+**Title:** I open sourced Ling Stack: Organizing AI teammates of different models in a local project
 
-我做了一个本地 AI 协作工作台 Ling Stack，最近开放了源码，MIT 许可，目前是 Alpha。
+I built a local AI collaborative workbench, Ling Stack, which was recently open sourced, MIT licensed, and currently in Alpha.
 
-想解决的问题比较具体：用几个模型处理同一个项目时，任务说明、各自的回复、工具操作和结果容易散在不同窗口里。Ling 把它们放进项目频道，也可以先从普通模型对话开始。
+The problem you want to solve is more specific: when using several models to handle the same project, task descriptions, respective responses, tool operations, and results are easily scattered in different windows. Ling puts them into the project channel, or you can start with a normal model conversation.
 
-目前可以给队友分别配置模型和允许使用的工具，在频道里提出任务，再集中查看参与者回复、工具活动、审批请求、产物和最终报告。界面支持中文和英文。
+Currently, you can configure models and allowed tools for teammates, propose tasks in the channel, and then centrally view participant responses, tool activities, approval requests, products, and final reports. The interface supports Chinese and English.
 
-第一次试用建议做一个小任务：让两个队友分别检查一份项目说明的需求边界和验收条件，再检查 Ling Agent 汇总是否有用。这里有[项目文档评审步骤](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md)，欢迎照着跑，也欢迎指出哪一步没有跑通。
+It is recommended to do a small task for the first trial: let two teammates check the requirements boundaries and acceptance conditions of a project description, and then check whether the Ling Agent summary is useful. Here are the [Project Document Review Steps](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md). You are welcome to follow them, and you are also welcome to point out which step did not pass.
 
-先说明使用边界：当前默认从源码启动 Web UI + 本地 daemon + CLI，需要 Git、Node.js 22.22.1+、Corepack 与 pnpm 10、Rust 1.89+ 与 Cargo，以及自己的模型 API key，费用由自己的 provider 账号承担。工作区状态和历史保存在本机，但请求及其上下文会发给你选择的模型或工具 provider。桌面包仍是开发预览。
+Let me first explain the usage boundaries: Currently, the Web UI + local daemon + CLI is started from the source code by default, which requires Git, Node.js 22.22.1+, Corepack and pnpm 10, Rust 1.89+ and Cargo, as well as its own model API key. The cost is borne by your own provider account. Workspace state and history are kept locally, but requests and their context are sent to the model or tool provider of your choice. The desktop package is still in development preview.
 
-我希望先找一些正在使用多个模型或 Agent 的开发者试用，最想知道两件事：第一次任务在哪一步卡住，以及这个频道是否比你现在的工作方式更方便。遇到问题可以通过仓库的 Issue 表单反馈；请勿上传密钥和私人项目数据。
+I hope to try it out first with some developers who are using multiple models or agents. I want to know two things most: at which step the first task got stuck, and whether this channel is more convenient than the way you work now. If you encounter problems, you can report them through the repository's Issue form; please do not upload keys and private project data.
 
-仓库：[ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack)。如果这个方向对你有用，欢迎 Star，方便后续关注。
+Repository: [ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack). If this direction is useful to you, welcome to star for follow-up.
 
-## 掘金首发稿
+## Juejin first-release draft
 
-**标题：** 开源 Ling Stack：把不同模型的 AI 队友放进同一个项目
+**Title:** Open Source Ling Stack: Putting AI teammates of different models into the same project
 
-### 为什么做这个项目
+### Why do this project
 
-用多个模型处理一个项目时，除了获得回答，还需要保留任务背景、比较不同意见、检查工具操作和收集最终结果。聊天窗口多了，这些信息也会分散。
+When working on a project with multiple models, in addition to obtaining answers, you also need to preserve the context of the task, compare differing opinions, check tool operation, and collect final results. If there are too many chat windows, this information will be scattered.
 
-Ling Stack 尝试把这段工作过程放进一个本地工作台。你可以从一次普通对话开始，也可以创建项目频道，给 AI 队友配置模型和工具，再围绕同一个任务协作。
+Ling Stack attempts to put this work process into a local workbench. You can start with a normal conversation, or you can create a project channel, configure models and tools for AI teammates, and then collaborate on the same task.
 
-### 第一轮先体验一个小任务
+### Experience a small task in the first round
 
-我把首轮体验收窄到项目文档评审：用一份不含私人数据的项目说明，让两个队友分别检查需求边界和验收条件。最后查看频道中的意见、运行详情和 Ling Agent 汇总，判断它们是否回答了原来的问题。
+I narrowed the first round of experience to project document review: using a project description without private data, let two teammates check the requirement boundaries and acceptance conditions respectively. Finally, look at the comments, run details, and Ling Agent summaries in the channel to determine whether they answer the original question.
 
-完整步骤在[项目文档评审指南](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md)。这是供你复现和反馈的试用流程；模型输出会因 provider、模型和提示词而变化。
+The complete steps are in [Project Document Review Guide](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md). This is a pilot process for you to reproduce and provide feedback; model output will vary based on provider, model, and prompt words.
 
-### 现在可以做什么
+### what can be done now
 
-- 在 Model Workbench 中配置和检查模型，用自己的 provider API key 发起对话。
-- 为队友配置模型和允许使用的工具，在项目频道中组织协作。
-- 在同一个频道查看参与者回复、工具活动、审批请求、产物和最终报告。
-- 在本地保存工作区状态、对话历史和运行证据，使用中文或英文界面。
+- Configure and inspect models in Model Workbench, and initiate conversations with your own provider API key.
+- Configure models and allowed tools for teammates, and organize collaboration in project channels.
+- View participant responses, tool activity, approval requests, artifacts, and final reports in the same channel.
+- Save workspace status, conversation history and running evidence locally, using Chinese or English interface.
 
-工具和文件访问由工作区权限控制。给队友写了角色说明或绑定 skill，并不等于授予它工具权限；平台原生能力还有各自的就绪和验收要求。
+Tool and file access are controlled by workspace permissions. Writing a role description or binding a skill to a teammate does not mean granting it tool permissions; platform native capabilities also have their own readiness and acceptance requirements.
 
-### 怎么试用
+### How to try it out
 
-项目使用 MIT 许可，目前是 source-first Alpha。建议按[入门指南](https://github.com/ling-stack-org/ling-stack/blob/main/docs/getting-started.md)从源码启动 Web UI、本地 daemon 和 CLI，再配置一个聊天模型。需要 Git、Node.js 22.22.1+、Corepack 与 pnpm 10，以及 Rust 1.89+ 与 Cargo。
+The project is licensed under the MIT license and is currently source-first Alpha. It is recommended to start the Web UI, local daemon and CLI from the source code according to the [Getting Started Guide](https://github.com/ling-stack-org/ling-stack/blob/main/docs/getting-started.md), and then configure a chat model. Requires Git, Node.js 22.22.1+, Corepack and pnpm 10, and Rust 1.89+ and Cargo.
 
-模型配置、API key 和费用来自你自己的 provider 账号；检查模型也会发出请求，可能产生费用。工作区状态和历史保存在本地，但请求和上下文会发送给你选择的模型或工具 provider。“本地工作台”不等于离线推理。桌面包属于开发预览，稳定安装包和部分原生功能仍有独立验收门槛。
+Model configuration, API keys, and fees come from your own provider account; inspecting the model also makes requests and may incur fees. Workspace state and history are kept locally, but requests and context are sent to the model or tool provider of your choice. "Local workbench" does not equal offline inference. The desktop package is a development preview, and the stable installation package and some native functions still have independent acceptance thresholds.
 
-### 想请你帮忙验证什么
+### What do I need your help to verify?
 
-第一轮更关心真实体验：是否能按照指南完成启动和第一条模型回复；能否完成这次文档评审；哪一步需要猜；Ling Agent 汇总是否减少了你整理意见的工作。
+The first round is more concerned with real experience: whether you can complete startup and the first model reply according to the guide; whether you can complete this document review; which step requires guessing; whether Ling Agent summary reduces your work of sorting out opinions.
 
-问题可以通过[Issue 表单](https://github.com/ling-stack-org/ling-stack/issues/new/choose)反馈，中文和英文都可以。附上版本或 commit、系统、最小复现和脱敏报错即可，不要上传密钥、数据库或私人模型内容。
+Questions can be reported through [Issue form](https://github.com/ling-stack-org/ling-stack/issues/new/choose), both in Chinese and English. Just attach the version or commit, system, minimum reproduction, and desensitized error report. Do not upload keys, databases, or private model content.
 
-仓库：[ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack)。如果你也需要这种协作方式，欢迎 Star，关注后续改进。
+Repository: [ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack). If you also need this kind of collaboration, welcome to Star and pay attention to subsequent improvements.
 
 ## Show HN draft
 
-**Title:** Show HN: Ling Stack – A local workspace for AI teammates
-
-**Submission URL:** https://github.com/ling-stack-org/ling-stack
-
-**Author comment:**
+**Title:** Show HN: Ling Stack – A local workspace for AI teammates**Submission URL:** https://github.com/ling-stack-org/ling-stack**Author comment:**
 
 I built Ling Stack to keep work with several AI models in one project workspace: the task, teammate responses, tool activity, approval requests, artifacts, and final report.
 
@@ -109,64 +105,64 @@ I'd especially value feedback from developers already using several models or ag
 
 Repository: [ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack). If it is useful to you, a star helps you follow its progress.
 
-## 首批用户邀请文案
+## Copywriting for the first batch of user invitations
 
-这是可复制的邀请草稿，尚未发送。只联系对这个方向有兴趣的人，按对方回应继续，不批量群发。
+This is a draft invitation that can be copied and has not yet been sent. Only contact people who are interested in this direction and continue based on their responses. Do not send in bulk.
 
-> 我刚开源了 Ling Stack，一个把不同模型的 AI 队友放进同一个本地项目的工作台，目前是源码 Alpha。想找正在使用多个模型或 Agent 的开发者，试一遍小型项目文档评审，并告诉我哪里卡住、结果有没有用。需要从源码启动，并使用自己的模型 API key，费用由自己的 provider 账号承担；本地保存历史，但任务上下文会发送给所选 provider。桌面包仍是开发预览。第一次试用不需要接入私人项目，可以用公开示例。你有兴趣的话，可以先看[试用步骤](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md)，反馈通过仓库 Issue 表单提交即可。
+> I have just open sourced Ling Stack, a workbench that puts AI teammates of different models into the same local project. It is currently in source code Alpha. I would like to find developers who are using multiple models or agents to try a small project document review and tell me where I get stuck and whether the results are useful. You need to start from the source code and use your own model API key. The cost is borne by your own provider account; the history is saved locally, but the task context will be sent to the selected provider. The desktop package is still in development preview. There is no need to access the private project for the first trial, you can use public examples. If you are interested, you can read [Trial Steps](https://github.com/ling-stack-org/ling-stack/blob/main/docs/community/first-project-review.md) first, and submit feedback through the repository's Issue form.
 >
-> 仓库：[ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack)。如果方向适合你，欢迎 Star，方便关注后续更新。
+> Repository: [ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-stack). If the direction suits you, welcome to Star so you can follow subsequent updates.
 
-## 反馈收集清单
+## Feedback collection checklist
 
-只记录定位问题所需的信息。用户不愿公开时，先将问题缩成不含私人内容的复现，不要求提供工作区数据库或完整日志。
+Only record the information needed to locate the problem. When the user does not want to be public, the problem is reduced to a reproduction without private content, and the workspace database or complete logs are not required.
 
-| 信息 | 记录方式 |
+| Information | Recording method |
 | --- | --- |
-| 试用环境 | 系统、运行方式、版本或 commit；源码试用再记录 Node/pnpm 版本 |
-| 原有工作方式 | 当前用什么完成类似任务，为什么想试 Ling |
-| 启动结果 | 安装、构建、打开 Web UI 是否完成；卡住的具体步骤和脱敏报错 |
-| 模型结果 | 首条真实回复是否成功；只记录 provider/模型类别，不收集 key、私有 endpoint |
-| 首个任务 | 是否完成文档评审，两个队友是否参与，Ling Agent 汇总是否回答问题 |
-| 所需帮助 | 哪一步需要维护者解释或介入；没有帮助能否继续 |
-| 结果价值 | 哪条意见有用或无用，是否减少比较、整理或遗漏检查的工作 |
-| 后续意愿 | 是否愿意用于另一个实际任务；不愿意时记录首要原因 |
-| 可公开材料 | 截图和引语仅在脱敏且本人明确同意后使用 |
+| Trial environment | System, running mode, version or commit; source code trial and then record Node/pnpm version |
+| Original working method | What are you currently using to accomplish similar tasks and why do you want to try Ling |
+| Startup results | Whether installation, building, and opening the Web UI are complete; specific steps for getting stuck and desensitized error reports |
+| Model results | Whether the first real reply is successful; only the provider/model category is recorded, and keys and private endpoints are not collected |
+| First task | Whether the document review has been completed, whether the two teammates participated, and whether the Ling Agent summarized and answered the questions |
+| Help needed | Which step requires maintainer explanation or intervention; can you continue without help |
+| Result value | Which opinion is useful or useless, whether it reduces the work of comparison, sorting or missing inspection |
+| Follow-up willingness | Whether you are willing to use it for another actual task; if not, record the primary reason |
+| Publishable Materials | Screenshots and quotes will only be used after desensitization and with my explicit consent |
 
-建议用以下格式提交到相应 [Issue 表单](https://github.com/ling-stack-org/ling-stack/issues/new/choose)：
+It is recommended to submit to the appropriate [Issue form](https://github.com/ling-stack-org/ling-stack/issues/new/choose) using the following format:
 
 ```text
-版本或 commit：
-系统与运行方式：
-尝试的任务：
-预期结果：
-实际结果：
-首次卡住的步骤：
-最小复现与脱敏报错：
-结果对我有用 / 无用的原因：
+Version or commit:
+System and runtime:
+Attempted task:
+Expected result:
+Actual result:
+First blocking step:
+Minimal reproduction and redacted error:
+Why the result was useful or not useful:
 ```
 
-## 7 天行动表
+## 7 day action list
 
-“第 1 天”从开始本轮验证时算起。目标是邀请 5–10 位适合的用户，并争取至少 3 位尝试；这是行动目标，不是已有用户数或成功承诺。每天按实际反馈调整，Star 仅作为辅助观察。
+"Day 1" begins when this verification round begins. The goal is to invite 5–10 suitable users and get at least 3 to try it; this is an action goal, not an existing user count or a promise of success. Adjusted according to actual feedback every day, Star is only used as a auxiliary observation.
 
-| 时间 | 行动 | 当天产物与完成标准 |
+| Time | Action | Today's products and completion standards |
 | --- | --- | --- |
-| 第 1 天 | 维护者在干净样例中走完入门和两队友文档评审；记录每一步 | 明确实际通过、失败和未执行范围；有卡点就先修复或在指南中写清 |
-| 第 2 天 | 准备真实截图或短录屏，审核 README 和首发稿 | 画面显示任务与结果；遮盖 key、私有路径和数据；仅使用实际验收的效果 |
-| 第 3 天 | 维护者选定 5–10 位目标用户，用上面的草稿发起邀请 | 记录是否愿意试用及约定反馈方式；不将未回应算作试用，不代用户填反馈 |
-| 第 4 天 | 跟进愿意试用的人，收集第一次任务的完整反馈 | 区分独立完成、需要帮助、未完成；列出出现频率最高的三个卡点 |
-| 第 5 天 | 优先解决一个影响首次任务的主要卡点，更新指南 | 复现问题后修复或给出明确绕行；请遇到问题的人再试，记录结果 |
-| 第 6 天 | 指南和演示通过后，由维护者在一个匹配的中文社区首发 | 根据社区规则选版块；发真实案例与限制；回复问题并链接可复现步骤 |
-| 第 7 天 | 整理首轮结果；决定是否扩到其他社区或 Show HN | 记录实际尝试人数、任务完成情况、主要问题、下一项改进；首轮仍卡住时先继续修复 |
+| Day 1 | The maintainer completes the entry and documentation review with two teammates on a clean example; records every step | Clarifies the actual scope of passing, failure and non-execution; if there are any stuck points, fix them first or write them down in the guide |
+| Day 2 | Prepare real screenshots or short screen recordings, review README and first draft | Display tasks and results on the screen; cover keys, private paths and data; only use actual acceptance effects |
+| Day 3 | The maintainer selects 5–10 target users and uses the draft above to initiate an invitation | Record whether they are willing to try it out and agree on a feedback method; do not count non-response as a trial, and do not fill in feedback on behalf of the users |
+| Day 4 | Follow up with people who are willing to try it out and collect complete feedback on the first task | Distinguish between independent completion, needing help, and incomplete; list the three most frequent stuck points |
+| Day 5 | Prioritize solving a major stuck point that affects the first mission and update the guide | Fix or provide a clear detour after reproducing the problem; ask those who encounter the problem to try again and record the results |
+| Day 6 | After the guide and demonstration are passed, the maintainer will publish it in a matching Chinese community | Select sections according to community rules; post real cases and limitations; reply to questions and link reproducible steps |
+| Day 7 | Organize the results of the first round; decide whether to expand to other communities or Show HN | Record the actual number of attempts, task completion, major problems, and next improvement; if the first round is still stuck, continue to fix it |
 
-首轮判断依赖任务结果：至少有真实用户完成任务且说明用途，再扩大传播。无人尝试时核对目标用户和邀请方式；有人启动却无法完成任务时优先修复体验；完成后仍不用时重新确认场景价值。不要把增长停滞默认归因于宣传不足。
+The first round of judgment depends on the results of the task: at least real users complete the task and explain the purpose, and then expand the dissemination. Check the target user and invitation method when no one is trying; prioritize repairing the experience when someone starts but cannot complete the task; reconfirm the value of the scene if it is still not in use after completion. Don't attribute stagnant growth to insufficient publicity by default.
 
-## 发布前最后检查
+## Final check before publishing
 
-- 确认本文件和[项目文档评审指南](first-project-review.md)已合入默认分支，帖子中的链接可访问。
-- 逐段核对当前 README、支持范围和实际演示；删去已过期或尚未验证的承诺。
-- 只有真实完成验收后，才添加演示视频、结果截图或“已经跑通”的表述。
-- 社区帖子和个人邀请由维护者审核后发送；录屏和引用他人反馈要有相应授权。
+- Confirm that this document and [Project Document Review Guide](first-project-review.md) have been merged into the default branch, and the link in the post is accessible.
+- Check the current README, support scope, and live demos paragraph by paragraph; remove expired or unverified promises.
+- Only after the acceptance is truly completed, the demonstration video, result screenshots or the statement "has passed" will be added.
+- Community posts and personal invitations are sent after review by the maintainer; screen recording and quoting other people's feedback require appropriate authorization.
 
-**未决事项：** 首轮模型与平台的实际验收结果、演示素材、邀请对象和发布社区时机尚需实际执行后确定。这些不影响准备材料；在结果与素材确认前发布效果宣传，会使读者无法核对承诺。
+**Unresolved matters:** The actual acceptance results of the first round of models and platforms, demonstration materials, invitees and timing of community release still need to be determined after actual implementation. These do not affect the preparation of materials; publishing performance promotions before the results and materials are confirmed will make it impossible for readers to check the commitment.

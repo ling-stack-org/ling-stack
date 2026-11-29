@@ -1,60 +1,60 @@
-# A16 / A17：External background scheduler 生命周期归属
+# A16 / A17: External background scheduler life cycle ownership
 
-状态：首批三个公开 Registry / 真实 SQLite / Core producer 用例已由 Root 实际复现，
-0 pass / 3 fail、actual exit 1、零 cancel/skip/todo，均抵达产品行为断言。
-同一实施链已按下列不变量完成修复；Root fresh Daemon tsc actual exit0，
-完整生命周期 23/23、原 external-work-import 25/25、新源码 Desktop source-input 340/340，
-各 actual exit0、零 fail/cancel/skip/todo。最终未实施者增量独审已收口，选定范围无剩余确认问题，
-`approved=false`；不冒 GUI/Office 验收，尚未合并 main。
-原始记录见 `output/e6-20260928/a16-a17-20261015/`。
-接续已合并 #547 的 `666da85f`；不重开已完成的 Automation scheduler / A09。
+Status: The first three public Registry / real SQLite / Core producer use cases have been actually reproduced by Root,
+0 pass / 3 fail, actual exit 1, zero cancel/skip/todo, all reach product behavior assertions.
+The same implementation chain has been fixed as per the following invariants; Root fresh Daemon tsc actual exit0,
+Complete life cycle 23/23, original external-work-import 25/25, new source code Desktop source-input 340/340,
+Each actual exit0, zero fail/cancel/skip/todo. In the end, the incremental independent review of those who have not been implemented has been closed, and there are no remaining confirmation issues in the selected scope.
+`approved=false`; Not risking GUI/Office acceptance, main has not been merged yet.
+See the original record `output/e6-20260928/a16-a17-20261015/`。
+Continuation of merged #547 `666da85f`;Do not reopen completed Automation scheduler / A09.
 
-## 问题与边界
+## Problems and Boundaries
 
-当前 background-scheduler.ts 在 await poll/reconcile 之后直接写 running；stop 只能清已排的timer。
-startup reconcile 在注册map/key之后抛错时缺失败清理；重复stop旧A还会无条件删除同key后继B的索引。
-这些是当前源码候选，必须通过公开 Registry / HTTP producer 和真实 await 屏障验证，不以静态推导冒RED。
+Currently, background-scheduler.ts writes running directly after await poll/reconcile; stop can only clear the scheduled timer.
+Reconcile startup will throw an error after registering map/key and fail to clean up; repeated stop of old A will also unconditionally delete the index of successor B with the same key.
+These are current source code candidates and must pass public Registry / HTTP producer and real await barrier verification, and do not risk RED with static derivation.
 
-这组只维护内存scheduler的当前代、状态、去重索引和timer生命周期。
-不新增表、服务、Provider/session或权限轴，不承诺强杀已经进入Core的poll/reconcile或已经发送的hook。
-停止轮询不是已发生外部动作的撤销证明；已知结果不能因停止而伪装为未发生。
+This group only maintains the current generation, status, deduplication index and timer life cycle of the memory scheduler.
+No new tables, services, providers/session or permission axes are added, and no commitment is made to forcibly kill poll/reconcile or hooks that have been sent to the Core.
+Stopping polling is not revocation proof that an external action has occurred; a known result cannot be disguised as having not occurred by stopping it.
 
-## 模块边界
+## module boundaries
 
-- `features/external-work/background-scheduler.ts`：entry身份/所有权判定、stop幂等、await后阶段准入、timer与startup失败收口。
-- `features/external-work/background.ts`：保留现有HTTP错误、list和stop接口；只有真实契约需要时才改。
-- 新 `test/external-work-background-lifecycle.test.mjs`：独立隔离生命周期矩阵，不再向已有大型import测试堆逻辑。
-- 原 `external-work-import.test.mjs`：正常background/错误路径作为完整邻近回归。
+- `features/external-work/background-scheduler.ts`: Entry identity/ownership determination, stop idempotence, post-await stage admission, timer and startup failure closure.
+- `features/external-work/background.ts`: Retain the existing HTTP error, list and stop interfaces; only change them when required by the real contract.
+- new `test/external-work-background-lifecycle.test.mjs`: Independently isolate the life cycle matrix and no longer import test heap logic to the existing large-scale.
+- Original `external-work-import.test.mjs`: Normal background/error path as complete neighbor regression.
 
-## 生命周期不变量
+## life cycle invariants
 
-一个entry的唯一身份使用既有随机scheduler.id和entry对象，不另造无用全局代际服务。
-当前身份须同时属于entriesById、idsByKey的当前指针且status=running。
+The unique identity of an entry uses the existing random scheduler.id and entry objects, without creating a useless global intergenerational service.
+The current identity must belong to the current pointers of entriesById and idsByKey and status=running.
 
-1. stop/stopped为该entry的代际终态；重复stop不改原stoppedAt，不删除同key后继的指针。
-2. stopAll同步终止当前已注册entries的后续准入、清timer和自己的key；不能让已在途旧tick继续排期。
-3. poll/reconcile每个await后重新核当前代；已停止时不再启动下一个尚未进入的阶段。
-4. 迟到结果可记入该旧entry的lastPoll/lastReconcile/错误与实际已准入tick事实，但不能改其终态、stoppedAt或后继entry。
-5. timer callback和then/catch/finally只处理捕获的entry；排期前再次核owner。没有timer/假running不当作健康成功。
-6. 当前timer的失败收口不允许把stopped改failed，旧finalizer不能清B的timer/key。
+1. stop/stopped is the intergenerational final state of the entry; repeating stop does not change the original stoppedAt, and does not delete the subsequent pointer with the same key.
+2. stopAll synchronously terminates the subsequent admission, clearing timer and own key of currently registered entries; old ticks that are already in transit cannot be continued to be scheduled.
+3. Poll/reconcile Re-core the current generation after each await; when it is stopped, it will not start the next phase that has not yet entered.
+4. The late result can be recorded in the old entry's lastPoll/lastReconcile/error and the fact that the tick has actually been admitted, but its final state, stoppedAt, or subsequent entries cannot be changed.
+5. timer callback and then/catch/finally only process captured entries; check the owner again before scheduling. Running without timer/fake is not considered as a healthy success.
+6. The current timer's failure closure does not allow changing stopped to failed, and the old finalizer cannot clear B's timer/key.
 
-## startup失败
+## startup failed
 
-保留现有running/stopped/failed闭集，不新增starting enum来改变公开协议。
-startup reconcile真实失败时：无timer，保留本entry为failed与可读错误，释放的只能是自己仍持有的key；HTTP保留失败响应。
-重试可以创建新entry且duplicate=false，不返回一个running但永远没有timer的幽灵duplicate。
-若await期间已被stop/stopAll或同key后继取代，迟到成功/失败只记录旧事实，不能重写终态或删除后继key。
-正常startup、已有running duplicate、错误cwd stop保持原行为。
+Keep the existing running/stopped/failed closed set, and do not add a new starting enum to change the public protocol.
+When the reconciliation startup actually fails: there is no timer, the entry is retained as failed and readable error, and only the key it still holds is released; HTTP retains the failure response.
+Retrying can create a new entry with duplicate=false, and does not return a ghost duplicate that is running but never has a timer.
+If the await period has been replaced by stop/stopAll or the successor of the same key, late success/failure will only record the old facts, and the final state cannot be overwritten or the successor key cannot be deleted.
+Normal startup, existing running duplicate, and error cwd stop maintain the original behavior.
 
-## 验证顺序与完成门槛
+## Verification sequence and completion threshold
 
-1. 原生产Core/Registry或HTTP创建合法workflow/channel/state；fetch为实例级受控替身，不请求真实GitHub。
-2. 首批RED覆盖poll/reconcile await→stop/stopAll→释放成功/普通错误，以及A停止→B启动→再次stop(A)→C仍duplicate=B。
-3. startup失败需已有正规external state使真实reconcile抵达fetch；空store checked=0不能冒网络失败复现。
-4. 覆盖startup失败/list一致/重试正常、失败期间stop或stopAll+B启动、timer触发tick不重排、正常启动与duplicate。
-5. 所有pending在finally释放并await settlement后清理，不能为RED留下悬挂后台timer或调用。
-6. 实际RED后最小完整产品修复、freshbuild、完整矩阵与邻近GREEN、未实施者增量独审，才可限定保存。
+1. The original production Core/Registry or HTTP creates legal workflow/channel/state; fetch is an instance-level controlled stand-in and does not request the real GitHub.
+2. The first batch of RED covers poll/reconcile await→stop/stopAll→release success/common error, and A stops→B starts→stop(A)→C still duplicate=B.
+3. If the startup fails, there must be a regular external state so that the real reconcile can reach fetch; an empty store checked=0 cannot risk network failure to reproduce.
+4. Covers startup failure/list consistency/normal retries, stop or stopAll+B startup during failure, timer triggered ticks without rearrangement, normal startup and duplicate.
+5. All pending are cleaned up after finally released and await settled. No dangling background timers or calls can be left for RED.
+6. Only the minimum complete product repair after actual RED, freshbuild, complete matrix and adjacent GREEN, and incremental independent review by those who have not implemented it can be saved for a limited time.
 
-Root保唯一Daemon build/dist/实际测试窗口；准备作者不自行执行或修改真实数据。
-主CI不查询/启用/等待，不发布；本组不替代Office具体批准或fresh macOS GUI验收。
-无新增用户产品决定；现有已准入hook不被强杀的边界保持。
+Root guarantees the only Daemon build/dist/actual test window; the preparation author does not execute or modify the real data by himself.
+The main CI does not query/enable/wait, and does not publish; this group does not replace Office specific approval or fresh macOS GUI acceptance.
+There is no product decision for new users; the boundary of existing hooks that have been admitted and will not be forcibly killed is maintained.

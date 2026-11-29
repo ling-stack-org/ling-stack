@@ -22,8 +22,8 @@ enabled or dispatched. This is not a new Mobile native/device acceptance.
 
 ## Exact source-review binding
 
-The existing user instructions authorize continued isolated QA (`批准，不发布，
-只验证` and `批准，不用再问我了`), not release or fabricated human authentication.
+The existing user instructions authorize continued isolated QA (`Approve, do not publish,
+Verify only` and `Approval, don’t ask me again`), not release or fabricated human authentication.
 Root applies that standing scope only after the independent delta review.
 This is not a fresh line-by-line human approval or a new OS trust guarantee.
 

@@ -1,78 +1,78 @@
-# 共享组件统一与三主题精修实施方案
+# Shared component unification and three-theme refinement implementation plan
 
-状态：首轮与第二轮组件辨识度深化的本机实现和范围验证完成，待用户美术复核。Codex 创建并更新于 2026-10-28；依据[共享组件合同](../component-theme-presentation.md)，两轮结果与环境边界分别见[验证记录](component-theme-presentation-validation.md)。没有提交或发布。
+Status: The native implementation and scope verification of the first and second rounds of component recognition deepening are completed, pending user art review. Codex was created and updated on 2026-10-28; according to the [Shared Component Contract](../component-theme-presentation.md), the results of the two rounds and the environment boundaries are respectively in the [Verification Record](component-theme-presentation-validation.md). No commits or releases.
 
-## 文件与边界
+## Files and borders
 
-### 移除 Journey Composer 顶部短金线（2026-10-28）
+### Remove the short gold wire at the top of Journey Composer (2026-10-28)
 
-按用户要求移除输入框顶部短金线及聚焦后的加长版本。直接删除 Journey 的两个装饰参数覆盖，继承共享 `none`；首页、普通会话、频道和私聊保持同一实现，保留正常边框与焦点高亮。更新现有组件浏览器断言，重建实页使用的 ui-react 样式，验证四入口默认/聚焦状态与六主题切换，并在已有 5173 页面截图复核。结果记入[验证记录](component-theme-presentation-validation.md)，本轮不提交。
+The short gold line at the top of the input box and the focused longer version are removed according to user requirements. Directly delete the two decoration parameter overrides of Journey and inherit and share `none`; the homepage, normal conversations, channels and private chats maintain the same implementation, retaining normal borders and focus highlighting. Update existing component browser assertions, rebuild the ui-react style used by the actual page, verify the four-entry default/focused state and six-theme switching, and review the existing 5173 page screenshots. The results are recorded in [Verification Record](component-theme-presentation-validation.md) and will not be submitted in this round.
 
-本机实施与验证完成：ui-react 构建、现有组件浏览器 11/11 用例通过，5173 实页默认/聚焦均无短线，正常焦点边框保留；本机证据编号 `2026-10-28/journey-composer-decoration-removal`。
+Native implementation and verification completed: ui-react build, existing component browser 11/11 use case passed, 5173 real page default/focus has no short lines, normal focus border is retained; native evidence number `2026-10-28/journey-composer-decoration-removal`.
 
-### Breeze 用户指定母图替换（2026-10-28）
+### Breeze user-specified master image replacement (2026-10-28)
 
-用户否决上一张 StockCake 候选并直接提供 5708×3212 森林 PNG。B5 仅替换 Breeze 默认资源及同源缩略图、更新 `SceneArtwork.tsx` 与现有资源断言、v6 来源清单和文档；保留已实现的绿色共享 UI。母图完整导出、不放大、不生成、不改用户媒体优先级/焦点/可见度。先核验 PNG/尺寸/哈希，再构建实际服务消费的 ui-react dist，执行 Breeze 场景回归并在现有 5173 查看首页/设置卡和控制台、保存真实截图。本轮不提交；之前图与来源清单保留历史，本轮证据编号 `2026-10-28/breeze-user-forest`。
+The user rejected the previous StockCake candidate and provided the 5708×3212 Forest PNG directly. B5 only replaces Breeze default resources and origin thumbnails, updates `SceneArtwork.tsx` with existing resource assertions, v6 source manifests and documentation; retains the implemented green sharing UI. The master image is fully exported without enlarging, generating, or changing user media priority/focus/visibility. First verify the PNG/size/hash, then build the ui-react dist for actual service consumption, perform Breeze scene regression and view the homepage/settings card and console in the existing 5173, and save the real screenshot. This round will not be submitted; previous pictures and source lists are retained as history, and the evidence number of this round is `2026-10-28/breeze-user-forest`.
 
-B5 已完成：5708×3212 无损主图及 640×360 缩略图、v6 来源记录已接入。ui-react 构建、85 项单测、4 项 Breeze 浏览器用例与文档/仓库检查通过；真实 5173 已检查新图和设置卡、新增控制台错误为空，停留 Breeze 首页。仅本地实现，不代表真实模型或原生发布验收。
+B5 completed: 5708×3212 lossless main image and 640×360 thumbnail, v6 source record has been accessed. ui-react build, 85 single tests, 4 Breeze browser use cases and document/repository checks passed; real 5173 new pictures and settings cards have been checked, and the new console error is empty, staying on the Breeze homepage. Only local implementation, does not represent the real model or native release acceptance.
 
-### 历史 Breeze 候选与 UI 改版切片（2026-10-28，本机实现与验证完成）
+### History Breeze candidates and UI revision slicing (2026-10-28, native implementation and verification completed)
 
-Codex 根据用户 WorkBuddy 参考更新合同；仅调整 Breeze 资源和共享主题参数。已在本机证据 `2026-10-28/breeze-illustrated-forest` 保存本轮前工作树状态、文件哈希和拟修改文件备份。
+Codex updates contract based on user WorkBuddy reference; only Breeze resource and shared topic parameters are adjusted. The local evidence `2026-10-28/breeze-illustrated-forest` saves the working tree status, file hash and file backup to be modified before this round.
 
-| 阶段 | 文件与交付 | 退出条件 |
+| Stages | Documentation and Delivery | Exit Conditions |
 |---|---|---|
-| B0 | 本合同、细化方向与本方案 | 改为清新森林插画，保留原布局与 Logo；不再称实拍是已确认方向 |
-| B1 | `SceneArtwork.tsx`、版本化 WebP/缩略图、v5 来源清单与 notices | 现成素材经人工查看；记录真实像素、来源、裁切、许可和哈希；旧图保留回滚 |
-| B2 | `ling-breeze.ts` 与 `built-in-themes.css` | 同步天空蓝/鼠尾草/奶白/绿操作；Composer、导航、控件、消息、卡片和浮层均用共享参数 |
-| B3 | 资源/主题包测试、现有两组浏览器回归 | 验证四种 Composer 一致、菜单/表格/焦点/错误、六主题切换、设置保护与对比度，不放宽既有断言 |
-| B4 | 验证文档、真实 5173 页面截图与控制台 | 人工检查实际效果；恢复用户页面/主题/草稿；夹具与离线真实 daemon 分开报告 |
+| B0 | This contract, detailed direction and this plan | Changed to a fresh forest illustration, retaining the original layout and logo; no longer calling the actual shot a confirmed direction |
+| B1 | `SceneArtwork.tsx`, versioned WebP/thumbnails, v5 source list and notices | Ready-made materials are manually reviewed; real pixels, sources, crops, licenses and hashes are recorded; old images are retained and rolled back |
+| B2 | `ling-breeze.ts` and `built-in-themes.css` | Synchronize sky blue/sage/milk white/green operations; Composer, navigation, controls, messages, cards and overlays all use shared parameters |
+| B3 | Resource/theme package testing, regression of two existing browsers | Verify consistency of four Composers, menu/table/focus/error, six-theme switching, set protection and contrast, and do not relax existing assertions |
+| B4 | Verification documents, real 5173 page screenshots and console | Manual inspection of actual effects; recovery of user pages/themes/drafts; separate reports of fixtures and offline real daemons |
 
-B0–B4 已完成本机范围：85 个 UI 包测试、23 个不同浏览器用例、Web lint/build 与文档/许可/仓库检查通过；实际 5173 已截图复核，daemon 仍离线。素材为现成 1024px 插画，清晰度限制、用户美术复核与原生发布范围见[本轮验证记录](component-theme-presentation-validation.md)。
+B0–B4 have completed the local scope: 85 UI package tests, 23 different browser use cases, Web lint/build and documentation/license/repository checks passed; the actual 5173 screenshots have been reviewed, and the daemon is still offline. The material is a ready-made 1024px illustration. Please see [Current Verification Record](component-theme-presentation-validation.md) for definition limitations, user art review and native release scope.
 
-不变更 API、类型、偏好或数据库；不引入依赖。不改其他主题、不提交/推送、不修改模型配置、不启动空数据库服务。若素材需要付费或登录、含水印或许可不清则更换来源；若装饰造成错位、干扰正文或命中则移除装饰。素材清晰度不足须明确保留限制，不能通过放大绕过原生分辨率检查。
+No changes to APIs, types, preferences, or databases; no dependencies introduced. Do not change other themes, do not submit/push, do not modify model configuration, and do not start empty database services. If the material requires payment or login, contains watermarks, or the license is unclear, change the source; if the decoration causes dislocation, interferes with the text, or hits the content, remove the decoration. Materials that are insufficiently sharp must be clearly restricted and cannot be enlarged to bypass native resolution checks.
 
-- ui-react `styles/`：组件 token 默认值；`themes/built-in-themes.css` 提供三套参数；controls/overlays/feedback 消费对应组件参数。
-- conversation-ui-react `styles/composer/` 和 `blocks/`：唯一 Composer 外观和状态，以及消息/引用/代码参数。
-- Web 三类 `*-feed-composer.css`、`conversation-home.css`、`base.css`：删除重复外观和 dark 阴影覆盖，仅保留页面布局与能力槽。
-- Web sidebar、管理列表既有样式：接入导航、卡片参数，不增加按主题分叉的业务组件。
-- `theme/background/background-material.ts`、Web `WorkspaceBackgroundLayer.tsx`：读取主题基准，共享预览和实际计算，保留对比度保护。
+- ui-react `styles/`: default value of component token; `themes/built-in-themes.css` provides three sets of parameters; controls/overlays/feedback consumes corresponding component parameters.
+- conversation-ui-react `styles/composer/` and `blocks/`: unique Composer skins and states, and message/reference/code parameters.
+- Web Category Three `*-feed-composer.css`, `conversation-home.css`, `base.css`: Remove duplicate appearance and dark shadow overlay, leaving only page layout and capability slots.
+- Web sidebar and management list have existing styles: access navigation and card parameters, without adding business components branched by topic.
+- `theme/background/background-material.ts`, Web `WorkspaceBackgroundLayer.tsx`: Read subject benchmarks, share previews and actual calculations, preserve contrast protection.
 
-无后端、API、类型协议、数据库或偏好 schema 迁移。已有选择、用户媒体和每主题配置继续兼容。
+No backend, API, type protocol, database or preference schema migration. Existing selections, user media, and per-theme configurations continue to be compatible.
 
-## 分段实施
+## Implementation in stages
 
-| 阶段 | 交付与退出条件 | 状态 |
+| Stages | Delivery and Exit Conditions | Status |
 |---|---|---|
-| C0 | 备份既存工作树差异；修正旧完成口径 | 已备份，文档已建立 |
-| C1 | 组件参数和唯一消费入口；移除三类 Composer 页面外观、Shell 阴影误用和 dark 覆盖 | 已完成，共享包与跨表面 computed style 验证通过 |
-| C2 | 背景材质读取主题基准，保留对比度保护 | 已完成，基准/无效值/对比度保护单测通过 |
-| C3 | 三套参数落地：输入框/操作/导航/快捷入口/消息/列表/浮层 | 已完成，三主题截图与管理页参数验证通过 |
-| C4 | 包测试、Web build/lint；三类会话一致性、主题切换和状态/可访问性浏览器回归 | 已完成；85+26 包测试，Web build/lint，46 个不同浏览器用例通过；演示录屏跳过1项；Web全套另1项环境阻塞 |
-| C5 | 复用连接浏览器验收 5173，记录截图、控制台和真实服务边界 | 已完成可执行范围；实际三主题切换/聚焦/菜单/弹窗/设置与截图，控制台无当前error；daemon离线，真实数据/模型调用未验收 |
+| C0 | Back up the existing working tree differences; correct the old completion diameter | Backed up, the document has been created |
+| C1 | Component parameters and unique consumption entry; remove three types of Composer page appearance, Shell shadow misuse and dark coverage | Completed, shared package and cross-surface computed style verification passed |
+| C2 | Background material reads theme benchmark, retains contrast protection | Completed, benchmark/invalid value/contrast protection single test passed |
+| C3 | Three sets of parameters implemented: input box/operation/navigation/quick entry/message/list/floating layer | Completed, three theme screenshots and management page parameter verification passed |
+| C4 | Package testing, Web build/lint; three types of session consistency, theme switching and status/accessibility browser regression | Completed; 85+26 package testing, Web build/lint, 46 different browser use cases passed; demo screen recording skipped 1 item; Web full set of another environment blocking |
+| C5 | Reuse connection browser acceptance 5173, record screenshots, console and real service boundaries | The executable scope has been completed; actual three-topic switching/focus/menu/pop-up/settings and screenshots, no current error in the console; daemon is offline, real data/model calls are not accepted |
 
-## 验证与停止条件
+## Verification and stopping conditions
 
-### 第二轮组件辨识度深化
+### Second round of component recognition deepening
 
-1. **I0 设计与留档**：保留既存源码、资产与文档差异；更新本合同与实施方案。首轮截图只作对照，不能作为第二轮验收。
-2. **I1 常驻组件**：默认参数与官方三主题材质；Composer 的静态细节/焦点、共享导航选中与标记、按钮和快捷入口。页面只接入新参数，不复制主题组件。
-3. **I2 内容与浮层**：消息/引用/代码标题、卡片/表格、Menu/Dialog/Toast、Badge/EmptyState 的共享材质与层次；保持状态色与阅读保护。
-4. **I3 验证**：共享包测试与构建、Web lint/build；复用现有浏览器回归夹具，增加实际渲染、装饰不遮点击、forced-colors 清理、全部主题回退与遮背景对照。复用 5173 实页检查交互与控制台。
-5. **I4 交付**：人工检查相同内容下三主题的有/无背景截图，修正不协调处；记录源码哈希、实际测试与未验收边界。本轮不提交、不推送、不修改模型/用户数据、不启用空数据库服务。
+1. **I0 Design and Documentation**: Retain existing source code, assets and document differences; update this contract and implementation plan. The first round of screenshots are only for comparison and cannot be used as the second round of acceptance.
+2. **I1 resident components**: Default parameters and official three-theme materials; Composer's static details/focus, shared navigation selections and marks, buttons and shortcut entries. The page only accesses new parameters and does not copy theme components.
+3. **I2 content and overlay**: Shared materials and layers for message/quote/code title, card/table, Menu/Dialog/Toast, Badge/EmptyState; maintain status color and read protection.
+4. **I3 verification**: Shared package testing and construction, Web lint/build; reuse existing browser regression fixtures, add actual rendering, decorate without blocking clicks, forced-colors cleaning, all theme rollbacks and blocked background comparison. Reuse 5173 real page inspection interaction with the console.
+5. **I4 Delivery**: Manually check the screenshots of the three themes with/without background under the same content, and correct the inconsistencies; record the source code hash, actual testing and non-acceptance boundaries. This round will not be submitted, pushed, model/user data will not be modified, and the empty database service will not be enabled.
 
-I0–I4 已在本机完成：三主题材质与静态细节进入共享参数，顶部“新建对话”按钮接入共享导航外观，forced-colors 在 `ling.utilities` 清除装饰；引用/代码标题实测文字对比度不低于 4.5。85+26 包测试、Web lint/构建及 23 个不同浏览器用例通过；Journey 两项补充来源标记后复验通过，不重复累计。已人工检查三主题有/无背景、窄窗和浮层截图，并在现有 5173 页面完成主题切换、聚焦、菜单/弹窗及设置检查，恢复原 Night、紧凑侧栏和未发送草稿。真实 daemon 仍离线，模型调用和原生发布未验收；细节见第二轮验证记录。
+I0–I4 has been completed on this machine: the three-theme materials and static details have entered the shared parameters, the "New Dialogue" button at the top has access to the shared navigation appearance, and the forced-colors clear decoration in `ling.utilities`; the measured text contrast of the reference/code title is not less than 4.5.85+26 package tests, Web lint/build and 23 different browser use cases passed; Journey's two supplementary source tags were retested and passed without repeated accumulation. The three themes have been manually checked with/without background, narrow window and floating layer screenshots, and the theme switching, focus, menu/pop-up window and settings inspection have been completed on the existing 5173 page, and the original Night, compact sidebar and unsent draft have been restored. The real daemon is still offline, and model calling and native release have not been accepted; see the second round of verification records for details.
 
-无 API、state、类型协议或存储迁移，不引入依赖与点击动效。新增 CSS 参数保持通用默认值；只有共享主题层识别主题 ID。若装饰干扰正文、焦点、浮层定位或命中区域，先移除或收敛装饰，不能放宽测试。
+No API, state, type protocol or storage migration, no dependencies or click animations are introduced. New CSS parameters keep common defaults; only shared theme layers recognize theme IDs. If the decoration interferes with the main text, focus, floating layer positioning or hit area, remove or converge the decoration first, and do not relax the test.
 
-### 后续协作规范维护（2026-10-28）
+### Follow-up collaboration specification maintenance (2026-10-28)
 
-将已落地的组件参数机制提升为所有新主题、组件和模块的长期接入规则：补齐产品设计、Design System、UI2 总合同/验收、token/CSS 所有权、主题入口与贡献指南；修正旧 `8px` 圆角上限、旧五场景/Core IP 和页面各自覆盖等冲突。详细步骤与验收集中维护在[共享组件合同](../component-theme-presentation.md)，避免每个模块重新定义。
+Upgrade the implemented component parameter mechanism to long-term access rules for all new themes, components and modules: complete product design, Design System, UI2 general contract/acceptance, token/CSS ownership, theme entrance and contribution guide; correct conflicts such as the upper limit of rounded corners of the old `8px`, the old five scenes/Core IP and page coverage. The detailed steps and verification collection are maintained in the [Shared Component Contract](../component-theme-presentation.md) to avoid redefinition of each module.
 
-此次共修改 19 份文档，包含清理两份已有验收记录中的个人绝对路径；本机证据编号和原始文件保留。`check:docs`、`check:licenses`、`check:public` 与 `git diff --check` 均通过，新增相对链接与标题锚点复核通过。与上一轮源码清单核对的 68 个本次范围外文件哈希一致，范围外 Git 状态没有变化；不改运行时、资源、schema、用户数据或服务，不重复执行 UI 测试。证据编号为 `2026-10-28/theme-authoring-docs`，本地备份、文档增量、检查日志与哈希清单未随仓库发布。
+A total of 19 documents were modified this time, including cleaning up the personal absolute paths in two existing acceptance records; the local evidence number and original file were retained. `check:docs`, `check:licenses`, `check:public` and `git diff --check` all passed, and the newly added relative links and title anchors were reviewed and passed. The hashes of the 68 out-of-scope files in the previous round of source code inventory verification are consistent, and the Git status outside the scope has not changed; the runtime, resources, schema, user data or services will not be changed, and UI tests will not be repeated. The evidence number is `2026-10-28/theme-authoring-docs`, and the local backup, document increment, check log and hash list are not released with the repository.
 
-### 运行时验收边界
+### Runtime acceptance boundaries
 
-浏览器比较同主题首页/普通/频道/私聊的 computed style；三套设计参数须明确不同。覆盖 Ocean→Night→Journey→Light/Dark 切换，真实组件的按钮、菜单、Dialog、消息/引用/代码、错误与禁用/加载状态。背景单测覆盖基准、无效输入和保护下限；沿用已有媒体和播放回归。
+The browser compares the computed styles of the home page/normal/channel/private chat of the same theme; the three sets of design parameters must be clearly different. Overrides the Ocean→Night→Journey→Light/Dark switch, buttons, menus, Dialogs, messages/references/code, errors and disabled/loading states of real components. The background single test covers the baseline, invalid input and protection lower limit; existing media and playback regression are used.
 
-不能只快照 CSS 文本或放宽可读性断言来通过测试。当前真实 daemon 不可用，不得修改模型或启动空数据目录来制造可用状态；夹具与真实服务分别报告。不改业务结构、权限、存储或现有背景，不 reset 既存差异，不自动提交/PR/合并。本机实现与验证完成后交用户美术复核。
+You can't just snapshot CSS text or relax readability assertions to pass a test. The real daemon is currently unavailable, and the model must not be modified or an empty data directory started to create a usable state; fixtures and real services are reported separately. Do not change the business structure, permissions, storage or existing background, do not reset existing differences, and do not automatically submit/PR/merge. After the implementation and verification of this machine are completed, it will be handed over to the user for art review.

@@ -1,153 +1,153 @@
-# 官方场景主题、背景与交互动效统一设计方案
+# Unified design plan for official scene themes, backgrounds and interactive effects
 
-状态：产品与技术合同；内置场景主题和自定义媒体背景进入实施；平台放行仍按独立门槛执行。\
+Status: Product and technology contract; built-in scene themes and custom media backgrounds are being implemented; platform release is still based on independent thresholds. \
 Owner: theme and presentation delivery track\
-Last verified: 2026-10-28 (当前场景与组件所有权同步)
+Last verified: 2026-10-28 (Current scene and component ownership are synchronized)
 Document type: product and interaction contract\
-Code and test anchors: `packages/ui-react/src/theme/built-ins/`、`packages/ui-react/src/theme-scene/`、`apps/web/src/shared/ui/background/`、`apps/web/e2e/full-window-background.spec.ts`\
-关联：[UI 视觉适配实施方案](../platform/plans/ling-journey-ui-adaptation-implementation-plan.md)、[实施方案](../platform/plans/full-window-theme-background-implementation-plan.md)、[验收矩阵](../platform/plans/full-window-theme-background-acceptance-matrix.md)、[主题系统](ui/themes/README.md)、[Ling Core IP 设计合同](../platform/ling-core-ip-design.md)。
+Code and test anchors: `packages/ui-react/src/theme/built-ins/`, `packages/ui-react/src/theme-scene/`, `apps/web/src/shared/ui/background/`, `apps/web/e2e/full-window-background.spec.ts`\
+Related: [UI Visual Adaptation Implementation Plan](../platform/plans/ling-journey-ui-adaptation-implementation-plan.md), [Implementation Plan](../platform/plans/full-window-theme-background-implementation-plan.md), [Acceptance Matrix](../platform/plans/full-window-theme-background-acceptance-matrix.md), [Theme System](ui/themes/README.md), [Ling Core IP Design Contract](../platform/ling-core-ip-design.md).
 
-## 1. 产品方向
+## 1. Product direction
 
-Ling 的主题是官方策展的完整视觉场景。默认主题列表提供经典浅色、经典深色和四个官方场景主题。当前场景采用已确认的整合图片，新 Core IP 与启动动画暂停，保留原 Logo。每个场景主题同时定义：
+Ling's subjects are officially curated complete visual scenes. The default theme list offers Classic Light, Classic Dark and four official scene themes. The current scene uses the confirmed integration image, the new Core IP and startup animation are paused, and the original logo is retained. Each scene theme is also defined:
 
-- 背景图片与同源缩略图；
-- 左侧栏、按钮、选中态、焦点和状态色；
-- 面板材质、遮罩和可读性策略；
-- 主题列表中的场景缩略图。
+- Background images and thumbnails from the same source;
+- Left sidebar, button, selected state, focus and status color;
+- Panel materials, masking, and readability strategies;
+- Scene thumbnail in the theme list.
 
-用户选择一个主题，就获得完整氛围。自定义上传背景是显式个人覆盖层，不替代官方场景主题，也不要求用户承担配色设计工作。
+Users choose a theme and get the complete atmosphere. Custom uploaded backgrounds are explicitly personal overlays and do not replace the official scene theme, nor do they require the user to take on color design work.
 
-## 2. 主题来源边界
+## 2. Topic source boundaries
 
-Ling 不提供主题包导入入口，也不提供 Theme Studio / Quick Theme 生成入口。主题来源只有应用内置、经过产品设计和工程验收的官方主题。
+Ling does not provide a theme package import entrance, nor does it provide a Theme Studio/Quick Theme generation entrance. Theme sources are only official themes built into the application and approved by product design and engineering.
 
-既有本地导入或生成主题数据不作为新能力继续展示、修复、导入、重新导入或生成；运行时遇到历史选择时按颜色模式回退到官方浅色或深色主题。已有存储数据不因回退被删除，后续可由单独迁移任务清理。
+Existing locally imported or generated theme data will not continue to be displayed, repaired, imported, re-imported or generated as new capabilities; when a historical selection is encountered during runtime, it will fall back to the official light or dark theme according to the color mode. Existing stored data will not be deleted due to rollback, and can be cleaned up later by a separate migration task.
 
-## 3. 首批官方主题
+## 3. The first batch of official themes
 
-| 主题 | 明暗 | 氛围 | 必备视觉元素 |
+| Theme | Light and Dark | Atmosphere | Essential Visual Elements |
 |---|---|---|---|
-| `ling-light` | Light | 高密度经典浅色工作区 | 纯色表面，无场景插画 |
-| `ling-dark` | Dark | 高密度经典深色工作区 | 纯色表面，无场景插画 |
-| `ling-breeze` | Light | 林间晨光 | 整合自然实拍图、对应缩略图 |
-| `ling-ocean` | Light | 夏日海滩漫画 | 整合海滩插画、暖白浅青表面与珊瑚强调 |
-| `ling-night` | Dark | 山谷机甲眺望 | 已确认山谷图、石墨表面与铜金强调 |
-| `ling-journey` | Dark | 远行问剑 | 整合静态母图、墨蓝表面与暖金强调 |
+| `ling-light` | Light | High-density classic light-colored workspace | Solid color surface, no scene illustrations |
+| `ling-dark` | Dark | High-density classic dark workspace | Solid color surface, no scene illustrations |
+| `ling-breeze` | Light | Morning light in the forest | Integrate natural real photos and corresponding thumbnails |
+| `ling-ocean` | Light | Summer Beach Comics | Integrated beach illustrations, warm white light blue surface and coral accent |
+| `ling-night` | Dark | View of the valley mecha | Confirmed valley map, graphite surface and copper-gold accent |
+| `ling-journey` | Dark | Traveling to Ask for the Sword | Integrating static master image, dark blue surface and warm gold emphasis |
 
-主题 ID 是工程标识，不是展示分支。Feature 不根据主题 ID 写样式；共享 presentation 层只消费 manifest 中的 scene、tokens 和 profile。
+The topic ID is the project identifier, not the presentation branch. Feature does not write styles based on theme ID; the shared presentation layer only consumes scenes, tokens and profiles in the manifest.
 
-## 4. 视觉结构
+## 4. Visual structure
 
-| 层 | 所有者 | 内容 | 边界 |
+| Layers | Owner | Content | Borders |
 |---|---|---|---|
-| Theme Pack 与组件外观 | `ui-react` built-ins / 共享 CSS | 完整语义 token、批准的组件参数、scene metadata、profile 选择 | 不改变控件高度、命中区域、布局、结构、Logo、图标、文案或状态机 |
-| Core IP | 原设计合同与历史资产 | 当前暂停的新 IP 方案 | 不作为新主题必做项，不替代原 Logo |
-| Scene artwork | 应用代码 | 一个共享全窗整合图片/视频层与同源缩略图 | 不读取任意用户路径、不执行包内资源、不单独叠加人物、不为每个面板复制播放器 |
-| Presentation Profile | 应用代码 | 面板透明度、遮罩、安全区和可读性 | 不由主题传入任意 CSS、坐标、opacity 或 selector |
-| 自定义背景 | 用户偏好和受管仓库 | 本地静态图片或视频壁纸 | 显式覆盖官方场景；清除后回到主题默认画面 |
-| 局部反馈 | `ui-react` 与业务状态 | 卡片柔光、拖放边界、一次边缘微光 | 不宣称验证、保存或上传成功 |
+| Theme Pack and component appearance | `ui-react` built-ins / shared CSS | Complete semantic token, approved component parameters, scene metadata, profile selection | Does not change control height, hit area, layout, structure, logo, icon, copywriting or state machine |
+| Core IP | Original design contract and historical assets | New IP solution currently suspended | Not required for new themes and does not replace the original Logo |
+| Scene artwork | Application code | A shared full window integrates image/video layers and same-origin thumbnails | Does not read any user path, does not execute package resources, does not overlay characters separately, does not copy the player for each panel |
+| Presentation Profile | Application code | Panel transparency, masking, safe areas, and readability | No arbitrary CSS, coordinates, opacity, or selectors passed in by the theme |
+| Custom background | User preferences and managed repositories | Local static image or video wallpaper | Explicitly override official scenes; clear to return to theme default screen |
+| Partial feedback | `ui-react` and business status | Card soft glow, drag-and-drop border, one-time edge shimmer | No claims of successful verification, saving or uploading |
 
-所有主题和新模块的组件级视觉由[共享组件主题合同](component-theme-presentation.md)拥有，包括参数默认值、扩展方式、Shell、Composer、通用控件、Overlay、状态和验收。Journey 原方案保留特定主题与历史边界；本合同拥有背景、透明度、保护表面和回退规则。
+The component-level visual of all themes and new modules is owned by the [Shared Component Theme Contract](component-theme-presentation.md), including parameter default values, extension methods, Shell, Composer, common controls, Overlay, status and acceptance. Journey's original plan retained specific themes and historical boundaries; this contract has context, transparency, protective surfaces, and fallback rules.
 
-官方场景使用应用内受管图片或矢量资源，登记来源、许可证与分发边界；不包含伪控件、水印、Logo 替换或运行时远程资源，不用背景角色表达业务状态。素材边界由资源合同和来源记录管理。
+The official scene uses in-app managed images or vector resources to register sources, licenses and distribution boundaries; it does not contain pseudo controls, watermarks, logo replacement or runtime remote resources, and does not use background characters to express business status. Material boundaries are managed by asset contracts and provenance records.
 
-## 5. 主题选择器
+## 5. Theme Selector
 
-主题列表直接展示“场景缩略图”：
+The topic list directly displays "scene thumbnails":
 
-- 场景主题使用与全窗背景同源的缩略图；
-- 经典浅色/深色继续使用简洁色板；
-- 选中、悬停、键盘焦点和 disabled 状态沿用现有语义；
-- 不展示导入、重新导入、删除、修复、创建主题等操作；
-- 主题名称、明暗和“Built-in”来源保持可访问文本。
+- The scene theme uses thumbnails with the same origin as the full-window background;
+- Classic light/dark colors continue to use simple color palettes;
+- Selected, hover, keyboard focus, and disabled states inherit existing semantics;
+- Operations such as import, re-import, deletion, repair, and theme creation are not displayed;
+- Theme names, shading, and "Built-in" sources remain accessible text.
 
-主题选择器仍是单选。System 是解析策略，不是第三个主题。
+Theme selector is still single selection. System is the parsing strategy, not the third topic.
 
-## 6. 自定义背景
+## 6. Customize the background
 
-用户可以在“设置 → 界面偏好 → 背景”上传一个本地媒体文件，覆盖当前主题默认画面。
+Users can upload a local media file in "Settings → Interface Preferences → Background" to overwrite the current theme's default screen.
 
-| 类型 | 格式 | 首期规则 |
+| Type | Format | First Issue Rules |
 |---|---|---|
-| 静态图片 | PNG、JPEG、静态 WebP | 最大 16 MiB、8192 单边、1600 万像素；方向/色彩规范化后等比例保存到 2560 单边和 400 万像素以内 |
-| 动态壁纸 | MP4、WebM | 最大 64 MiB、4096 单边、120 秒；本地保存原文件，不转码；静音循环播放 |
+| Static images | PNG, JPEG, static WebP | Maximum 16 MiB, 8192 per side, 16 million pixels; direction/color normalized and saved in equal proportions to within 2560 per side and 4 million pixels |
+| Dynamic wallpaper | MP4, WebM | Maximum 64 MiB, 4096 single side, 120 seconds; save original file locally, no transcoding; mute loop playback |
 
-拒绝 GIF、APNG、动画 WebP、SVG、远程 URL、文件夹、多文件和未知格式。后续若要增加格式，必须同时更新验证、性能预算和平台验收。
+Reject GIF, APNG, animated WebP, SVG, remote URLs, folders, multiple files, and unknown formats. If you want to add formats later, you must also update the verification, performance budget, and platform acceptance.
 
-自定义背景与主题配色保持独立：切换主题保留用户媒体，只重新计算遮罩和材质；“恢复默认背景”只清除用户媒体，回到当前主题自带场景或纯色。
+The custom background and theme color matching remain independent: switching themes retains user media and only recalculates masks and materials; "Restore default background" only clears user media and returns to the current theme's own scene or solid color.
 
-## 7. 连续背景可见度
+## 7. Continuous background visibility
 
-背景可见度使用连续滑杆，替代 subtle / balanced / strong 三档。
+Background visibility uses a continuous slider instead of three levels of subtle / balanced / strong.
 
-- 存储值为 `opacity`，范围 20%–100%，默认 60%。
-- UI 文案使用“背景可见度”；内部遮罩为 `1 - opacity`。
-- 旧三档数据迁移为：subtle 45%、balanced 60%、strong 75%。
-- 1180px 以下隐藏装饰背景；1180–1280px 将高于 60% 的可见度收敛到 60%。
-- 开放主画布染色 alpha = 当前主题 ambient 基准 × (1 − 有效可见度)，图片总曝光随可见度严格增加；宽窗首页 100% 时不再叠加主画布蒙层。禁止整屏对比度 solver 在提高可见度时反向加浓。首页裸露标题用语义底色的局部字形 halo 保护，背景保持透明；正文、代码、输入、表格、审批、窗口控件和受保护路由继续使用各自阅读保护表面。
-- 设置小预览展示草稿请求的 20%–100% 可见度，不套用当前窗口的 60% 上限；中央场景保持通透，示意内容条和侧面板保留材质，避免无文字的整块保护层抵消滑块效果。实际应用页仍受上述窗口/表面策略限制，阅读保护局限于承载文字的组件。调整参数即提示未应用，应用后持久化；取消恢复已保存参数。
-- 背景操作共用横向按钮区，空间不足时换行。当前参数与推荐 profile 一致时隐藏“使用推荐设置”；可见度、焦点或暂停偏离推荐值才显示，恢复推荐仍需应用后保存。
-- 保存/恢复默认成功通过唯一全局成功 Toast 短暂确认，沿用共享默认 3 秒、悬停/焦点暂停及稳定 scope 去重；背景区不保留常驻“背景已保存”状态或独立计时器。失败继续在原操作区持续展示。
+- The stored value is `opacity`, range 20%–100%, default 60%.
+- UI copy uses "background visibility"; the internal mask is `1 - opacity`.
+- The old three levels of data migration are: subtle 45%, balanced 60%, and strong 75%.
+- Hide decorative background below 1180px; 1180–1280px converge visibility above 60% to 60%.
+- Open main canvas dyeing alpha = current theme ambient baseline × (1 − effective visibility), the total exposure of the picture strictly increases with visibility; when the wide window homepage is 100%, the main canvas mask will no longer be superimposed. Disables the full-screen contrast solver from inversely darkening when increasing visibility. The exposed title on the homepage is protected with a partial glyph halo with a semantic background, and the background remains transparent; body text, code, inputs, tables, approvals, window controls, and protected routes continue to use their own read-protected surfaces.
+- Set the 20%–100% visibility of the small preview display draft request, without applying the 60% upper limit of the current window; the central scene remains transparent, indicating that the content bar and side panels retain the material, to avoid the entire protective layer without text from canceling the slider effect. The actual application page is still subject to the above window/surface policy, and read protection is limited to the component carrying text. When adjusting parameters, it will prompt that they are not applied and will be persisted after application; canceling will restore the saved parameters.
+- Background operations share the horizontal button area and wrap when there is insufficient space. "Use recommended settings" is hidden when the current parameters are consistent with the recommended profile; visibility, focus, or pause will only be displayed when they deviate from the recommended values, and restoration of recommendations still needs to be applied and saved.
+- Save/restore default success is briefly confirmed by the only global success Toast, and the shared default of 3 seconds, hover/focus pause, and stable scope deduplication are used; the background area does not retain the resident "background saved" state or independent timer. Failure will continue to be displayed in the original operation area.
 
-滑杆只改变视觉强度，不改变主题 token、执行业务状态或背景文件。
+The slider only changes the visual intensity and does not change the theme token, execution business status or background file.
 
-## 8. 动态壁纸生命周期
+## 8. Live wallpaper life cycle
 
-动态壁纸只在用户明确上传并应用后启用：
+Live wallpapers are only enabled if explicitly uploaded and applied by the user:
 
-- 使用一个共享 `<video muted loop playsinline>` 层，不创建分面板播放器；
-- 页面隐藏时暂停，重新可见后按当前偏好恢复；
-- `prefers-reduced-motion: reduce` 时不自动播放，保留静态首帧或主题纯色回退；
-- forced-colors 或减少透明度时隐藏装饰媒体，保留清晰表面；
-- 解码失败、资源损坏或能力不可用时回到主题默认画面，不覆盖已提交偏好；
-- 替换、取消、清除和卸载时释放 object URL、候选任务和旧资源；
-- 不自动提取视频颜色，不逐帧改变 UI 配色。
+- Use a shared `<video muted loop playsinline>` layer and do not create a panelized player;
+- Pause when the page is hidden, and resume according to current preferences when it becomes visible again;
+- `prefers-reduced-motion: reduce` does not play automatically, retains the static first frame or the theme solid color fallback;
+- forced-colors or hides decorative media when reducing transparency, preserving clear surfaces;
+- When decoding fails, resources are damaged or capabilities are unavailable, the theme will return to the default screen without overwriting submitted preferences;
+- Release object URLs, candidate tasks, and old resources when replacing, canceling, cleaning, and uninstalling;
+- Does not automatically extract video color and does not change UI color matching frame by frame.
 
-官方 `farbound-journey` 使用受管的静态 WebP 母图；人物、剑光、黑烟、红色裂隙、余烬、云和雾已经在同一张画面中合成，运行时不叠加人物 SVG，也不创建官方视频播放器。用户上传 MP4/WebM 后才启用自定义动态壁纸。
+Official `farbound-journey` uses a managed, static WebP master image; characters, sword light, black smoke, red cracks, embers, clouds and fog have been composited in the same frame, and no character SVGs are overlaid at runtime, nor is an official video player created. Custom dynamic wallpapers are enabled after the user uploads MP4/WebM.
 
-## 9. 交互动效
+## 9. Interactive effects
 
-沿用 P1 的克制反馈原则：
+Follow the restrained feedback principle of P1:
 
-- 主题卡保留低强度跟随柔光；
-- 文件进入有效目标显示 focus 色边界和 5% 强调色底；
-- 放下非空文件后，最近边缘出现一段 56px × 2px 微光，沿边缘移动约 13px，在 180ms 内淡出；
-- 减少动态效果时取消跟随和移动微光，保留静态边界、焦点和业务状态；
-- 默认不使用圆形波纹、全局流体光标、按钮吸附、正文折射、持续闪电或装饰性高频循环；唯一例外是 `ling-journey` 的主题作用域剑光光迹，见 9.1。
+- The theme card retains low intensity and follows soft light;
+- The file enters a valid target and displays a focus color border and a 5% accent color base;
+- After dropping the non-empty file, a 56px × 2px shimmer appears on the nearest edge, moves about 13px along the edge, and fades out within 180ms;
+- Cancel following and moving shimmer when reducing dynamic effects, retaining static boundaries, focus and business status;
+- Circular ripples, global fluid cursors, button snaps, text refraction, continuous lightning, or decorative high-frequency loops are not used by default; the only exception is the theme-scoped sword light trail of `ling-journey`, see 9.1.
 
-### 9.1 主题作用域的剑光光迹（`ling-journey` 唯一例外）
+### 9.1 Topic-scoped sword light traces (`ling-journey` only exception)
 
-`ling-journey`（场景 `farbound-journey`）允许一条全局指针光迹，作为"剑光掠过纸面"的主题语言。这条光迹属于主题资产，不是产品级动效：其他主题、默认主题和无场景主题都不启用，也不提供开关。
+`ling-journey` (scenario `farbound-journey`) allows a global pointer light trail as a "sword across the page" theme language. This light trail is a theme asset, not a product-level animation: other themes, default themes, and no-scene themes are not enabled, and no switch is provided.
 
-- 实现：`apps/web/src/shared/ui/background/sword-light/` 的自研 WebGL2 光迹，采用标准 GPU stable-fluids 管线（沿指针段的力与染料散播、速度自对流、散度、Jacobi 压力迭代、压力梯度投射、MacCormack 染料对流、六级 mip bloom、指数色调映射合成），不引入第三方组件代码；
-- 形态约束：核心是细长亮线加独立宽而薄的光晕，头部紧贴指针收成小圆点、尾端自然收细；染料注入按通道饱和，任何手感参数都不允许让头部堆成白楔或让亮斑越过光标；指针跟随用临界阻尼弹簧解析解，保证帧率无关且不过冲；
-- 挂载点：共享背景层 `WorkspaceBackgroundLayer`，条件 `scene === "farbound-journey"`，位于 scrim 之上、应用表面之下，`pointer-events: none`、`aria-hidden`，不参与命中测试和焦点顺序；
-- 配色：主光 `#c49a63`（`action.accent`），副光 `#9a7448`（`action.accentPressed`）；开发环境实测是 alpha 叠加（`mix-blend-mode: screen` 被祖先隔离层吃掉，声明保留但不作为语义依赖），画布 alpha 跟随亮度、未点亮像素完全透明；暖金只作为细线光迹，不形成大面积橙色渐变，不进入业务状态色；
-- 减少动态效果：`prefers-reduced-motion: reduce` 时不挂载组件（不是挂载后停用发射），与视频壁纸的"不自动播放"同义；
-- 生命周期：页面隐藏时随 `motion.visible` 卸载；窗口窄于 1180px、forced-colors、减少透明度时随背景层整体 `display: none`；组件只在指针进入、移动或点击后按需启动 RAF，`linger` 静默后自行清屏并停止动画循环；
-- 能力回退：WebGL2 或 `EXT_color_buffer_float` 不可用时组件静默退出，保留静态母图，不写错误状态、不改偏好；
-- 性能：`devicePixelRatio` 上限 2，`IntersectionObserver` 在不可见时暂停；
-- 边界：光迹不读取页面内容、不写业务状态、不修改 token；卡片、按钮、正文和弹层不叠加第二套光效；用户上传自定义图片或视频壁纸时主题仍然生效，但官方静态母图被替换。
+- Implementation: `apps/web/src/shared/ui/background/sword-light/`'s self-developed WebGL2 light trace, using the standard GPU stable-fluids pipeline (force and dye spreading along the pointer segment, velocity self-convection, divergence, Jacobi pressure iteration, pressure gradient projection, MacCormack dye convection, six-level mip bloom, exponential tone mapping synthesis), without introducing third-party component code;
+- Morphological constraints: The core is a slender bright line with an independent wide and thin halo. The head is close to the pointer and closes to a small dot, and the tail end is naturally tapered; the dye injection is saturated according to the channel, and any hand feeling parameters do not allow the head to pile up into a white wedge or allow the bright spot to cross the cursor; the pointer follows the critical damping spring analytical solution to ensure that the frame rate is independent and does not overshoot;
+- Mount point: shared background layer `WorkspaceBackgroundLayer`, conditional `scene === "farbound-journey"`, located above scrim and below the application surface, `pointer-events: none`, `aria-hidden`, not involved in hit testing and focus order;
+- Color matching: main light `#c49a63` (`action.accent`), secondary light `#9a7448` (`action.accentPressed`); the actual measurement in the development environment is alpha overlay (`mix-blend-mode: screen` is eaten by the ancestor isolation layer, declared to be retained but not used as a semantic dependency), canvas alpha Following the brightness, unlit pixels are completely transparent; the warm gold only acts as a thin line light trace, does not form a large area of orange gradient, and does not enter the business state color;
+- Reduce dynamic effects: `prefers-reduced-motion: reduce` does not mount the component (not disable launch after mounting), which is synonymous with "no automatic playback" of the video wallpaper;
+- Life cycle: `motion.visible` is uninstalled when the page is hidden; when the window is narrower than 1180px, forced-colors, and the transparency is reduced, it is `display: none` as a whole as the background layer; the component only starts RAF on demand after the pointer enters, moves, or is clicked, and `linger` clears the screen and stops the animation cycle after being silent;
+- Capability fallback: When WebGL2 or `EXT_color_buffer_float` is unavailable, the component exits silently, retains the static master image, does not write error status, and does not change preferences;
+- Performance: `devicePixelRatio` caps at 2, `IntersectionObserver` pauses when invisible;
+- Boundary: Light traces do not read page content, do not write business status, and do not modify tokens; cards, buttons, text, and pop-up layers do not superimpose the second set of light effects; the theme still takes effect when the user uploads a custom picture or video wallpaper, but the official static master image is replaced.
 
-## 10. 可读性与回退
+## 10. Readability and fallback
 
-背景永远不能牺牲工作可读性：
+Backgrounds should never sacrifice work readability:
 
-- 正文及小字至少 4.5:1，大字和有意义非文本边界至少 3:1；
-- 设置、诊断、审批等密集页面使用实色画布；弹窗、正文、代码块、输入框、表格、卡片和已选详情检查器保持阅读保护表面。普通工作区、对话和管理类一级页面允许背景透出；media-canvas 保留环境背景但保护其内容面板。新增模块通过共享 policy 分类，不能自行遮挡全窗背景；
-- 图片/视频只作为环境氛围，不承担业务状态；
-- 颜色无法可靠解析、资源未就绪、forced-colors、减少透明度或窗口过窄时回退到清晰 token-only surface；
-- 主题切换保留页面、焦点、滚动、草稿和 execution binding，不触发新的 Run。
+- At least 4.5:1 between main text and small text, and at least 3:1 between large text and meaningful non-text boundaries;
+- Use solid-color canvas for intensive pages such as settings, diagnosis, and approval; pop-up windows, text, code blocks, input boxes, tables, cards, and selected details inspectors maintain read-protected surfaces. Ordinary workspace, dialogue and management first-level pages allow the background to show through; media-canvas retains the environment background but protects its content panel. The new module is classified by shared policy and cannot block the full window background by itself;
+- Pictures/videos are only for the environment and atmosphere and do not bear responsibility for business status;
+- Fallback to a clear token-only surface when colors cannot be reliably parsed, resources are not ready, forced-colors, transparency is reduced, or the window is too narrow;
+- Theme switching preserves page, focus, scrolling, draft, and execution binding and does not trigger a new Run.
 
-## 11. 交付阶段
+## 11. Delivery Phase
 
-| 阶段 | 交付 | 放行条件 |
+| Stages | Delivery | Release Conditions |
 |---|---|---|
-| S0 | 新 Core IP 与启动动画 | 当前暂停，保留原 Logo；不阻挡主题接入 |
-| S1 | 六套内置主题、四套场景、缩略图与组件参数；移除导入/生成入口 | 内置验证、共享组件与全部主题/状态适配、首页/会话/管理页/浮层截图通过；美术确认单独记录 |
-| S2 | 自定义静态图片背景迁移到连续可见度 | 旧数据迁移、Web/Desktop 存储、预览、清除和恢复通过 |
-| S3 | 本地 MP4/WebM 动态壁纸 | 格式/大小/时长验证、播放/暂停/reduced-motion、资源释放和性能预算通过 |
-| S4 | 平台验收 | macOS arm64/x64、Windows 签名包、原生拖放、性能和可读性验收关闭 |
+| S0 | New Core IP and startup animation | Currently paused, retain the original logo; do not block theme access |
+| S1 | Six sets of built-in themes, four sets of scenes, thumbnails and component parameters; removal of import/generation entrance | Built-in verification, adaptation of shared components to all themes/states, passing of homepage/session/management page/overlay screenshots; separate record of art confirmation |
+| S2 | Custom static image background migration to continuous visibility | Legacy data migration, Web/Desktop storage, preview, purge and restore via |
+| S3 | Local MP4/WebM live wallpaper | Format/size/duration verification, play/pause/reduced-motion, resource release and performance budget passed |
+| S4 | Platform Acceptance | macOS arm64/x64, Windows signed packages, native drag and drop, performance and readability acceptance closure |
 
-P1 局部反馈和旧 P2 静态背景历史证据只作为回归基础，不关闭 S1–S4。
+P1 local feedback and old P2 static background historical evidence only serve as a basis for regression and do not close S1–S4.

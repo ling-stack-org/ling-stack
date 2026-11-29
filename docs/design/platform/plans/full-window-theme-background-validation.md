@@ -1,53 +1,53 @@
-# 整窗静态背景实现与本机验证记录（历史）
+# Whole window static background implementation and native verification record (history)
 
-> 已被后续实现接管。本页中的分支 SHA、远端提交差距、三档设置和测试数字均为历史快照；当前行为与验证读取[阅读与播放加固合同](../../clients/plans/theme-background-hardening-plan.md)及[当前验证记录](scene-theme-background-validation.md)。
+> Has been taken over by subsequent implementations. The branch SHA, remote commit gap, three-level settings and test numbers on this page are historical snapshots; current behavior and verification read [Read and Play Hardened Contract](../../clients/plans/theme-background-hardening-plan.md) and [Current Verification Record](scene-theme-background-validation.md).
 
 Status: historical local implementation evidence for the superseded static-image P2; not evidence for official scene themes, MP4/WebM wallpapers, continuous opacity, or the official-only theme boundary\
 Owner: theme and presentation delivery track\
-Last verified: 2026-10-21；2026-10-23 起由[官方场景主题与自定义媒体背景实施方案](full-window-theme-background-implementation-plan.md)接管后续交付\
+Last verified: 2026-10-21; From 2026-10-23, [Official scene theme and custom media background implementation plan](full-window-theme-background-implementation-plan.md) will take over subsequent delivery\
 Document type: implementation evidence and remaining acceptance gates\
-Source: `gansx/theme-background`，`912e3e8e835f68a0d62161e3d5694ce9f9f7c6cb` + 当前未提交改动；本轮完整文件摘要保存在本地 `.ling-stack/acceptance/theme-background-photo-refinement/source-snapshot.json`，前轮 P2 与圆形波纹证据保留为历史。当前 `origin/main` 为 `9be62fed`，本报告只证明所列源码快照，不代表已重新同步这 67 个提交。\
-Related: 当前[合同](../../clients/theme-background-motion-contract.md)、[任务](full-window-theme-background-implementation-plan.md)、[矩阵](full-window-theme-background-acceptance-matrix.md)；本文件只保留旧 P2 证据
+Source: `gansx/theme-background`, `912e3e8e835f68a0d62161e3d5694ce9f9f7c6cb` + No changes are currently committed; the complete file summary of this round is saved locally in `.ling-stack/acceptance/theme-background-photo-refinement/source-snapshot.json`, and the front wheel P2 with circular corrugation evidence is retained as history. The current `origin/main` is `9be62fed`. This report only proves the source code snapshot listed and does not mean that these 67 commits have been resynchronized. \
+Related: Current [Contract](../../clients/theme-background-motion-contract.md), [Task](full-window-theme-background-implementation-plan.md), [Matrix](full-window-theme-background-acceptance-matrix.md); this file only retains old P2 evidence
 
-## 已交付行为
+## delivered behavior
 
-“设置 → 界面偏好 → 背景”可选择或拖入单张本地图片，先预览，再应用；支持三档可见度、替换、取消和恢复默认背景。切主题保留图片，材质读取新主题语义色；清除背景不重置主题。
+"Settings → Interface Preferences → Background" allows you to select or drag in a single local image, preview it first, and then apply it; it supports three levels of visibility, replacement, cancellation and restoration of the default background. Changing the theme retains the picture, and the material reads the new theme semantic color; clearing the background does not reset the theme.
 
-共享头部检查在解码前限制输入：PNG、JPEG、静态 WebP；16 MiB、单边 8192、1600 万像素。APNG、动画 WebP、其他格式、伪扩展名和超界头部拒绝。方向/色彩规范化后，等比例缩小到单边 2560、400 万像素以内，不放大、不裁切；保存 PNG 仍有 16 MiB 硬限制。Web 使用高质量 sRGB Canvas 缩放，输出大小先于数组分配检查；Desktop 调用现有 Rust helper 的显式 `--background` 模式，artifact 原调用保留原尺寸语义。预览与提交使用同一规范化 PNG，界面告知保存尺寸，源文件保持不变。既有持久描述仍可读取此前有效的较大背景。主题包 D1=A 和 Quick D3=A 保持原边界。
+Shared header check limits input before decoding: PNG, JPEG, static WebP; 16 MiB, 8192 per side, 16 Megapixels. APNG, animated WebP, other formats, pseudo-extensions, and out-of-bounds header rejections. After direction/color normalization, the image is scaled down to within 25.6 and 4 million pixels on one side without enlarging or cropping; there is still a hard limit of 16 MiB when saving PNG. Web uses high-quality sRGB Canvas scaling, and output size is checked before array allocation; Desktop calls the explicit `--background` mode of the existing Rust helper, and the artifact original call retains original size semantics. The same normalized PNG is used for preview and submission. The interface tells you the saving size and the source file remains unchanged. Existing persistent descriptions can still read the larger context that was previously valid. Theme packages D1=A and Quick D3=A maintain the original boundaries.
 
-Web 在 `ling-stack-ui2` v4 新增两个独立 store，同一事务发布图片、revision、引用和当前回执。旧主题与草稿保留，连接响应 versionchange，blocked 可恢复，迟到连接关闭。Desktop 在 `userData/backgrounds` 下保存，主进程串行化、同卷暂存、同步文件、原子替换配置后回收；配置是恢复权威。两端均阻止 stale revision、重复 ID 改 payload 和 clear 后的旧请求复活。
+Web added two independent stores in `ling-stack-ui2` v4. The same transaction publishes pictures, revisions, references and current receipts. Old topics and drafts are retained, connections respond to versionchange, blocked is resumable, late connections are closed. Desktop is saved under `userData/backgrounds`, and is recycled after serialization of the main process, temporary storage in the same volume, synchronization of files, and atomic replacement of configuration; the configuration is the restoration authority. Both ends prevent stale revision, duplicate ID change payload and resurrection of old requests after clear.
 
-App 根部只有一张装饰图片，使用统一 `cover center`；普通工作区、桌面窗口顶部栏和展开 dock 透出同一坐标，顶部栏左侧前导区复用侧栏材质，中间标题区与工作区材质一致，正文、代码、输入与弹层继续使用不透明表面。保护路由、forced colors、减少透明度及窄窗优先回退；1280 以下强档限为均衡。材质比较黑/白最坏底色，必要时增加覆盖；无法可靠解析颜色时不透明。背景变化不重挂 AppShell，也不改变执行引擎选择。
+There is only one decorative image at the root of the app, using the same `cover center`; the common workspace, the top bar of the desktop window, and the expanded dock reveal the same coordinates. The leading area on the left side of the top bar reuses the sidebar material. The middle title area has the same material as the workspace. The text, code, input, and pop-up layers continue to use opaque surfaces. Protect routing, forced colors, reduce transparency and narrow window priority fallback; strong limits below 1280 are balanced. The material is relatively black/white and has the worst background color, increase coverage if necessary; it is opaque when the color cannot be reliably resolved. Background changes do not rehang AppShell, nor do they change execution engine selection.
 
-首页与普通工作区共用 0.55 / 0.40 / 0.25 三档全窗遮罩。主画布使用主题解析的稳定轻材质，让三档真实改变照片可见度。桌面窗口顶部栏也接入同一材质：左侧标题栏前导区与侧栏使用 0.68 结构底色，中间标题栏和窗口控制区与工作区使用同一透明材质；背景模式不绘制贯穿整窗的底部分隔线，设置、审批等保护路由继续使用不透明标题栏及原有结构分隔。侧栏浅色、深色都使用 0.68 结构底色，默认菜单行、分组标题和普通列表行保持透明；仅悬停、选中和键盘焦点使用主题 `action.selection` 表面，背景启用时弱化文字使用 `text.default`。因此 balanced 下侧栏连续透出照片，不形成逐行横框，菜单内容和焦点仍保持清楚；未知颜色语法回退不透明侧栏。标题与标志不增加局部黑底，标题只使用紧贴文字的主题底色晕影；快捷按钮、正文、代码、输入和弹层继续保持清晰实底。未设背景时标题与标志仍居中。
+The home page shares 0.55 / 0.40 / 0.25 three-level full window masking with the normal workspace. The main canvas uses theme-resolved stable and lightweight materials to allow three levels of real change in photo visibility. The top bar of the desktop window is also connected to the same material: the left title bar leading area and side bar use 0.68 structural background color, and the middle title bar and window control area use the same transparent material as the work area; the background mode does not draw the bottom divider that runs through the entire window, and protection routes such as settings and approval continue to use the opaque title bar and the original structural separation. Both light and dark colors of the sidebar use the 0.68 structural background color. The default menu row, group title and ordinary list row remain transparent; only hover, selection and keyboard focus use the theme `action.selection` surface. When the background is enabled, the weakened text uses `text.default`. Therefore, the balanced lower sidebar continuously reveals the photo without forming a line-by-line horizontal frame, and the menu content and focus remain clear; the unknown color syntax falls back to the opaque sidebar. The title and logo do not add a partial black background. The title only uses the theme background color vignetting that is close to the text; the shortcut buttons, text, code, input and pop-up layers continue to maintain clear and solid backgrounds. When no background is set, the title and logo remain centered.
 
-文件位于有效拖放区时显示 1px 主题焦点色边界和 5% 强调色底。放下文件后，距离落点最近的边缘出现一段 56px × 2px 的焦点色微光，沿边缘移动约 13px，在 180ms 内淡出；背景导入同时把业务状态改为“已接收，正在处理…”。减少动态效果和强制颜色模式不渲染移动微光，只保留静态边界与状态文字。圆形波纹已从实现、测试和当前证据中移除。
+The file displays a 1px theme focus color border and a 5% accent color base when it is in a valid drop zone. After dropping the file, a 56px × 2px focus color shimmer appears on the edge closest to the drop point, moves about 13px along the edge, and fades out within 180ms; the background import also changes the business status to "Received, Processing...". Reduce dynamic effects and force color mode do not render moving shimmer, leaving only static borders and status text. Circular ripples have been removed from implementation, testing, and current evidence.
 
-草稿、持久偏好和可渲染资源分别拥有状态。候选处理串行，更新 generation 后丢弃迟到解码；离开设置清理草稿，已发出的持久提交由全局控制器核对。刷新合并为单个处理队列；释放 ImageBitmap、Canvas、候选与 object URL。静态背景没有持续动画或计时器。提交回执丢失后重新读取权威；已确认提交即使随后读图失败，也保留其偏好并回退纯色。
+Drafts, persistent preferences, and renderable resources each have state. Candidates are processed serially, late decodes are discarded after updating the generation; drafts are left set to clean up, and issued persistent commits are checked by the global controller. Flushes are merged into a single processing queue; ImageBitmap, Canvas, candidates and object URLs are released. Static backgrounds have no ongoing animation or timer. Reread authority after a submission receipt is lost; confirmed submissions retain their preferences and fall back to solid color even if subsequent image reading fails.
 
-## 本机证据
+## native evidence
 
-执行机为 macOS arm64；Chromium 的设备配置使用 Desktop Chrome UA，不代表 Windows 原生验收。Web 为当前工作树的 Vite 源码及最新工作区依赖 dist；daemon 使用受控 fixture，不运行模型或真实 Run。本轮交互与录屏由 Playwright 驱动实际 Chromium 完成，未把旧 IAB 截图当作当前材质证据。
+The execution machine is macOS arm64; Chromium's device configuration uses Desktop Chrome UA, which does not represent Windows native acceptance. Web is the Vite source code of the current working tree and the latest workspace dependency dist; the daemon uses controlled fixtures and does not run models or real Runs. This round of interaction and screen recording was completed by Playwright driving the actual Chromium, and the old IAB screenshots were not used as evidence of the current material.
 
-| 检查 | 本轮结果与证明范围 |
+| Inspection | Results and scope of proof of this round |
 |---|---|
-| UI 纯测试 | 7 项通过：背景模型、内容材质最坏底色、主画布 balanced 对比度与三档单调可见度、侧栏跨明暗主题透出与菜单/焦点对比度、资源限制与输出尺寸 |
-| 本地化 | 55/55 catalog、6806 键通过；本轮 25 个 `background.*` 键在 53 个目标语言中增量翻译，中英文来源保持人工文案 |
-| Desktop focused tests | 7 项通过：背景仓库、IPC、真实照片 codec、崩溃检查点与故障清理；无关 handlers 保留 |
-| Chromium E2E | 14 项 P2 + 7 项 P1 通过；2026-10-21 顶部连续材质与侧栏调整后，`full-window-background` 为 14 passed、1 个独立录屏用例按设计跳过，`dark-photo-visual-acceptance` 为 1 passed。覆盖真实照片、统一三档遮罩、无顶部贯穿分隔线、侧栏默认透明行与交互态、无标题黑底、56px × 2px / 180ms 主题焦点色边缘微光、reduced-motion、IndexedDB、升级阻塞、跨标签页、事务失败、损坏、20 轮资源回收、迟到解码及原生选择五种状态 |
-| 实际 Electron | 真实 4K 照片经生产 preload + IPC + 主进程仓库 + native codec 缩为 2560×1150；保存 → 完整退出进程 → 恢复 → 清除 → 再次完整退出 → 无图；临时 userData 隔离，未签名开发运行 |
-| 崩溃恢复 | 在 asset-staged、asset-published、config-staged、config-published 检查点直接退出独立 Node 子进程；重新创建仓库后，提交点前无图、之后有图；暂存回收 |
-| 当前视觉证据 | Fronalpstock 与 Dark mountain panorama 两张有许可的真实照片；暗色照片覆盖 light 三档与 dark balanced，顶部照片连续且无贯穿分隔线、标题无局部底板、正文/输入实底；另有 light balanced 侧栏及顶部栏默认、悬停、键盘焦点和选中态截图，计算样式确认标题栏主区域与工作区一致、前导区与侧栏一致、结构层 0.68、默认菜单与分组层透明，浏览器 console/page error 监听为零 |
-| 动态证据 | 原速 WebM 记录真实 CSS 时长的卡片柔光、绿色拖入边界和 180ms 边缘微光；另存标明 4 倍慢放的局部片段。合成文件拖放事件不能替代 Finder/Explorer 跨窗验收 |
-| 编译与规范 | Web / Desktop TypeScript、Web production build、lint、Web check:i18n、完整 55 语言 catalog 审核通过；文档链接、许可证、public safety、diff whitespace 见本轮最终检查 |
+| UI pure test | 7 passes: background model, worst background color of content material, main canvas balanced contrast and three levels of monotone visibility, sidebar translucency across light and dark themes and menu/focus contrast, resource limits and output size |
+| Localization | 55/55 catalog, 6806 keys passed; 25 `background.*` keys in this round were incrementally translated in 53 target languages, and Chinese and English sources maintained manual copywriting |
+| Desktop focused tests | 7 passes: background repository, IPC, real photo codec, crash checkpoints and fault cleanup; irrelevant handlers retained |
+| Chromium E2E | 14 items P2 + 7 items P1 passed; 2026-10-21 After the adjustment of the top continuous material and side bar, `full-window-background` is 14 passed, 1 independent screen recording use case is skipped as designed, and `dark-photo-visual-acceptance` is 1 passed. Covering real photos, unified three-level mask, no top through divider, default transparent rows and interactive states in the sidebar, untitled black background, 56px × 2px / 180ms theme focus color edge shimmer, reduced-motion, IndexedDB, upgrade blocking, cross-tab page, transaction failure, damage, 20 rounds of resource recycling, late decoding and native selection five states |
+| Actual Electron | Actual 4K photos produced preload + IPC + main process repository + native codec reduced to 2560×1150; save → full exit process → restore → clear → full exit again → no picture; temporary userData isolation, unsigned development run |
+| Crash recovery | Directly exit the independent Node sub-process at asset-staged, asset-published, config-staged, config-published checkpoints; after re-creating the repository, there are no pictures before the submission point, but there are pictures after; temporary storage recycling |
+| Current visual evidence | Two real photos with permission from Fronalpstock and Dark mountain panorama; the dark photo covers three levels of light and dark balanced, the top photo is continuous without dividing lines, the title has no partial bottom plate, and the text/input solid bottom; there is also a light balanced sidebar and top bar default, hover, keyboard focus and selected state screenshots, the calculation style confirms that the main area of the title bar is consistent with the workspace, the leading area is consistent with the sidebar, the structural layer is 0.68, the default menu and grouping layer are transparent, and the browser console/page error monitoring is zero |
+| Dynamic Evidence | Original speed WebM records card soft light, green drag-in border and 180ms edge shimmer with real CSS duration; save local clips marked with 4x slow playback. Synthetic file drag and drop events cannot replace Finder/Explorer cross-window acceptance |
+| Compilation and specification | Web / Desktop TypeScript, Web production build, lint, Web check: i18n, complete 55 language catalog approved; document link, license, public safety, diff whitespace see this round of final inspection |
 
-本轮当前证据位于 `.ling-stack/acceptance/theme-background-photo-refinement/unified-material-edge-glint/`：`video.webm` 是原速完整录屏，`edge-glint-4x.webm` 是标明 4 倍慢放的局部复核片段，`green-photo-home.png` 与 `opaque-conversation.png` 分别证明首页统一材质和会话实底，`motion-markers.json` 记录微光的 0.18s、主题焦点色与最近边缘。旧 `.ling-stack/acceptance/theme-background-p2/` 及本目录其他圆形波纹文件只作历史证据。
+The current evidence of this round is located at `.ling-stack/acceptance/theme-background-photo-refinement/unified-material-edge-glint/`: `video.webm` is a complete screen recording at original speed, `edge-glint-4x.webm` is a partial review clip marked with 4x slow playback, `green-photo-home.png` and `opaque-conversation.png` Proving the uniform material of the home page and the real session background respectively, `motion-markers.json` records 0.18s of shimmer, theme focus color and nearest edge. The old `.ling-stack/acceptance/theme-background-p2/` and other circular corrugated files in this directory are for historical evidence only.
 
-浅色/深色照片可见度证据位于 `.ling-stack/acceptance/theme-background-photo-refinement/light-dark-photo/`：输入为 Wikimedia Commons 的 [Dark mountain panorama](https://commons.wikimedia.org/wiki/File:Dark_mountain_panorama.jpg) 3840×2051 缩略图（Dreamy Pixel / Ales Krivec，CC BY 4.0，SHA-256 `36cfa069101785df232908458551dacf7c333d1398c03ddb3c913926dd907701`）；`ling-light-*-dark-photo-home.png` 记录浅色三档，`ling-dark-balanced-dark-photo-home.png` 记录深色均衡档，`browser-evidence.json` 记录实际 CSS、图片摘要以及零 console/page error。该图片与截图只作本地验收证据，不作为产品内置壁纸。
+Light/dark photo visibility evidence at `.ling-stack/acceptance/theme-background-photo-refinement/light-dark-photo/`: Input as [Dark mountain panorama](https://commons.wikimedia.org/wiki/File:Dark_mountain_panorama.jpg) 3840×2051 thumbnail from Wikimedia Commons (Dreamy Pixel / Ales Krivec, CC BY 4.0, SHA-256 `36cfa069101785df232908458551dacf7c333d1398c03ddb3c913926dd907701`); `ling-light-*-dark-photo-home.png` records the light third level, `ling-dark-balanced-dark-photo-home.png` records the dark equalization level, `browser-evidence.json` records the actual CSS, image summary, and zero console/page errors. The pictures and screenshots are only used as evidence of local acceptance and are not used as product built-in wallpapers.
 
-侧栏与顶部栏分层证据位于 `.ling-stack/acceptance/theme-background-photo-refinement/sidebar-material/`：`ling-light-balanced-dark-photo-home.png` 与 `ling-dark-balanced-dark-photo-home.png` 记录相同 0.68 结构底色下的明暗主题效果，且照片连续覆盖标题栏；`ling-light-balanced-sidebar-hover.png`、`ling-light-balanced-sidebar-focus.png` 和 `ling-light-balanced-sidebar-selected.png` 记录局部交互表面；`browser-evidence.json` 绑定输入图片、标题栏/侧栏计算样式、视口及零 console/page error。2026-10-20 另用现有 IAB 标签页通过可见系统文件选择器重新导入并应用同一照片，确认浅色侧栏空白区连续显示山体，菜单与输入卡保持清楚；该人工复核使用当前 Vite 源码，未代替安装包验收。
+Evidence of sidebar and topbar layering is in `.ling-stack/acceptance/theme-background-photo-refinement/sidebar-material/`: `ling-light-balanced-dark-photo-home.png` and `ling-dark-balanced-dark-photo-home.png` record the same 0.68 light and dark theme effect on the structural background, and the photo continuously covers the title bar; `ling-light-balanced-sidebar-hover.png`, `ling-light-balanced-sidebar-focus.png` and `ling-light-balanced-sidebar-selected.png` records the local interaction surface; `browser-evidence.json` binds the input image, title bar/sidebar calculation style, viewport and zero console/page error. 2026-10-20 Use the existing IAB tab to re-import and apply the same photo through the visible system file selector, confirm that the mountain is continuously displayed in the white space of the light sidebar, and the menu and input card remain clear; this manual review uses the current Vite source code and does not replace the installation package acceptance.
 
-主要复验命令：
+Main retest commands:
 
 ```sh
 corepack pnpm --filter @ling-stack/ui-react build
@@ -63,48 +63,48 @@ corepack pnpm --filter @ling-stack/desktop exec node --test tests/background-rep
 corepack pnpm --filter @ling-stack/desktop exec node tests/background-electron-smoke.mjs
 ```
 
-Desktop codec 测试先运行 daemon 的 `scripts/build-image-sanitizer.mjs`；资源路径测试先构建 Web。Electron smoke 在本机 macOS 使用安装于当前项目的 Electron，不替代完整产品启动与包内资源验证。其他平台必须使用其实际 helper 和 Electron executable。
+The Desktop codec test first runs the daemon's `scripts/build-image-sanitizer.mjs`; the resource path test first builds the Web. Electron smoke uses Electron installed in the current project on native macOS and does not replace full product startup and verification of in-package resources. Other platforms must use its actual helpers and Electron executable.
 
-## 性能起点
+## Performance starting point
 
-本轮使用有细节的真实照片，不使用纯色或渐变图作为视觉/性能依据；微型合成输入仅用于协议与边界测试。
+This round uses real photos with details, and does not use solid colors or gradient images as visual/performance basis; micro-synthetic input is only used for protocol and boundary testing.
 
-| 照片 | 输入 → 保存尺寸 | native 处理约耗时 |
+| Photo | Input → Save size | Approximate time for native processing |
 |---|---|---|
-| 用户提供的雪山照片 | 4096×2304 → 2560×1440 | 306ms |
-| Hannes Röst 的 Fronalpstock | 3840×1725 → 2560×1150 | 118ms |
-| Richard Palmer 的 Lake Mapourika | 2048×1536 → 2048×1536，不放大 | 48ms |
+| Snow mountain photos provided by users | 4096×2304 → 2560×1440 | 306ms |
+| Fronalpstock by Hannes Röst | 3840×1725 → 2560×1150 | 118ms |
+| Lake Mapourika by Richard Palmer | 2048×1536 → 2048×1536, no zoom | 48ms |
 
-两张网络照片来自 Wikimedia Commons，均使用 CC BY-SA 3.0；Fronalpstock 作为测试 fixture，其来源/许可见 [fixture 说明](../../../../apps/web/e2e/fixtures/README.md)，湖景仅存本地验收目录。不是产品内置背景。
+Two web photos are from Wikimedia Commons, both using CC BY-SA 3.0; Fronalpstock is used as a test fixture, its source/license can be found in [fixture description](../../../../apps/web/e2e/fixtures/README.md), and only the local acceptance directory exists for Lakeview. It is not a built-in background of the product.
 
-本机 Chromium 的 Fronalpstock 测量：1440×960 / DPR 1，处理约 315ms，应用约 160ms，PNG 6,348,908 字节。固定预算仍为处理和应用各小于 2 秒。20 轮替换/取消/清除后 object URL 为 0，强制 GC 后 renderer JS heap 增量 1,014,732 字节，预算 16 MiB。精确读数以本轮 `performance.json` / `resource-cycles.json` / `native-photos.json` 为准。前轮渐变图读数仅为历史，不能替代此轮照片证据。
+Fronalpstock measurements for native Chromium: 1440×960 / DPR 1, ~315ms processed, ~160ms applied, PNG 6,348,908 bytes. The fixed budget is still less than 2 seconds each for processing and application. After 20 rounds of replacement/cancel/clear, the object URL is 0. After forcing GC, the renderer JS heap increment is 1,014,732 bytes, and the budget is 16 MiB. The accurate reading is based on the current round `performance.json` / `resource-cycles.json` / `native-photos.json`. Front wheel gradient chart readings are historical only and are not a substitute for photographic evidence of this wheel.
 
-动态演示的 `video.webm` 保持实际时长；`edge-glint-4x.webm` 是局部 4 倍慢放，产品动画仍为 180ms。`motion-markers.json` 记录主题焦点色、最近边缘和时长。静态背景本身没有动画；视频/程序背景未实现。
+The dynamic demonstration of `video.webm` maintains the actual duration; `edge-glint-4x.webm` is a local 4x slow playback, and the product animation is still 180ms. `motion-markers.json` records the theme focus color, nearest edge and duration. Static backgrounds themselves are not animated; video/procedural backgrounds are not implemented.
 
-这些预算只覆盖指定 fixture、执行机和测量口径；JS heap 不包含图片解码内存、GPU 和整个进程 RSS。静态图无空闲动画；输入像素限制和候选串行属于硬上界。各平台仍需记录 4K/上界图的 native RSS、DPR、空闲 trace 和响应时延，才能关闭 BG-22。
+These budgets only cover specified fixtures, executors, and measurement calibers; the JS heap does not include image decoding memory, GPU, and entire process RSS. There is no idle animation for static images; input pixel limits and candidate sequences are hard upper bounds. Each platform still needs to record the native RSS, DPR, idle trace and response latency of the 4K/upper bound map before turning off BG-22.
 
-## 矩阵状态与放行边界
+## Matrix status and release boundaries
 
-以下为本机已有证据；“局部通过”表示不能关闭整条矩阵要求。各目标安装包全部保持待验收。
+The following is the existing evidence for this machine; "partially passed" means that the entire matrix requirement cannot be closed. All target installation packages are kept pending acceptance.
 
-| ID | 本机结论 | 未关闭部分 |
+| ID | Native Conclusion | Unclosed Parts |
 |---|---|---|
-| BG-01/02 | 共享头部、浏览器处理、实际 codec 的格式/方向/色彩与限制通过 | 目标包格式全集和平台色彩显示复验 |
-| BG-03/04 | 单根图片、主题保图、只换图保色、dock 和状态自动化通过 | 各平台原生窗体与展开组合截图 |
-| BG-05/06 | 最坏底色纯测试；真实照片三档、light/dark/green 首页与工作区统一遮罩；侧栏结构跨明暗主题固定 0.68、默认行透明，hover/focus/selected 语义实底；背景模式顶部无贯穿分隔线；标题无局部黑底；会话/输入实底；不确定颜色不透明 | 极端图片与自定义主题全集的人工可读性检查 |
-| BG-07/08 | 中央策略全部保护 surface 的纯测试，设置/强制颜色/窄窗运行测试 | OS 减少透明度偏好、各保护业务路由及弹层全集 |
-| BG-09 | 预览/取消/应用/清除与硬刷新通过 | 各目标包的相同操作 |
-| BG-10/11/12 | 原子性、重复回执、stale writer、清除旧请求、失败恢复、迟到解码、提交中离开设置通过 | 目标包实测相同故障 |
-| BG-13 | main-frame sender、exact payload、字节界限、受管路径/符号链接及 handler 并存通过 | 目标包的同用户权限边界实测 |
-| BG-14 | 独立进程四个提交检查点退出/重开通过 | 目标包强退与清理期间的中断复验 |
-| BG-15/16 | 缺失/损坏保留引用、纯色恢复；Web reload 与实际 Electron 完整进程重启通过 | 延迟启动录屏、签名包首帧与系统恢复 |
-| BG-17 | 20 轮 URL/heap、离开设置、串行候选与释放通过 | 上界图长期 native/GPU 内存与窗口隐藏轨迹 |
-| BG-18 | 中英文目录、英文自动化、键盘应用/取消、单次状态播报通过；减少动态时无移动微光 | 完整屏幕阅读器和 OS 选择器键盘验收 |
-| BG-19 | 7 项 P1 回归通过，Quick 仍只生成 tokens；主题焦点色、56px × 2px 和 180ms 有自动化断言 | 各目标包安装/导入全集 |
-| BG-20 | native ready/blocked/pending/error 与 Pi 的草稿、焦点、发送权限不变，无额外 Run | 各包真实 engine profile、文本选择、滚动和工作区切换组合 |
-| BG-21 | 前轮 IAB 真实文件选择仍适用；本轮 Chromium synthetic drop 通过 | Finder/Explorer 跨窗真实拖放、多文件/取消原生选择器全集 |
-| BG-22 | 真实 4K 照片缩小、处理/提交时延和 JS heap 起点固定，局部通过 | native RSS / GPU / 高 DPR 与目标机器预算 |
-| BG-23 | 缺能力不写 Web 背景 store；codec 实际调用、退出/超时/取消；实际 Electron IPC 通过 | 最终包资源/错架构/缺失、签名后摘要与辅助窗检查 |
-| BG-24 | v3→v4 保留主题/草稿、blocked 后恢复、跨 tab 冲突；保留 v4 opener 的兼容读取通过 | 实际回退安装包与重新升级；不能使用旧 v3 opener 回退或删 DB |
+| BG-01/02 | Shared headers, browser processing, actual codec format/direction/color and restrictions passed | Complete set of target package formats and platform color display recheck |
+| BG-03/04 | Single picture, theme preservation, color preservation only when changing pictures, dock and status automation passed | Screenshots of the native form and expansion combination of each platform |
+| BG-05/06 | Pure test of the worst background color; real photo three levels, light/dark/green homepage and workspace unified mask; sidebar structure fixed across light and dark themes 0.68, default row transparency, hover/focus/selected semantic solid bottom; no penetrating divider at the top of the background mode; no partial black bottom for the title; session/input solid bottom; uncertain color opacity | Human readability check of the complete collection of extreme pictures and custom themes |
+| BG-07/08 | Pure test of central strategy to protect all surfaces, setting/forced color/narrow window running test | OS reduced transparency preference, various protection service routing and elastic layer set |
+| BG-09 | Preview/Cancel/Apply/Clear and Hard Refresh Pass | Same operations for each target package |
+| BG-10/11/12 | Atomicity, duplicate receipts, stale writer, clearing old requests, failure recovery, late decoding, leaving during submission settings passed | The same failure was measured in the target package |
+| BG-13 | Main-frame sender, exact payload, byte limits, managed paths/symbolic links and handlers coexist and pass | Same-user permission boundary measurement of target package |
+| BG-14 | Exit/restart of four submission checkpoints of an independent process | Interruption re-examination during forced exit and cleanup of target package |
+| BG-15/16 | Missing/corrupted retained references, solid color recovery; Web reload and actual Electron complete process restart passed | Delayed start screen recording, first frame of signature package and system recovery |
+| BG-17 | 20 rounds of URL/heap, leave settings, serial candidates and release passes | Upper bound graph long-term native/GPU memory and window hidden traces |
+| BG-18 | Chinese and English catalogs, English automation, keyboard apply/cancel, single status broadcast passed; no movement shimmer when reducing dynamics | Full screen reader and OS selector keyboard acceptance |
+| BG-19 | 7 items of P1 regression passed, Quick still only generates tokens; theme focus color, 56px × 2px and 180ms have automated assertions | Complete set of installation/import of each target package |
+| BG-20 | native ready/blocked/pending/error and Pi's draft, focus, and send permissions remain unchanged, no additional Run | Each package's real engine profile, text selection, scrolling, and workspace switching combinations |
+| BG-21 | The previous round of IAB real file selection is still applicable; this round of Chromium synthetic drop passed | Finder/Explorer cross-window real drag and drop, multi-file/cancel native selector complete set |
+| BG-22 | Real 4K photo reduction, processing/commit latency and JS heap starting point fixed, partial pass | native RSS / GPU / high DPR and target machine budget |
+| BG-23 | Lack of ability to write Web background store; codec actual call, exit/timeout/cancellation; actual Electron IPC pass | final package resources/wrong architecture/missing, post-signing summary and auxiliary window check |
+| BG-24 | v3→v4 retains themes/drafts, recovery after blocked, and cross-tab conflicts; retains the compatible read pass of v4 opener | Actual rollback of the installation package and re-upgrade; cannot use the old v3 opener to roll back or delete DB |
 
-T1–T6 的实现已落地，本机可操作验证已执行；55 语言 catalog 门槛已关闭。T7 的完整矩阵放行仍有人工/性能项，T8 未关闭。macOS arm64/x64、Windows 的签名安装包、Finder/Explorer 原生拖放、native 内存与回退安装包尚无本轮证据，不能标记产品跨平台完成。视频、程序背景、自动取色与主题包运行时 artwork 继续不开放。
+The implementation of T1–T6 has been implemented, and native operational verification has been performed; the 55 language catalog threshold has been closed. T7 still has labor/performance items on full matrix release, T8 is not closed. Signed installation packages for macOS arm64/x64, Windows, Finder/Explorer native drag-and-drop, native memory, and fallback installation packages have no current evidence, and the product cannot be marked as cross-platform completed. Video, program background, automatic color selection and theme pack runtime artwork will continue to be unavailable.

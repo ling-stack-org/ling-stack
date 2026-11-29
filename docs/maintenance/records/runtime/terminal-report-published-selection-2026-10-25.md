@@ -1,35 +1,35 @@
-# TerminalReport：已提交证据与已发布结果分开选择
+# TerminalReport: Select submitted evidence and published results separately
 
-## 已复现问题
+## Problem has been reproduced
 
-R11 的 generation 2 已真正发布 canonical `terminal_report` Item；随后恢复生成的
-generation 3 已提交 fallback，但因 `source_turn_conflict` 未发布。默认集合查询只按
-最新 committed/fallback 选择，导致 generation 2 被遮住；前端正确拒绝没有匹配锚点的
-generation 3，最终既没有收尾，也没有变更卡。真实 GET-only captures 177/178 保留原始证据。
+Generation 2 of R11 has actually been released canonical `terminal_report` Item; then restore the generated
+generation 3 has submitted fallback, but due to `source_turn_conflict` Not published. The default collection query only presses
+Latest committed/fallback selection, causing generation 2 to be obscured; frontend correctly rejects no matching anchors
+Generation 3, in the end, there was neither finishing nor change cards. True GET-only captures 177/178 Retain original evidence.
 
-## 契约
+## contract
 
-- `effectiveOnly` 原有内部语义不变：选择每个 source 最新 committed/fallback。
-- 新增内部 `publishedOnly`：必须有准确匹配的 committed canonical result Item。
-  同时校验 workspace/channel、存在时的 thread/turn、原用户 source Item 归属，以及 payload 的
-  report/generation/source/fingerprint/outcome；只接受无私有 owner 的 `channel`/
-  `thread_participants` 可见性，私有/操作员专用锚点不参与展示。单有 `result_item_id` 不能证明发布。
-- 两个选项组合：只在已发布集合中选择最新 generation，筛选和去重均先于 LIMIT。
-  未发布/断链/错误锚点的新版不能遮住最后真实发布的版本。
-- 普通/频道默认报告集合和普通上下文事实选择采用组合查询；`includeHistory=true` 仍保留
-  已提交未发布的审计历史，详情和协调器恢复策略不变。普通会话详情原有 result Item 校验不放宽。
-- 审批 post-commit 收据仍读取最新 committed 证据，并要求对应出版证明；不得用旧报告替代
-  当前审批效果是否完成的校验。
+- `effectiveOnly` The original internal semantics remain unchanged: select the latest committed/fallback for each source.
+- Add internal `publishedOnly`: There must be an exact matching committed canonical result Item.
+  At the same time, verify the workspace/channel, thread/turn when it exists, the original user source Item ownership, and the payload
+  report/generation/source/fingerprint/outcome; only accepts those without private owner `channel`/
+  `thread_participants` Visibility, private/operator-specific anchors do not participate in presentation. Alone `result_item_id` Cannot prove release.
+- Combination of two options: select only the latest generation in the published collection, filtering and deduplication before LIMIT.
+  Unreleased/broken links/wrongly anchored new versions cannot obscure the last truly released version.
+- Common/channel default report collection and common context fact selection using combined queries;`includeHistory=true` remain
+  Unpublished audit history has been committed, details and coordinator recovery policy unchanged. The original result item verification of ordinary session details will not be relaxed.
+- Approval of post-commit receipts still reads the latest committed evidence and requires corresponding publication certificates; old reports cannot be replaced
+  Verification of whether the current approval effect is completed.
 
-## 不做的事
+## Things not to do
 
-不修改发布/结算事务、不允许 succeeded Turn 重结算、不重开成功 Turn、不自动重放工具、
-不写真实历史、不补造锚点、不删除孤立报告、不放宽 UI exact-anchor guard、不新增表。
-成功 Turn 同终态内容修订需要独立的不重结算发布契约，不属于本修复。
+Do not modify the release/settlement transaction, do not allow successful Turn re-settlement, do not reopen successful Turn, do not automatically replay the tool,
+No real history is written, no anchor points are created, no orphan reports are deleted, no UI exact-anchor guard is relaxed, and no new tables are added.
+Successful Turn and final state content modification require an independent non-re-settlement release contract and are not included in this fix.
 
-## 验证
+## verify
 
-原生回归通过实际 SQLite、真实发布入口和临时 Daemon HTTP 路由覆盖：发布失败保留旧结果；
-悬空/错误 marker；LIMIT 前过滤；合法 blocked→retry→success 的发布替换；普通和频道列表；
-无发布记录时默认空；审计保留所有版本。假模型/合成 Run 不是 live 模型或 GUI 验收。
-修改后必须用精确后继 QA 包只读打开 R11，核验收尾与变更卡，不重新执行其工具。
+Native regression via real SQLite, real publishing portal and temporary Daemon HTTP routing coverage: publishing failure retains old results;
+Dangling/error marker; pre-LIMIT filtering; release replacement of legal blocked→retry→success; normal and channel lists;
+If there is no release record, it will be empty by default; all versions will be retained for auditing. Fake model/synthetic run is not a live model or GUI acceptance.
+After modification, R11 must be opened read-only with the exact successor QA package to verify the closing and change cards without re-executing its tools.

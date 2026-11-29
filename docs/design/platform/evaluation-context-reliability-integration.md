@@ -1,535 +1,534 @@
-# evaluation 上下文可靠性：四项联合实施设计
+# Evaluation of contextual reliability: Four joint implementation designs
 
 Date: 2026-09-07
-Status: DESIGN_INTEGRATED / PARTIAL_IMPLEMENTATION。H1-A 已验证，H3 检索/引用 WIP 已进入全量回归，私有策略待重新审定；完整四项、模型与 GUI 验收未完成。
-Baseline: 恢复分支 HEAD 284f8c3c，已授权的 main 76790031 为 no-commit merge；保留全部 WIP。
+Status: DESIGN_INTEGRATED / PARTIAL_IMPLEMENTATION. H1-A has been verified, H3 retrieval/citation WIP has entered full regression, and the private strategy needs to be re-examined; the complete four items, model and GUI acceptance have not been completed.
+Baseline: Restore branch HEAD 284f8c3c, authorized main 76790031 as no-commit merge; retain all WIP.
 
-## 1. 范围与现有能力
+## 1. Scope and existing capabilities
 
-用户先要求六项一起完成，随后在结构化问题中选择“四项并入，增强项后置”。本文件按最后
-确认执行：H1 会话摘要失败处理、H2 单次长 Run 压缩、H3 Memory 正确性与新鲜度、
-H4 工具结果预算均在本批完整实施及验收。后台自动经验提炼、语义检索实现和评测后置。
-不将中文词法召回声称为语义检索，不将已有 candidate 接口声称为后台自动学习。
+The user is first asked to complete the six items together, and then selects "the four items are merged, and the enhanced items are placed later" in the structured question. This document is last
+Confirm execution: H1 session summary failure handling, H2 single long run compression, H3 Memory correctness and freshness,
+H4 tool result budgets are fully implemented and accepted in this batch. Automatic experience extraction, semantic retrieval implementation and evaluation post-processing in the background.
+Do not claim Chinese lexical recall as semantic retrieval, and do not claim the existing candidate interface as background automatic learning.
 
-本设计从[问答与沙盒联合计划](../conversation/conversation-user-input-and-sandbox-integration.md)进入
-[Typed Transcript 总计划](../conversation/plans/conversation-codex-style-transcript-implementation-plan.md)，不重编号
-实现序列直至 packaged acceptance、U/T/G/K 案例，不减少原 packaged 20 案及 U-01–U-10、S-01–S-06。
-问答完整恢复、N03、batch、原生沙盒仍是独立完成门槛。
+This design is entered from [Q&A and Sandbox Joint Project](../conversation/conversation-user-input-and-sandbox-integration.md)
+[Typed Transcript master plan](../conversation/plans/conversation-codex-style-transcript-implementation-plan.md); do not renumber it
+Implementation sequence up to packaged acceptance, U/T/G/K cases, without reducing original packaged 20 cases and U-01–U-10, S-01–S-06.
+Q&A full recovery, N03, batch, and native sandbox are still independent completion thresholds.
 
-已核对的复用点：
+Checked reuse points:
 
-- conversation-summary-coordinator 已有结构化结果、source fence、摘要 checkpoint、预算策略。
-  原 channels/messages 的 single-flight 包装返回 void，并吞结果和异常；H1-A 已提取为保留
-  结果的独立模块，hard 调用方尚未消费结果形成预算门禁或公共观察状态。
-- 当前 runner-pi/adapter 使用 Pi 1.1.0、内存 Session，compaction.enabled=false。本文后文的 0.84.4
-  均是对应日期的历史 SDK 生命周期核验记录，不代表当前安装版本。
-  SDK 手动 compact 首先 abort，不能直接对活跃执行调用它再假定自动续跑。
-- memory-retrieval-store 在 scope/相关性过滤前先取最近 500 条；中文整句按空格标点切词。
-  已有 MemoryReview、verifyBeforeUse、self-improving validUntil/supersededBy 和作用域投影。
-- unified-exec 已有预览/产物字节上限，tool hydration 已有工具 schema 预算。
-  schema 预算不等于实际工具结果预算；需要统一 read/search/exec/MCP/dynamic 的输出入口。
-- MemoryRetrievalProvider 与 consolidation candidate 审核已存在，本批保留，不另建服务。
+- conversation-summary-coordinator already has structured results, source fence, summary checkpoint, and budget strategy.
+The original single-flight wrapper for channels/messages returns void, swallowing results and exceptions; H1-A has been extracted as retained
+An independent module of the result, the hard caller has not yet consumed the result to form a budget gate or public observation state.
+- Currently runner-pi/adapter uses Pi 1.1.0, memory Session, compaction.enabled=false. 0.84.4 later in this article
+They are historical SDK life cycle verification records of the corresponding dates and do not represent the currently installed version.
+SDK manual compact first aborts, it cannot be called directly on active execution and then assumes automatic continuation.
+- memory-retrieval-store fetches the most recent 500 entries before scope/relevance filtering; the entire Chinese sentence is segmented by spaces and punctuation.
+There is MemoryReview, verifyBeforeUse, self-improving validUntil/supersededBy and scope projection.
+- unified-exec already has a preview/production byte limit, and tool hydration has a tool schema budget.
+The schema budget is not equal to the actual tool result budget; the output entries of read/search/exec/MCP/dynamic need to be unified.
+- MemoryRetrievalProvider and consolidation candidate review already exist. This batch will be retained and no new services will be created.
 
-## 2. 共同合同与模块边界
+## 2. Common contracts and module boundaries
 
-    canonical items / Memory -> Host 作用域与资格过滤 -> 会话摘要及请求预算
-        -> immutable prepared request -> Pi 单次执行与有界工具结果
-        -> 原子 RunEvent / ExecutionAction -> shared projection -> 三类会话与 child
+canonical items / Memory -> Host scope and qualification filtering -> Session summary and request budget
+-> immutable prepared request -> Pi single execution and bounded tool results
+-> Atomic RunEvent / ExecutionAction -> shared projection -> Three types of sessions and children
 
-Ling 持有历史、授权、冻结输入、恢复决策和完成事实；Pi Session 只持有本次模型执行上下文。
-压缩改变输入投影，不修改历史，不推进不存在的完成证据，不改 contextSegmentId 或 UI batch。
-同一 run/attempt 的压缩、取消、必答暂停和审批使用同一个 Host owner/fence，不各建一套状态机。
+Ling holds history, authorization, frozen input, recovery decision and completion facts; Pi Session only holds the current model execution context.
+Compression changes the input projection, does not modify history, does not advance non-existent completion evidence, and does not change contextSegmentId or UI batch.
+The compression, cancellation, mandatory pause and approval of the same run/attempt use the same Host owner/fence, and do not build a separate state machine.
 
-- Core：scoped Memory 查询、健康资格、只读快照与 durable checkpoint；无模型调用。
-- Daemon context-processing：摘要协调、预算复核和失败策略；messages 只接线。
-- Runner Pi：SDK 适配、usage/lifecycle、工具边界暂停；不决定授权、历史或业务终态。
-- Daemon tool-results：权限内产物、输出预算、按需读取；复用已有 artifacts/capability。
-- Contracts：版本化预算/压缩观察结果、source refs 和白名单公共 DTO。
-- UI：同一 contextCompaction renderer 与状态投影，不在三个 surface 各写摘要逻辑。
-- Tests：纯策略、临时 SQLite、真实 SDK 模拟传输、Host 集成、真实模型和 packaged 分层记录。
+- Core: scoped Memory queries, health qualifications, read-only snapshots, and durable checkpoints; model-free calls.
+- Daemon context-processing: digest coordination, budget review, and failure policy; messages are wired only.
+- Runner Pi: SDK adaptation, usage/lifecycle, tool boundary suspension; does not determine authorization, history or business end state.
+- Daemon tool-results: products within permissions, output budget, on-demand reading; reuse existing artifacts/capabilities.
+- Contracts: Versioned budget/compression observations, source refs, and whitelisted public DTOs.
+- UI: The same contextCompaction renderer and state projection, do not write summary logic in each of the three surfaces.
+- Tests: pure strategy, ad-hoc SQLite, real SDK simulated transport, Host integration, real model, and packaged layered logging.
 
-新增事件字段至少可追溯 workspace/thread/turn/run/attempt、source refs、policyVersion、
-触发原因、estimated/measured usage、结果状态和安全 reason code；不把原始异常/prompt/秘密
-放进公共 SSE 或复制。没有 Run 的摘要事件不能伪造 runId；沿现有 context checkpoint 归属。
+The new event fields can be traced back to at least workspace/thread/turn/run/attempt, source refs, policyVersion,
+Trigger reason, estimated/measured usage, result status and security reason code; do not keep original exception/prompt/secret
+Put into public SSE or copy. Summary events without Run cannot forge runId; attribute along existing context checkpoint.
 
-## 3. H1：摘要结果、失败与预算门禁
+## 3. H1: Summary Results, Failures and Budget Gating
 
-single-flight 返回原始结构化结果；按数据库/thread/segment 合并并发，不吞异常。
-超时和取消必须结束真实 generator，超时后迟到结果不得提交；清理只删除自己的 flight。
-正常 completed 也不直接表示可执行：重建当前有权限的投影，并在最终 prepared request
-包含 system/tools/reserved output 后复核预算。source fence 变化时重规划，不覆盖旧快照。
+Single-flight returns original structured results; merges concurrency according to database/thread/segment, and does not swallow exceptions.
+Timeout and cancellation must end the real generator, and late results after timeout must not be submitted; cleaning only deletes its own flight.
+Normally completed does not directly indicate executable: reconstruct the currently authorized projection and prepare the request in the final
+Review budget after including system/tools/reserved output. Replan when source fence changes and do not overwrite old snapshots.
 
-soft 阈值只触发后台维护；本次输入可容纳时允许继续，并记录维护失败。
-hard 阈值要求先尝试压缩并复核，不直接等同于模型绝对容量；失败但输入仍可容纳时显式
-degraded，不能报已压缩。最终超预算或预算无法确定时显式 blocked，不继续盲发请求。
-generator unavailable、generation failed、checkpoint failed、source conflict、cancelled、
-no eligible prefix 都有可区分结果；没有可压前缀不能被当作不需要预算检查。
-不无限重试压缩，不删除 active work、待答/审批及未解决约束来强行达到 target ratio。
+The soft threshold only triggers background maintenance; it is allowed to continue when this input can be accommodated, and maintenance failure is recorded.
+The hard threshold requires trying to compress and review it first, which is not directly equivalent to the absolute capacity of the model; it is explicitly displayed when it fails but the input can still be accommodated.
+degraded, cannot be reported as compressed. When the budget is eventually exceeded or the budget cannot be determined, it is explicitly blocked and blind requests are not continued.
+generator unavailable, generation failed, checkpoint failed, source conflict, cancelled,
+No eligible prefix has distinguishable results; no eligible prefix cannot be regarded as not requiring budget checking.
+Do not retry compression infinitely, do not delete active work, pending/approval, and unresolved constraints to force target ratio.
 
-## 4. H2：单次长 Run 的 Pi 压缩与恢复
+## 4. H2: Pi compression and recovery of a single long run
 
-逐字冻结任务的 projection、provider 准入和 Host seal 规则，见
-[Run 压缩后的冻结任务约束](../conversation/run-compaction-task-constraints.md)。摘要可以保留字段名但仍损失原始结构；
-不能仅凭摘要出现关键词就认为原始任务已完整保留，也不能把产物错误一概归因为失忆。
+For projection, provider admission, and Host seal rules for literal freezing tasks, see
+[the frozen task constraints after Run compaction](../conversation/run-compaction-task-constraints.md). A summary may preserve field names but still loses the original structure;
+It cannot be considered that the original task has been completely retained just because the keywords appear in the abstract, nor can product errors be attributed to amnesia.
 
-先用安装的 Pi SDK 做带真实生命周期的测试，确认自动压缩的触发、安全边界、错误传播及
-tool call/result 配对；通过后才开启适配。活跃工具、审批或必答暂停时不并发手动 compact。
-前后 usage 和 SDK lifecycle 进入 Host typed evidence；SDK 标 completed 不作为任务成功。
+First use the installed Pi SDK to conduct a test with a real life cycle to confirm the triggering of automatic compression, security boundaries, error propagation and
+Tool call/result pairing; only start adaptation after passing. Manual compacting is not performed concurrently when active tools, approvals, or mandatory responses are suspended.
+Before and after usage and SDK lifecycle enter Host typed evidence; SDK flag completed is not considered as task success.
 
-本轮 prepared request 不因压缩改写。Host 保存压缩来源事件水位、模型/策略版本、摘要引用、
-usage 及必要的 continuation lineage；不得把完整 Pi Session 复制为 canonical history。
-压缩不能丢当前目标、约束、未完成工具对、待答/审批关联和可检索 evidence refs。
+This round of prepared request will not be rewritten due to compression. Host saves compression source event water level, model/strategy version, summary reference,
+usage and necessary continuation lineage; the complete Pi Session must not be copied as canonical history.
+Compression must not lose current goals, constraints, outstanding tool pairs, pending/approval associations, and searchable evidence refs.
 
-daemon restart 从 Host 已提交 checkpoint 恢复；无安全 checkpoint 或外部副作用不确定则
-明确 blocked，不从任意 assistant 文本重造成功，不重跑已完成命令。续接重验权限和 fence，
-与 U2/U3/N03 共用唯一 successor 及冻结输入，不新建第二套恢复器。
+daemon restart resumes from Host submitted checkpoint; if there is no safe checkpoint or external side effects are uncertain,
+Explicitly blocked, do not recreate success from any assistant text, do not rerun completed commands. Continue to re-verify permissions and fence,
+Share the unique successor and freeze input with U2/U3/N03, and do not create a second set of restorers.
 
-### 4.1 压缩后继续执行的进度水位（2026-09-28 补充）
+### 4.1 Progress level for continued execution after compression (Added on 2026-09-28)
 
-SDK 在一次 `compaction_end` 后仍可继续模型请求和工具调用。单凭“最新压缩 checkpoint”
-恢复不安全：若后续工具已完成而 daemon 崩溃，旧 SDK 视图会重新生成并执行该工具。
-当前恢复链路先按 RunEvent sequence 分页检查 checkpoint 之后的事实；除同一次安装事件、
-内部快照引用和无新模型内容的 `turn_end` 外，任何后续进度均返回
-`checkpoint.effect_unknown`，不重放。这是**安全门禁**，不是 H2 完整恢复。
+The SDK can continue model requests and tool calls after a `compaction_end`. Just rely on the "latest compression checkpoint"
+Unsafe to restore: If a subsequent tool completes and the daemon crashes, the old SDK view will regenerate and execute the tool.
+The current recovery link first checks the facts after checkpoint according to RunEvent sequence paging; except for the same installation event,
+Any subsequent progress is returned except for internal snapshot references and `turn_end` with no new model content
+`checkpoint.effect_unknown`, not replayed. This is **Security Access**, not a full H2 recovery.
 
-2026-09-28 接续实现：下一次 provider 请求前，Runner 把已安装的 SDK 模型视图交给 Host；
-Host 核对新 `tool_start/tool_end` 配对、未决审批/问题/命令写入、Run/Attempt fence、
-前驱视图前缀、权限指纹与来源水位后，把新视图作为 sealed progress artifact 提交到
-现有 `run_compaction_checkpoints`，`sourceEventSeq` 为本轮最后的 RunEvent 水位。
-恢复只读取最新 committed checkpoint，逐个校验 predecessor、摘要 digest 与工具事件；
-已有后续操作而缺少匹配视图、取消/失败或证据不确定时仍 fail closed。经 Host 核验的
-daemon recovery 可由新 Attempt 接续旧 Attempt 的检查点，任意 Attempt 不可自行接管。
-真实 Pi SDK 的恢复后读取、第二次模型请求前提交 SQLite 进度，以及随后重启不重放已完成
-工具已有定向测试；**这仍不是整个 H2/H-02/H-05 的验收完成**，自动压缩触发后的完整
-长任务、多工具失败/取消和 packaged GUI 仍需联合验证。
-内置只读 `read` 的失败可作为已收束的错误结果进入 progress checkpoint，让模型纠正；
-失败的 consequential tool 在不能证明无部分副作用时仍返回 `checkpoint.effect_unknown`。
+2026-09-28 Continued implementation: Before the next provider request, the Runner hands the installed SDK model view to the Host;
+Host Check New `tool_start/tool_end` Pairing, Pending Approvals/Issues/Command Writes, Run/Attempt fence,
+After adding the predecessor view prefix, permission fingerprint, and source water level, submit the new view as a sealed progress artifact to
+The existing `run_compaction_checkpoints`, `sourceEventSeq` is the last RunEvent water level of this round.
+Recovery only reads the latest committed checkpoint and checks predecessor, digest and tool events one by one;
+It still fails closed when there are subsequent operations but missing matching views, cancellation/failure, or inconclusive evidence. Verified by Host
+Daemon recovery allows the new Attempt to take over the old Attempt's checkpoint, and any Attempt cannot take over on its own.
+Post-recovery read of the real Pi SDK, SQLite progress commit before second model request, and subsequent restart without replay completed
+The tool has been directional tested; **This is still not the acceptance of the entire H2/H-02/H-05**, complete after the automatic compression is triggered
+Long tasks, multi-tool failure/cancellation and packaged GUI still require joint validation.
+The failure of the built-in read-only `read` can be entered into the progress checkpoint as a closed error result to allow the model to be corrected;
+A failed consequential tool still returns `checkpoint.effect_unknown` when it cannot prove that there are no partial side effects.
 
-H2 的长期目标是在每次压缩之后的工具轮次末保存新的 Host-owned progress
-checkpoint：使用 SDK 已安装的精确模型视图、最近已完成 tool call/result 配对、Run/Attempt
-fence、source event sequence、策略/模型/上下文身份、workspace provenance 水位，以及前一
-checkpoint 引用。只在所有工具结果、审批和问题状态可证明已收束时 CAS 提交；晚到/重复
-事件不得前移水位。恢复只安装**最新安全 progress 视图**，绝不从较旧的 compaction
-summary 重放后续动作。现有表以每轮最后的 RunEvent seq 表达后续进度，保留
-`(runId, attemptId, sourceEventSeq)` 唯一性、predecessor 与 sealed source refs，无需新增表。
-真实 SDK 长工具循环、取消、失败、断电重启和无重复副作用的同场景联合测试通过前，
-不将 H2 标记完成。
+The long-term goal of H2 is to save new Host-owned progress at the end of the tool round after each compaction
+checkpoint: Accurate model view using SDK installed, recently completed tool call/result pairing, Run/Attempt
+fence, source event sequence, policy/model/context identity, workspace provenance water level, and previous
+checkpoint reference. CAS submission only when all tool results, approvals, and issue status can prove closure; late/duplicate
+Events shall not move the water level forward. Restore only installs the latest secure progress view, never from an older compaction
+summary replays subsequent actions. The existing table uses the last RunEvent seq of each round to express subsequent progress and retain
+`(runId, attemptId, sourceEventSeq)` uniqueness, predecessor and sealed source refs, no need to add a new table.
+Before passing the real SDK long tool loop, cancellation, failure, power outage and restart, and joint testing of the same scenario without repeated side effects,
+Don't complete the H2 tag.
 
-### 4.2 2026-09-27 SDK 边界复核后的实施约束
+### 4.2 2026-09-27 Implementation constraints after SDK boundary review
 
-历史核验的 Pi 0.84.4 在工具轮次之间调用 `_compactBeforeNextAssistantResponse`，
-并在 `agent_end` 后另做 threshold 检查。是否能中途压缩还取决于 SDK 能否在
-`keepRecentTokens` 内找到安全 cut point：最近工具结果过大时会推迟到结束，
-有切点时则会在下一次任务模型请求前压缩。真实 SDK 回归已覆盖两种情况；
-不能依据单一“结束后压缩”样例推断整个生命周期。该次复核时 Ling 仍关闭自动压缩；
-2026-09-28 起仅在 Host 明确具备 enforce continuation、Run/Attempt 身份和 provider
-admission fence 时 opt-in，其余执行继续关闭。
-活跃工具上调用 `session.compact()` 会先中断执行，完成后也不会自动续接；
-`context` hook 虽能替换下一次模型请求的 messages，却不会自动形成可恢复的
-Host 历史或 checkpoint。不得将这三种机制等同。
+Historically verified Pi 0.84.4 calls `_compactBeforeNextAssistantResponse` between tool rounds,
+And do another threshold check after `agent_end`. Whether it can be compressed midway also depends on whether the SDK can
+A safe cut point is found within `keepRecentTokens`: When the recent tool result is too large, it will be postponed until the end.
+If there is a cut point, it will be compressed before the next task model request. Real SDK regression has covered both cases;
+The entire life cycle cannot be extrapolated from a single "compression after completion" example. At the time of this review, Ling still turned off automatic compression;
+Starting from 2026-09-28, only the Host explicitly has enforce continuation, Run/Attempt identity and provider
+When the admission fence is opt-in, the rest of execution continues to be closed.
+Calling `session.compact()` on the active tool will interrupt the execution first and will not automatically resume after completion;
+Although the `context` hook can replace the messages requested by the next model, it will not automatically form a recoverable
+Host history or checkpoint. These three mechanisms must not be equated.
 
-已接入的 `context_compaction_start/end` 和 assistant usage 只是带 Attempt 归属的
-RunEvent 观察事实。`sdk_installed` 仅表示 SDK 内存 Session 已安装摘要，不表示
-Daemon 重启后可恢复；事件不包含摘要正文或 provider 错误。现有
-`CompactionCheckpoint` 对应 Thread/Item 摘要与 workspace provenance，不能直接
-冒充单次 Run 的工具循环 checkpoint。
+The connected `context_compaction_start/end` and assistant usage are only attributed with Attempt
+RunEvent Observation fact. `sdk_installed` only indicates the SDK memory Session installed summary, does not indicate
+Recoverable after daemon restart; events do not contain summary text or provider errors. existing
+`CompactionCheckpoint` corresponds to Thread/Item summary and workspace provenance and cannot be directly
+Tool loop checkpoint that pretends to be a single run.
 
-当时确定的实现约束是在**下一次模型请求之前**确定安全边界：前一工具调用和结果均已
-落为 Host 原子事件，未决审批/必答/取消均已让出，当前 Attempt fence 与权限仍有效。
-Host checkpoint 要绑定 run/attempt、上一个已提交 RunEvent 序号、模型/策略版本、
-摘要的受限 artifact 引用与摘要内容摘要、仍需保留的当前目标/约束/未完成关联；
-先提交 checkpoint 再允许模型使用压缩视图。不能在 SDK 内存摘要已安装后才把
-无可恢复的 `compaction_end` 当 checkpoint 补写。
+The implementation constraint identified at that time was to determine the safety boundary before the next model request: the previous tool call and results have been
+It falls into the Host atomic event, and all pending approvals/required responses/cancellations have been given away. The current Attempt fence and permissions are still valid.
+Host checkpoint needs to be bound to run/attempt, the last submitted RunEvent serial number, model/strategy version,
+The restricted artifact reference of the summary is associated with the summary content summary and the current goals/constraints/outstandings that still need to be preserved;
+Submit the checkpoint first before allowing the model to use compressed views. cannot be added after the SDK Memory Digest has been installed
+Unrecoverable `compaction_end` is overwritten when checkpointed.
 
-恢复时只接受可核验的 Host checkpoint，通过现有 RunnerContinuation 的唯一 successor
-和 prepared-input/fence 校验重建模型视图；不能从 `agentMessage` 或 SDK Session
-文本猜测已执行副作用。checkpoint 不完整、工具 effect-unknown、来源水位变化或
-权限漂移必须结构化 blocked。H4 的完整原子 tool evidence 与有界模型视图也须
-分离，否则压缩来源可能只剩裁剪后的结果，无法安全重建。
+Only accept verifiable Host checkpoints during recovery, via the only successor of an existing RunnerContinuation
+Rebuild model view with prepared-input/fence validation; cannot build from `agentMessage` or SDK Session
+The text guesses that the side effect has been performed. Checkpoint is incomplete, tool effect-unknown, source water level changes or
+Permission drift must be structured and blocked. H4's complete atomic tool evidence and bounded model views are also required
+Separate, otherwise the compressed source may be left with only a cropped result that cannot be safely reconstructed.
 
-## 5. H3：Memory 候选资格、中文召回和新鲜度
+## 5. H3: Memory candidacy, Chinese recall and freshness
 
-先按真实 workspace/scope/owner、审核状态和隐私规则筛选，再做相关性选择及 maxResults。
-不能将“先取最近 500 条”或“每 scope 再截 500 条”作为全量相关记忆不存在的证明。
-复用 SQLite 参数化查询与 scope 索引，排序有稳定 ID tie-breaker；候选生成不依赖全局新鲜度。
-若实现采用分页扫描，必须有确定性 cursor、snapshot 和明确预算耗尽结果，不能静默漏报。
+First filter by real workspace/scope/owner, review status and privacy rules, then make relevance selection and maxResults.
+"Get the most recent 500 items first" or "cut 500 items in each scope" cannot be used as proof that the entire amount of relevant memory does not exist.
+Reuse SQLite parameterized queries and scope indexes, and the sorting has a stable ID tie-breaker; candidate generation does not rely on global freshness.
+If paging scanning is implemented, there must be deterministic cursor, snapshot and clear budget exhaustion results, and silent negatives cannot be allowed.
 
-默认模型召回排除 expired、superseded、inactive；损坏的有效期 fail closed。
-verifyBeforeUse 只可作为需核实的线索，不直接进入事实陈述或完成报告；保留其 metadata。
-人工 review/search 可显式查看旧记录及原因，但不通过 includeDisabled 自动扩大模型可用资格。
-读取与资格筛选在一致快照完成，撤回后不从缓存复活正文；不跟随替代引用穿越 scope。
+The default model recall excludes expired, superseded, and inactive; the damaged validity period fails closed.
+verifyBeforeUse can only be used as a clue to be verified, and does not directly enter the fact statement or complete the report; its metadata is retained.
+Manual review/search can explicitly view old records and reasons, but does not automatically expand model availability through includeDisabled.
+Reading and qualification filtering are completed in a consistent snapshot, and the text is not restored from the cache after withdrawal; it does not follow alternative references across the scope.
 
-中文使用可测的有界词法分解（中文词/相邻字片段）与现有英文词匹配，保留 tags/source 权重；
-排除单字泛匹配，限定 query 长度与 token 数。用同义词案例明确词法能力边界，不宣称任意改写
-都能召回。若需纯语义命中，登记后置的语义检索，不偷偷外发 Memory 到新 embedding 服务。
-private influence_only 与 public displayable 规则继续由 context-processing/memory 消费，
-不能通过候选数、摘要、matchedTerms、产物路径或其他 Agent 的上下文泄露 private 正文。
+Chinese uses measurable bounded lexical decomposition (Chinese words/adjacent word fragments) to match existing English words, retaining tags/source weights;
+Exclude single word broad matching and limit the query length and token number. Use synonym cases to clarify the boundaries of lexical capabilities and do not claim arbitrary rewriting
+All can be recalled. If a pure semantic hit is required, register the post-semantic search and do not secretly send the Memory to the new embedding service.
+private influence_only and public displayable rules continue to be consumed by context-processing/memory,
+The private body cannot be leaked through candidate numbers, summaries, matchedTerms, artifact paths, or other Agent context.
 
-## 6. H4：统一工具结果预算与按需读取
+## 6. H4: Unify tool result budgeting and on-demand reading
 
-Host 统一计算每结果及每请求累计预算，区分字节/估算 token/实际 usage；上限来自当前模型
-和 prepared request 的余量，不只按字符截断。Runner 不信任工具自报 token 数或完成状态。
-输出先做权限和秘密过滤，模型视图再裁剪；原子 action 的真实状态、exit 非零、取消、
-toolCallId/actionId/source refs、truncated 原因不能被裁掉或重写成成功。
+Host uniformly calculates the cumulative budget for each result and each request, distinguishing bytes/estimated token/actual usage; the upper limit comes from the current model
+and prepared request margin, not just truncated by characters. The Runner does not trust the tool to self-report the number of tokens or completion status.
+The output is first filtered by permissions and secrets, and then the model view is cropped; the true status of the atomic action, non-zero exit, cancellation,
+toolCallId/actionId/source refs, truncated reason cannot be pruned or rewritten to success.
 
-大结果复用已有 artifact 存储；返回有界预览、可用产物引用、总量和读取范围。产物创建失败
-明确 unavailable，不返回不存在的路径。产物读取按 workspace/run/participant/visibility
-重新鉴权并支持分页/范围上限；猜 ID、绝对路径、symlink 或过期 capability 不能绕过权限。
-产物本身也有总大小/保留上限；超限时明确不完整，不承诺无限保存，不由模型指挥覆盖任意文件。
+Large results reuse existing artifact storage; return bounded preview, available artifact references, total amount, and read range. Product creation failed
+Explicitly unavailable, do not return non-existing paths. Product reading is based on workspace/run/participant/visibility
+Reauthentication and support for paging/range caps; permissions cannot be bypassed by guessing IDs, absolute paths, symlinks or expired capabilities.
+The product itself also has a total size/storage upper limit; it is clearly incomplete when it exceeds the limit, unlimited storage is not promised, and any file is not overwritten by the model command.
 
-read/search/exec/MCP/dynamic 共用该策略；UI 摘要和模型预算投影互不代替。tool_update 更新
-live revision；TerminalReport/fan-in 仍只读原子 evidence，不读裁剪后预览或 batch 数量。
+This strategy is shared by read/search/exec/MCP/dynamic; UI summary and model budget projection are not substitutes for each other. tool_update update
+live revision; TerminalReport/fan-in still only reads atomic evidence, but does not read clipped preview or batch number.
 
-## 7. 实施任务与联合退出条件
+## 7. Implementation tasks and joint exit conditions
 
-| 顺序 | 任务 | 依赖 | 必需退出证据 | 当前 |
+| Sequence | Task | Dependencies | Required Exit Evidence | Current |
 | --- | --- | --- | --- | --- |
-| 1 | H0 公共预算/压缩/资格合同与失败红测 | 现有 contracts、source fence | 不改变历史/权限/终态；失败先复现 | 未实施 |
-| 2 | H1 摘要 single-flight、复核与 typed gate | H0、N03 接口 | 失败不丢、超限不发、迟到不提交 | H1-A、H1-B1 内部结果语义已验证；门禁/观察未完成 |
-| 3 | H3 scoped Memory/健康/中文词法召回 | H0、已确认的授权范围内共享 | 老记忆、撤回、中文、隔离及性能回归 | WIP；共享边界已修，联合验收未完 |
-| 4 | H2 Pi 长 Run 压缩与恢复 | H0、U2/U3、N03、真实停止证明 | 长工具循环、暂停/取消/重启无重复副作用 | SDK 前置核验与停止通道已验证；中途压缩/持久化恢复未实施 |
-| 5 | H4 工具结果/产物统一预算 | H0、当前权限/产物链路 | 各工具入口有界且事实/权限完整 | H4-A 命令字符边界已验证；统一预算/产物按需读取未实施 |
-| 6 | H5 共享观察 UI 与组合项目验收 | H1–H4、U4/T 和原矩阵 | 同版本 packaged 三 surface + 多 Agent | not_run |
+| 1 | H0 Public Budget/Compression/Qualification Contracts and Failure Red Testing | Existing contracts, source fence | Do not change history/permissions/final state; fail first recurrence | Not implemented |
+| 2 | H1 Summary single-flight, review and typed gate | H0, N03 interface | No loss on failure, no submission if over limit, no submission if late | H1-A, H1-B1 Internal result semantics have been verified; access control/observation has not been completed |
+| 3 | H3 scoped Memory/health/Chinese lexical recall | H0, sharing within confirmed authorization scope | old memory, withdrawal, Chinese, isolation and performance regression | WIP; sharing boundary has been revised, joint acceptance has not been completed |
+| 4 | H2 Pi long run compression and recovery | H0, U2/U3, N03, true stop proof | Long tool loop, pause/cancel/restart without repeated side effects | SDK pre-verification and stop channel verified; mid-stream compression/persistent recovery not implemented |
+| 5 | H4 tool results/product unified budget | H0, current permissions/product links | Each tool entry is bounded and the facts/permissions are complete | H4-A command character boundaries have been verified; unified budget/product on-demand reading is not implemented |
+| 6 | H5 shared observation UI and combined project acceptance | H1–H4, U4/T and original matrix | same version packaged three surfaces + multiple Agents | not_run |
 
-H-01 摘要超时、generator 缺失、异常、checkpoint/source conflict、无可压前缀及必留尾部超限。
-H-02 一次长 Run 超阈值，工具/审批/必答/取消同时发生，真实 SDK 不重复执行、不吞错误。
-H-03 超过 500 条且目标最旧、同/跨 scope、中文换措辞、英文、过期/替代/待核实、隐私撤回。
-H-04 多工具累计长输出、非零退出/取消、UTF-8 边界、产物失败、越权/过期/分页读取。
-H-05 摘要/压缩前后及 ACK/副作用边界 daemon restart、SSE reconnect、两 Agent fan-in。
-H-06 macOS 新包普通/私聊/频道完整小项目，连续追问和长工具输出后真实改代码并验证产物。
+H-01 Summary timeout, missing generator, exception, checkpoint/source conflict, uncompressible prefix and required tail overrun.
+H-02 A long run exceeds the threshold, tools/approval/required/cancellation occur at the same time, and the real SDK does not execute repeatedly or swallow errors.
+H-03 More than 500 items and the target is the oldest, same/cross-scope, wording changed in Chinese, English, expired/replaced/pending verification, privacy withdrawn.
+H-04 Multi-tool cumulative long output, non-zero exit/cancel, UTF-8 boundary, product failure, unauthorized/expired/paged reading.
+H-05 summary/before and after compression and ACK/side effect boundary daemon restart, SSE reconnect, two Agent fan-in.
+H-06 macOS new package general/private chat/channel complete small project, after continuous questioning and long tool output, actually change the code and verify the product.
 
-以上完整案例初始全部 not_run。每条关联版本 hash、case/thread/run/attempt、Host/SQLite
-lineage 和截图；单测或 Electron 内嵌 Node 通过不冒充真实 GUI、模型或 OS 安全边界通过。
-性能记录候选数、扫描数、耗时和内存；数据规模至少 501/5,000/50,000，无无限加载或重试。
+The above complete cases are all not_run initially. Each association version hash, case/thread/run/attempt, Host/SQLite
+lineage and screenshots; single tests or Electron embedded Node passes without impersonating the real GUI, model or OS security boundaries.
+Performance records number of candidates, number of scans, time taken and memory; data size is at least 501/5,000/50,000, no infinite loading or retries.
 
-### 7.1 H1-A 执行协调切片（2026-09-07）
+### 7.1 H1-A executes coordinated slicing (2026-09-07)
 
-原生产构建的 wrapper 红测实际返回 undefined，丢失 generator_unavailable 结果。
-现新增独立 ConversationSummaryExecutionRegistry，messages 仅接线：保留 completed、
-generator_unavailable、generation_failed、checkpoint_failed 和 stale commit；未知抛错为
-execution_failed，不向公共返回写入原始 error/plan。key 使用数据库/thread/segment 元组，
-避免冒号碰撞；执行注册早于 generator 调用，防重入；settle 时只清理自己的 timer/flight。
+The original production-built wrapper red test actually returns undefined and loses the generator_unavailable result.
+Now add independent ConversationSummaryExecutionRegistry, messages only wiring: reserved completed,
+generator_unavailable, generation_failed, checkpoint_failed and stale commit; the unknown error is
+execution_failed, original error/plan is not written to public return. key uses the database/thread/segment tuple,
+Avoid colon collision; execute registration earlier than generator call to prevent reentrancy; only clean up your own timer/flight when settling.
 
-超时会发送 abort，但仍等实际 generator settle 才释放 flight；迟到结果不能提交。
-这不是强制停止不合作 runner 的保证：忽略取消且永不 settle 时仍会等待，不能伪造停止回执。
-本切片没有最终请求预算复核、公开 DTO/观察 UI 或完整 H1 门禁；调用方仍需后续接线消费结果。
+If the timeout occurs, abort will be sent, but flight will still be released after the actual generator settles; late results cannot be submitted.
+This is not a guarantee to force-stop an uncooperative runner: cancellations are ignored and waits are never settled, and stop receipts cannot be forged.
+This slice does not have final request budget review, exposed DTO/observation UI, or full H1 access control; the caller still needs to follow up the wiring to consume the results.
 
-专项 11/11、相关回归 47/47；新模块 line/branch/function coverage 100%。Daemon 全量
-1552 项：1545 pass / 原 7 fail / 0 skip，失败名相对 U4-A added=[]、removed=[]。
-Daemon build/typecheck 通过。未运行真实模型、OS 沙盒或 packaged GUI，不改 H-01–H-06 的 not_run。
-完整命令、限制和后续接缝见 H1-A 交接 (`harness-summary-h1a-handoff-20260907.md`)。
+Special project 11/11, related regression 47/47; new module line/branch/function coverage 100%. Daemon full amount
+1552 items: 1545 pass / original 7 fail / 0 skip, the failure name is relative to U4-A added=[], removed=[].
+Daemon build/typecheck passed. Not running real model, OS sandbox or packaged GUI, do not change not_run of H-01–H-06.
+The complete command, restrictions, and subsequent seams are found in the H1-A handoff (`harness-summary-h1a-handoff-20260907.md`).
 
-### 7.2 H3 当前边界及后续接线（2026-09-08）
+### 7.2 H3 current boundary and subsequent wiring (2026-09-08)
 
-已移除资格过滤前最近 500 条截断；同一 SQLite statement 过滤 scope/健康后扫描并保留 top-k，
-补中文双字词法、有效期/替代排除、verifyBeforeUse 引用限制。查询结果数组有界，但仍为
-同步 O(N) 扫描；50,001 条合成约 1KB 记录时 p95 约 0.42 秒，不能称大规模性能已解决。
-新 Core 全量 749/749；Daemon 三处旧策略版本断言已同步，最终全量 1560 项：1553 pass /
-原 7 fail，失败名与 H1-A 基线相同。Core/Daemon typecheck:ci、git diff --check 通过。
-日志位于 /private/tmp/ling-memory-h3-20260908.u6UY8M/，最终 Daemon 为 daemon-verified.log；
-此旧回归包含后来确认过严的私有策略 WIP，不能用它证明新版共享语义正确。
-没有新模型/OS/GUI 验收，不改 H-01–H-06 not_run。
+Removed truncation of the last 500 entries before qualification filtering; same SQLite statement filtering scope/health post-scan and retaining top-k,
+Supplement Chinese two-character lexicon, validity period/substitution exclusion, verifyBeforeUse citation restrictions. The query result array is bounded, but still
+Synchronous O(N) scan; p95 ~0.42 seconds at 50,001 synthetic ~1KB records, cannot be said to be solved for large-scale performance.
+The new Core's total volume is 749/749; Daemon's three old policy version assertions have been synchronized, and the final total volume is 1560 items: 1553 pass /
+Original 7 fail, the failure name is the same as the H1-A baseline. Core/Daemon typecheck: ci, git diff --check passed.
+The log is located at /private/tmp/ling-memory-h3-20260908.u6UY8M/, and the final Daemon is daemon-verified.log;
+This old regression contained a private policy WIP that was later found to be too strict and could not be used to prove that the new version of sharing semantics was correct.
+No new model/OS/GUI acceptance, no change H-01–H-06 not_run.
 
-用户已确认“授权 workspace/channel 共享、独立队友私聊默认隔离、跨范围与外发另验”。
-已修 Core 召回与 Daemon 双层过滤，并保留真实来源 workspace；没有新增表或改真实数据。
-73 项专项通过，证据 /private/tmp/ling-h3-shared-scope-20260908.jOiEPE/targeted.log。
-最新 Core 749/749；Daemon 1566 项中 1559 pass/原 7 fail，逐条失败名对比无新增/消除。
-Core/Daemon build:ci、typecheck:ci 与 diff check 通过。详情见
-本次交接 (`memory-shared-scope-handoff-20260908.md`)；真实模型/GUI 仍未验，
-共享模型上下文不能证明自由文本不会泄露。
-具体范围及新纳入的技能/自动审核设计见
-[联合实施增量 §5](skills-autoreview-evaluation-integration.md#5-memory-边界更正与已确认范围)。
+The user has confirmed "authorized workspace/channel sharing, default isolation of independent teammate private chats, cross-scope and outbound verification".
+Core recall and Daemon double-layer filtering have been modified, and the real source workspace has been retained; no new tables have been added or real data has been modified.
+73 special projects passed, evidence /private/tmp/ling-h3-shared-scope-20260908.jOiEPE/targeted.log.
+The latest Core 749/749; among 1566 Daemon items, 1559 pass/original 7 fail, no addition/elimination in comparison of failure names one by one.
+Core/Daemon build:ci, typecheck:ci and diff check pass. For details, see
+This handover (`memory-shared-scope-handoff-20260908.md`); the real model/GUI has not yet been verified,
+Sharing model context does not prove that free text cannot be leaked.
+For the specific scope and newly included skills/automatic review design, see
+[Joint Implementation Increment §5](skills-autoreview-evaluation-integration.md#5-memory-boundary-correction-and-confirmed-range).
 
-### 7.3 H1-B1 内部结果语义（2026-09-08）
+### 7.3 H1-B1 internal result semantics (2026-09-08)
 
-已修正摘要协调层三处误报：达到维护阈值但没有可压前缀不再由 coordinator 返回
-`not_needed`；已取消的执行返回 `cancelled`；source fence 导致的 `discarded_stale`
-返回 `source_conflict`。`completed` 的类型现在要求 committed summary 与已安装 checkpoint。
-取消依据实际 AbortSignal，不根据异常名称或错误文案推断；中途取消不提交部分摘要。
-single-flight 仍等 generator 真实 settle，不能把 timeout 发出当作停止证明。
+Three false positives in the summary coordination layer have been corrected: maintenance threshold reached but no compressible prefix is no longer returned by the coordinator
+`not_needed`; Canceled execution returns `cancelled`; `discarded_stale` caused by source fence
+Return `source_conflict`. Types of `completed` now require a committed summary and an installed checkpoint.
+Cancellation is based on the actual AbortSignal, not inference from the exception name or error copy; partial abstracts are not submitted if canceled midway.
+Single-flight is still waiting for the generator to truly settle, and the timeout cannot be used as a proof of stop.
 
-新增 `assessConversationContextSummary` 保留 ready/not_needed/no_eligible_prefix 区别；
-无前缀结果带原 sourceItem/thread/segment 和估算量，不携带原文，也不减少原文保留尾部。
-既有 plan-only query 用于维护调度；其 undefined 仍然不能作为请求容量足够的证明。
-`coordinateConversationContextSummary` 已使用完整 assessment，未把内部 plan/error 序列化到 UI。
+Added `assessConversationContextSummary` to retain ready/not_needed/no_eligible_prefix difference;
+The unprefixed result carries the original sourceItem/thread/segment and estimate, does not carry the original text, and does not reduce the original text to retain the tail.
+The existing plan-only query is used for maintenance scheduling; its undefined still cannot be used as proof that the requested capacity is sufficient.
+`coordinateConversationContextSummary` Full assessment used, internal plan/error not serialized to UI.
 
-红测 20 项中 6 fail；修复及新增边界后 25/25 通过。Daemon build:ci、typecheck:ci
-通过；全量 1590 项中 1583 pass / 原 7 fail / 0 skip，与 U4-B2-B 失败名对比
-added=[]、removed=[]。本次仅运行临时 SQLite/模拟生成器和 Daemon 测试，没有模型/GUI 证据。
-详见 H1-B1 交接 (`harness-summary-outcomes-handoff-20260908.md`)。
+In the red test, 6 failed out of 20 items; after repairing and adding new boundaries, 25/25 passed. Daemon build:ci, typecheck:ci
+Passed; 1583 pass out of 1590 items / original 7 fail / 0 skip, compared with U4-B2-B failure name
+added=[], removed=[]. This time only ad hoc SQLite/mock generator and daemon tests were run, no model/GUI evidence.
+See H1-B1 Handover (`harness-summary-outcomes-handoff-20260908.md`) for details.
 
-**仍未完成：** messages 上层仍需消费维护结果、重建投影、处理 planning failure；最终
-prepared request 含 system/tools/reserved output 的 soft degraded / hard blocked 容量门禁
-仍依赖 N03 接缝。公共白名单观察 DTO/UI 尚未接入。本切片不能标完整 H1 或 H-01 通过，
-不改变 H-01–H-06 及其他联合验收项的 not_run。
+**Not yet completed:** messages The upper layer still needs to consume maintenance results, rebuild projections, and handle planning failures; finally
+prepared request soft degraded / hard blocked capacity gate containing system/tools/reserved output
+Still relies on N03 seams. The public whitelist observation DTO/UI is not yet connected. This section cannot be marked completely H1 or H-01 to pass.
+Do not change the not_run of H-01–H-06 and other joint acceptance items.
 
-### 7.4 H2-A：真实 SDK 生命周期核验与停止通道（2026-09-08）
+### 7.4 H2-A: Real SDK life cycle verification and termination channel (2026-09-08)
 
-历史核验安装的 `@earendil-works/pi-coding-agent` / `pi-ai` 版本为 0.84.4。测试使用真实
-AgentSession、SessionManager、provider SSE parser、内置 compactor、retry 与工具调度；
-仅替换每个 ModelRuntime 的传输为固定响应，凭据/资源/Session 为内存隔离，工具只向
-mkdtemp 目录追加标记。没有读取真实凭据、扫描用户资源或调用外部模型。
+The version of `@earendil-works/pi-coding-agent` / `pi-ai` installed for historical verification is 0.84.4. Test using real
+AgentSession, SessionManager, provider SSE parser, built-in compactor, retry and tool scheduling;
+Replace only the transport of each ModelRuntime with a fixed response, Credentials/Resources/Session with memory isolation, and the tool only
+mkdtemp directory append mark. No real credentials are read, user resources are scanned, or external models are called.
 
-| 已执行场景 | 真实观察 | Ling 的接线要求 |
+| Executed Scenarios | Real Observations | Ling's Wiring Requirements |
 | --- | --- | --- |
-| 连续三次高 usage 工具调用 | 四次 turn_end 后才出现 threshold compaction；不是每次工具迭代都检查 | 不能仅开启 SDK auto-compaction 就声称支持长 Run 中途主动压缩 |
-| 自动摘要失败 | prompt 可以正常返回，compaction_end 含失败及原始 provider 文案 | 分离任务结果和维护结果；公共观察只能投影白名单 reason |
-| 摘要输出要求调用工具 | 被拒绝，不执行副作用、不安装摘要 | 摘要不获得工具执行权 |
-| overflow 后一次 compact-and-retry | 已执行标记不重复；失败保留在 SDK history，但不进入 retry 模型上下文 | 保留原子执行事实，不用重试后的文本覆盖失败历史 |
-| 第二次 overflow | 最多恢复一次；可以有无对应第二个 start 的失败 end | 不把 start/end 数量配对当成功证明，不无限重试 |
-| 同毫秒 overflow | SDK timestamp <= compaction timestamp 的过滤可能省略第二个失败 end；最终 assistant 仍为 error | 还需检查真实末条执行失败；不能用时间戳或单个 compaction_end 代替 Host 事件序号和终态 |
-| 摘要暂时失败重试与 backoff 取消 | 重试有界、不重跑完成任务；retry_finished 没有 success 字段 | retry_finished 不是成功结果，取消需覆盖 SDK 自己的定时器 |
-| 手动 compact 正执行工具 | 先等待被取消工具清理，再压缩；不会自动续跑被中断 turn | 不在活跃工具/extension 回调里 await compact；续接由 Host 安全边界明确驱动 |
-| 两个并发 Session | 取消一个摘要不影响另一个工具任务 | 每个运行独立控制器，不能全局 abort |
+| Three consecutive high usage tool calls | Threshold compaction appears after four turn_ends; not checked in every tool iteration | You cannot claim to support active compression mid-run by just turning on SDK auto-compaction |
+| Automatic summary fails | prompt can be returned normally, compaction_end contains failure and original provider copy | Separate task results and maintenance results; public observation can only project whitelist reason |
+| Digest output requires calling tool | Rejected, side effects are not executed, digest is not installed | Digest does not obtain tool execution rights |
+| Compact-and-retry after overflow | Execution marks are not repeated; failures are retained in the SDK history, but do not enter the retry model context | Keep atomic execution facts without overwriting the failure history with text after retry |
+| The second overflow | Recover at most once; there can be a failed end corresponding to the second start | Do not use the start/end number pairing as proof of success and do not retry infinitely |
+| Same as millisecond overflow | The filtering of SDK timestamp <= compaction timestamp may omit the second failed end; the final assistant is still error | It is also necessary to check the real last execution failure; the timestamp or a single compaction_end cannot be used to replace the Host event sequence number and final state |
+| Summary of temporary failure retry and backoff cancellation | Retry is bounded and does not rerun to complete the task; retry_finished has no success field | retry_finished is not a successful result, and cancellation needs to overwrite the SDK's own timer |
+| Manual compact is executing the tool | Wait for the canceled tool to be cleaned first, and then compress; it will not automatically resume and be interrupted turn | Not in the active tool/extension callback await compact; the continuation is clearly driven by the Host security boundary |
+| Two concurrent Sessions | Canceling one summary does not affect the task of another tool | Each runs an independent controller and cannot abort globally |
 
-**取消反例及实现：** Ling 既有 task-boundary 已将用户取消传到模型 signal，但不足以
-取消 SDK 的独立摘要控制器/backoff；固定传输故意忽略 signal 后迟到成功时，真实 SDK
-仍安装了一个内存摘要条目。该反例在修改产品前得到 13 项中的 1 fail，不是推测。
-现有 task-boundary 新增 createPiSessionStopper，由 adapter 的原 stopSession 入口复用：
-先登记共享 Promise，再同步发出 abortCompaction 与 agent abort，等 SDK 真实空闲才结束；
-保持同步取消、重入幂等和清理失败可见。压缩取消失败仍尝试 agent abort，失败不会变成成功。
-未新建 Host 恢复器；SDK 内存摘要条目不是 Ling 的 SQLite checkpoint。
+**Cancellation counterexample and implementation:** Ling's existing task-boundary has passed user cancellation to the model signal, but it is not enough
+Cancel SDK's standalone summary controller/backoff; fixed transfer deliberately ignoring signal after late success when real SDK
+A memory summary entry is still installed. This counterexample yields 1 fail out of 13 before modifying the product, and is not speculation.
+CreatePiSessionStopper is added to the existing task-boundary, which is reused by the original stopSession entry of the adapter:
+Register the shared Promise first, then issue abortCompaction and agent abort synchronously, and wait until the SDK is truly idle to end;
+Keep sync cancellation, reentrant idempotence, and cleanup failures visible. If compression cancellation fails, agent abort is still attempted, and the failure will not become a success.
+No new Host restorer was created; SDK memory summary entry is not Ling's SQLite checkpoint.
 
-16 项专项（14 项真实 SDK 生命周期 + 2 项停止函数单测）通过；Runner 全量 78/78。
-Runner/Daemon build:ci、typecheck:ci 通过。Daemon 全量 1590 项：1583 pass / 原 7 fail /
-0 skip，和 H1-B1 失败名对比 added=[]、removed=[]。记录为 `/private/tmp/ling-h2-*.log`，
-最终完整 Runner 为 ling-h2-runner-verified-20260908.log，Daemon 为
-ling-h2-daemon-full-20260908.log，失败比较为 ling-h2-daemon-failure-comparison-20260908.json。
-源码、SDK 文件指纹和详细限制见 `/private/tmp/ling-h2-pi-compaction-handoff-20260908.md`。
+Passed 16 special items (14 real SDK life cycle + 2 stop function single tests); Runner scored 78/78 in total.
+Runner/Daemon build:ci, typecheck:ci passed. Daemon total 1590 items: 1583 pass / original 7 fail /
+0 skip, compared with H1-B1 failure name added=[], removed=[]. Recorded as `/private/tmp/ling-h2-*.log`,
+The final complete Runner is ling-h2-runner-verified-20260908.log, and the Daemon is
+ling-h2-daemon-full-20260908.log, failure comparison is ling-h2-daemon-failure-comparison-20260908.json.
+For source code, SDK file fingerprints and detailed restrictions, see `/private/tmp/ling-h2-pi-compaction-handoff-20260908.md`.
 
-**仍不成立的完成声明：** adapter 的 compaction.enabled 仍为 false；尚无真正长模型任务
-的中途压缩、Host 固定事件水位/摘要 lineage 安装、daemon restart 续接或 GUI 观察证据。
-这些仍须和 U2/U3/N03 统一实现，不以本次 SDK fixture 成功替代。SDK 核验不证明摘要语义
-准确、不证明最终 system/tools/output 预算足够，不改变 H-02/H-05/H-06 的 not_run。
-本次没有新增产品决策，既有范围待答保持；不要重复实现已经验证的 task-boundary 取消保护。
+**Still untrue completion statement:** adapter's compaction.enabled is still false; no real long model tasks yet
+Evidence of mid-stream compression, Host fixed event water level/summary lineage installation, daemon restart continuation, or GUI observation.
+These must still be implemented uniformly with U2/U3/N03 and will not be successfully replaced by this SDK fixture. SDK verification does not prove digest semantics
+Accurate, does not prove that the final system/tools/output budget is sufficient, does not change the not_run of H-02/H-05/H-06.
+There are no new product decisions this time, and the existing scope remains to be answered; do not repeatedly implement the verified task-boundary cancellation protection.
 
-### 7.5 H4-A：命令输出 Unicode 边界与线性裁剪（2026-09-08）
+### 7.5 H4-A: Command output Unicode boundaries and linear clipping (2026-09-08)
 
-这次没有实现统一 token 预算。先在真实 `executeUnifiedBashTool` 上复现三个字符损坏反例：
-按 8 KiB 截预览切开 emoji、256 字符脱敏缓存边界切开 surrogate pair、进程两次输出同一
-UTF-8 字符时解码为 `���`。均在隔离临时目录执行真实 Node 命令；产物元数据使用内存
-fixture，并实际检查写出的产物文件。不是模型、真实 SQLite、GUI 或 OS 沙盒验证。
+This time there is no unified token budget. First, reproduce three character corruption counterexamples on the real `executeUnifiedBashTool`:
+Cut the preview into emoji by 8 KiB, cut the surrogate pair at the 256-character desensitization cache boundary, and output the same process twice.
+UTF-8 decoding produced replacement characters. Real Node commands are executed in the isolated temporary directory; product metadata uses memory
+fixture, and actually inspect the written product files. Not model, real SQLite, GUI or OS sandbox validation.
 
-将已有捕获、裁剪和 stream summary 提取到 `unified-exec-output.ts`，主执行文件仅接线：
-每条 stdout/stderr 独立 StringDecoder，结束时 flush 剩余字节；脱敏缓存按完整 Unicode
-字符切分；字节上限按 UTF-8 边界取连续前缀；第一次截断后不再用后来的 ASCII 填空。
-事件分块按编码后字节偏移线性扫描，不再对长字符串反复从头计算 byteLength。
-保留现有 8 KiB/4 KiB/2 MiB 上限、raw byteCount、toolCallId/stream/sequence、状态、
-exitCode 和真实 artifact 引用；不把裁剪后的文本当执行完成事实。
+Extract existing capture, cropping and stream summary to `unified-exec-output.ts`, the main executable file only wires:
+Each stdout/stderr has an independent StringDecoder, and flushes the remaining bytes at the end; the desensitization cache is based on complete Unicode
+Character segmentation; the upper limit of bytes is taken as a continuous prefix based on UTF-8 boundaries; after the first truncation, the subsequent ASCII is no longer used to fill in the blanks.
+Event blocks are linearly scanned according to the encoded byte offset, and byteLength is no longer calculated from scratch for long strings.
+Keep existing 8 KiB/4 KiB/2 MiB caps, raw byteCount, toolCallId/stream/sequence, status,
+exitCode and real artifact reference; do not treat the trimmed text as execution completion fact.
 
-新增模块 209 行，主执行文件由 877 行降至 688 行；不向 renderer 或 orchestrator 增加算法。
-原 `renderUnifiedExecModelOutput` WIP 保留。既有 256 字符脱敏策略及产物权限策略未重写，
-本切片不证明任意跨块 secret 的脱敏安全；完整单 secret 与既有审批/脱敏案例未回退。
-lineCount 仍按既有有界产物内容统计，不能把它解释为超限原始流的完整行数。
+209 lines of new modules are added, and the main executable file is reduced from 877 lines to 688 lines; no algorithm is added to the renderer or orchestrator.
+Original `renderUnifiedExecModelOutput` WIP reserved. The existing 256-character desensitization policy and product permission policy have not been rewritten.
+This slice does not prove the desensitization security of any cross-block secret; the complete single secret and existing approval/desensitization cases are not rolled back.
+lineCount is still counted according to the content of the existing bounded product, and cannot be interpreted as the complete number of lines of the original stream beyond the limit.
 
-三个最初的真实命令红测 0/3 -> 3/3；新有界红测 14 项中 10 fail -> 完整专项 17/17。
-旧 2 MiB 测试因重复扫描运行近 3 分钟后精确停止，未当作通过；修复后的三项 2 MiB
-字符边界测试约 6–18 ms/项，属于夹具观察，不代表模型或 GUI 性能。
-既有命令执行/审批/超时/取消/产物/快照集成 10/10；Daemon build:ci/typecheck:ci 通过。
-全量 1607 项：1600 pass / 原 7 fail / 0 skip，与 H2-A 比较 added=[]、removed=[]。
+Three original real command redtests 0/3 -> 3/3; new bounded redtest 10 out of 14 fail -> full specialization 17/17.
+The old 2 MiB test failed due to repeated scans running for almost 3 minutes before stopping exactly after running for almost 3 minutes; the three fixed 2 MiB tests
+Character boundary testing is approximately 6–18 ms/item and is a fixture observation and does not represent model or GUI performance.
+Existing command execution/approval/timeout/cancellation/product/snapshot integration 10/10; Daemon build:ci/typecheck:ci passed.
+Total 1607 items: 1600 pass / original 7 fail / 0 skip, compared with H2-A added=[], removed=[].
 
-证据见 H4-A 交接 (`harness-unicode-output-handoff-20260908.md`) 和
-`/private/tmp/ling-h4-unicode-*.log`。这次没有新 App、新截图或 packaged GUI 测试。
-不改变 H-04/H-05/H-06 的联合 not_run，也不删除原 G/K/U/S 验收矩阵。
+For evidence see H4-A Handover (`harness-unicode-output-handoff-20260908.md`) and
+`/private/tmp/ling-h4-unicode-*.log`. There are no new apps, new screenshots or packaged GUI tests this time around.
+The joint not_run of H-04/H-05/H-06 is not changed, nor is the original G/K/U/S acceptance matrix deleted.
 
-**后续状态（2026-09-08）：** MCP 普通/动态入口失败 details 丢失、bash SDK model context
-与 Host 失败标记不一致，已按最新授权修复，见 §7.6。文件数量不再作为内部链路待答门禁。
-H4 每结果/每请求累计 token 预算、权限内产物分页读取、artifact 创建失败语义与最终
-prepared request 门禁仍待完整实现；N03/batch 内部实现范围已授权，不等于已经实现。
+**Subsequent status (2026-09-08):** MCP normal/dynamic entry failed details lost, bash SDK model context
+Inconsistent with Host failure flag, has been fixed according to the latest authorization, see §7.6. The number of files is no longer used as an internal link pending access control.
+H4 cumulative token budget per result/per request, paged reading of products within permissions, artifact creation failure semantics and final
+prepared request Access control still needs to be fully implemented; N03/batch internal implementation scope has been authorized, which does not mean it has been implemented.
 
-### 7.6 H4-B：Host 工具结果与 SDK 失败状态保真（2026-09-08）
+### 7.6 H4-B: Host tool results and SDK failure status fidelity (2026-09-08)
 
-安装的 Pi SDK 将 execute resolve 固定为成功，throw 则丢弃结构化 details。现在使用其
-正式 tool_result hook，在每个 extension 安装实例的 WeakMap 中按规范化 content 对象、
-toolCallId、toolName、details 身份消费一次 Host 结果。无全局调用 ID 表，不从模型正文或
-任意 details 状态推断事实。bash、edit/write、普通/动态 MCP、媒体入口复用同一适配器；
-拒绝不能变成功，SDK 异常/取消优先，空失败输出有明确失败文案。
+Installed Pi SDK fixes execute resolve to success and throw to discard structured details. now use its
+Formal tool_result hook, normalized content object in WeakMap of each extension installation instance,
+toolCallId, toolName, details identity consumes the Host result once. No global call ID table, not from model body or
+Arbitrary details state infers facts. bash, edit/write, normal/dynamic MCP, and media portal reuse the same adapter;
+Rejection cannot be turned into success, SDK exception/cancellation takes priority, and empty failure output has clear failure text.
 
-移除仅在 translatePiEvent 猜失败的兜底，Host 观察与 SDK 下一次模型上下文现在使用同一状态。
-该 hook 不裁剪内容；完整文本、图片和 details 仍进入原子 tool_end。统一模型结果预算、
-产物按需读取与最终请求容量门禁仍未实现，不能标整个 H4 完成。
+Removed the fallback that only fails in translatePiEvent, Host observation and SDK now use the same state for the next model context.
+This hook does not clip the content; full text, images, and details still go into the atomic tool_end. Unified model result budget,
+Product on-demand reading and final request capacity gate control have not yet been implemented, and the entire H4 cannot be marked as completed.
 
-原真实 SDK 3 个反例先失败后通过；扩展专项 32/32，Runner 全量 110/110，build/typecheck
-通过。测试使用真实 SDK Session/parser 与隔离固定传输，不调用外部模型/MCP 服务，也不构成
-macOS packaged GUI 或完整恢复验收。证据见 output/internal-chain-results-lineage-handoff-20260908.md。
+Three counter-examples of the original real SDK failed first and then passed; extension project 32/32, Runner full scale 110/110, build/typecheck
+pass. The test uses real SDK Session/parser and isolated fixed transmission, does not call external model/MCP services, and does not constitute
+macOS packaged GUI or full recovery acceptance. See output/internal-chain-results-lineage-handoff-20260908.md for evidence.
 
-### 7.8 H4-C：最终模型视图容量与产物读取边界（2026-09-27）
+### 7.8 H4-C: Final model view capacity and product reading boundary (2026-09-27)
 
-Runner 现在在实际 SDK 组装阶段计算 system prompt、用户输入、工具 schema 和消息视图的
-估算输入容量，并扣除模型 `maxTokens` 与 Host runtime overhead；首轮准备和每次后续模型
-请求都在超限前失败，不能把超大的工具结果送到 provider。模型投影仍是副本，完整 Host
-`tool_end` 证据不被改写。UTF-8 artifact 截断按字节边界回退到合法 UTF-8，保留明确的
-truncation marker。
+The Runner now evaluates system prompts, user input, tool schema, and message views during the actual SDK assembly phase.
+Estimate the input capacity and deduct the model `maxTokens` and Host runtime overhead; the first round of preparation and each subsequent model
+The requests all fail before exceeding the limit, and oversized tool results cannot be sent to the provider. Model projection is still a copy, complete Host
+`tool_end` Evidence is not rewritten. UTF-8 artifact truncation falls back to legal UTF-8 on byte boundaries, leaving explicit
+truncation marker.
 
-artifact metadata/content/preview 路由现在拒绝非本地 Origin；带 Origin 的请求还必须绑定
-daemon 已知 workspace。content 单次 range 读取上限为 1 MiB，真实路径再次 realpath 校验，
-符号链接不能越过 artifact 根目录。读取授权仍需复用 action/capability lineage；本轮没有把
-artifact ID 本身当作 participant 授权，也没有宣称 H4 完成。
+The artifact metadata/content/preview route now rejects non-local Origin; requests with Origin must also be bound
+daemon known workspace. The upper limit of a single range read of content is 1 MiB, and the real path is verified again by realpath.
+Symbolic links cannot extend beyond the artifact root directory. Read authorization still needs to reuse action/capability lineage; this round does not
+The artifact ID itself is used as participant authorization, and H4 is not declared complete.
 
-补充：Pi `context_compaction_start` 现在在 SDK 改写上下文前捕获有界消息快照；Daemon 将
-脱敏快照写入 run-owned sealed artifact，并在 compaction event 中保留
-`checkpointArtifactId`，而不是把完整快照重复写进 RunEvent。该 artifact 已进入后续
-continuation replay 的 artifact refs，但 recovery 读取/重建模型视图尚未接通，不能将其
-误报为 H2 完成。
+Added: Pi `context_compaction_start` now captures bounded message snapshots before the SDK overwrites the context; Daemon will
+Masked snapshots are written to run-owned sealed artifacts and retained in compaction events
+`checkpointArtifactId` instead of repeatedly writing the full snapshot to the RunEvent. This artifact has entered the follow-up
+artifact refs for the continuation replay, but the recovery read/rebuild model view is not yet connected and cannot be
+False positives are done for H2.
 
-证据：Runner 专项 192/192、artifact UTF-8/分段读取专项、Daemon 全量回归和 artifact API
-cross-origin 回归通过。H2 的 checkpoint 状态提交、daemon restart 恢复和 packaged macOS
-验收仍未完成。
+Evidence: Runner project 192/192, artifact UTF-8/segmented reading project, Daemon full regression and artifact API
+cross-origin regression passed. H2 checkpoint status submission, daemon restart recovery and packaged macOS
+Acceptance is still not complete.
 
-### 7.9 H2-B：Run/Attempt checkpoint 持久化与重启防误重放（2026-09-27）
+### 7.9 H2-B: Run/Attempt checkpoint persistence and restart to prevent accidental replay (2026-09-27)
 
-新增独立的 `run_compaction_checkpoints` 表（迁移 140），不复用 Thread/Item 的
-`compaction_checkpoints`。每条记录绑定 Run、Attempt、`context_compaction_start` 的
-RunEvent seq、pre-compaction snapshot artifact、受限 summary artifact/摘要、模型、策略指纹、
-workspace provenance 水位、当前目标/约束以及未完成 tool/approval/question ID。
-`(runId, attemptId, sourceEventSeq)` 去重，`(runId, predecessorId)` 与最新已提交前驱校验
-限制唯一后继；`prepared → committed|blocked` 使用 revision CAS。提交必须仍由活跃
-Run/Attempt 持有，旧 Attempt 不能迟到提交。
+Add an independent `run_compaction_checkpoints` table (migration 140), without reusing Thread/Item
+`compaction_checkpoints`. Each record is bound to Run, Attempt, `context_compaction_start`
+RunEvent seq, pre-compaction snapshot artifact, restricted summary artifact/summary, model, policy fingerprint,
+workspace provenance water level, current goals/constraints, and outstanding tool/approval/question IDs.
+`(runId, attemptId, sourceEventSeq)` removes duplicates, `(runId, predecessorId)` checks with the latest submitted predecessor
+Restrict unique successors; `prepared → committed|blocked` uses revision CAS. Submissions must still be active by
+Run/Attempt holds, old Attempt cannot be submitted late.
 
-Daemon restart 在分派 Runner 之前读取最新 compaction event 和 checkpoint：缺记录、
-归属不符、artifact/digest 缺失、权限指纹或 workspace 水位漂移、未决副作用均输出结构化
-`checkpoint.*` 错误并终结旧 stale Run，不重新执行原始 prompt。即使测试注入了合法的
-`committed` checkpoint，当前仍以 `checkpoint.reconstruction_unavailable` 拦下；这是有意
-fail-closed，因为 SDK 压缩模型视图尚不能从 Host checkpoint 恢复。旧 Run 最终状态是
-`failed`，不是可自动继续的成功/blocked 工作流步骤；UI 需要显示具体错误码。
+Daemon restart reads the latest compaction event and checkpoint before dispatching the Runner: missing records,
+Attribution inconsistency, artifact/digest missing, permission fingerprint or workspace water level drift, pending side effects all output structured
+`checkpoint.*` error and terminates the old stale Run without re-executing the original prompt. Even if the test injects a legitimate
+`committed` checkpoint, currently still blocked with `checkpoint.reconstruction_unavailable`; this is intentional
+fail-closed because the SDK compressed model view cannot yet be restored from the Host checkpoint. The old Run final state was
+`failed`, is not a successful/blocked workflow step that can be automatically continued; the UI needs to display the specific error code.
 
-本阶段是持久化与防误重放，**不是 H2 可恢复压缩**。接下来必须补上 SDK 下一次模型请求前的
-安全边界、真实摘要的 Host 原子提交、从 checkpoint 重建模型视图和 fenced continuation，
-然后才能开启 `session-factory.ts` 的自动 compaction。当前 `context_compaction_start/end`
-只作 SDK 观察事实；不得把已有快照 artifact 当作已提交恢复点。专项验证：Core checkpoint
-3/3、Daemon continuation integration 16/16、Core/Daemon build/typecheck 通过；这不替代
-全量回归或 packaged macOS GUI 验收。
+This stage is persistence and prevention of accidental replay, **not H2 recoverable compression**. Next, you must fill in the SDK before the next model request.
+Security boundaries, Host atomic commits for true digests, rebuilding model views from checkpoints, and fenced continuations,
+Then the automatic compaction of `session-factory.ts` can be turned on. Current `context_compaction_start/end`
+Only SDK observation facts; existing snapshot artifacts must not be treated as committed recovery points. Special verification: Core checkpoint
+3/3, Daemon continuation integration 16/16, Core/Daemon build/typecheck passed; this does not replace
+Full regression or packaged macOS GUI acceptance.
 
-### 7.10 H2/H4 接续核验（2026-09-27）
+### 7.10 H2/H4 continued verification (2026-09-27)
 
-H2 checkpoint 的幂等键仍是 `(runId, attemptId, sourceEventSeq)`，但重复创建时现在会比较
-完整恢复身份，包括前驱、模型、策略、目标、约束及未决关联；不同内容不能静默复用旧行。
-重启评估也重新核算 sealed snapshot/summary 的 SHA-256，并核验 payload 的 Run/Attempt、
-模型、事件序号及内容类型。权限指纹漂移、workspace 水位变化、未知副作用和摘要篡改
-均有反例测试；这些门禁不代表模型视图已经可恢复。
+The idempotent key for H2 checkpoint is still `(runId, attemptId, sourceEventSeq)`, but it will now be compared when repeatedly created
+Complete recovery of identity, including predecessors, models, policies, goals, constraints, and pending associations; old rows cannot be silently reused with different content.
+Restarting the evaluation also recalculates the SHA-256 of the sealed snapshot/summary, and verifies the Run/Attempt,
+Model, event sequence number and content type. Permission fingerprint drift, workspace water level changes, unknown side effects and summary tampering
+There are counterexample tests; these gates do not mean that the model view is recoverable.
 
-历史 Pi 0.84.4 SDK 测试确认：`agent_end` 后自动压缩的模型视图最后仍可能是 assistant，
-新 Session 对该视图直接 `agent.continue()` 会以 `Cannot continue from message role: assistant`
-拒绝，且不会发模型请求。恢复设计须区分已完成回答的 Host 收尾与工具循环中断续接；
-不能把所有 committed checkpoint 简单塞进新 Session 后盲目 continue 或重发原 prompt。
-Pi 的 `context` extension hook 虽是下一次请求前的异步模型视图边界，但 SDK 会捕获 hook
-异常后继续遍历其他 handler；Host 提交失败不能只靠该 handler 抛错阻止 provider 请求。
-接入 H2 时必须增加独立的 provider-dispatch fence，并把 checkpoint summary artifact 保存为可
-验证的精确模型视图（含保留的工具对），再开放请求。此为下一实现单元，不是本节已交付功能。
+History Pi 0.84.4 SDK testing confirms: Model views automatically compressed after `agent_end` may still end up being assistants,
+The new Session will directly `agent.continue()` the view as `Cannot continue from message role: assistant`
+Rejected and no model request will be sent. The recovery design must distinguish between the completion of the Host that has completed the response and the interruption of the tool loop;
+You cannot simply stuff all committed checkpoints into a new Session and then blindly continue or resend the original prompt.
+Although Pi's `context` extension hook is the asynchronous model view boundary before the next request, the SDK will capture the hook
+After the exception, continue to traverse other handlers; if the Host fails to submit, you cannot rely solely on the handler to throw an error to prevent the provider request.
+When connecting to H2, you must add an independent provider-dispatch fence and save the checkpoint summary artifact as a
+Validate the exact model view (with reserved tool pairs) before opening the request. This is the next implementation unit, not the delivered functionality of this section.
 
-H4 不带 `offset/limit` 的 artifact 内容请求已从同步整文件读取改为流式传输，保持完整
-图片、视频和下载响应；显式范围请求仍受 1 MiB 限制。大于 2 MiB 的完整下载和分段读取
-已有路由回归。Run artifact 列表、单项元数据、RunEvent 历史与 live SSE 均在公开出口
-排除 Host-only `sealedPayload` 和其内容摘要；回归证明 SQLite 内部证据仍可读，公开出口
-不携带密封正文或其指纹。
-流式只解决 Daemon
-的整文件内存占用，元数据过滤只解决这一条泄露路径，不等于已经完成每请求总传输预算或
-participant/action 级授权。上述两项及 H2 的下一次模型请求前安全提交、真实摘要安装、
-fenced continuation 仍未完成；不得开启 SDK 自动 compaction 或结算 packaged GUI。
+H4 artifact content requests without `offset/limit` have been changed from synchronous whole file reading to streaming, keeping integrity
+Image, video, and download responses; explicit range requests remain subject to the 1 MiB limit. Full downloads and segmented reads >2 MiB
+There is a route regression. Run artifact lists, individual item metadata, RunEvent history, and live SSE are all publicly exported
+Exclude Host-only `sealedPayload` and its content digest; regression proves SQLite internal evidence is still readable, publicly exported
+Does not carry the sealed text or its fingerprints.
+Streaming only solves Daemon
+The entire file memory usage, metadata filtering only solves this leakage path, which does not mean that the total transmission budget per request or
+participant/action level authorization. The above two items and H2's safe submission before the next model request, true summary installation,
+The fenced continuation is not yet complete; SDK automatic compaction or settlement of the packaged GUI must not be enabled.
 
-验证：Core 专项 4/4、Core 全量 1001/1001、Runner 全量 193/193、Daemon 压缩恢复专项 3/3、artifact API
-专项通过，Core/Daemon typecheck/build 通过。Daemon 全量在单文件并发（`--test-concurrency=1`）
-下 2048/2048 通过；默认/四文件并发在此机器出现测试环境争用，不能用作代码回归结论。
-仍没有最新 packaged macOS GUI 验收结论。
+Verification: Core Special Project 4/4, Core Full Scale 1001/1001, Runner Full Scale 193/193, Daemon Compression Recovery Special 3/3, artifact API
+Special project passed, Core/Daemon typecheck/build passed. Daemon is fully concurrent in a single file (`--test-concurrency=1`)
+Next 2048/2048 passed; default/four-file concurrency caused test environment contention on this machine and cannot be used as a code regression conclusion.
+Still no acceptance conclusion for the latest packaged macOS GUI.
 
-### 7.11 H2 SDK 工具轮次切点修正（2026-09-28）
+### 7.11 H2 SDK tool round cut point correction (2026-09-28)
 
-真实 SDK fixture 复现：`keepRecentTokens=200` 且工具结果允许安全切点时，
-`compaction_start` 出现在最后一个 `tool_execution_end` 之前，摘要请求后仍有任务模型请求；
-相同高 usage 但最近工具结果挤占保留窗口时，SDK 虽在每轮尝试 threshold，却要到
-`agent_end` 后才能安装摘要。两种情况都保留工具调用与结果配对；`enabled=false`
-则两种时点都不压缩。另一个真实反例确认：中途摘要请求失败后，SDK 仍可能发送
-下一次任务模型请求，`session.prompt()` 本身不报错。Host 不能只记录失败事件，
-必须在 provider dispatch 上 fail closed。Runner 专项 21/21 通过。
+Real SDK fixture reproduction: `keepRecentTokens=200` and when the tool result allows safe pointcuts,
+`compaction_start` appears before the last `tool_execution_end`, and there is still a task model request after the summary request;
+When the usage is the same but the recent tool results occupy the retention window, although the SDK tries the threshold in each round, it will not reach the threshold.
+`agent_end` before the digest can be installed. Tool call and result pairings are preserved in both cases; `enabled=false`
+Then there is no compression at either time point. Another real-life counterexample confirms: after a mid-summary request fails, the SDK may still send
+The next time the task model is requested, `session.prompt()` itself will not report an error. Host cannot only record failure events,
+Must fail closed on provider dispatch. Runner special 21/21 passed.
 
-因此 H2 的 provider-dispatch fence 必须覆盖**同一 Run 的每个后续模型请求**，
-不能只在 `session.prompt()` 开始或 `agent_end` 之后检查。Host 提交失败时必须阻止
-SDK 中途摘要后的下一次请求；即便 SDK 尚未找到 cut point，也不能把观察到的
-`compaction_start` 当成已提交恢复点。H2 完整提交和 fenced recovery 仍未实现，
-自动压缩继续关闭。
+Therefore H2's provider-dispatch fence must cover every subsequent model request for the same Run,
+Cannot just check at the beginning of `session.prompt()` or after `agent_end`. Host must be blocked when submission fails
+The next request after the SDK midway summary; even if the SDK has not yet found the cut point, it cannot
+`compaction_start` is treated as a committed recovery point. H2 full commit and fenced recovery are still not implemented,
+Automatic compression continues to be turned off.
 
-Daemon 已在 `before_provider_request` 回调增加保守准入：只要本次执行收到
-`context_compaction_end` 且尚无可恢复的 Host checkpoint，后续任务请求以
-`checkpoint.missing` 或 `checkpoint.compaction_failed` 拒绝。SDK extension 的异常
-可能被吞，Runner 的独立 task boundary 会锁存 Host 回调失败并在实际传输前再校验。
-这只是**防误续跑**，不生成摘要、不开启压缩，也不代表已可恢复；下一步才是
-真实摘要和精确模型视图的原子提交，以及对应 checkpoint 成功后的门禁释放。
+Daemon has added conservative access to the `before_provider_request` callback: as long as this execution receives
+`context_compaction_end` and there is no recoverable Host checkpoint yet, subsequent task requests will be
+`checkpoint.missing` or `checkpoint.compaction_failed` is rejected. SDK extension exception
+It may be swallowed. The Runner's independent task boundary will latch the Host callback failure and verify it again before actual transmission.
+This is just to prevent accidental continuation. If a summary is not generated or compression is turned on, it does not mean that recovery is possible; the next step is
+Atomic submission of true summary and precise model views, and gate release after corresponding checkpoint success.
 
-### 7.7 Attempt 内执行循环检测与共享诊断投影（2026-09-10）
+### 7.7 Execution loop detection and shared diagnostic projection within Attempt (2026-09-10)
 
-根因不是普通 idle timeout 太长，而是 Runner 每产生一个事件都会刷新 idle 水位；重复的
-工具调用、相同 `tool_update` 或短周期动作因此可以无限续命。Attempt fence 只负责拒绝旧
-Attempt 的迟到写入，不能判断当前 Attempt 是否正在原地循环。循环检测必须属于当前
-Attempt 的 Host 执行控制面，不能由模型文本、UI batch 数量或客户端计时器推断。
+The root cause is not that the ordinary idle timeout is too long, but that the idle water level will be refreshed every time the Runner generates an event; repeated
+Tool calls, the same `tool_update` or short-cycle actions can therefore continue indefinitely. Attempt fence is only responsible for rejecting old
+Late writing of Attempt cannot determine whether the current Attempt is looping in place. Loop detection must belong to the current
+Attempt's Host execution control plane cannot be inferred from model text, UI batch numbers, or client timers.
 
-本设计借鉴 Codex 的执行可靠性原则，但不复制其 session 外形：
+This design draws on Codex's execution reliability principles, but does not copy its session appearance:
 
-- 每个 Attempt 使用独立、有界计数器和取消信号；相同动作/结果、重复 update、短周期循环
-  和无新 evidence 动作预算分别检测，Agent 叙述不重置进展。
-- Host 必须先持久化结构化 `loop_detected` reason，再触发 AbortController；取消完成后由
-  terminal fence 拒绝迟到 Runner 事件，不能让错误返回后的成功回调覆盖失败事实。
-- `loop_detected` 折叠为独立 `runtime_diagnostic` ExecutionAction，保留 action/run/attempt/
-  participant/workflowStep/sourceRefs。它是失败证据，不是 Agent 文本、命令成功或完成摘要。
-- delegated step 对该结果返回结构化 `blocked/execution_loop_detected`；required participant
-  fan-in 不得把它计为成功；原样 retry 必须拒绝，避免立即复现同一循环。
-- TerminalReport 只读取原子 ExecutionAction 和其 unresolved risk；activity/command batch
-  仍然只是可重建 UI 投影，不参与完成判断。
+- Each Attempt uses independent, bounded counter and cancellation signal; same action/result, repeated update, short cycle loop
+And no new evidence action budget is detected separately, Agent narrative does not reset the progress.
+- The Host must first persist the structured `loop_detected` reason before triggering the AbortController; after the cancellation is completed,
+terminal fence rejects late Runner events and cannot allow the success callback after the error returns to overwrite the failure fact.
+- `loop_detected` collapses into independent `runtime_diagnostic` ExecutionAction, retaining action/run/attempt/
+participant/workflowStep/sourceRefs. It is failure evidence, not Agent text, command success, or completion summary.
+- delegated step returns structured `blocked/execution_loop_detected` for the result; required participant
+The fan-in MUST NOT count it as a success; the as-is retry MUST be rejected to avoid an immediate recurrence of the same loop.
+- TerminalReport only reads the atomic ExecutionAction and its unresolved risk; activity/command batch
+It is still just a reconstructable UI projection and does not participate in the completion judgment.
 
-共享 Timeline 的 `diagnostic` renderer 同时服务普通会话、队友私聊、频道和频道子 Agent。
-主行只展示自然文案、错误图标和“没有新增证据”；技术代码不作为用户主文案。默认展开的
-详情仅显示循环种类、出现次数、无新证据动作数和可选周期长度，不展示原始工具参数、结果
-或 fingerprint。三类顶层会话与嵌套子 Agent 必须保持同一 renderer key、ARIA disclosure
-和失败色阶。
+The `diagnostic` renderer that shares the Timeline simultaneously serves normal conversations, teammate private chats, channels, and channel sub-Agents.
+The main row only displays natural copy, error icons and "no new evidence"; technical code is not used as the user's main copy. expanded by default
+The details only display the cycle type, number of occurrences, number of actions without new evidence, and optional cycle length. The original tool parameters and results are not displayed.
+or fingerprint. The three types of top-level sessions and nested sub-Agents must maintain the same renderer key and ARIA disclosure
+and failure color scale.
 
-回归门槛：证明 `loop_detected.seq < run_error.seq`、Abort 后迟到事件不进入 SQLite、Run/
-WorkUnit/Attempt 一致失败、delegated/fan-in/retry/TerminalReport 读取同一原子事实；Web E2E
-覆盖普通、私聊、频道和嵌套子 Agent。最终交付仍需 macOS packaged GUI 真实重复循环、daemon
-restart、SSE reconnect 和历史恢复验证，fixture/E2E 截图不能替代 packaged 证据。
+Regression threshold: prove that `loop_detected.seq < run_error.seq`, late events after Abort do not enter SQLite, Run/
+WorkUnit/Attempt fails consistently, delegated/fan-in/retry/TerminalReport reads the same atomic fact; Web E2E
+Covers normal, private chat, channel and nested sub-Agents. The final delivery still requires macOS packaged GUI real repeat loop, daemon
+restart, SSE reconnect and historical recovery verification, fixture/E2E screenshots cannot replace packaged evidence.
 
-## 8. 权限与未决事项
+## 8. Permissions and pending matters
 
-本批不 commit/push/PR，不修改同事工作区、真实 SQLite 或凭据，不部署新服务/向量库。
-用户最新授权按现有设计连续完成普通/私聊归属、N03/batch、MCP/SDK 等内部链路，不再逐次确认
-文件数量。该授权不代答 T2-B 强隔离、外部 Relay 目的地和 AR 自动批准策略的既有待决事项。
-这些前置决定仍阻挡对应组合验收；写入审核失败时不能用 shell 写文件或修改同事树绕过。
+This batch does not commit/push/PR, does not modify colleagues' workspaces, real SQLite or credentials, and does not deploy new services/vector libraries.
+The user's latest authorization is to continuously complete the internal links such as normal/private chat attribution, N03/batch, MCP/SDK according to the existing design, and no longer confirms one after another.
+Number of files. This authorization does not answer existing pending issues for T2-B strong isolation, external relay destinations, and AR auto-approval policies.
+These pre-decisions still block the acceptance of the corresponding combination; when the write review fails, you cannot use the shell to write files or modify the colleague tree to bypass it.
 
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 | --- | --- | --- | --- | --- | --- |
-| evaluation integration | plan-eng-review；用户最新范围选择 | 四项接缝、模块和失败/性能条件 | 1 | SCOPED_DESIGN | 复用现有控制面；H1-A 已验证，完整实现和联合验收未完成，不是完整交互审查 |
+| evaluation integration | plan-eng-review; user latest scope selection | Four seams, modules and failure/performance conditions | 1 | SCOPED_DESIGN | Reuse existing control plane; H1-A verified, full implementation and joint acceptance not completed, not a full interactive review |
 
-**VERDICT:** 四项纳入本批，自动提炼与语义检索按最新选择后置；不是 CLEARED 或完成证明。
-**UNRESOLVED DECISIONS:** T2-B、Relay、AR 策略仍需独立决定；内部链路范围已确认。
+**VERDICT:** Four items are included in this batch, automatic refining and semantic retrieval are followed by the latest selection; not CLEARED or proof of completion.**UNRESOLVED DECISIONS:** T2-B, Relay, AR policies still need to be decided independently; internal link range confirmed.
 
-### 2026-09-28 recovery and completion/H2/H4 实现状态更正：恢复模型视图与 artifact 访问边界
+### 2026-09-28 recovery and completion/H2/H4 implementation status correction: restore model view and artifact access boundaries
 
-本日切片已把上一阶段列出的 H2 Host checkpoint 安装链路接通：Daemon 在验证
-Run/Attempt、摘要 artifact、模型/策略指纹、workspace provenance 和副作用状态后，
-把精确 sealed model view 传给 Pi Runner。Runner 在新建的空 Session 中只安装该视图，
-不重放原始 prompt；assistant 末尾视图只做 Host 收尾，不调用 `agent.continue()`，
-toolResult 末尾视图才继续一次模型工具循环。恢复视图的 toolCall/toolResult 配对、
-末尾状态和容量均在 Runner 边界再次校验。Daemon continuation integration 17/17、
-Runner adapter compaction recovery 专项通过；右侧私聊 UI 仍保持冻结。
+Today's slicing has connected the H2 Host checkpoint installation link listed in the previous stage: Daemon is verifying
+After Run/Attempt, summary artifact, model/policy fingerprint, workspace provenance and side effect status,
+Pass the exact sealed model view to Pi Runner. Runner only installs this view in the newly created empty Session.
+The original prompt is not replayed; the assistant end view only does Host closing and does not call `agent.continue()`.
+The view does not continue the model tool cycle until the end of toolResult. Restore the view's toolCall/toolResult pairing,
+The final status and capacity are verified again at the Runner boundary. Daemon continuation integration 17/17,
+Runner adapter compaction recovery passed; the private chat UI on the right remains frozen.
 
-H4 artifact 边界也已补齐一层：metadata/content/preview 路由必须携带显式 `cwd`，
-带 workspace 的 artifact 查找优先使用该 workspace，不能从已打开的 sibling store 借用
-同名 artifact；`runId`、`participantId`、`workflowStepId`、`actionId` 查询若存在，必须
-与 artifact 的 Run/ExecutionAction refs 一致，否则返回 404。无范围完整下载超过 8 MiB
-时返回结构化 `artifact_transfer_budget_exceeded`，范围读取仍最多 1 MiB；路径 realpath
-和 symlink 根目录校验不变。
+The H4 artifact boundary has also been completed: the metadata/content/preview route must carry explicit `cwd`,
+Artifact search with workspace will preferentially use this workspace and cannot be borrowed from the opened sibling store.
+Artifacts with the same name; `runId`, `participantId`, `workflowStepId`, `actionId` If the query exists, it must
+Consistent with the artifact's Run/ExecutionAction refs, otherwise 404 is returned. Full download without scope exceeds 8 MiB
+When returning structured `artifact_transfer_budget_exceeded`, range reads are still up to 1 MiB; path realpath
+The verification of the symlink root directory remains unchanged.
 
-因此 H2 的 checkpoint/restart 防误重放与 H4 的 artifact 访问/下载边界已实现并有自动化
-证据，但 H4 的完整模型上下文预算、所有工具入口的统一剩余容量门禁，以及 packaged acceptance 最新 packaged
-macOS、SSE reconnect、daemon restart GUI 矩阵仍未结算。不得把本节自动化通过写成整体 packaged acceptance 完成。
+Therefore, H2's checkpoint/restart prevention of accidental replay and H4's artifact access/download boundary have been implemented and automated.
+evidence, but full model context budgeting for H4, unified remaining capacity gating for all tool portals, and packaged acceptance latest packaged
+The macOS, SSE reconnect, daemon restart GUI matrix is still unsettled. This section must not be automated by writing it as a whole packaged acceptance.
 
-### 2026-09-28 H4 模型视图耗尽边界
+### 2026-09-28 H4 model view exhausts the boundary
 
-真实代码复现表明，原 `boundModelToolResults` 在累计 96 KiB 用完后会把较早的非空
-`toolResult.content` 投影为 `[]`，没有截断标记。现在对每个结果预留“完整小结果或最短
-截断标记”所需的最小字节；无法保留任何明确标记时 fail closed。实际 Provider dispatch
-边界再次校验同一投影预算，避免 SDK context hook 报错后继续发送原始消息。完整 Host
-`tool_end` 内容、状态与 details 仍不变。测试先红后绿，覆盖累计耗尽、标记预算不足、
-小结果不被误拒、多段文本及图片上限；Runner build:ci 与全量 **203/203** 通过。
-这只是 H4 模型视图的局部闭环，Host 侧跨工具的动态剩余容量、权限内 artifact 按需读取
-联合案例和 packaged acceptance packaged GUI 仍未结算。
+Real code reproduction shows that the original `boundModelToolResults` will replace the earlier non-empty `boundModelToolResults` after the accumulated 96 KiB is used up.
+`toolResult.content` is projected to `[]` without truncation markers. Now reserve for each result "full small result or shortest
+Minimum bytes required to truncate token"; fail closed when no explicit token can be preserved. Actual Provider dispatch
+The boundary verifies the same projection budget again to avoid continuing to send the original message after the SDK context hook reports an error. Complete Host
+The content, status and details of `tool_end` remain unchanged. The test is first red and then green, the cumulative coverage is exhausted, the marking budget is insufficient,
+Small results will not be mistakenly rejected, multiple text and image limits; Runner build:ci and full volume **203/203** passed.
+This is just a partial closed loop of the H4 model view. The host side spans the dynamic remaining capacity of the tool and the artifacts within the permissions are read on demand.
+The joint case and packaged acceptance packaged GUI are still not settled.

@@ -1,72 +1,72 @@
-# packaged acceptance：A29–A32、B006、B008 已验证本地检查点
+# packaged acceptance: A29–A32, B006, B008 verified local checkpoint
 
-日期：2026-10-16。基线 HEAD：a44c4377832b74416cbd332e626a322f9f35ab8d（PR #552）。
-唯一实施树：本机专用 worktree `ling-e6-continuation/ling-stack`（绝对路径仅保存在本地 QA 记录）；
-分支 `codex/e6-safe-continuation`。只保存本文列出的 46 个 owned 输入和本文，不包含另一 writer WIP。
+Date: 2026-10-16. Baseline HEAD: a44c4377832b74416cbd332e626a322f9f35ab8d (PR #552).
+The only implementation tree: the native worktree `ling-e6-continuation/ling-stack`(Absolute paths are only saved in local QA records);
+branch `codex/e6-safe-continuation`. Only the 46 owned entries listed in this article and this article are saved, not the other writer WIP.
 
-## 已实施和实测
+## Implemented and tested
 
-| 范围 | 最终证据（均由 Root 收到真实 exit 0） |
+| scope | Final evidence (both received by Root with real exit 0) |
 | --- | --- |
-| A29/A30：snapshot pipeline、完整活跃 writer、原子 restore claim | `a29-a30-final-snapshot-neighbors-20261016.log`，104/104 |
-| A31：独占 SQLite runtime owner、恢复前准入、失败保 lease | `a31-current-complete-neighbors-20261016.log`，42/42 |
-| A32：独立 poll deadline、原请求 abort/settle、有界 drain、原 job/child 恢复 | `a32-producer-receipt-neighbors-final-20261016.log`，219/219 |
-| A32：合作 abort / 不合作 late ACK、真实 EOF 分离 | `a32-scene-cooperative-late-tail-first-20261016.log`，36/36 |
-| A32：原 SQLite 重开、一次 POST、receipt COMMIT 后真实尾部 | `a32-business-recovery-final-20261016.log`，7/7 |
-| B006：Task CAS 与 ledger 专用 SAVEPOINT、外层审批组合 | `b006-task-approval-green-first-20261016.log`，194/194 |
-| B008：waiting 状态闭集、graph/shared parser、非法持久化限定显式拒绝 | `b008-status-gate-neighbors-first-20261016.log`，144/144 |
-| 当前 authored 输入、fresh source 打包保护 | `a29-a32-b006-b008-desktop-inputs-final-20261016.log`，412/412 |
+| A29/A30: snapshot pipeline, complete active writer, atomic restore claim | `a29-a30-final-snapshot-neighbors-20261016.log`，104/104 |
+| A31: Exclusive SQLite runtime owner, pre-recovery access, failed lease | `a31-current-complete-neighbors-20261016.log`，42/42 |
+| A32: independent poll deadline, original request abort/settle, bounded drain, original job/child recovery | `a32-producer-receipt-neighbors-final-20261016.log`，219/219 |
+| A32: Cooperation abort / non-cooperation late ACK, real EOF separation | `a32-scene-cooperative-late-tail-first-20261016.log`，36/36 |
+| A32: The real tail after the original SQLite restarts, a POST, and receive COMMIT | `a32-business-recovery-final-20261016.log`，7/7 |
+| B006: Task CAS and ledger-specific SAVEPOINT, outer layer approval combination | `b006-task-approval-green-first-20261016.log`，194/194 |
+| B008: waiting state closed set, graph/shared parser, illegal persistence limit explicit rejection | `b008-status-gate-neighbors-first-20261016.log`，144/144 |
+| Current authored input, fresh source packaging protection | `a29-a32-b006-b008-desktop-inputs-final-20261016.log`，412/412 |
 
-以上零 fail/cancel/skip/todo；不同组有重叠，不累加成总测试数。
-A11 独立隔离 native 邻域另为 20 pass / 1 fixture-child skip、actual exit 0，不能称 21/21 零跳过。
-Core/Providers/Daemon fresh 构建已 actual exit 0；B008 最后再 fresh Core/Daemon build 0。
-Desktop 使用真实 esbuild，但 native/compiler/signing 是 synthetic；
-`fixtureOnly=true`、`artifactExecuted=false`，不是安装或真实 App 验收。
+The above has zero fail/cancel/skip/todo; different groups overlap and do not add up to the total number of tests.
+A11 independent isolation native neighborhood is 20 pass / 1 fixture-child skip, actual exit 0, which cannot be called 21/21 zero skip.
+Core/Providers/Daemon fresh build has actually exited 0; B008 finally fresh Core/Daemon build 0.
+Desktop uses real esbuild, but native/compiler/signing is synthetic;
+`fixtureOnly=true`、`artifactExecuted=false`, not installation or real app acceptance.
 
-## RED 和修正不是丢弃测试
+## RED and fixes are not discard tests
 
-- 原 snapshot 流、活跃 writer、owner、Task 半写与 B008 均保留有效 RED→GREEN。
-- A32 guard 修复前，真实本地 abort 被 adapter 解释为远端 failed，导致 child 绑定丢失；
-  现在保 running/handle/child 供恢复，本地已停不能推导远端已取消/无计费。
-- 首邻域 218 项 205 pass / 13 fail 保留：12 项是 after hook 先 rm owned temp 再释放 owner；
-  仅将删除注册移到 owner/Store 关闭之后，保所有 receipt 断言。另 1 项旧 fixture 未区分合作 sender。
-- 后者现为两例：不合作 sender 保原 EOF 前不释放保护，验证真实 SQLite BUSY 和最终 PNG bytes；
-  合作 sender 不给 fixture EOF，必须原 body 真 abort/settle 才可 stop，且无假 artifact/terminal。
-- 不使用 Promise.race 把产品原回调伪退役；5 秒 drain 超时拒绝、保原 owner/Store，
-  原尾部结束后可同实例 retry stop。只保证 Media drain 阶段有界，不保证整个 stop 总时间 5 秒。
-- 非法 gate 的 absent=any、[]=none 保原合同；只修有效 gate 内的限定，不冒所有 metadata 严格校验。
+- The original snapshot stream, active writer, owner, Task half-write and B008 all remain valid RED→GREEN.
+- Before A32 guard was repaired, the real local abort was interpreted by the adapter as remote failed, causing the child binding to be lost;
+  Running/handle/child is now preserved for recovery. If the local one is stopped, it cannot be inferred that the remote end has been cancelled/no billing.
+- First neighborhood 218 items 205 pass / 13 fail reserved: 12 items are after hook first rm owned temp and then release owner;
+  Only move deletion registration after owner/Store is closed, preserving all receipt assertions. Another old fixture did not differentiate between cooperating senders.
+- There are currently two examples of the latter: non-cooperative sender preservation and no release of protection before EOF, verifying the true SQLite BUSY and final PNG bytes;
+  The cooperative sender does not give fixture EOF, and the original body must be true to abort/settle before it can be stopped, and there must be no false artifact/terminal.
+- Do not use Promise.race to pseudo-retire the product's original callback; reject the 5-second drain timeout and preserve the original owner/Store.
+  After the original tail ends, you can retry stop with the same instance. Only the Media drain phase is guaranteed to be bounded, and the total stop time of 5 seconds is not guaranteed.
+- Absent=any, []=none for illegal gates preserves the original contract; only the restrictions within the valid gate are modified, and all metadata is not subject to strict verification.
 
-## 未实施者限定审阅（Root 已全文读回及核 SHA）
+## Limited review for those who have not implemented it (Root has read back the full text and verified SHA)
 
-| 报告 | SHA-256 |
+| Report | SHA-256 |
 | --- | --- |
 | A30 final | 1adabaef9dbb54398657255ead37a8e41a0b063b8fc908dea4afc382f0bea503 |
 | A31 final | 85e760f58e07e10441b8cdf9ff73f67f7e6f6b1d49023e9cbc1af57272cb1179 |
-| A32 Root 增量及后继证据 | d9676c3d33a533cbe1b5c314a2537cc1a64a8bb71b6e55d54caa7a4bec7418b0 |
-| Seedance deadline 独立范围 | bbcdc22bcb87df39e78642cec9a225e05f9fa57acb242542cd1db1e3b4b52d85 |
+| A32 Root incremental and subsequent evidence | d9676c3d33a533cbe1b5c314a2537cc1a64a8bb71b6e55d54caa7a4bec7418b0 |
+| Seedance deadline independent scope | bbcdc22bcb87df39e78642cec9a225e05f9fa57acb242542cd1db1e3b4b52d85 |
 | B006 final | cb3b68f6e661442a13240ac521fa5140c9c3e493ccbb16ff4301aeec7f11a400 |
 | B008 final | a2d6d09ee1b9c1764add51dae47f86095cca174ba6eaf49a1dbecc1c5850d8de |
 
-均为 `PASS_SCOPED_WITH_LIMITS` / `approved=false`，非全仓、Office 或发布批准。
-A32 审阅者实施过 Seedance deadline，故另由未实施者审该部分；测试作者关系均已披露。
-设计文档随后仅同步进度，不继承旧文档整文件 hash；产品冻结以以下实际输入为准。
+All are `PASS_SCOPED_WITH_LIMITS` / `approved=false`, not fully stocked, Office or published approved.
+The reviewer of A32 has implemented Seedance deadline, so this part will be reviewed by another person who has not implemented it; the relationship between the test authors has been disclosed.
+The design document will then only synchronize the progress and will not inherit the entire file hash of the old document; the product freeze will be subject to the actual input below.
 
-## 仍未完成，不关闭总目标
+## Still not completed, not closing the overall goal
 
-- B009 / B010 设计与 test-only 在继续，不包含在本次已验证保存范围；B009 首 RED 1 pass / 8 fail。
-- 其余 B/C、公共 required 问答→delivery→continuation/recovery、H10/H11 继续。
-- H10 Root budget 的原 D1/R1 未答，不借其它授权补选、不启动态 child。
-- A18 受控 OS race 的工具安全拒绝保持记录，不换说法绕过，也不归为 Full Access 关闭 finding。
-- B008 部分 detached starter 消费 terminal callback reject；坏 gate 不会被当无 gate 继续，
-  但全路径后台错误通知尚未完成，后续可靠性/诊断需跟踪。
-- 受影响输入增量独审→具体 Office 用户批准→新 QA 包→12 类真实 macOS 验收仍需执行。
-- B006 的既有大 Store 和 B008 大 types/mapper/graph 模块风险保留，本次不扩 unrelated 重构。
-- 主 CI 不查、不启、不等、不作门槛；不发布、不 mint approved，不动日常数据库或根 checkout。
-- 另一 writer 文档 `harness-delegation-storage-checkpoint-2026-10-09.md`
-  SHA-256 `8acef2d140ed10724ab3a583533ec11b7cff4c3fabd45727c2159668e6e34044` 不改、不 stage。
-- 本地 commit 不等于已 push/新 PR/合并 main，更不等于 App 验收。总 goal 仍 active。
+- B009 / B010 design and test-only are continuing and are not included in the verified storage range; B009 first RED 1 pass / 8 fail.
+- The rest B/C, public required Q&A→delivery→continuation/recovery, H10/H11 continue.
+- The original D1/R1 of the H10 Root budget is not answered, no other authorizations are used for by-election, and the state child is not started.
+- Tool security for A18 controlled OS races refuses to keep records, is not bypassed by other means, and is not classified as a Full Access shutdown finding.
+- B008 partially detached starter consumes terminal callback reject; the bad gate will not be continued as no gate.
+  However, the full-path background error notification has not yet been completed, and subsequent reliability/diagnosis needs to be tracked.
+- Affected input incremental independent review → specific Office user approval → new QA package → Class 12 real macOS acceptance still needs to be performed.
+- The existing large Store of B006 and the large types/mapper/graph modules of B008 are at risk and will not be expanded or refactored this time.
+- The main CI does not check, start, wait, or set thresholds; it does not publish, mint approve, and does not touch the daily database or root checkout.
+- another writer document `harness-delegation-storage-checkpoint-2026-10-09.md`
+  SHA-256 `8acef2d140ed10724ab3a583533ec11b7cff4c3fabd45727c2159668e6e34044` No changes, no stages.
+- Local commit is not equal to pushed/new PR/merged main, nor is it equal to App acceptance. The total goal is still active.
 
-## 46 个已验证 owned 输入 SHA-256
+## 46 verified owned input SHA-256
 
 ```text
 4116e7dda43863910823dd113f23bc5204f7406391289076ceb8a80f0bad7b56  docs/maintenance/records/runtime/runtime-singleton-owner-2026-10-16.md
