@@ -329,10 +329,15 @@ class PluginProcess {
         this.invalidate(Object.assign(new Error("document_processing_runtime_timeout"), { code: "document_processing_runtime_timeout" }));
       }, RUNTIME_REQUEST_TIMEOUT_MS);
       timer.unref();
-      const abort = () => {
-        signal?.removeEventListener("abort", abort);
-        this.invalidate(signal?.reason ?? new Error("document_processing_runtime_aborted"));
+      const removePending = (reason: unknown) => {
+        const pending = this.pending.get(id);
+        if (!pending) return;
+        this.pending.delete(id);
+        clearTimeout(pending.timer);
+        pending.cleanup?.();
+        pending.reject(reason);
       };
+      const abort = () => removePending(signal?.reason ?? new Error("document_processing_runtime_aborted"));
       this.pending.set(id, { resolve, reject, timer, cleanup: signal ? () => signal.removeEventListener("abort", abort) : undefined });
       if (signal?.aborted) { abort(); return; }
       signal?.addEventListener("abort", abort, { once: true });
@@ -349,8 +354,7 @@ class PluginProcess {
         }
         this.child.stdin.write(wire);
       } catch (error) {
-        abort();
-        reject(error);
+        removePending(error);
       }
     });
   }

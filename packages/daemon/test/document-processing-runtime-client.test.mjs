@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -72,6 +72,52 @@ test("packaged plugin mode rejects an unverified runtime override", async (t) =>
       return true;
     },
   );
+});
+
+test("cancelling one plugin request preserves an unrelated in-flight request", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ling-document-runtime-cancel-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const executable = join(root, "runtime.mjs");
+  const secondRequestReceived = join(root, "second-request-received");
+  await writeFile(executable, `import { createInterface } from "node:readline";
+import { writeFile } from "node:fs/promises";
+const marker = ${JSON.stringify(secondRequestReceived)};
+const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+for await (const line of input) {
+  const request = JSON.parse(line);
+  const result = request.operation === "build-deliverable"
+    ? { kind: "doc", fileName: "plugin.docx", bytesBase64: Buffer.from("plugin-deliverable").toString("base64") }
+    : { toolName: request.toolName, requestedPath: request.input.path, format: "docx", overwrite: false, bytesBase64: Buffer.from("plugin-bytes").toString("base64"), resultDetails: { format: "docx", blockCount: 1 } };
+  if (request.operation === "build-deliverable") await writeFile(marker, "ready");
+  setTimeout(() => process.stdout.write(JSON.stringify({ protocol: "ling.document-processing.v1", id: request.id, ok: true, result }) + "\\n"), 100);
+}`);
+  await chmod(executable, 0o755);
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  const previousRuntime = process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "test";
+  process.env.LING_DOCUMENT_PROCESSING_RUNTIME = executable;
+  const client = await import("../dist/features/document-processing/runtime-client.js");
+  t.after(() => {
+    client.closeDocumentProcessingRuntimes();
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+    if (previousRuntime === undefined) delete process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+    else process.env.LING_DOCUMENT_PROCESSING_RUNTIME = previousRuntime;
+  });
+
+  const controller = new AbortController();
+  const cancelled = client.prepareOfficeArtifact("office_create_document", { path: "cancelled.docx", blocks: [] }, undefined, controller.signal);
+  const preserved = client.buildDeliverable({ kind: "doc", title: "Preserved" });
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    if (await access(secondRequestReceived).then(() => true, () => false)) break;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    if (attempt === 199) throw new Error("second plugin request was not received");
+  }
+  controller.abort(new Error("cancelled document request"));
+  await assert.rejects(cancelled, /cancelled document request/u);
+  const result = await preserved;
+  assert.equal(result.fileName, "plugin.docx");
+  assert.equal(result.bytes.toString(), "plugin-deliverable");
 });
 
 test("document processing client classifies a missing development runtime as a dependency failure", async (t) => {
