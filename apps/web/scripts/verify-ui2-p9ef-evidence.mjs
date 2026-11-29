@@ -42,7 +42,7 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 const fixtureDirectory = parseFixtureDirectory(process.argv.slice(2));
 const evidenceDirectory = fixtureDirectory ?? path.join(
   repositoryRoot,
-  "docs/design/ui2.0升级/evidence/release/web/p9ef-final-error-ownership",
+  "docs/design/clients/ui/evidence/release/web/p9ef-final-error-ownership",
 );
 const errors = [];
 
@@ -359,7 +359,7 @@ function verifyProtectedEvidence(manifestValue) {
   }
   let paths;
   try {
-    paths = runGit(["ls-tree", "-r", "--name-only", protectedTag, "--", "docs/design/ui2.0升级/evidence"])
+    paths = runGit(["ls-tree", "-r", "--name-only", protectedTag, "--", "docs/design/clients/ui/evidence"])
       .split("\n")
       .filter((entry) => entry.endsWith(".png") || entry.endsWith("/metadata.md"));
   } catch (error) {
@@ -401,7 +401,7 @@ function verifyCurrentSource(manifestValue) {
       "--untracked-files=all",
       "--",
       ".",
-      ":(exclude)docs/design/ui2.0升级/evidence/release/web/p9ef-final-error-ownership",
+      ":(exclude)docs/design/clients/ui/evidence/release/web/p9ef-final-error-ownership",
     ]);
     if (source.commit !== head) {
       runGit(["merge-base", "--is-ancestor", source.commit, head]);
@@ -412,7 +412,7 @@ function verifyCurrentSource(manifestValue) {
         head,
         "--",
         ".",
-        ":(exclude)docs/design/ui2.0升级/evidence/release/web/p9ef-final-error-ownership",
+        ":(exclude)docs/design/clients/ui/evidence/release/web/p9ef-final-error-ownership",
       ]);
     }
   } catch (error) {

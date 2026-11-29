@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createExternalWorkStatus } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/external-work/",
+  "../../../docs/design/clients/ui/evidence/settings/external-work/",
   import.meta.url,
 ));
 

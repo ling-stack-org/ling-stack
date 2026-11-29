@@ -11,7 +11,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/sidebar-collapse/",
+  "../../../docs/design/clients/ui/evidence/shell/sidebar-collapse/",
   import.meta.url,
 ));
 

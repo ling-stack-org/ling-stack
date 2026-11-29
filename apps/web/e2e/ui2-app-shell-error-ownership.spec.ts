@@ -7,7 +7,7 @@ import { createBaseState } from "./support/mock-state";
 const appShellPath = fileURLToPath(new URL("../src/app/AppShell.tsx", import.meta.url));
 const approvalsPagePath = fileURLToPath(new URL("../src/features/approvals/ApprovalsPage.tsx", import.meta.url));
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/app-shell-error-ownership/",
+  "../../../docs/design/clients/ui/evidence/shell/app-shell-error-ownership/",
   import.meta.url,
 ));
 const releasedDomainPaths = [

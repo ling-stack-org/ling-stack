@@ -58,7 +58,7 @@ Daemon 专用的依赖安全测试由 `dependency-policy` 任务单独运行，�
 
 公共检查同时发现 `scripts/ci/*.test.mjs` 和 `scripts/ci/*.test.ts`，由固定 Node 直接运行。根 `typecheck` 和被选中的 CI typecheck 任务执行 `typecheck:ci-tests`，使用 `scripts/ci/tsconfig.test.json` 严格检查 TS 测试；运行时类型擦除不能代替类型检查。若只有 assurance 任务被选中，且包类型检查不运行，assurance 负责检查 CI 工具测试。Daemon 的包级测试命令及两处分片发现也包含 `.test.ts`，其 `typecheck:ci` 同时检查生产代码与 `test/**/*.ts`，包括测试辅助文件。
 
-框架 assurance 是独立重建例外，不能用产品测试图的 `dist` artifact 代替实际 producer/tarball 消费证据。完整档位中，assurance 工具／fixture、Core 源码或 SDK producer 包 localization/contracts/plugin-sdk/api-client 的源码／配置改动会选择该任务；仅改这些产品包的测试，或只改其他产品包，不选择该任务。全量、手动和定时运行始终选择它。该任务执行离线测试、三任务九控制校准及真实 SDK consumer；零模型、无 secrets、不启动 daemon。Consumer 串行重建四个 producer，实际 pack 并仓外离线安装。`quality` 分别验证明确的 assurance 和 build selector：选中必须成功，未选中才允许跳过，失败、取消、缺失或无效 selector 均拒绝；Draft/full-ci 规则不变。报告和直属日志上传为 `ci-framework-assurance` 并保留七天，不上传 consumer/toolchain 树或 tarball。详见[补强实现记录](../design/ling-framework-complementary-implementation-plan.md#9-交付记录与完成判定)。
+框架 assurance 是独立重建例外，不能用产品测试图的 `dist` artifact 代替实际 producer/tarball 消费证据。完整档位中，assurance 工具／fixture、Core 源码或 SDK producer 包 localization/contracts/plugin-sdk/api-client 的源码／配置改动会选择该任务；仅改这些产品包的测试，或只改其他产品包，不选择该任务。全量、手动和定时运行始终选择它。该任务执行离线测试、三任务九控制校准及真实 SDK consumer；零模型、无 secrets、不启动 daemon。Consumer 串行重建四个 producer，实际 pack 并仓外离线安装。`quality` 分别验证明确的 assurance 和 build selector：选中必须成功，未选中才允许跳过，失败、取消、缺失或无效 selector 均拒绝；Draft/full-ci 规则不变。报告和直属日志上传为 `ci-framework-assurance` 并保留七天，不上传 consumer/toolchain 树或 tarball。详见[补强实现记录](../design/platform/plans/ling-framework-complementary-implementation-plan.md#9-交付记录与完成判定)。
 
 CLI 的 Linux 包测试运行真实 daemon 生命周期和新工作区 doctor 检查；未配置 provider 的新工作区预期返回诊断退出码 4。构建任务负责生成共享产物，不重复运行这组用例。
 

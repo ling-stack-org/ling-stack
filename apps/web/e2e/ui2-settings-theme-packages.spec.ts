@@ -11,7 +11,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/theme-packages/",
+  "../../../docs/design/clients/ui/evidence/settings/theme-packages/",
   import.meta.url,
 ));
 const previewPng = Buffer.from(

@@ -11,7 +11,7 @@ import {
 import type { MockRunIntervention } from "./support/mock-daemon";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/run-intervention-row/",
+  "../../../docs/design/clients/ui/evidence/features/run-intervention-row/",
   import.meta.url,
 ));
 const sourceRunId = "run_ui2_failed";

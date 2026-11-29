@@ -9,7 +9,7 @@ const policyEditorSourceUrl = new URL("../src/features/settings/AdvancedWorkspac
 const sidebarCssUrl = new URL("../src/styles/app/sidebar-layout.css", import.meta.url);
 const authorizationCssUrl = new URL("../src/styles/settings-default-authorization.css", import.meta.url);
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/raw-text-controls/first-wave/",
+  "../../../docs/design/clients/ui/evidence/features/raw-text-controls/first-wave/",
   import.meta.url,
 ));
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";

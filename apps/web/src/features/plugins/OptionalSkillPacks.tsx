@@ -65,7 +65,7 @@ function SkillPackRow({ pack, cwd, onChanged, locale }: {
   const size = pack.downloadBytes && new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 })
     .format(pack.downloadBytes / 1000);
   const guide = pack.id === "gstack"
-    ? "https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/gstack-optional-plugin.md#从源码准备-gstack-运行时"
+    ? "https://github.com/ling-stack-org/ling-stack/blob/main/docs/design/agents/gstack-optional-plugin.md#从源码准备-gstack-运行时"
     : pack.upstreamUrl;
 
   function closeGstackConnection(): void {

@@ -26,10 +26,10 @@ records without flattening every design file into one list.
 
 - [Design Documentation](design/README.md) is the maintained index of product contracts,
   architecture decisions, safety boundaries, and protected implementation plans.
-- [Implementation Status](design/implementation-status.md) is the cross-feature index of
+- [Implementation Status](design/governance/implementation-status.md) is the cross-feature index of
   active delivery, platform closure, pending decisions, and tracked follow-ups.
 - [Product Design](product-design.md) describes the product-level experience and scope.
-- [UI 2.0 Documentation](design/ui2.0升级/README.md) is the entry point for the shared
+- [UI 2.0 Documentation](design/clients/ui/README.md) is the entry point for the shared
   Web/Desktop interface contract and acceptance rules.
 - [Provider Adapters](provider-adapters.md) and [Pi Integration](pi-coding-agent-integration.md)
   cover model and runtime integration boundaries.
@@ -107,7 +107,7 @@ quoted evidence.
 ## Choosing A Document
 
 1. Start with this portal and the [Design Documentation](design/README.md) index.
-2. Read the owning contract for behavior and the [Implementation Status](design/implementation-status.md)
+2. Read the owning contract for behavior and the [Implementation Status](design/governance/implementation-status.md)
    index for delivery state.
 3. Read [Release Policy](release/README.md) and the relevant platform guide before making
    a packaging or publication claim.

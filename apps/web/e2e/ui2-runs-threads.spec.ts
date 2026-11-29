@@ -22,7 +22,7 @@ import {
 import { triggerFocusRevalidation } from "./support/focus-revalidation";
 
 const cwd = "/tmp/ling-stack-runs-characterization";
-const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/ui2.0升级/evidence/features/runs-threads/", import.meta.url));
+const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/clients/ui/evidence/features/runs-threads/", import.meta.url));
 const expectedInjected503 = "Failed to load resource: the server responded with a status of 503 (Service Unavailable)";
 
 function run(id: string, threadId: string | undefined, status: RunSession["status"], updatedAt: string): RunSession {

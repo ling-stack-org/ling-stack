@@ -22,7 +22,7 @@ macOS 使用 ad-hoc 签名，不含 Developer ID 或公证；Windows 不含 Auth
 桌面工作流独立于 gstack 构建。归档校验确认 `gstack`、`gstack-browser` 和旧嵌入身份均已排除，
 安装启动验收使用全新的用户目录。用户可在“工程 → 插件管理 → 技能包”连接已经准备好的 gstack。
 独立运行时的 Chrome for Testing 和 TestSavant 模型由相关能力按需下载和校验，验证随技能包进行。
-原生审查、实际随包资源和分发材料通过后，候选才可进入汇总。[gstack 使用指南](../design/gstack-optional-plugin.md#从源码准备-gstack-运行时)
+原生审查、实际随包资源和分发材料通过后，候选才可进入汇总。[gstack 使用指南](../design/agents/gstack-optional-plugin.md#从源码准备-gstack-运行时)
 
 ## 每次发版
 
@@ -46,7 +46,7 @@ macOS 使用 ad-hoc 签名，不含 Developer ID 或公证；Windows 不含 Auth
    | `create_draft` | `false` 仅保留候选 artifact；`true` 在两平台成功后创建 Draft |
 
    瘦包验收选择 `on-demand` 和 `create_draft=false`，用同一个源码 SHA 另建兼容包，
-   按 [独立插件打包与分发](../design/plugin-independent-packaging.md#瘦包对照和切换) 记录对照数据。
+   按 [独立插件打包与分发](../design/integrations/plugin-independent-packaging.md#瘦包对照和切换) 记录对照数据。
    `on-demand` 跳过 Excel helper、Chrome Native Host 和扩展 ZIP 的构建。Windows 瘦包因此无需
    为 Excel helper 配置 .NET SDK。分发清单按打包模式收集实际随包的原生源码和许可，归档验证会核对该模式。
 
@@ -88,7 +88,7 @@ gh workflow run desktop-prerelease.yml --repo ling-stack-org/ling-stack --ref ma
 
 在 GitHub Releases 手动下载双平台瘦包及 SHA-256 校验文件。[Desktop v0.6.2-alpha.1](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1)
 
-构建来源、实测范围和体积记录见 [独立插件打包与分发](../design/plugin-independent-packaging.md#desktop-开发预发布)。
+构建来源、实测范围和体积记录见 [独立插件打包与分发](../design/integrations/plugin-independent-packaging.md#desktop-开发预发布)。
 
 ## 合入前的云端验证
 

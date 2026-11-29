@@ -2,7 +2,7 @@
 
 Start with the [source startup guide](getting-started.md). This page covers local setup
 and common first-run questions. Platform-specific acceptance is tracked in
-[Implementation Status](design/implementation-status.md).
+[Implementation Status](design/governance/implementation-status.md).
 
 ## Installation And Build
 

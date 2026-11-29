@@ -22,7 +22,7 @@ import { openEngineeringChannel } from "./support/test-helpers";
 test.describe.configure({ timeout: 90_000 });
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/icon-system-p7-f/",
+  "../../../docs/design/clients/ui/evidence/features/icon-system-p7-f/",
   import.meta.url,
 ));
 

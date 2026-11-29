@@ -22,7 +22,7 @@ import { openEngineeringChannel } from "./support/test-helpers";
 
 const containmentTolerance = 1;
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/shared-conversation-file-diff/",
+  "../../../docs/design/clients/ui/evidence/conversations/shared-conversation-file-diff/",
   import.meta.url,
 ));
 

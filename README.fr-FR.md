@@ -53,7 +53,7 @@ Elle illustre l'organisation de l'espace, pas une tâche achevée. Suivez le gui
 - Pour une **unité principale Android** compatible, installez et validez des applications lorsque le véhicule est à l'arrêt.
 - Sur un **banc matériel**, capturez et décodez les données de protocole et vérifiez la réponse de l'appareil.
 
-Consultez la [conception multi-appareil](docs/design/ling-device-fabric.md) et le [plan d'implémentation et d'acceptation des appareils](docs/design/ling-device-support-platform-implementation-plan.md).
+Consultez la [conception multi-appareil](docs/design/integrations/ling-device-fabric.md) et le [plan d'implémentation et d'acceptation des appareils](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md).
 
 ## À qui s'adresse Ling Stack ?
 
@@ -148,7 +148,7 @@ Le [guide de démarrage](docs/getting-started.md) explique le premier modèle, l
 | Mobile | Développement expérimental hors du périmètre actuel de validation du produit |
 
 L'exécution native, l'accessibilité, la signature et la validation des installateurs restent à vérifier pour certaines fonctions.
-L'[état d'implémentation](docs/design/implementation-status.md) indique ce qui est réalisé et ce qui reste à valider.
+L'[état d'implémentation](docs/design/governance/implementation-status.md) indique ce qui est réalisé et ce qui reste à valider.
 Une compilation réussie ou un test ciblé ne prouve pas qu'un installateur est prêt.
 
 Pour les questions et les bugs reproductibles, lisez le [guide de support](SUPPORT.md) et utilisez les [formulaires GitHub Issue](https://github.com/ling-stack-org/ling-stack/issues/new/choose).
@@ -176,7 +176,7 @@ Les variables d'environnement et les références aux trousseaux compatibles son
 
 N'incluez pas de clés, de bases de données, de journaux de session ou de résultats privés dans Git ou dans des rapports publics.
 Les permissions de l'espace régissent l'accès aux fichiers, les commandes shell, les modifications externes et les générations payantes.
-Examinez les demandes avant de les approuver. Pour une migration, utilisez les [opérations de stockage de la CLI](docs/design/workspace-state-storage.md).
+Examinez les demandes avant de les approuver. Pour une migration, utilisez les [opérations de stockage de la CLI](docs/design/conversation/workspace-state-storage.md).
 
 ## Explorer ou contribuer
 
@@ -189,7 +189,7 @@ La logique métier, les contrats, les adaptateurs de fournisseurs et les intégr
 - [Guide de contribution](CONTRIBUTING.md) et [règles de traduction des README](CONTRIBUTING.md#readme-translations) : environnement, vérifications et corrections linguistiques.
 - [Première revue de projet](docs/community/first-project-review.md) et [kit communautaire](docs/community/launch-kit.md) : collaboration et retours d'expérience.
 - [Architecture](docs/architecture.md) et [Daemon API](docs/daemon-api.md) : limites du système.
-- [Index de conception](docs/design/README.md) et [état d'implémentation](docs/design/implementation-status.md) : contrats actuels et critères de validation.
+- [Index de conception](docs/design/README.md) et [état d'implémentation](docs/design/governance/implementation-status.md) : contrats actuels et critères de validation.
 - [Adaptateurs de fournisseurs](docs/provider-adapters.md) et [intégration Pi](docs/pi-coding-agent-integration.md) : modèles et exécution.
 - [Politique de publication](docs/release/README.md), [historique des changements](CHANGELOG.md) et [mentions des tiers](THIRD_PARTY_NOTICES.md).
 

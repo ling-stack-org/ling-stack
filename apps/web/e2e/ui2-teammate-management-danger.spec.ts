@@ -13,7 +13,7 @@ import {
 const ordinaryId = "teammate_danger_reviewer";
 const ordinaryName = "Lifecycle reviewer with a deliberately long identity for containment";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-danger/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-danger/",
   import.meta.url,
 ));
 
