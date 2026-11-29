@@ -6,7 +6,7 @@ import { createBaseState } from "./support/mock-state";
 
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/app-shell-geometry-p3/",
+  "../../../docs/design/clients/ui/evidence/shell/app-shell-geometry-p3/",
   import.meta.url,
 ));
 

@@ -12,7 +12,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/startup-diagnostics/",
+  "../../../docs/design/clients/ui/evidence/settings/startup-diagnostics/",
   import.meta.url,
 ));
 

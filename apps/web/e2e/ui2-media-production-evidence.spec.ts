@@ -105,7 +105,7 @@ const evidenceCases: readonly EvidenceCase[] = evidenceCaseSeeds.map((scenario) 
 }));
 assertLocaleCoverage(evidenceCases);
 
-const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/ui2.0升级/evidence/features/media-production/", import.meta.url));
+const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/clients/ui/evidence/features/media-production/", import.meta.url));
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";
 const sourceCommitOrWorktree = resolveSourceCommitOrWorktree();
 const previewPixelCropInset = 8;

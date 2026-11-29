@@ -6,7 +6,7 @@ no commercial support agreement, guaranteed response time, or stable release cha
 ## Before Opening An Issue
 
 1. Read the [Quick Start](README.md#quick-start-from-source).
-2. Check [Implementation Status](docs/design/implementation-status.md) for known open or
+2. Check [Implementation Status](docs/design/governance/implementation-status.md) for known open or
    intentionally hidden work.
 3. Search existing issues and pull requests.
 4. If running from source or CLI, run `corepack pnpm ling doctor` and remove secrets and

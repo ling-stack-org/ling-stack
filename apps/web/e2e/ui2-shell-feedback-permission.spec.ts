@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createChatProvider, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/app-shell-feedback-permission/",
+  "../../../docs/design/clients/ui/evidence/shell/app-shell-feedback-permission/",
   import.meta.url,
 ));
 

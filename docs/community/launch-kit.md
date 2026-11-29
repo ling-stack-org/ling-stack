@@ -18,7 +18,7 @@
 - 桌面安装包属于开发预览。稳定签名安装包、正式生产发行版和部分原生集成仍有独立验收门槛。
 - 宣传材料不能把某个 provider、平台或工具的局部成功推广为全部支持；不承诺无人值守完成任意任务。
 
-口径来源：[README](../../README.md)、[入门指南](../getting-started.md)、[支持范围](../../SUPPORT.md)、[实现状态](../design/implementation-status.md)和[桌面开发包说明](../release/development-packages.md)。
+口径来源：[README](../../README.md)、[入门指南](../getting-started.md)、[支持范围](../../SUPPORT.md)、[实现状态](../design/governance/implementation-status.md)和[桌面开发包说明](../release/development-packages.md)。
 
 ## 宣传图
 
@@ -28,7 +28,7 @@
 - [英文分享图](../assets/ling-stack-share-en.jpg)（1280 × 640），适合 GitHub Social Preview 或英文社区配图。
 - [中文分享图](../assets/ling-stack-share-zh-CN.jpg)（1280 × 640），可配合下方中文首发稿使用。
 - 项目评审介绍图使用真实 Web 界面和预置示例对话。[英文版](../assets/ling-project-review-en.jpg) · [中文版](../assets/ling-project-review-zh-CN.jpg)
-- 跨设备路线图以车机联调为例，电脑发起连接检查，手机确认测试。[概念图](../assets/ling-device-roadmap.jpg) · [实现与实机验收计划](../design/ling-device-support-platform-implementation-plan.md)
+- 跨设备路线图以车机联调为例，电脑发起连接检查，手机确认测试。[概念图](../assets/ling-device-roadmap.jpg) · [实现与实机验收计划](../design/integrations/plans/ling-device-support-platform-implementation-plan.md)
 
 ## V2EX 首发稿
 
@@ -164,7 +164,7 @@ Repository: [ling-stack-org/ling-stack](https://github.com/ling-stack-org/ling-s
 
 ## 发布前最后检查
 
-- 确认本文件和[项目文档评审指南](./first-project-review.md)已合入默认分支，帖子中的链接可访问。
+- 确认本文件和[项目文档评审指南](first-project-review.md)已合入默认分支，帖子中的链接可访问。
 - 逐段核对当前 README、支持范围和实际演示；删去已过期或尚未验证的承诺。
 - 只有真实完成验收后，才添加演示视频、结果截图或“已经跑通”的表述。
 - 社区帖子和个人邀请由维护者审核后发送；录屏和引用他人反馈要有相应授权。

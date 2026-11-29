@@ -3,7 +3,7 @@
 The daemon is the local process that connects the CLI, Web UI, and desktop shell to Ling Stack runners.
 
 For local stdio, Unix socket, or loopback WebSocket access to the App Server protocol,
-see the [App Server implementation and acceptance plan](design/ling-app-server-implementation-plan.md).
+see the [App Server implementation and acceptance plan](design/platform/plans/ling-app-server-implementation-plan.md).
 
 ## Start
 
@@ -33,7 +33,7 @@ LOCAL_RELAY_API_KEY=sk-local
 ```
 
 Daemon lifecycle commands are CLI operations rather than HTTP endpoints. Their
-design is described in [Daemon Lifecycle and Doctor P0](design/daemon-lifecycle-p0.md).
+design is described in [Daemon Lifecycle and Doctor P0](design/platform/daemon-lifecycle-p0.md).
 
 ## Health
 
@@ -312,7 +312,7 @@ after two minutes and applies only to the saved environment and worktree shown i
 dialog. Both endpoints require the Desktop bridge token and reject browser origins;
 the ordinary actions endpoint cannot authorize setup.
 
-See [Managed Worktree Lifecycle](design/managed-worktree-lifecycle.md) for defaults,
+See [Managed Worktree Lifecycle](design/platform/managed-worktree-lifecycle.md) for defaults,
 initialization behavior, concurrency and recovery rules, and the Settings workflow.
 
 ## Channels and Tasks
@@ -2033,7 +2033,7 @@ Setup/status surface: Web Settings and CLI use the local-only status endpoint to
 workflow file health, source target, status-only token readiness, local external-work
 counts, CI triage counts, action counts, and background scheduler state without calling
 GitHub, Linear, hooks, runners, or mutation APIs. The design is in
-[External Work Status Surface](design/external-work-status-surface.md).
+[External Work Status Surface](design/providers/external-work-status-surface.md).
 Web Settings also exposes explicit local workflow setup plus Keychain token setup and
 removal. Workflow setup writes or repairs a minimal channel-bound `WORKFLOW.md` from a
 user-entered GitHub repository or Linear project slug; token setup only writes/deletes
@@ -3961,7 +3961,16 @@ authenticated session when the PC and phone negotiate
 revision comes from the remote conversation projection. The request uses the
 existing conversation read policy. The correlated result uses
 `htmlBase64Url` for the UTF-8 document and carries the same size and SHA-256.
-See [Conversation Visualization Design](design/conversation-inline-visualizations.md#读取与跨设备兼容).
+This command keeps the single-response limit of 128 KiB. A larger document
+returns `payload_too_large`. With `conversation.visualization.chunks.v1`
+negotiated, `conversation.visualization.read_chunk` also accepts a zero-based
+`offset` aligned to 128 KiB. Each result carries the document metadata, offset,
+and the corresponding base64url bytes. The client verifies the complete UTF-8
+document against its size and digest before rendering. The document limit is
+5,000,000 bytes (5 MB). A session can read up to 156 chunks per minute, enough for
+four maximum-size documents. The Gateway returns retryable `rate_limited` errors
+when this budget is exhausted.
+See [Conversation Visualization Design](design/conversation/conversation-inline-visualizations.md#读取与跨设备兼容).
 
 ## Media Jobs
 
@@ -4616,7 +4625,7 @@ metadata may restore after restart with new tab IDs and human control; commands,
 leases do not. Windows, signed-package, real-model and complete daemon policy-revocation
 acceptance remain open. Password/contact management, Chrome Web Store extensions and
 unrestricted browser-wide CDP are not supported. Remaining release gates are tracked in
-the [Desktop Browser plan](design/desktop-browser-implementation-plan.md).
+the [Desktop Browser plan](design/clients/plans/desktop-browser-implementation-plan.md).
 
 ### List MCP Servers
 

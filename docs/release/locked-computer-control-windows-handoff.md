@@ -1,7 +1,7 @@
 # Windows Locked-Surface Denial Evidence Handoff
 
 > **Historical security evidence, not a feature-enablement plan.** The current product
-> policy is [Lock-Aware Task Continuation](../design/locked-computer-control-policy.md): tasks
+> policy is [Lock-Aware Task Continuation](../design/integrations/locked-computer-control-policy.md): tasks
 > continue, Computer Control pauses, and a fresh normal generation may recover only after
 > unlock. Windows acceptance no longer needs to prove positive locked input.
 

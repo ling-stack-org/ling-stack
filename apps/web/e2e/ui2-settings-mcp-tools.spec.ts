@@ -12,7 +12,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/mcp-tool-servers/",
+  "../../../docs/design/clients/ui/evidence/settings/mcp-tool-servers/",
   import.meta.url,
 ));
 

@@ -10,7 +10,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-profile/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-profile/",
   import.meta.url,
 ));
 

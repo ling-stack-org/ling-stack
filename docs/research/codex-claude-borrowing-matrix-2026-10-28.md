@@ -2,18 +2,18 @@
 
 日期：2026-10-28。用途：把外部参考转成可以逐项实施、验证的检查清单。
 
-本文是研究对照记录。现有设计、实现计划和 `docs/design/implementation-status.md` 继续拥有行为约定与交付状态；本文不建立第二套架构、功能队列或完成判据。对已有实现优先补证据、修真实回归；新增能力单独标明。
+本文是研究对照记录。现有设计、实现计划和 `docs/design/governance/implementation-status.md` 继续拥有行为约定与交付状态；本文不建立第二套架构、功能队列或完成判据。对已有实现优先补证据、修真实回归；新增能力单独标明。
 
 ## 研究快照与后继实施
 
-以下现状保留首次研究时的代码基线；它不是当前完成状态。后继实施已迁至 `ling-design-parity/ling-stack`，仍使用 `codex/e6-safe-continuation`。已整合 `main@0b25fc18`，本地整合提交为 `071cbb85`。A03 命令详情、A06 阅读快照和 A07 文件展开偏好已有未提交实现；对应自动与实际客户端验收须分别记录，不由本清单自动判定完成。交付范围为原 21 项、补充 B08 的测量评估及原 E6 剩余工作。独立实验见 [C01/C05 原型记录](codex-claude-prototypes-2026-10-29.md)，原型通过不等于生产接入完成。
+以下现状保留首次研究时的代码基线；它不是当前完成状态。后继实施已迁至 `ling-design-parity/ling-stack`，仍使用 `codex/e6-safe-continuation`。已整合 `main@0b25fc18`，本地整合提交为 `071cbb85`。A03 命令详情、A06 阅读快照和 A07 文件展开偏好已有未提交实现；对应自动与实际客户端验收须分别记录，不由本清单自动判定完成。交付范围为原 21 项、补充 B08 的测量评估及原 packaged acceptance 剩余工作。独立实验见 [C01/C05 原型记录](codex-claude-prototypes-2026-10-29.md)，原型通过不等于生产接入完成。
 
-当前增量、实际验证及未完成边界集中见 [2026-10-29 实施检查点](../design/design-parity-implementation-checkpoint-2026-10-29.md)。下文 A03/A06/A07 的初始差距不应被解释为当前代码仍无实现。
+当前增量、实际验证及未完成边界集中见 [2026-10-29 实施检查点](../maintenance/records/clients/design-parity-implementation-checkpoint-2026-10-29.md)。下文 A03/A06/A07 的初始差距不应被解释为当前代码仍无实现。
 
 ## 初始证据范围与阅读方式
 
 - 代码基线：工作区 `ling-e6-continuation/ling-stack`，分支 `codex/e6-safe-continuation`，HEAD `22204d64f5fab1ca0cdd81b5cedad6477ae8d050`。
-- 本地 `origin/main` 指针为 `60ed948820311933edf3ce24a8282b560e3aca5d`，本轮未重新 fetch。E6 的实现、main 合入状态和正在运行的安装包不是同一份交付证明。
+- 本地 `origin/main` 指针为 `60ed948820311933edf3ce24a8282b560e3aca5d`，本轮未重新 fetch。packaged acceptance 的实现、main 合入状态和正在运行的安装包不是同一份交付证明。
 - 该工作区存在 Composer、权限选择、AppShell、私聊与相关测试的既有 WIP。本文读取当前工作副本；不把这些 WIP 视为已提交或已发布。只新增本文，不修改产品代码和既有计划。
 - 本轮验证为定向源码阅读、现有测试/验收记录核对及本文结构检查。没有重新运行测试、模型、桌面操作、VM、构建或安装；下文“验收方式”是待执行或复用证据的要求，不是新通过结论。
 - Codex 参考包的会话 renderer、事件与桌面桥接资料较完整，但其中仍有静态推断。“24 槽位”“固定重启间隔”“rollout/compress”等不能直接变成 Ling 契约；尤其不把存储压缩等同于模型上下文压缩。
@@ -203,7 +203,7 @@
 
 - **参考设计**：C09/C11 的恢复读取与生命周期。将恢复建立在持久事实、当前所有权和可验证的执行结果上。
 - **Ling 现状**：`daemon-recovery-coordinator.ts:45` 按 durable continuation 与分页面发现恢复；`tool-execution/recovery.ts:22` 处理遗留工具执行，并通过文件前后 hash 判定 applied/not_applied/unknown；SQLite、lease、Attempt fence 已是权威。
-- **具体差距**：这些基础不是空白；剩余是 T13/H09 等原有联合验收和具体平台边界。当前 E6 的完整组合验收仍不能由单个 checkpoint 或报告中的 green 推定。
+- **具体差距**：这些基础不是空白；剩余是 T13/H09 等原有联合验收和具体平台边界。当前 packaged acceptance 的完整组合验收仍不能由单个 checkpoint 或报告中的 green 推定。
 - **修改方案**：接续原恢复 barriers、claim/lease 与幂等规则；有已落库 tool_end 就从证据结算，只有 tool_start 且效果未知时阻塞，不自动再跑。保留失败记录、分页游标及分阶段启动，不迁入 Codex JSONL 双写方案。
 - **验收方式**：在工具开始前、作用后但结果未落库、tool_end 后但 Run 未结束、审批已批准未消费等窗口中断/重启；核对无重复副作用、无孤儿租约、旧回调被拒绝、恢复结果可重开。必须使用隔离工作区/副作用计数器，不能用真实用户任务盲重放做试验。
 
@@ -311,16 +311,16 @@
 
 ## 现有权威文档入口
 
-- [实现状态索引](../design/implementation-status.md)
-- [会话 surface 契约](../design/conversation-surface-contract.md)
-- [会话视觉契约](../design/conversation-codex-parity-visual-spec.md)
-- [回复与文件归属](../design/conversation-turn-response-ownership.md)
-- [过程折叠](../design/conversation-turn-process-disclosure.md)
-- [P2 会话体验计划](../design/five-point-optimization-implementation-plan.md)
-- [Harness 计划](../design/ling-harness-gap-closure-implementation-plan.md)
-- [Runtime Supervisor](../design/runtime-supervisor.md)
-- [原生执行引擎计划](../design/native-execution-engines-implementation-plan.md)
-- [已有竞品差距路线](../design/ux-gap-roadmap.md)
-- [Computer Use 加固](../design/ux-gap-roadmap-06-computer-use-hardening.md)
-- [PiP 平台验收](../design/desktop-computer-use-picture-in-picture-implementation-plan.md)
-- [内置 CUA 平台验收](../design/cua-driver-bundled-embedded-implementation-plan.md)
+- [实现状态索引](../design/governance/implementation-status.md)
+- [会话 surface 契约](../design/conversation/conversation-surface-contract.md)
+- [会话视觉契约](../design/conversation/conversation-codex-parity-visual-spec.md)
+- [回复与文件归属](../design/conversation/conversation-turn-response-ownership.md)
+- [过程折叠](../design/conversation/conversation-turn-process-disclosure.md)
+- [P2 会话体验计划](../design/governance/five-point-optimization-implementation-plan.md)
+- [Evaluation gap closure plan](../design/platform/plans/evaluation-gap-closure-plan.md)
+- [Runtime Supervisor](../design/platform/runtime-supervisor.md)
+- [原生执行引擎计划](../design/integrations/plans/native-execution-engines-implementation-plan.md)
+- [已有竞品差距路线](../design/governance/ux-gap-roadmap.md)
+- [Computer Use 加固](../design/governance/ux-gap-roadmap-06-computer-use-hardening.md)
+- [PiP 平台验收](../design/clients/plans/desktop-computer-use-picture-in-picture-implementation-plan.md)
+- [内置 CUA 平台验收](../design/integrations/plans/cua-driver-bundled-embedded-implementation-plan.md)

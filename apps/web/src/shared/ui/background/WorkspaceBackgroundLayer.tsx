@@ -60,7 +60,7 @@ export function WorkspaceBackgroundLayer(): React.JSX.Element {
   const active = Boolean(url || scene);
   const source = url ? mediaKind === "video" ? "local-video" : "local-image" : scene ? "theme-scene" : "theme-solid";
   // Theme-scoped light trail: only the ink-wash journey scene opts in, and only
-  // while decoration is allowed. Contract: docs/design/theme-background-motion-contract.md section 9.
+  // while decoration is allowed. Contract: docs/design/clients/theme-background-motion-contract.md section 9.
   const glowCursor = scene === "farbound-journey" && motion.visible && !motion.reduced;
 
   useLayoutEffect(() => {

@@ -21,4 +21,4 @@ node scripts/plugins/generate-catalog.mjs
 
 设置 `LING_PLUGIN_CATALOG_FILE` 后，daemon 从目录文件旁的 `dist/` 读取 `local-dev` 包。正式 Desktop 的原生运行时需要通过发行公钥验证。
 
-[打包、运行时和切换验收](../docs/design/plugin-independent-packaging.md)
+[打包、运行时和切换验收](../docs/design/integrations/plugin-independent-packaging.md)

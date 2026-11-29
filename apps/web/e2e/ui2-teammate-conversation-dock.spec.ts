@@ -12,7 +12,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/teammate-conversation-dock/",
+  "../../../docs/design/clients/ui/evidence/conversations/teammate-conversation-dock/",
   import.meta.url,
 ));
 

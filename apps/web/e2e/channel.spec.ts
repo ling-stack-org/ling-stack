@@ -4834,7 +4834,7 @@ test("workflow conversion preview infers owners without mutating until save", as
       body: [
         "<proposed_plan title=\"Owner preview workflow\">",
         "1. Owner: Ling Engineer; implement daemon contract.",
-        "2. Update docs/design/conversation-plan-and-goal-modes.md.",
+        "2. Update docs/design/conversation/plans/conversation-plan-and-goal-modes.md.",
         "3. Run test verification.",
         "4. Summarize launch notes.",
         "</proposed_plan>",

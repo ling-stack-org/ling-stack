@@ -15,7 +15,7 @@ import {
 import { isRecord } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/council-settings-archive/",
+  "../../../docs/design/clients/ui/evidence/features/council-settings-archive/",
   import.meta.url,
 ));
 

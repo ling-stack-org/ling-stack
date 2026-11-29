@@ -53,7 +53,7 @@ Sie veranschaulicht das Layout, nicht eine abgeschlossene Aufgabe. Der oben verl
 - Für eine kompatible **Android-Headunit** Apps installieren und prüfen, während das Fahrzeug steht.
 - An einer **Hardware-Teststation** Protokolldaten erfassen und decodieren sowie die Geräterückmeldung prüfen.
 
-Siehe den [Geräteentwurf](docs/design/ling-device-fabric.md) und den [Implementierungs- und Geräteabnahmeplan](docs/design/ling-device-support-platform-implementation-plan.md).
+Siehe den [Geräteentwurf](docs/design/integrations/ling-device-fabric.md) und den [Implementierungs- und Geräteabnahmeplan](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md).
 
 ## Für wen ist Ling Stack gedacht?
 
@@ -148,7 +148,7 @@ Ein neuer Arbeitsbereich ohne Chatmodell meldet einen Anbieterfehler, auch wenn 
 | Mobile | Experimentelle Entwicklung außerhalb des aktuellen Produktabnahmeumfangs |
 
 Für bestimmte native Funktionen sind Ausführung, Barrierefreiheit, Signierung und Installationsprüfung noch nicht vollständig abgenommen.
-Der [Implementierungsstatus](docs/design/implementation-status.md) zeigt, was umgesetzt ist und was noch geprüft werden muss.
+Der [Implementierungsstatus](docs/design/governance/implementation-status.md) zeigt, was umgesetzt ist und was noch geprüft werden muss.
 Ein erfolgreicher Quellcode-Build oder einzelner Test belegt keine Installationsreife.
 
 Lies für Fragen und reproduzierbare Fehler den [Support-Leitfaden](SUPPORT.md) und nutze die [GitHub-Issue-Formulare](https://github.com/ling-stack-org/ling-stack/issues/new/choose).
@@ -176,7 +176,7 @@ Siehe [Konfiguration und Daten](docs/getting-started.md#configuration-and-data).
 
 Halte Schlüssel, Datenbanken, Sitzungsprotokolle und private Ergebnisse aus Git und öffentlichen Berichten heraus.
 Arbeitsbereichsberechtigungen regeln Dateizugriff, Shell-Befehle, Änderungen an externen Diensten und kostenpflichtige Generierung.
-Prüfe Anfragen vor der Freigabe. Für Speicherumzüge nutze die [CLI-Speicherabläufe](docs/design/workspace-state-storage.md).
+Prüfe Anfragen vor der Freigabe. Für Speicherumzüge nutze die [CLI-Speicherabläufe](docs/design/conversation/workspace-state-storage.md).
 
 ## Erkunden und mitwirken
 
@@ -189,7 +189,7 @@ Domänenlogik, Verträge, Anbieteradapter und Laufzeitintegrationen liegen unter
 - [Beitragsleitfaden](CONTRIBUTING.md) und [README-Übersetzungsregeln](CONTRIBUTING.md#readme-translations): Einrichtung, Prüfungen und Übersetzungskorrekturen.
 - [Erste Projektprüfung](docs/community/first-project-review.md) und [Community-Materialien](docs/community/launch-kit.md): Zusammenarbeit ausprobieren und Rückmeldungen geben.
 - [Architektur](docs/architecture.md) und [Daemon API](docs/daemon-api.md): Systemgrenzen.
-- [Designindex](docs/design/README.md) und [Implementierungsstatus](docs/design/implementation-status.md): aktuelle Verträge und Abnahmebedingungen.
+- [Designindex](docs/design/README.md) und [Implementierungsstatus](docs/design/governance/implementation-status.md): aktuelle Verträge und Abnahmebedingungen.
 - [Anbieteradapter](docs/provider-adapters.md) und [Pi-Integration](docs/pi-coding-agent-integration.md): Modelle und Laufzeit.
 - [Release-Richtlinie](docs/release/README.md), [Änderungsprotokoll](CHANGELOG.md) und [Drittanbieterhinweise](THIRD_PARTY_NOTICES.md).
 

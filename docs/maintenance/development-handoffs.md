@@ -11,11 +11,11 @@ Code and test anchors: the owning plans and source modules linked below
 This page preserves the implementation handoff previously embedded in the design index
 and five source checkpoints. Their test counts, branch names, remaining work and local
 instructions describe the recorded snapshot, not today's `main` or a new authorization.
-Use [Implementation Status](../design/implementation-status.md), the
-[Typed Transcript implementation plan](../design/conversation-codex-style-transcript-implementation-plan.md),
-[Office Documents implementation plan](../design/office-documents-native-plugin-implementation-plan.md),
-[Office V2 contract](../design/office-local-directory-native-v2.md), and
-[Harness implementation plan](../design/ling-harness-gap-closure-implementation-plan.md)
+Use [Implementation Status](../design/governance/implementation-status.md), the
+[Typed Transcript implementation plan](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md),
+[Office Documents implementation plan](../design/integrations/plans/office-documents-native-plugin-implementation-plan.md),
+[Office V2 contract](../design/integrations/office-local-directory-native-v2.md), and
+[Evaluation gap closure plan](../design/platform/plans/evaluation-gap-closure-plan.md)
 for current delivery and safety boundaries. Resume instructions below must be reconciled
 with those owners and the current source before acting.
 
@@ -23,6 +23,10 @@ These records remain together while the owning package, recovery and native safe
 are open. Once their unique rules have been consolidated and the gates close, remove
 completed checkpoints in favor of Git history. Raw logs, databases and capture artifacts
 are not published here. The relay URL and temporary development checkout are examples.
+
+Use [Documentation Records](documentation-records.md) for the complete date-bearing record
+index and the [documentation portal](../README.md) for current contract and release
+navigation.
 
 ## Contents
 
@@ -59,22 +63,22 @@ SQLite/Host/SSE -> scoped source snapshot -> EvidenceFold
 
 本页其余内容中的历史 `v3.7`/`v3.8` 小节只是决策背景；开工时以五份文档中标记为
 `v3.9.1-final` 的实现锁为准。任何实现如果需要第二个 Timeline、第二个 summary、
-surface-specific renderer、模型文本推断事实，必须先修改设计并重新跑 D0，而不是在
+surface-specific renderer、模型文本推断事实，必须先修改设计并重新跑 contract gate，而不是在
 JSX/CSS 里加入兼容分支。
 
 #### Typed transcript authority (v3.9.1-final)
 
 The current transcript work has five cooperating entry points. Read them in this order:
 
-1. [Conversation Typed Transcript — Detailed Design](../design/conversation-typed-transcript-detailed-design.md)
+1. [Conversation Typed Transcript — Detailed Design](../design/conversation/conversation-typed-transcript-detailed-design.md)
    — canonical data, evidence, lineage, context, recovery, and completion semantics;
-2. [Conversation Codex-Parity Visual Specification](../design/conversation-codex-parity-visual-spec.md)
+2. [Conversation Codex-Parity Visual Specification](../design/conversation/conversation-codex-parity-visual-spec.md)
    — document/fact/nested layout, row grammar, disclosure, and accessibility;
-3. [Conversation Surface Contract](../design/conversation-surface-contract.md)
+3. [Conversation Surface Contract](../design/conversation/conversation-surface-contract.md)
    — surface-to-thread scope, shell chrome, interaction policy, and Host callbacks;
-4. [Conversation Codex-Parity Component Detailed Design](../design/conversation-codex-parity-component-detailed-design.md)
+4. [Conversation Codex-Parity Component Detailed Design](../design/conversation/conversation-codex-parity-component-detailed-design.md)
    — concrete component tree, renderer props, state ownership, migration map, and selectors;
-5. [Codex-style Typed Transcript Implementation Plan](../design/conversation-codex-style-transcript-implementation-plan.md)
+5. [Codex-style Typed Transcript Implementation Plan](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md)
    — implementation order, test matrix, packaged macOS evidence, and definition of done.
 
 The activity-summary and command-batching documents are subordinate projection rules. They
@@ -97,13 +101,13 @@ WorkCell 名称自行推导新的 item 类型。
   截图 + semantic + lineage 证据；§17.6 额外锁定 surface/child 等价性和无兼容入口；
 - 组件细设计 §27：模块边界、唯一 mount/callback、child 递归边界和组件验收顺序；
 - 组件细设计 §28：当前 per-message/per-activity mount 的实况审计、surface-level 单一
-  Timeline、typed interaction、message presentation、virtualization 和 E4 删除顺序；
+  Timeline、typed interaction、message presentation、virtualization 和 surface migration 删除顺序；
 - 组件细设计 §29：生产组件树、display snapshot/row contract、child scope、
   EnvironmentPopover 状态和组件级停止条件；
 - 实现计划 §4.13：六个工作包、逐文件职责、依赖/并行性和每个 PR 的最小交付格式；
 - 实现计划 §4.14：把“共享 renderer”收口为真实 surface-level 单一 mount 的实施任务、
   机械断言和测试文件。
-- 实现计划 §0.7：R5–R8 到 E1–E6 的唯一交接、模块边界、PR 形状和退出条件。
+- 实现计划 §0.7：R5–R8 到实现与打包验收的唯一交接、模块边界、PR 形状和退出条件。
 
 这些小节只补充实现接口，不改变 v3.9.1 的事实权威、SQLite 拓扑、completion gate 或
 macOS-only 验收范围。
@@ -122,7 +126,7 @@ dotted `rendererKey`。例如 `terminal_report → terminalReport → result.ter
 ##### Implementation lock（2026-09-03，v3.9.1-final）
 
 设计文档已经锁定；v3.9.1-final 在不改变 v3.9 contract 的前提下补齐了接口级细设计。
-D0–E5 的 source implementation 与自动化闸门已完成：Web `137/137`、UI-core `93/93`、
+实现序列的 source implementation 与自动化闸门已完成：Web `137/137`、UI-core `93/93`、
 contracts `50/50`、API client `51/51`、runner-pi `25/25`、Desktop staging/path `89/89`，
 Core/Daemon 全量、Web lint/typecheck/build、Markdown links 和 diff check 均通过。当前实现
 也切断了 channel 的旧 `renderMessageFeedItem` 外部入口，频道只允许统一 Timeline，topic
@@ -134,11 +138,11 @@ renderer caller。
 summary 抑制、缺 anchor fail-closed。`WorkspaceClientView.tsx` 的
 `TerminalReportDto` / projection DTO 类型边界已由 `terminalReportResultItemId()` 收口；
 daemon fallback renderer 已移除，recovery/fan-in/late evidence 的自动化断言已通过。接下来
-只进入 E6 packaged macOS 验收。只有同时具备 atomic evidence、统一
+只进入 packaged macOS 验收。只有同时具备 atomic evidence、统一
 renderer fingerprint、recovery 结果和 macOS screenshot/semantic-state/lineage/log 四件套，
 才可把实现标为完成。
 
-开工时沿这五份文档执行：先完成 v3.9.1-final 的 D0 contract gate（区分
+开工时沿这五份文档执行：先完成 v3.9.1-final 的 contract gate（区分
 `TimelineSourceSnapshot` 与 `TimelineSnapshot`），建立 parity fixture 和 evidence
 闸门，再实现共享
 `ConversationTimeline`，最后按实现计划完成 surface cutover 和 packaged macOS 验收。
@@ -149,24 +153,24 @@ disclosure、唯一 Feed viewport scroll owner、Host capability 二次校验和
 WorkCell/activity caller；不保留运行时兼容 renderer，也不允许 batch/output 形成第二个
 纵向 scroll owner。
 
-E2 的 batching 入口已经锁定为纯 projection：`projectDisplayBatches()` 返回可逆的
+canonical projection 的 batching 入口已经锁定为纯 projection：`projectDisplayBatches()` 返回可逆的
 `items` 和仅供测试/诊断的 `boundaries`（`BatchSplitReason`），
 `expandDisplayBatch()` 返回原子 child。没有已提交的 context segment 时保持原子展示并以
 `context_scope` 记录边界；这些诊断不落 SQLite，也不参与 TerminalReport、retry 或 fan-in。
 
 最终实现锁和开工入口：
 
-- [Typed Transcript §1.4：实现锁](../design/conversation-typed-transcript-detailed-design.md#14-v391-final-实现锁开工者的一页合同)
-- [Visual Specification §16：视觉实现锁](../design/conversation-codex-parity-visual-spec.md#16-v391-final-视觉实现锁)
-- [Component Design §26：开工细设计](../design/conversation-codex-parity-component-detailed-design.md#26-v391-final-开工细设计)
-- [Component Design §28：Surface-level single Timeline cutover](../design/conversation-codex-parity-component-detailed-design.md#28-surface-level-single-timeline-cutover)
-- [Implementation Plan §4.13：实现启动包](../design/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-实现启动包本次设计更新)
-- [Implementation Plan §4.14：Surface-level cutover work package](../design/conversation-codex-style-transcript-implementation-plan.md#414-surface-level-cutover-work-package本次补充)
+- [Typed Transcript §1.4：实现锁](../design/conversation/conversation-typed-transcript-detailed-design.md#14-v391-final-实现锁开工者的一页合同)
+- [Visual Specification §16：视觉实现锁](../design/conversation/conversation-codex-parity-visual-spec.md#16-v391-final-视觉实现锁)
+- [Component Design §26：开工细设计](../design/conversation/conversation-codex-parity-component-detailed-design.md#26-v391-final-开工细设计)
+- [Component Design §28：Surface-level single Timeline cutover](../design/conversation/conversation-codex-parity-component-detailed-design.md#28-surface-level-single-timeline-cutover)
+- [Implementation Plan §4.13：实现启动包](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-实现启动包本次设计更新)
+- [Implementation Plan §4.14：Surface-level cutover work package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#414-surface-level-cutover-work-package本次补充)
 
 ##### Implementation brief（给实现者的一页输入）
 
 下面这组决定是 v3.9.1-final 的不可变输入（继承 v3.9 contract）；如果实现需要改变其中任何一项，先更新五份权威
-文档并重新跑 D0，而不是在某个 surface 里加一个局部例外：
+文档并重新跑 contract gate，而不是在某个 surface 里加一个局部例外：
 
 | 问题 | v3.7 决定 | 用户可观察结果 |
 | --- | --- | --- |
@@ -180,7 +184,7 @@ E2 的 batching 入口已经锁定为纯 projection：`projectDisplayBatches()` 
 | 多 Agent | `subAgentActivity` 增加 participant label + 1px rail，child 的 narration、plan、command、file、tool 复用同一 registry，最大 depth=1 | 子 Agent 可以正常叙述和显示真实动作，但不会乱码、不会出现第二套聊天 UI |
 | 完成闸门 | `terminalReport`/fan-in 只读取 atomic evidence；required participant 缺 evidence 时只能 waiting 或 structured blocked | ready/plan/batch count 不会提前把任务显示为完成 |
 
-实现顺序固定为 `D0 → E1 → E2 → E3 → E4 → E5 → E6`：先锁 fixture/selector，再接
+实现顺序固定为 `contract gate → implementation → packaged acceptance`：先锁 fixture/selector，再接
 evidence fold，再做 canonical projection 和可逆 batching，再切统一 renderer 与 Host
 viewer，之后才移除旧 WorkCell caller，最后只用 packaged macOS 真实客户端验收。每个
 阶段都必须同时有代码、语义测试和对应证据；只有截图而没有 `semantic-state.json`、
@@ -215,7 +219,7 @@ WorkCell。完成判定永远读取 atomic evidence，不读取 batch 数量、p
 
 ### Office local writer：成员与 FD 异常验证（2026-10-04）
 
-这是 E6/U 执行链的一个已实现增量，不是整个目标完成，也不是生产 route 或 safe receipt 验收。原远端 Draft PR #507 的保存点仍为 `76600b95`；本页记录其后的实现。
+这是 packaged acceptance/U 执行链的一个已实现增量，不是整个目标完成，也不是生产 route 或 safe receipt 验收。原远端 Draft PR #507 的保存点仍为 `76600b95`；本页记录其后的实现。
 
 #### 模块边界与实际修复
 
@@ -252,7 +256,7 @@ Daemon 全套 session73621 已真实结束，**2,780/2,780**，0 fail/cancel/ski
 
 This is a user-requested WIP backup for the existing Draft PR #507, not a release,
 merge or acceptance verdict. The implementation workspace remains the dedicated
-E6 continuation worktree on `codex/e6-safe-continuation`. The preceding saved commit is
+Packaged acceptance continuation worktree on `codex/e6-safe-continuation`. The preceding saved commit is
 `47c2e829fa8ef0d486a0b94e5bcc712997a6cad1`.
 
 #### Saved implementation
@@ -293,7 +297,7 @@ new implementation. The original actual no-start repro was 0/1, exit 1.
 5. Remaining live/restart/answer/ACK/delivery/recovery/API/UI checks, fresh packaged
    macOS Computer Use, combined review, CI and final integration.
 
-The public U gate remains closed. The complete D0/E1–E6, U/T and Harness objective
+The public U gate remains closed. The complete implementation, packaged acceptance, U/T and Harness objective
 remains active. Do not redo completed duration/H2/R03/MCP/Media/Reviewer slices or
 repeat this backup without a new user request.
 
@@ -303,9 +307,9 @@ repeat this backup without a new user request.
 
 #### Scope and status
 
-Continuation of the current E6/U implementation, after the saved no-start
+Continuation of the current packaged acceptance/U implementation, after the saved no-start
 checkpoint `178f1169`. This is not a release, packaged acceptance, or completion
-of D0/E1–E6/U/T/Harness. Public user-input admission remains disabled until the
+of the implementation, packaged acceptance, U/T, and Harness objective. Public user-input admission remains disabled until the
 whole production/recovery/GUI chain is proven.
 
 #### Confirmed failure
@@ -387,7 +391,7 @@ RED evidence. The meaningful product RED is the actual retained-FD failure above
   readback confirmed pair COMMIT before binary and parent barrier release.
 - Independent product-path review: no additional blocking finding, read-only.
 
-Detailed receipts/logs are in the local E6 acceptance directory. This record
+Detailed receipts/logs are in the local packaged acceptance directory. This record
 does not establish creator-bound directory authority, six fixed Office production
 routes, full user-input continuation/delivery/restart recovery, packaged GUI or
 combined review/CI completion. Those remain mandatory next work.
@@ -481,7 +485,7 @@ branch: codex/reasoning-summary-autoreview-implementation
 timestamp: 2026-09-14T08:19:13+08:00
 files_modified:
   - docs/maintenance/development-handoffs.md#reasoning-autoreview-checkpoint-2026-09-14
-  - docs/design/ling-harness-gap-closure-implementation-plan.md
+  - docs/design/platform/plans/evaluation-gap-closure-plan.md
 ---
 ```
 
@@ -602,7 +606,7 @@ assistant_reasoning_summary {
 - conversation detail / reconnect 对缺失 reasoning 集合 fail-closed；topic/thread reply 和 child Agent 已按 thread/run 贯通 reasoning timeline。
 - raw `assistant_thinking_delta` 不进入公开摘要；Host 排序已改为预建 sequence Map，避免重复 `items.find()` 的 O(n^2) 路径。
 - `conversation-ui-core` 已覆盖 stale/equal revision、reconnect merge、participant/run/attempt 隔离，以及 reasoning 不进入 TerminalReport/fan-in evidence。
-- 普通会话、私聊、频道外层及 child Agent 已接入共享 `ConversationTimelineReasoningRenderer`；最终视觉结果仍须由 packaged macOS E6 验收。
+- 普通会话、私聊、频道外层及 child Agent 已接入共享 `ConversationTimelineReasoningRenderer`；最终视觉结果仍须由 packaged macOS 验收。
 
 本轮准确测试结果：
 
@@ -697,7 +701,7 @@ assistant_reasoning_summary {
 4. 对 Host capability/open viewer、既定七项执行能力、structured user-input lifecycle、native sandbox 后代停止与恢复、TerminalReport/fan-in/reconnect/restart 做真实正向和故障路径验证；修复当前 HEAD 可复现的问题。
 5. 运行完整 test、typecheck、build，以及 docs/i18n/public/security/license 检查；不得用本节专项测试替代全量 gate。
 6. 打包最新 macOS 客户端，使用真实 relay 完成普通会话、私聊、频道、多 Agent、审批、Allow similar commands、推理摘要四档、恢复、复制、最终总结和完整小项目案例。
-7. 每个 E6 案例保存 screenshot、`semantic-state.json`、`lineage.json`、脱敏日志和 `case.json`；必须记录 build hash、thread/run/attempt、model 与 `simulation=false`。
+7. 每个 packaged acceptance 案例保存 screenshot、`semantic-state.json`、`lineage.json`、脱敏日志和 `case.json`；必须记录 build hash、thread/run/attempt、model 与 `simulation=false`。
 8. 全部验证通过后，再评估如何受控同步或整理提交；仍不碰同事工作区、不推送、不创建 PR。
 
 #### 5. 防止再次死循环的恢复协议

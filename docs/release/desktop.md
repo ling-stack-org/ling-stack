@@ -9,7 +9,7 @@
 证据不替代公测前的 notarization、SmartScreen/WDAC 或 Windows 真机验收。
 
 Windows provider、签名、安装范围和回滚决策见
-[Desktop Windows 发布决策记录](./desktop-windows-release-decisions.md)。
+[Desktop Windows 发布决策记录](desktop-windows-release-decisions.md)。
 
 Windows bundled target 使用两条独立判定轴：`bundled_embedded` 表示 helper 是否由
 `Ling Stack Setup.exe` 安装到 Ling 私有资源目录并由 Electron main 托管；
@@ -32,7 +32,7 @@ Windows bundled target 使用两条独立判定轴：`bundled_embedded` 表示 h
 
 两平台的兼容包和瘦包开发候选记录归档体积、安装启动及资源鉴权证据。正式切换需验证签名
 插件的首次下载、实际调用、更新、离线回滚及已有配置迁移。
-[独立插件打包与分发](../design/plugin-independent-packaging.md)
+[独立插件打包与分发](../design/integrations/plugin-independent-packaging.md)
 
 ## Chrome Native Messaging Host 发布边界
 
@@ -43,7 +43,7 @@ broker 之间的转发，不包含工作区选择、浏览器业务命令、模�
 按需包使用独立发布的 Native Host。Desktop 在重启时验证选中的用户级缓存，
 再注册该 Host 的路径。正式验收使用 Chrome Web Store 安装的扩展，核对 Native Messaging
 自动连接、现有工作区配置、更新和离线回滚。插件发布和缓存信任见
-[独立插件打包与分发](../design/plugin-independent-packaging.md)。
+[独立插件打包与分发](../design/integrations/plugin-independent-packaging.md)。
 开发、构建与发布说明见 [Ling for Chrome](https://github.com/ling-stack-org/ling-plugin-chrome-browser/blob/main/docs/RELEASE.md)。
 
 兼容包的包内 Host 继续使用以下布局和验证：
@@ -99,7 +99,7 @@ Windows 发布决策记录显式关闭。
 ## 每次提交的本地基线
 
 Desktop 产品语言由
-[Internationalization And Language Parity](../design/internationalization-language-parity.md)
+[Internationalization And Language Parity](../design/clients/internationalization-language-parity.md)
 定义。打包候选必须离线携带注册表声明的全部 55 个产品 locale、英语 fallback 和对应
 catalog source revision，且 Web 主窗口、Computer Use preview 与 Electron 原生恢复文案使用同一注册表。
 仅有 Electron native menu locale 资源不代表 Ling 产品界面已支持该语言。
@@ -309,7 +309,7 @@ path/digest 跨 cell 复用、major 缺失/不匹配和 coverage 缺口。当前
 capability。每个 DMG/ZIP 都必须有
 `notarytool` `Accepted` JSON log，其 job id 与 artifact SHA 绑定；signed performance 也须
 在 arm64 候选上绑定 candidate executable、producer 和 raw cycle logs。最终报告结构见
-[macOS signed acceptance schema](./evidence/macos-signed-acceptance.schema.json)。本地
+[macOS signed acceptance schema](evidence/macos-signed-acceptance.schema.json)。本地
 finalizer 固定输出 `MANUAL_REVIEW_REQUIRED`，即使调用方传入一个声称 trusted 的 callback
 也不能升级为 PASS，且本地输出不得携带未验证 attestation。最终 promotion 必须由独立进程
 重新计算 evidence digest，并使用发布策略固定的 reviewer key 验证 detached signature；

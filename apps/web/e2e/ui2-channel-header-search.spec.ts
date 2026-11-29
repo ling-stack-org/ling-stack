@@ -7,7 +7,7 @@ import { createBaseState, createMockTeammate } from "./support/mock-state";
 import { openEngineeringChannel } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-header-search/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-header-search/",
   import.meta.url,
 ));
 

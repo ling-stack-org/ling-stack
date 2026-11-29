@@ -53,7 +53,7 @@ Ilustra la distribución del espacio, no una tarea terminada. Sigue la guía ant
 - En una **unidad principal Android** compatible, instala y valida aplicaciones con el vehículo estacionado.
 - En un **banco de hardware**, captura y decodifica datos de protocolo y verifica la respuesta del dispositivo.
 
-Consulta el [diseño multidispositivo](docs/design/ling-device-fabric.md) y el [plan de implementación y aceptación de dispositivos](docs/design/ling-device-support-platform-implementation-plan.md).
+Consulta el [diseño multidispositivo](docs/design/integrations/ling-device-fabric.md) y el [plan de implementación y aceptación de dispositivos](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md).
 
 ## ¿Para quién es Ling Stack?
 
@@ -148,7 +148,7 @@ La [guía de inicio](docs/getting-started.md) explica el primer modelo, la conve
 | Mobile | Desarrollo experimental fuera del alcance actual de aceptación del producto |
 
 La ejecución nativa, la accesibilidad, la firma y la validación de instaladores siguen pendientes para ciertas funciones.
-El [estado de implementación](docs/design/implementation-status.md) recoge lo implementado y las comprobaciones restantes.
+El [estado de implementación](docs/design/governance/implementation-status.md) recoge lo implementado y las comprobaciones restantes.
 Una compilación o un test específico satisfactorio no demuestra que un instalador esté listo.
 
 Para preguntas y errores reproducibles, lee la [guía de soporte](SUPPORT.md) y utiliza los [formularios de GitHub Issues](https://github.com/ling-stack-org/ling-stack/issues/new/choose).
@@ -176,7 +176,7 @@ También se admiten variables de entorno y referencias a almacenes de claves com
 
 No incluyas claves, bases de datos, registros de sesión ni resultados privados en Git o en informes públicos.
 Los permisos del espacio regulan el acceso a archivos, los comandos shell, las modificaciones externas y la generación de pago.
-Revisa las solicitudes antes de aprobarlas. Para migrar el almacenamiento, utiliza las [operaciones de almacenamiento de la CLI](docs/design/workspace-state-storage.md).
+Revisa las solicitudes antes de aprobarlas. Para migrar el almacenamiento, utiliza las [operaciones de almacenamiento de la CLI](docs/design/conversation/workspace-state-storage.md).
 
 ## Explorar y contribuir
 
@@ -189,7 +189,7 @@ La lógica de dominio, los contratos, los adaptadores de proveedores y las integ
 - [Guía de contribución](CONTRIBUTING.md) y [normas de traducción de README](CONTRIBUTING.md#readme-translations): entorno, comprobaciones y correcciones lingüísticas.
 - [Primera revisión de proyecto](docs/community/first-project-review.md) y [materiales comunitarios](docs/community/launch-kit.md): colaboración y comentarios.
 - [Arquitectura](docs/architecture.md) y [Daemon API](docs/daemon-api.md): límites del sistema.
-- [Índice de diseño](docs/design/README.md) y [estado de implementación](docs/design/implementation-status.md): contratos vigentes y criterios de aceptación.
+- [Índice de diseño](docs/design/README.md) y [estado de implementación](docs/design/governance/implementation-status.md): contratos vigentes y criterios de aceptación.
 - [Adaptadores de proveedores](docs/provider-adapters.md) e [integración Pi](docs/pi-coding-agent-integration.md): modelos y ejecución.
 - [Política de publicación](docs/release/README.md), [registro de cambios](CHANGELOG.md) y [avisos de terceros](THIRD_PARTY_NOTICES.md).
 

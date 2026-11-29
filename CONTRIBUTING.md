@@ -10,7 +10,7 @@ honest product status matter more than adding surface area quickly.
 ## Before You Start
 
 - Read the [README](README.md), [architecture](docs/architecture.md), and
-  [implementation status](docs/design/implementation-status.md).
+  [implementation status](docs/design/governance/implementation-status.md).
 - Search existing issues and pull requests before opening duplicate work.
 - Open an issue before a large feature, public API change, storage migration, security
   boundary change, or new external integration.
@@ -97,8 +97,8 @@ only when its description is complete and its claimed validation has actually ru
 
 ### UI Components, Modules And Themes
 
-- Read the [Design System](docs/design/ling-design-system.md) and
-  [Shared Component Theme Contract](docs/design/component-theme-presentation.md)
+- Read the [Design System](docs/design/clients/ling-design-system.md) and
+  [Shared Component Theme Contract](docs/design/clients/component-theme-presentation.md)
   before adding UI. A new module's design must include its shared components,
   appearance tokens/defaults, background surface policy and acceptance states.
 - Reuse shared primitives. New shared components provide semantic appearance
@@ -240,6 +240,27 @@ client's interface language coverage; not every supported locale has a README.
   review; do not claim native-speaker approval or complete language QA without evidence.
 
 Run the documentation-only validation commands above after changing translations.
+
+## Documentation Language And Lifecycle
+
+The [documentation portal](docs/README.md), design index, implementation status index,
+release policy, governance pages, and new canonical contracts use English. Legacy design,
+research, testing, and evidence records may remain in Chinese while they are being
+migrated.
+
+- Translate maintained headings, navigation, and normative explanations when revising a
+  Chinese document. Preserve code, paths, identifiers, user quotations, fixture data, and
+  evidence whose original language is needed for fidelity.
+- Use [Documentation Records](docs/maintenance/documentation-records.md) to find dated
+  checkpoints and reviews. Add a new dated record only when it preserves an unresolved
+  safety, recovery, implementation, or release boundary.
+- Put ephemeral screenshots, raw logs, hashes, and test-by-test output in CI or Release
+  artifacts. Consolidate durable rules into the owning contract when a gate closes.
+- Give every new long-lived document a status, owner, last verified date, document type,
+  canonical replacement when superseded, and code or test anchors.
+
+Read [Documentation Records](docs/maintenance/documentation-records.md) before creating a
+new date-based document so the tree remains navigable.
 
 ## AI-Assisted Contributions
 

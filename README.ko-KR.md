@@ -53,7 +53,7 @@ Ling Stack은 이를 프로젝트 채널에 모읍니다. 팀원에게 모델과
 - 호환되는 **Android 헤드 유닛**에 차량을 정차한 상태에서 앱을 설치하고 검증합니다.
 - **하드웨어 벤치**에서 프로토콜 데이터를 캡처하고 디코딩하여 디바이스 응답을 검증합니다.
 
-[크로스 디바이스 설계](docs/design/ling-device-fabric.md)와 [구현 및 디바이스 인수 계획](docs/design/ling-device-support-platform-implementation-plan.md)을 확인하세요.
+[크로스 디바이스 설계](docs/design/integrations/ling-device-fabric.md)와 [구현 및 디바이스 인수 계획](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md)을 확인하세요.
 
 ## 누구를 위한 도구인가요?
 
@@ -145,7 +145,7 @@ daemon과 Web UI가 실행 중이어도 공급자 오류를 보고합니다.
 | Mobile | 실험적 개발이며 현재 제품 인수 검증 범위 밖 |
 
 일부 네이티브 기능은 실행, 접근성, 서명, 설치 프로그램 검증이 아직 완료되지 않았습니다.
-[구현 상태](docs/design/implementation-status.md)에 구현된 내용과 남은 검증을 기록합니다.
+[구현 상태](docs/design/governance/implementation-status.md)에 구현된 내용과 남은 검증을 기록합니다.
 소스 빌드나 일부 테스트의 성공만으로 설치 프로그램이 준비되었다고 판단할 수는 없습니다.
 
 질문과 재현 가능한 버그는 [지원 정책](SUPPORT.md)을 읽고 [GitHub Issue 양식](https://github.com/ling-stack-org/ling-stack/issues/new/choose)으로 알려 주세요.
@@ -173,7 +173,7 @@ Model Workbench에 입력한 API 키도 로컬 작업 공간 저장소에 보관
 
 키, 데이터베이스, 세션 로그, 비공개 산출물은 Git이나 공개 보고서에 포함하지 마세요.
 파일 접근, 셸 명령, 외부 서비스 변경, 유료 생성은 작업 공간 권한의 적용을 받습니다. 승인하기 전에 요청 내용을 확인하세요.
-저장소를 이전할 때는 [CLI 저장소 작업](docs/design/workspace-state-storage.md)을 사용하세요.
+저장소를 이전할 때는 [CLI 저장소 작업](docs/design/conversation/workspace-state-storage.md)을 사용하세요.
 
 ## 자세히 알아보기와 기여
 
@@ -185,7 +185,7 @@ Web (`apps/web`), Desktop (`apps/desktop`), CLI (`packages/cli`)는 공통 daemo
 - [기여 가이드](CONTRIBUTING.md)와 [README 번역 지침](CONTRIBUTING.md#readme-translations): 개발, 검증, 번역 수정.
 - [첫 프로젝트 검토](docs/community/first-project-review.md)와 [커뮤니티 공개 자료](docs/community/launch-kit.md): 협업 체험과 피드백.
 - [아키텍처](docs/architecture.md)와 [Daemon API](docs/daemon-api.md): 시스템 경계.
-- [설계 색인](docs/design/README.md)과 [구현 상태](docs/design/implementation-status.md): 현재 계약과 검증 조건.
+- [설계 색인](docs/design/README.md)과 [구현 상태](docs/design/governance/implementation-status.md): 현재 계약과 검증 조건.
 - [공급자 어댑터](docs/provider-adapters.md)와 [Pi 연동](docs/pi-coding-agent-integration.md): 모델과 런타임.
 - [릴리스 정책](docs/release/README.md), [변경 기록](CHANGELOG.md), [서드파티 고지](THIRD_PARTY_NOTICES.md).
 

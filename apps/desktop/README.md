@@ -22,14 +22,14 @@ plus daemon/API-client data, not from copied Web DOM labels or Web-only helpers.
 
 Design source of truth:
 
-- [Desktop Shell](../../docs/design/desktop-shell.md)
-- [Desktop In-App Browser](../../docs/design/desktop-browser-implementation-plan.md)
-- [Bundled Embedded Cua Driver](../../docs/design/cua-driver-bundled-embedded.md)
-- [Bundled Embedded Cua Driver Detailed Design](../../docs/design/cua-driver-bundled-embedded-detailed-design.md)
-- [Bundled Embedded Cua Driver Implementation Plan](../../docs/design/cua-driver-bundled-embedded-implementation-plan.md)
-- [Desktop Computer Use Picture-in-Picture](../../docs/design/desktop-computer-use-picture-in-picture.md)
-- [Desktop Computer Use Picture-in-Picture Detailed Design](../../docs/design/desktop-computer-use-picture-in-picture-detailed-design.md)
-- [Desktop Computer Use Picture-in-Picture Implementation Plan](../../docs/design/desktop-computer-use-picture-in-picture-implementation-plan.md)
+- [Desktop Shell](../../docs/design/clients/desktop-shell.md)
+- [Desktop In-App Browser](../../docs/design/clients/plans/desktop-browser-implementation-plan.md)
+- [Bundled Embedded Cua Driver](../../docs/design/integrations/cua-driver-bundled-embedded.md)
+- [Bundled Embedded Cua Driver Detailed Design](../../docs/design/integrations/cua-driver-bundled-embedded-detailed-design.md)
+- [Bundled Embedded Cua Driver Implementation Plan](../../docs/design/integrations/plans/cua-driver-bundled-embedded-implementation-plan.md)
+- [Desktop Computer Use Picture-in-Picture](../../docs/design/clients/desktop-computer-use-picture-in-picture.md)
+- [Desktop Computer Use Picture-in-Picture Detailed Design](../../docs/design/clients/desktop-computer-use-picture-in-picture-detailed-design.md)
+- [Desktop Computer Use Picture-in-Picture Implementation Plan](../../docs/design/clients/plans/desktop-computer-use-picture-in-picture-implementation-plan.md)
 - [Desktop Release Acceptance](../../docs/release/desktop.md)
 - [Desktop Windows Release Decisions](../../docs/release/desktop-windows-release-decisions.md)
 

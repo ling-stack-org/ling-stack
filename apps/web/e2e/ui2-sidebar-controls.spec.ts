@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createMockTeammate, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/sidebar-controls/",
+  "../../../docs/design/clients/ui/evidence/shell/sidebar-controls/",
   import.meta.url,
 ));
 

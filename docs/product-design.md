@@ -24,7 +24,7 @@ Model Workbench owns that loop:
 
 Media jobs now have connected live paths for OpenAI Images and Seedream `image_generate`, Seedream URL/data-URL `image_edit`, and Seedance final video download. Jimeng live generation, billing, desktop packaging polish, and broader media-provider coverage remain downstream of the Model Workbench mainline.
 
-Normal and channel conversations share [code review annotations and image editing](design/review-annotations-and-image-editing.md).
+Normal and channel conversations share [code review annotations and image editing](design/clients/review-annotations-and-image-editing.md).
 Users can select a diff line or Shift-select a range, comment on an image position,
 edit a batch of feedback, and send it through the existing conversation flow.
 Local drafts preserve review text, image drawings and dimensions. Canvas tools cover
@@ -112,7 +112,7 @@ Approval should be required for:
 Local runtime permission approvals should appear near the active run or channel context
 first. Cross-context review and external action approvals belong in the Review Queue and
 Work Board model defined in
-[Work Board, Review Queue, and Inline Approval Boundaries](design/work-board-review-queue.md).
+[Work Board, Review Queue, and Inline Approval Boundaries](design/platform/work-board-review-queue.md).
 
 ### Review Queue And Work Board
 
@@ -150,8 +150,8 @@ Control heights, hit areas, typography, layout, icons, Logo and business behavio
 stable. Background policy and reading protection are shared across modules.
 
 New UI designs must declare component reuse, token ownership, surface/background policy
-and theme/state acceptance. Start with the [Design System](design/ling-design-system.md)
-and [Shared Component Theme Contract](design/component-theme-presentation.md), which
+and theme/state acceptance. Start with the [Design System](design/clients/ling-design-system.md)
+and [Shared Component Theme Contract](design/clients/component-theme-presentation.md), which
 owns the authoring rules for new themes, components and modules.
 
 ## Non-Goals For v0.1

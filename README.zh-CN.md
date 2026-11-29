@@ -47,7 +47,7 @@
 - 在停车状态下，为兼容的 **Android 车机**安装和验证应用。
 - 在**硬件工作台**采集和解码协议数据，并验证设备响应。
 
-[跨设备设计](docs/design/ling-device-fabric.md) · [实现与实机验收计划](docs/design/ling-device-support-platform-implementation-plan.md)
+[跨设备设计](docs/design/integrations/ling-device-fabric.md) · [实现与实机验收计划](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md)
 
 ## 智能伙伴 Yui
 
@@ -147,7 +147,7 @@ corepack pnpm ling doctor
 - **MCP 与插件：** 需要明确分配和启用工具，并遵守审批与权限边界。
 - **图像、视频、Office、Computer Use、浏览器集成：** 可用性受供应商、平台和各项验收门槛影响；Mobile 为实验性工作。
 
-[实现状态](docs/design/implementation-status.md)记录已实现内容与待验收事项。源码构建成功不等于安装包已就绪。
+[实现状态](docs/design/governance/implementation-status.md)记录已实现内容与待验收事项。源码构建成功不等于安装包已就绪。
 
 </details>
 
@@ -169,7 +169,7 @@ corepack pnpm --filter @ling-stack/desktop dev
 在 Model Workbench 输入的 API key 保存在本地工作区存储中；环境变量及受支持的钥匙串引用也可使用。
 请勿把密钥、数据库、私有日志或产物提交到 Git。存储配置见[配置与数据](docs/getting-started.md#configuration-and-data)。
 文件访问、shell 命令、外部修改与付费生成受工作区权限约束，允许前请核对审批请求。
-迁移存储请使用 [CLI 存储流程](docs/design/workspace-state-storage.md)。
+迁移存储请使用 [CLI 存储流程](docs/design/conversation/workspace-state-storage.md)。
 
 ## 反馈、贡献与 Star
 

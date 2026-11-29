@@ -84,7 +84,7 @@ Reports are especially important when they involve:
   explicit policy and approval boundaries.
 - Unsigned local Desktop builds are development artifacts, not production releases.
 
-See [Approval Policy](docs/design/approval-policy.md),
-[Secrets And Keychain](docs/design/secrets-keychain.md), and
-[State Machines And Recovery](docs/design/state-machine-recovery.md) for current design
+See [Approval Policy](docs/design/platform/approval-policy.md),
+[Secrets And Keychain](docs/design/platform/secrets-keychain.md), and
+[State Machines And Recovery](docs/design/platform/state-machine-recovery.md) for current design
 boundaries.

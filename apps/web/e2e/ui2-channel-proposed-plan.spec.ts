@@ -8,7 +8,7 @@ import { openEngineeringChannel } from "./support/test-helpers";
 
 const threadId = "thread_channel_main_channel_engineering";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-proposed-plan/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-proposed-plan/",
   import.meta.url,
 ));
 

@@ -7,7 +7,7 @@ import { seedImportedQuietOcean } from "./support/media-jobs-fixtures";
 import { createBaseState, createChatProvider, cwd, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/automations/",
+  "../../../docs/design/clients/ui/evidence/features/automations/",
   import.meta.url,
 ));
 

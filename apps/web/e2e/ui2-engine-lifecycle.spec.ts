@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { startExecutionEngineFixture } from "./support/execution-engine-fixture.mjs";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/execution-engines/",
+  "../../../docs/design/clients/ui/evidence/settings/execution-engines/",
   import.meta.url,
 ));
 
