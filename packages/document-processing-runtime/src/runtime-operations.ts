@@ -11,7 +11,6 @@ export async function extractOfficeText(path: string, maxBytes: number, maxChars
   const bytes = await readBoundedFile(path, Math.min(maxBytes, MAX_OFFICE_FILE_BYTES));
   return extractOfficeBytes(bytes, format, maxChars);
 }
-
 async function extractOfficeBytes(bytes: Buffer, format: "docx" | "xlsx" | "pptx", maxChars: number): Promise<DocumentTextResult> {
   const charLimit = boundedPositiveInteger(maxChars, "maxChars_invalid", MAX_EXTRACTED_TEXT);
   await validateOfficeBytes(bytes, format);
