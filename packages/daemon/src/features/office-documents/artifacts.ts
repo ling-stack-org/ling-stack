@@ -64,7 +64,9 @@ export class OfficeArtifactService {
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "read", ".docx");
     await validateResolvedOfficePath(path, signal);
     const artifact = await prepareOfficeArtifact("office_edit_document", { ...record, path }, { format: "docx", bytes: await readFile(path) }, signal);
+    signal?.throwIfAborted();
     const recoveryPath = await backupExisting(workspaceCwd, path);
+    signal?.throwIfAborted();
     await writeBytesAtomic(path, artifact.bytes, true);
     return { path, ...artifact.resultDetails, recoveryPath };
   }
@@ -85,7 +87,9 @@ export class OfficeArtifactService {
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "read", ".pptx");
     await validateResolvedOfficePath(path, signal);
     const artifact = await prepareOfficeArtifact("office_edit_presentation", { ...record, path }, { format: "pptx", bytes: await readFile(path) }, signal);
+    signal?.throwIfAborted();
     const recoveryPath = await backupExisting(workspaceCwd, path);
+    signal?.throwIfAborted();
     await writeBytesAtomic(path, artifact.bytes, true);
     return { path, ...artifact.resultDetails, recoveryPath };
   }

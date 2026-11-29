@@ -9,8 +9,8 @@ The upstream installation, runtime integration, and built-in migration of gstack
 | Plug-in | Independent repository responsibility | Ling main repository responsibility |
 | --- | --- | --- |
 | [Office Documents](https://github.com/ling-stack-org/ling-plugin-office-documents) | Apple Events and Excel COM helper, native build and publish documents | File-level Office tools, approvals, `ling.office.driver.v1` hosting, recovery and interface |
-| [Office Processing](official:office-processing) | OfficeParser, DOCX/XLSX/PPTX parsing, generation and editing runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
-| [PDF Documents](official:pdf-documents) | PDF.js, page rendering, OCR, PDF workers and macOS/Windows runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
+| Office Processing (`official:office-processing`) | OfficeParser, DOCX/XLSX/PPTX parsing, generation and editing runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
+| PDF Documents (`official:pdf-documents`) | PDF.js, page rendering, OCR, PDF workers and macOS/Windows runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
 | [Ling for Chrome](https://github.com/ling-stack-org/ling-plugin-chrome-browser) | Manifest V3 extension, Rust Native Host, Chrome Web Store documentation and assets | Native Messaging registration, trusted host path, pairing, tool authorization and sessions |
 | [Cua Driver](https://github.com/ling-stack-org/ling-plugin-cua-driver) | Upstream versions and patches, provider builds, reproduction and improvement evidence, third-party licensing | Desktop process supervision, platform trust, approvals, leases and system permissions |
 

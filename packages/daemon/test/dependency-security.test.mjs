@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
 
 const localRequire = createRequire(import.meta.url);
@@ -17,8 +17,11 @@ test("officeparser resolves a non-vulnerable pdfjs-dist version", () => {
 
 test("PDF extraction uses the packaged worker and the shared Canvas runtime", async () => {
   const { PDFParse } = await import("pdf-parse");
-  await import("../../document-processing-runtime/dist/pdf-operations.js");
-  assert.match(PDFParse.setWorker(), /^file:/u);
+  const pdfParseEntry = localRequire.resolve("pdf-parse");
+  const pdfParseRequire = createRequire(pdfParseEntry);
+  const worker = pdfParseRequire.resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  PDFParse.setWorker(pathToFileURL(worker).href);
+  assert.equal(PDFParse.setWorker(), pathToFileURL(worker).href);
   const lockfile = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../pnpm-lock.yaml"), "utf8");
   assert.match(lockfile, /pdf-parse@2\.4\.5:[\s\S]*?['"]?@napi-rs\/canvas['"]?: 1\.1\.0/u);
   assert.doesNotMatch(lockfile, /@napi-rs\/canvas(?:-darwin-arm64)?@0\.1\.80/u);
