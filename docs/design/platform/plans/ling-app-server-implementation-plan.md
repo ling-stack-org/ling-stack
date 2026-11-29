@@ -2,7 +2,7 @@
 
 - **状态** App Server 本机传输、Turn 控制与恢复、Verify、Federation 和 Agent Operating Model 的工作项协作能力已在本分支完成代码接入与定向验收。下文按当前证据记录实现结果、外部验收和仍需发布准入的边界。
 - **维护者** Contracts、Daemon、Runtime、API Client、CLI 与开发工具维护者
-- **核对基线** `origin/main@39349bea055103318757be73c8841d179c158052`，已合入 `codex/ling-app-server-closeout-20261129`
+- **核对基线** `origin/main@39349bea055103318757be73c8841d179c158052`，已合入 `codex/ling-app-server-completion`
 - **类型** 开发准备、依赖顺序和验收计划
 - **合同** [产品与架构设计](../ling-app-server.md) · [详细设计](../ling-app-server-detailed-design.md)
 - **代码与测试锚点** [Daemon RPC](../../../../packages/daemon/src/server/rpc.ts) · [控制面往返测试](../../../../packages/daemon/test/control-plane-api.test.mjs) · [会话受理收据](../../../../packages/daemon/test/conversation-submission-receipts.test.mjs) · [框架验收](ling-framework-complementary-implementation-plan.md)
