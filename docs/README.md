@@ -2,7 +2,7 @@
 
 Status: current documentation portal
 Owner: repository maintainers
-Last verified: 2026-11-28
+Last verified: 2026-11-29
 Document type: governance index
 Code and test anchors: the linked owner documents and `corepack pnpm check:docs`
 

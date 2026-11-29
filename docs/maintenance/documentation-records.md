@@ -2,7 +2,7 @@
 
 Status: current date-bearing documentation index
 Owner: repository maintainers
-Last verified: 2026-11-28
+Last verified: 2026-11-29
 Document type: governance index
 Code and test anchors: the docs tree and corepack pnpm check:docs
 
@@ -20,7 +20,7 @@ current implementation state, merge status, deployment, or release readiness.
 | Dated files under docs | 163 |
 | Dated Markdown records and indexes | 145 |
 | Dated JSON record artifacts | 18 |
-| Dated Markdown files containing CJK text | 6 |
+| Dated Markdown files containing CJK text | 5 |
 | Record data files under docs/maintenance/records | 124 |
 
 Date-bearing paths use YYYY-MM-DD or YYYYMMDD. Each path describes the capability or
