@@ -44,7 +44,8 @@ export function authenticateAutomationEvent(input: { source: AutomationEventSour
     const issue = record(payload.issue), pullRequest = record(payload.pull_request), comment = record(payload.comment), repository = record(payload.repository);
     const subject = type === "pull_request" || type === "pull_request_review" || type === "pull_request_review_comment" ? pullRequest : issue;
     const supported = ["issues", "issue_comment", "pull_request", "pull_request_review", "pull_request_review_comment"].includes(type);
-    if (!supported || repository.full_name !== source.repository
+    if (!supported || typeof repository.full_name !== "string" || typeof source.repository !== "string"
+      || repository.full_name.toLowerCase() !== source.repository.toLowerCase()
       || !Number.isSafeInteger(subject.number) || typeof payload.action !== "string" || !/^[a-z_]{1,40}$/.test(payload.action)
       || type === "issue_comment" && !Number.isSafeInteger(comment.id)
       || type === "pull_request_review" && !Number.isSafeInteger(record(payload.review).id)

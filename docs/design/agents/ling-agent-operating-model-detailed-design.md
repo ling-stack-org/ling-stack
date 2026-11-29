@@ -2,7 +2,7 @@
 
 - **Status** 主线已接入工作项接单、控制、证据与协作记录。其余运行时能力见 [实施计划](../platform/plans/ling-app-server-implementation-plan.md#当前实现证据)。
 - **Owner** Conversation、Core、Daemon、External Agent、GitHub Automation 与开发工具维护者
-- **Implementation status verified** 2026-11-29 against `origin/main@f7384fbb69cddd27b9dd4d2e3372c4fe0427817e` plus the App Server completion branch
+- **Implementation status verified** 2026-11-29 against `origin/main@39349bea055103318757be73c8841d179c158052` plus `codex/ling-app-server-closeout-20261129`
 - **Document type** 跨域状态、授权、事件与恢复详细设计
 - **Contract** [Ling Agent Operating Model](ling-agent-operating-model.md)
 - **Related contracts** [Ling Agent Session](ling-agent-session.md) · [Channel Team Operating System](../conversation/channel-team-operating-system.md) · [Ling App Server Detailed Design](../platform/ling-app-server-detailed-design.md) · [GitHub Automation](../providers/github-automation.md) · [Ling Device Fabric](../integrations/ling-device-fabric.md)

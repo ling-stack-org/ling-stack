@@ -2,7 +2,7 @@
 
 - **状态** 主线已接入本机传输、Turn 恢复、Verify 和 Federation 的部分能力。其余运行时能力见 [实施计划](plans/ling-app-server-implementation-plan.md#当前实现证据)。
 - **维护者** Contracts、Daemon、API Client、Runner 与开发工具维护者
-- **实现状态核对基线** 2026-11-29，`origin/main@f7384fbb69cddd27b9dd4d2e3372c4fe0427817e`，并包含本分支当前候选
+- **实现状态核对基线** 2026-11-29，`origin/main@39349bea055103318757be73c8841d179c158052`，并包含 `codex/ling-app-server-closeout-20261129` 当前候选
 - **类型** 协议、执行、存储与恢复合同
 - **上位合同** [Ling App Server 与开发工作流](ling-app-server.md)
 - **交付计划** [实施计划与验收](plans/ling-app-server-implementation-plan.md)

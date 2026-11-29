@@ -30,7 +30,7 @@ test("generic signed events bind all routing headers, rotate keys and redact per
 
 test("GitHub events validate repository, issue shape and payload timestamp after raw-body authentication", () => {
   const github = { ...source, adapter: "github" as const, repository: "org/repo" };
-  const payload = { action: "opened", repository: { full_name: "org/repo" }, issue: { number: 12, updated_at: now, title: "Handle issue" } };
+  const payload = { action: "opened", repository: { full_name: "Org/Repo" }, issue: { number: 12, updated_at: now, title: "Handle issue" } };
   const body = Buffer.from(JSON.stringify(payload));
   const headers = { "x-github-event": "issues", "x-github-delivery": "delivery-1",
     "x-hub-signature-256": `sha256=${createHmac("sha256", "new-key").update(body).digest("hex")}` };

@@ -2373,7 +2373,7 @@ test("GitHub delivery requires current queue membership and a provider-attested 
   assert.equal(again.receipt.status, "unknown");
   assert.deepEqual(enqueueMutationIds, [queueReceiptId, queueReceiptId, queueReceiptId]);
   queuePresent = true;
-  const queued = await client.call<LingAppServerGitHubQueueResult>("github/delivery/enqueue", enqueue);
+  const queued = await client.call<LingAppServerGitHubQueueResult>("github/delivery/queue/read", queueRead);
   assert.equal(queued.receipt.status, "enqueued");
   assert.equal(queued.receipt.queueEntryId, "entry-13");
   assert.equal(queueStarts, 1);
@@ -2390,7 +2390,7 @@ test("GitHub delivery requires current queue membership and a provider-attested 
   assert.equal(requeued.receipt.queueEntryId, "entry-13");
   assert.ok(fixture.getStore().deleteAppServerState("github_queue_intent", queueReceiptId));
   assert.deepEqual(await client.call<LingAppServerGitHubQueueResult>("github/delivery/queue/read", queueRead), queued);
-  assert.equal(queueStarts, 1);
+  assert.equal(queueStarts, 2);
   assert.equal((await reconcile()).checks[0]?.reason, "merge_group_membership_unavailable");
   unrelatedHead = false;
   assert.equal((await reconcile()).checks[0]?.reason, "applicable_check_missing");

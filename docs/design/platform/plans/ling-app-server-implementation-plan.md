@@ -2,7 +2,7 @@
 
 - **状态** App Server 本机传输、Turn 控制与恢复、Verify、Federation 和 Agent Operating Model 的工作项协作能力已在本分支完成代码接入与定向验收。下文按当前证据记录实现结果、外部验收和仍需发布准入的边界。
 - **维护者** Contracts、Daemon、Runtime、API Client、CLI 与开发工具维护者
-- **核对基线** `origin/main@f7384fbb69cddd27b9dd4d2e3372c4fe0427817e`，已合入 `codex/ling-app-server-completion`
+- **核对基线** `origin/main@39349bea055103318757be73c8841d179c158052`，已合入 `codex/ling-app-server-closeout-20261129`
 - **类型** 开发准备、依赖顺序和验收计划
 - **合同** [产品与架构设计](../ling-app-server.md) · [详细设计](../ling-app-server-detailed-design.md)
 - **代码与测试锚点** [Daemon RPC](../../../../packages/daemon/src/server/rpc.ts) · [控制面往返测试](../../../../packages/daemon/test/control-plane-api.test.mjs) · [会话受理收据](../../../../packages/daemon/test/conversation-submission-receipts.test.mjs) · [框架验收](ling-framework-complementary-implementation-plan.md)
@@ -17,7 +17,7 @@
 
 本次实现分支的 App Server release acceptance 已通过 `71 passed / 4 skipped / 0 failed`，Framework Assurance 离线套件通过 `133 passed / 0 failed`，Core 全套通过 `6805 passed / 0 failed / 0 skipped`。真实 Provider 试点使用 CPA loopback 的 `gpt-5.6-terra` 完成一次只读 Ling App Server Turn，确认 `AGENTS.md` 项目规则来源、`item/delta`、`item/completed`、`turn/completed`、Run/Turn `succeeded`，并在 Daemon 重启后以 `replayed: true` 读回同一结果。该试点没有执行真实写入任务。
 
-GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 `68216b68bc346aac735af22acb60d3df30623ebb`，该 merge-group commit 上的 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate Check Run `141334036840` 均成功。随后在 PR #2 上由 Ling 创建 queue receipt `github_queue_c2d2e2c3d0e85a6c3820b4a55ad405d12f862d48149f2af9ada308baf67b31bd`，Daemon 重启后读回同一 receipt，并观察到 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`、fixture integration run `46288326660` 和 App Check Run `141428194887` 成功。测试仓库在有界轮询结束时仍未报告最终合并，Ling receipt 保持 `enqueued`，delivery 保持 `delivery_pending`。
+GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 `68216b68bc346aac735af22acb60d3df30623ebb`，该 merge-group commit 上的 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate Check Run `141334036840` 均成功。PR #2 的上一轮队列尝试生成 merge-group `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration run `46288326660` 成功，但队列 Bot 在 Gate Check `141428194887` 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt `github_queue_c2d2e2c3d0e85a6c3820b4a55ad405d12f862d48149f2af9ada308baf67b31bd`，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。PR #2 当前三项 head checks 仍成功，但尚无 provider 证据证明本次入队或最终合并，因此 receipt 不能标记为 `enqueued`/`delivered`，delivery 仍保持 `delivery_pending`。
 
 ### 项目约定与验证
 
@@ -126,7 +126,7 @@ O9 联合回归在同一 Work Item 确认双端订阅、阶段进度、暂停与
 | D1、D2、E1、E2 | 开工与 Pi 运行中的项目规则加载、显式 Claude 规则、两个开发 Skill、工作区 Verify、独立 verifier basis、托管工作树管理、候选改动分页、Turn 改动恢复、选中 hunk 转移和工作台浏览器验证报告已接入。各发行平台验证仍待完成。 |
 | F1、F2 | 普通会话 Handoff 的候选封存、Goal 预算承接与接手已接入。CLI `app-server codex-host --thread <id> --state <file> --view` 在回环地址提供双端会话视图。本机 Codex `0.171.0-alpha.13.2`、实际 Ling Daemon 与受控 Provider 联调验证两端状态、Ling 在途排队、活跃 Codex Turn 指导、浏览器重连补齐、回执重放和审批提醒。故障回归覆盖原状态库升级、未写出的请求在重连后补投一次，以及已发出但缺少有效回执时保留待确认结果。Pi Host 预算路径的逐请求预留已使用受控 Provider 验证，仍需真实 Provider、隔离工作树和其他 Runner 的对应验收。 |
 | O1、O3–O9 | GitHub 签名 webhook、轮询和显式接单归并至同一工作项。自动接单策略处理免打扰、并发、启动额度和派发前状态重查。现有 Task、AutomationRun 和同频道用户输入可显式关联工作项。已接受的计划能自动开启声明的阶段审议，并可等待当前 Workflow 结果包的交接回执。受影响阶段可单独暂停，后继阶段可显式引用已收敛或仍在途的独立成果，待执行阶段可接收定向消息和有原 Run 证据的 Agent 答复。工作项暂停期间拒绝新增定向消息。阶段客户端和支持协作工具的 Pi 阶段按 Run/Attempt 收发，Pi 在下一次模型输入接收消息和问答。Workflow 执行使用工作项重试上限，并可依据跨 Run 的结构化故障记录暂停单项阶段。可信 Verify 和已接受 Plan 指定的 Review 均可提供停滞恢复证据。决策检查点支持计划前和在途阶段的建议、接受与手工裁决。Device Work Item Bridge 的持久映射、receipt 账本和 App Server 入口已实现。已接受阶段可显式或按 Host 策略开启独立只读审议、按质疑结果投票，并将裁决应用到声明的候选依赖。定时检查点的登记和关轮自动评估已接入 App Server、SDK、MCP 和频道 Ling Agent。Pi 阶段已可限域读取共享的 Verify、Review 和依赖结果，启动检查由各证据所有者受理。跨主机 Device Fabric owner host 对接仍待完成。 |
-| G | 已通过跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容和真实 Provider 只读试点。测试仓库 PR #3 的实际合并及 Ling App Check 已对账，PR #2 的 Ling queue receipt、重启读取、merge-group 成员和两项成功检查已验证，但有界轮询结束时仍是 `enqueued`/`delivery_pending`。真实写入任务、签名安装产物、独立物理主机的远程 WSS、最终外部合并收口和更多 Provider 试点仍需对应证据。macOS 打包预检需要当前打包输入的 Office 审查、对应 Electron/OS 的受限运行时审查和 gstack 平台资源。T01 离线预检可进入评审。 |
+| G | 已通过跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容和真实 Provider 只读试点。测试仓库 PR #3 的实际合并及 Ling App Check 已对账；PR #2 的上一轮 merge-group 检查虽成功，但队列条目在 Gate Check 写入前被移出且未合并。2026-11-29 的受授权 App 重入尝试返回 `unknown`，重启读回仍为 `unknown`，provider 当前也未显示入队或新增事件，因此不能把 receipt 标为 `enqueued`/`delivered`。真实写入任务、签名安装产物、独立物理主机的远程 WSS、最终外部合并收口和更多 Provider 试点仍需对应证据。macOS 打包预检需要当前打包输入的 Office 审查、对应 Electron/OS 的受限运行时审查和 gstack 平台资源。T01 离线预检可进入评审。 |
 
 ## 目标与开工顺序
 
