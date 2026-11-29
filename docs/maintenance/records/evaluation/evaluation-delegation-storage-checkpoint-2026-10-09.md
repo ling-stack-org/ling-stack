@@ -288,7 +288,7 @@ evidence; no provider or UI behavior is inferred from undocumented external code
 
 ### Architecture finding F1
 
-**[P1 for dynamic activation] (confidence 9/10), Root and independent reader
+**P1 for dynamic activation (confidence 9/10), Root and independent reader
 `delegation_migration_adversarial`: root budget authority is not yet specified.**
 
 Motivating approved contract: the evaluation gap closure plan's Root Budget section says
