@@ -2377,6 +2377,17 @@ test("GitHub delivery requires current queue membership and a provider-attested 
   assert.equal(queued.receipt.status, "enqueued");
   assert.equal(queued.receipt.queueEntryId, "entry-13");
   assert.equal(queueStarts, 1);
+  queuePresent = false;
+  const departed = await client.call<LingAppServerGitHubQueueResult>("github/delivery/queue/read", queueRead);
+  assert.equal(departed.receipt.status, "unknown");
+  const requeue = await client.call<LingAppServerGitHubQueueResult>("github/delivery/enqueue", enqueue);
+  assert.equal(requeue.receipt.status, "unknown");
+  assert.deepEqual(enqueueMutationIds, [queueReceiptId, queueReceiptId, queueReceiptId, queueReceiptId]);
+  assert.equal(queueStarts, 2);
+  queuePresent = true;
+  const requeued = await client.call<LingAppServerGitHubQueueResult>("github/delivery/queue/read", queueRead);
+  assert.equal(requeued.receipt.status, "enqueued");
+  assert.equal(requeued.receipt.queueEntryId, "entry-13");
   assert.ok(fixture.getStore().deleteAppServerState("github_queue_intent", queueReceiptId));
   assert.deepEqual(await client.call<LingAppServerGitHubQueueResult>("github/delivery/queue/read", queueRead), queued);
   assert.equal(queueStarts, 1);

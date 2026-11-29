@@ -18,7 +18,8 @@ type JournalFact =
   | { readonly kind: "github_queue_enqueue"; readonly id: string; readonly workItemId: string; readonly repositoryId: string;
       readonly pullRequestNumber: number; readonly headSha: string; readonly repository: string; readonly baseRef: string;
       readonly deliveryId: string; readonly acceptanceId: string; readonly fingerprint: string; readonly idempotencyKey: string;
-      readonly createdAt: string; readonly attemptId?: string; readonly rejectedHttpStatus?: 401 | 429 }
+      readonly createdAt: string; readonly attemptId?: string; readonly rejectedHttpStatus?: 401 | 429;
+      readonly previousAttemptId?: string; readonly requeueCount?: number; readonly lastRequeuedAt?: string }
   | { readonly kind: "github_delivery"; readonly id: string; readonly workItemId: string; readonly mergedCommit: string;
       readonly repositoryId: string; readonly number: number; readonly headSha?: string; readonly acceptanceId: string };
 
@@ -206,6 +207,38 @@ export class AppServerRecoveryJournal {
           AND json_extract(fact_json, '$.rejectedHttpStatus') IN (401, 429)`)
         .run(attemptId, fact.id, fact.fingerprint, retryAfter);
       return reserved.changes === 1 ? attemptId : undefined;
+    });
+  }
+
+  /**
+   * Re-opens a confirmed queue attempt after the provider has explicitly
+   * reported that the pull request is no longer queued. An unconfirmed or
+   * otherwise unknown external effect is never eligible for this path.
+   */
+  reopenGitHubQueueEnqueue(id: string, fingerprint: string): string | undefined {
+    return this.transaction(db => {
+      const epoch = readEpoch(db);
+      assertReady(epoch);
+      const row = db.prepare(`SELECT id, kind, fact_json, completed_at FROM recovery_journal
+        WHERE kind='github_queue_enqueue' AND id=?`).get(id) as Record<string, SQLOutputValue> | undefined;
+      if (!row || typeof row.completed_at !== "string") return undefined;
+      const fact = readFact(row);
+      if (fact.kind !== "github_queue_enqueue" || fact.fingerprint !== fingerprint) return undefined;
+      const attemptId = randomUUID();
+      const nextFact: QueueFact = {
+        ...fact,
+        attemptId,
+        ...(fact.attemptId ? { previousAttemptId: fact.attemptId } : {}),
+        requeueCount: (fact.requeueCount ?? 0) + 1,
+        lastRequeuedAt: now(),
+      };
+      delete (nextFact as { rejectedHttpStatus?: 401 | 429 }).rejectedHttpStatus;
+      const result = db.prepare(`UPDATE recovery_journal SET fact_json=?, reconciled_revision=?, completed_at=NULL
+        WHERE kind='github_queue_enqueue' AND id=? AND completed_at IS NOT NULL
+          AND json_extract(fact_json, '$.fingerprint')=?`).run(
+        JSON.stringify(nextFact), epoch.revision, id, fingerprint,
+      );
+      return result.changes === 1 ? attemptId : undefined;
     });
   }
 

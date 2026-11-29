@@ -55,12 +55,15 @@ export async function enqueueGitHubDelivery(
   const journalEntry = keyed ? recovery.getGitHubQueueEnqueue(keyed.recordId) : recovery.findGitHubQueueEnqueue(input.idempotencyKey);
   const priorReceiptId = keyed?.recordId ?? journalEntry?.fact.id;
   let retryAfter: string | undefined;
+  let departureCandidate = false;
   if (priorReceiptId) {
     if ((keyed && (keyed.payload as QueueIntent).fingerprint !== fingerprint)
       || (journalEntry && journalEntry.fact.fingerprint !== fingerprint)) throw queueKeyConflict();
     const prior = await readGitHubQueue(context, store, input.workItemId, priorReceiptId);
     retryAfter = journalEntry?.fact.rejectedHttpStatus !== undefined && !journalEntry.confirmed ? journalEntry.fact.attemptId : undefined;
-    if (prior.receipt.status !== "rejected" || !retryAfter) return prior;
+    departureCandidate = journalEntry?.confirmed === true
+      && (prior.receipt.status === "enqueued" || prior.receipt.status === "unknown");
+    if ((prior.receipt.status !== "rejected" || !retryAfter) && !departureCandidate) return prior;
   }
   assertWorkItemReady(store, input.workItemId, input.expectedWorkItemRevision);
   const delivery = readGitHubDelivery(store, input.workItemId);
@@ -81,12 +84,23 @@ export async function enqueueGitHubDelivery(
     repositoryId: delivery.subject.repositoryId, pullRequestNumber: delivery.subject.number, headSha,
     status: "pending", createdAt: journalEntry?.fact.createdAt ?? new Date().toISOString(),
   };
-  const subject = await currentQueueSubject(client, receipt, baseRef);
+  let subject: Record<string, unknown> | undefined;
+  try {
+    subject = await currentQueueSubject(client, receipt, baseRef);
+  } catch (error) {
+    if (departureCandidate) return { cwd, receipt: { ...receipt, status: "unknown" } };
+    throw error;
+  }
   if (priorReceiptId && (subject?.merged === true || subject?.isInMergeQueue === true)) {
     return readGitHubQueue(context, store, input.workItemId, queueReceiptId);
   }
   if (!subject || typeof subject.id !== "string" || !subject.id || subject.closed !== false || subject.isDraft !== false
-    || subject.isMergeQueueEnabled !== true || subject.stackEntry !== null || subject.isInMergeQueue !== false) throw guardUnavailable();
+    || subject.isMergeQueueEnabled !== true || subject.stackEntry !== null || subject.isInMergeQueue !== false) {
+    if (departureCandidate) return { cwd, receipt: { ...receipt, status: "unknown" } };
+    throw guardUnavailable();
+  }
+  const retryAfterDeparture = departureCandidate && isConfirmedQueueDeparture(subject, receipt, baseRef);
+  if (departureCandidate && !retryAfterDeparture) return { cwd, receipt: { ...receipt, status: "unknown" } };
   await requireQueueProtection(client, delivery, gate);
   const fresh = await reconcileGitHubDelivery(context, {
     cwd, workItemId: delivery.workItemId, threadId: delivery.threadId, expectedWorkItemRevision: input.expectedWorkItemRevision,
@@ -110,12 +124,16 @@ export async function enqueueGitHubDelivery(
   if (!retained || (retained.record.payload as QueueIntent).fingerprint !== fingerprint) {
     throw queueKeyConflict();
   }
-  if (retained.status !== "created" && !retryAfter) return readGitHubQueue(context, store, input.workItemId, queueReceiptId);
-  const attemptId = recovery.reserveGitHubQueueEnqueue({
-    id: queueReceiptId, workItemId: receipt.workItemId, repository: receipt.repository, repositoryId: receipt.repositoryId, baseRef,
-    pullRequestNumber: receipt.pullRequestNumber, headSha, createdAt: receipt.createdAt, deliveryId: receipt.deliveryId,
-    acceptanceId: delivery.acceptanceId, fingerprint, idempotencyKey: input.idempotencyKey,
-  }, retryAfter);
+  if (retained.status !== "created" && !retryAfter && !retryAfterDeparture) {
+    return readGitHubQueue(context, store, input.workItemId, queueReceiptId);
+  }
+  const attemptId = retryAfterDeparture
+    ? recovery.reopenGitHubQueueEnqueue(queueReceiptId, fingerprint)
+    : recovery.reserveGitHubQueueEnqueue({
+      id: queueReceiptId, workItemId: receipt.workItemId, repository: receipt.repository, repositoryId: receipt.repositoryId, baseRef,
+      pullRequestNumber: receipt.pullRequestNumber, headSha, createdAt: receipt.createdAt, deliveryId: receipt.deliveryId,
+      acceptanceId: delivery.acceptanceId, fingerprint, idempotencyKey: input.idempotencyKey,
+    }, retryAfter);
   if (!attemptId) return readGitHubQueue(context, store, input.workItemId, queueReceiptId);
 
   const observation = await client.query(enqueueMutation, { id: subject.id, head: headSha, key: queueReceiptId }).catch((error: unknown) => {
@@ -130,7 +148,7 @@ export async function enqueueGitHubDelivery(
   if (entryId) recovery.confirmGitHubQueueEnqueue(queueReceiptId);
   const latest = store.getAppServerState("github_queue_intent", queueReceiptId) ?? retained.record;
   const current = latest.payload as QueueIntent;
-  if (current.receipt.status === "merged" || (!entryId && current.receipt.status === "enqueued")) {
+  if (current.receipt.status === "merged" || (!entryId && current.receipt.status === "enqueued" && !retryAfterDeparture)) {
     return { cwd, receipt: current.receipt };
   }
   return commitQueueStatus(store, current, latest.revision, entryId
@@ -195,6 +213,20 @@ function unresolvedQueueReceipt(
   const entry = recovery?.getGitHubQueueEnqueue(receipt.queueReceiptId);
   const rejectedHttpStatus = entry && !entry.confirmed ? entry.fact.rejectedHttpStatus : undefined;
   return rejectedHttpStatus === undefined ? { ...receipt, status: "unknown" } : { ...receipt, status: "rejected", rejectedHttpStatus };
+}
+
+function isConfirmedQueueDeparture(
+  subject: Record<string, unknown>, receipt: LingAppServerGitHubQueueReceipt, baseRef: string,
+): boolean {
+  return typeof subject.id === "string" && subject.id.trim().length > 0
+    && samePullRequest(subject, receipt, baseRef)
+    && subject.closed === false
+    && subject.merged === false
+    && subject.isDraft === false
+    && subject.isMergeQueueEnabled === true
+    && subject.stackEntry === null
+    && subject.isInMergeQueue === false
+    && subject.mergeQueueEntry === null;
 }
 
 function commitQueueStatus(store: RunStore, intent: QueueIntent, revision: number, receipt: LingAppServerGitHubQueueReceipt): LingAppServerGitHubQueueResult {
