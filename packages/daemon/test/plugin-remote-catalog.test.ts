@@ -64,6 +64,36 @@ test("rejects unsigned HTTPS catalogs", async () => {
   }
 });
 
+test("packaged Desktop rejects catalog and trust-root overrides", async (t) => {
+  const names = [
+    "LING_STACK_PACKAGED_DESKTOP",
+    "LING_PLUGIN_CATALOG_FILE",
+    "LING_PLUGIN_CATALOG_URL",
+    "LING_PLUGIN_CATALOG_PUBLIC_KEY",
+    "LING_PLUGIN_ARTIFACT_PUBLIC_KEY",
+    "LING_PLUGIN_ARTIFACT_DIR",
+  ] as const;
+  const previous = new Map(names.map((name) => [name, process.env[name]]));
+  t.after(() => {
+    for (const name of names) {
+      const value = previous.get(name);
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  process.env.LING_STACK_PACKAGED_DESKTOP = "1";
+
+  process.env.LING_PLUGIN_CATALOG_FILE = "/tmp/ling-test-catalog.json";
+  await assert.rejects(fetchOfficialPluginCatalog(), /packaged_plugin_trust_override_forbidden/u);
+  delete process.env.LING_PLUGIN_CATALOG_FILE;
+
+  await assert.rejects(fetchOfficialPluginCatalog({
+    url: "https://example.test/catalog.json",
+    publicKey: "development-key",
+    fetchImpl: async () => new Response("unused"),
+  }), /packaged_plugin_trust_override_forbidden/u);
+});
+
 function artifact(version: string, channel: LingPluginArtifactDescriptor["channel"]): LingPluginArtifactDescriptor {
   return {
     artifactId: `official:test-${version}-${channel}`,

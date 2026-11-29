@@ -1,6 +1,7 @@
 import type {
   ChannelAttachment,
   RunStorePathsFacet,
+  ManagedPluginStoreFacet,
   TeammateDirectMessage,
   TeammatePrivateAttachment,
   TeammateStoreFacet,
@@ -11,6 +12,7 @@ import { officeExtractorV1 } from "../channels/materialization/extractors/office
 import { pdfExtractorV1 } from "../channels/materialization/extractors/pdf.js";
 import { textAttachmentExtractorV1 } from "../channels/materialization/extractors/text-attachment.js";
 import type { LingImageVisionSummarizer, LingInputExtractor } from "../channels/materialization/registry.js";
+import { resolveDocumentProcessingPluginAvailability } from "../document-processing/plugin-state.js";
 
 export interface TeammateDirectAttachmentMaterialization {
   readonly attachmentId: string;
@@ -20,9 +22,12 @@ export interface TeammateDirectAttachmentMaterialization {
   readonly status: "available" | "metadata_only" | "unsupported" | "blocked";
   readonly contentText?: string;
   readonly truncated?: boolean;
+  readonly errorCode?: string;
+  readonly errorMessage?: string;
 }
 
-type TeammateDirectMaterializationStore = RunStorePathsFacet & TeammateStoreFacet;
+type TeammateDirectMaterializationStore = RunStorePathsFacet & TeammateStoreFacet
+  & Partial<Pick<ManagedPluginStoreFacet, "getManagedPlugin">>;
 
 export async function materializeInlineTeammateDirectInputs(input: {
   readonly store: TeammateDirectMaterializationStore;
@@ -62,6 +67,11 @@ export async function materializeInlineTeammateDirectInputs(input: {
       attachment: privateAttachmentAsChannelAttachment(attachment, input.sourceMessage.id),
       attachmentsDir: input.store.paths.attachmentsDir,
       imageVisionSummarizer: input.imageVisionSummarizer,
+      documentProcessingAvailability: attachment.kind === "pdf"
+        ? resolveDocumentProcessingPluginAvailability(input.store, "pdf")
+        : attachment.kind === "office"
+          ? resolveDocumentProcessingPluginAvailability(input.store, "office")
+          : undefined,
     });
     materializations.set(attachment.id, {
       attachmentId: attachment.id,
@@ -71,6 +81,8 @@ export async function materializeInlineTeammateDirectInputs(input: {
       status: result.status === "not_loaded" ? "metadata_only" : result.status,
       contentText: result.status === "available" ? result.contentText : undefined,
       truncated: result.truncated,
+      errorCode: result.errorCode,
+      errorMessage: result.errorMessage,
     });
   }
   return materializations;

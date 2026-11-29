@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fsyncSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync,
-  realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, constants, fsyncSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, unlinkSync,
+  realpathSync, renameSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildFreshRestrictedCommandHelperPublication, readOriginalRestrictedCommandBuildPublication } from "./build-restricted-command-helper.mjs";
@@ -168,10 +168,17 @@ async function bundleOriginalDaemon(prepareOriginals) {
   try {
     const { codesignReceipt, officeReceipt, sourceInputs } = prepareOriginals();
     await buildOriginalDaemonBundle(codesignReceipt, officeReceipt, sourceInputs);
+    removeLegacyPdfWorkerArtifact();
     return officeReceipt;
   }
   finally { bundling = false; }
 }
+
+function removeLegacyPdfWorkerArtifact() {
+  try { unlinkSync(resolve(desktopRoot, "dist/daemon/pdf.worker.mjs")); }
+  catch (error) { if (error?.code !== "ENOENT") throw error; }
+}
+
 
 function readBundledAcpSdkManifest(entry) {
   let directory = dirname(entry);

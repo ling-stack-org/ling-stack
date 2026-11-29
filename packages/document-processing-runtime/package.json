@@ -1,0 +1,31 @@
+{
+  "name": "@ling-stack/document-processing-runtime",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build:ci": "tsc -p tsconfig.json",
+    "typecheck:ci": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test:ci": "node --experimental-strip-types --test test/*.test.ts",
+    "test": "corepack pnpm build && corepack pnpm test:ci"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.1.0",
+    "@xmldom/xmldom": "0.9.12",
+    "docx": "9.15.4",
+    "exceljs": "4.4.0",
+    "jszip": "3.10.2",
+    "officeparser": "8.4.1",
+    "pdf-parse": "2.4.5",
+    "pptxgenjs": "4.0.1",
+    "xlsx-populate": "1.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "7.0.2"
+  }
+}

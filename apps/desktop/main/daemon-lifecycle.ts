@@ -277,6 +277,19 @@ export class DesktopDaemonLifecycle {
     const spawnDaemon = this.options.spawnDaemon ?? defaultSpawnDaemon;
     const platform = this.options.platform ?? process.platform;
     const windows = platform === "win32";
+    const daemonEnvironment = { ...process.env };
+    if (this.options.packaged) {
+      // A packaged Desktop always uses the built-in catalog and trust roots;
+      // shell-level development overrides must not cross the process boundary.
+      for (const key of [
+        "LING_PLUGIN_CATALOG_FILE",
+        "LING_PLUGIN_CATALOG_URL",
+        "LING_PLUGIN_CATALOG_PUBLIC_KEY",
+        "LING_PLUGIN_ARTIFACT_PUBLIC_KEY",
+        "LING_PLUGIN_ARTIFACT_DIR",
+        "LING_DOCUMENT_PROCESSING_RUNTIME",
+      ]) delete daemonEnvironment[key];
+    }
     let child: ChildProcess;
     try {
       child = spawnDaemon({
@@ -284,7 +297,7 @@ export class DesktopDaemonLifecycle {
         args: [this.options.daemonEntryPath],
         cwd: this.defaultWorkspaceCwd,
         env: {
-          ...process.env,
+          ...daemonEnvironment,
           ...desktopCuaDriverDaemonFeatureEnvironment(this.cuaDriverFeatureFlags),
           ELECTRON_RUN_AS_NODE: "1",
           ...(this.options.packaged ? { LING_STACK_PACKAGED_DESKTOP: "1" } : {}),
@@ -300,6 +313,7 @@ export class DesktopDaemonLifecycle {
           // command evidence; this only makes the bash surface available to
           // the packaged runner.
           LING_STACK_RUNTIME_UNIFIED_EXEC: "1",
+          LING_DOCUMENT_PROCESSING_MODE: this.options.packaged ? "plugin" : undefined,
           LING_BROWSER_HOST_PATH: this.options.browserHostPath,
           LING_DESKTOP_CUA_DRIVER_CATALOG_MANAGED: this.options.cuaDriverCatalogManaged ? "1" : "0",
           LING_ENGINE_SUPERVISOR_PATH: this.options.engineSupervisorPath,

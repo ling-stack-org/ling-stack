@@ -142,6 +142,8 @@ import { createChromeBrowserGenerationBroker } from "./features/plugins/chrome-b
 import { OfficeDriverController } from "./features/office-documents/driver-controller.js";
 import { OfficeDocumentsPluginService } from "./features/plugins/office-documents.js";
 import { createOfficeDocumentsGenerationBroker } from "./features/plugins/office-documents-generation-broker.js";
+import { resolveDocumentProcessingPluginAvailability } from "./features/document-processing/plugin-state.js";
+import { closeDocumentProcessingRuntimes } from "./features/document-processing/runtime-client.js";
 import { writeJson } from "./shared/response.js";
 import { StartupOptionalWarmupCoordinator } from "./startup/optional-warmups.js";
 import { StartupStateRegistry } from "./startup/state.js";
@@ -278,6 +280,7 @@ export { ChromeBrowserPluginService, createChromeBrowserDescriptor, normalizeChr
 export { createChromeBrowserGenerationBroker, chromeBrowserTools } from "./features/plugins/chrome-browser-generation-broker.js";
 export { OfficeDriverController } from "./features/office-documents/driver-controller.js";
 export { OfficeDocumentsPluginService, createOfficeDocumentsDescriptor } from "./features/plugins/office-documents.js";
+export { createOfficeProcessingDescriptor, createPdfDocumentsDescriptor } from "./features/plugins/document-processing.js";
 export {
   reconcileContextViewLineagesAtStartup,
   type ContextViewLineageRecoveryEntry,
@@ -743,6 +746,7 @@ export function createDaemonServer(
     baseBroker: chromeBrowserMcpBroker,
     workspaceCwd: resolvedConfig.defaultWorkspaceCwd,
     controller: officeDriverController,
+    getDocumentProcessingAvailability: (cwd) => resolveDocumentProcessingPluginAvailability(storeRegistry.getStore(cwd), "office"),
   });
   const desktopBrowserMcpBroker = createDesktopBrowserGenerationBroker({ baseBroker: officeDocumentsMcpBroker,
     workspaceCwd: resolvedConfig.defaultWorkspaceCwd, controller: desktopBrowser, getStore: cwd => storeRegistry.getStore(cwd) });
@@ -1316,6 +1320,7 @@ export function createDaemonServer(
       void remoteAccessShutdown.catch(() => undefined);
     },
     closeResources: async () => {
+      closeDocumentProcessingRuntimes();
       await engineManagement.close();
       runtimeSupervisor.releaseAll();
       storeRegistry.closeAll();

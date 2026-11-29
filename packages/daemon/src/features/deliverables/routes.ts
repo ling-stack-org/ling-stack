@@ -1,17 +1,20 @@
-import { statSync } from "node:fs";
-import { realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { resolve as resolvePath, isAbsolute, relative as relativePath } from "node:path";
+import { isAbsolute, join, relative as relativePath, resolve as resolvePath, sep } from "node:path";
 import {
   parseDeliverableSpec,
   type DeliverableBuildResponse,
 } from "@ling-stack/contracts";
 import type { DaemonContext } from "../../context.js";
+import { HttpError } from "../../errors.js";
 import { allowLocalWorkspaceRequest } from "../../shared/local-workspace-access.js";
 import { readJsonBody } from "../../shared/request.js";
 import { writeJson } from "../../shared/response.js";
 import { buildDeliverable } from "./builders.js";
 import { extractSpreadsheetSheetWindow, extractSpreadsheetWorkbook } from "./spreadsheet-extract.js";
+import {
+  resolveDocumentProcessingPluginAvailability,
+} from "../document-processing/plugin-state.js";
 
 const DELIVERABLES_DIR = ".ling-stack/deliverables";
 const MAX_SPEC_BYTES = 4 * 1024 * 1024;
@@ -37,6 +40,11 @@ export async function handleDeliverablesBuild(
   if (!allowLocalWorkspaceRequest({ request, response, storeRegistry: context.storeRegistry, cwd })) {
     return;
   }
+  const unavailable = documentProcessingPluginUnavailable(context, cwd);
+  if (unavailable) {
+    writeJson(response, unavailable.statusCode, { error: unavailable.code, message: unavailable.message });
+    return;
+  }
   try {
     const body = await readJsonBody(request, Math.max(context.config.maxBodyBytes, MAX_SPEC_BYTES));
     const parsed = parseDeliverableSpec(body);
@@ -44,7 +52,7 @@ export async function handleDeliverablesBuild(
       writeJson(response, 400, { error: "bad_request", message: parsed.reason });
       return;
     }
-    const outputDir = resolvePath(isAbsolute(cwd) ? joinWorkspace(cwd, DELIVERABLES_DIR) : joinWorkspace(context.config.defaultWorkspaceCwd, DELIVERABLES_DIR));
+    const outputDir = prepareDeliverablesDirectory(context, cwd);
     const built = await buildDeliverable(parsed.spec, outputDir);
     const sizeBytes = statSync(built.absolutePath).size;
     const body_: DeliverableBuildResponse = {
@@ -57,6 +65,11 @@ export async function handleDeliverablesBuild(
     };
     writeJson(response, 201, body_);
   } catch (error) {
+    const runtimeError = documentProcessingRouteError(error);
+    if (runtimeError) {
+      writeJson(response, runtimeError.statusCode, { error: runtimeError.code, message: runtimeError.message });
+      return;
+    }
     writeJson(response, 500, {
       error: "deliverable_build_failed",
       message: error instanceof Error ? error.message : String(error),
@@ -84,6 +97,11 @@ export async function handleSpreadsheetPreview(
   // Local origin + trusted workspace only: the wildcard-CORS loopback daemon
   // must not serve workbook bytes to foreign pages or outside workspaces.
   if (!allowLocalWorkspaceRequest({ request, response, storeRegistry: context.storeRegistry, cwd })) {
+    return;
+  }
+  const unavailable = documentProcessingPluginUnavailable(context, cwd);
+  if (unavailable) {
+    writeJson(response, unavailable.statusCode, { error: unavailable.code, message: unavailable.message });
     return;
   }
   // Workspace-bound: resolve real paths (symlinks included) and require the
@@ -130,6 +148,11 @@ export async function handleSpreadsheetPreview(
     });
     writeJson(response, 200, window);
   } catch (error) {
+    const runtimeError = documentProcessingRouteError(error);
+    if (runtimeError) {
+      writeJson(response, runtimeError.statusCode, { error: runtimeError.code, message: runtimeError.message });
+      return;
+    }
     writeJson(response, 400, {
       error: "spreadsheet_preview_failed",
       message: error instanceof Error ? error.message : String(error),
@@ -137,6 +160,53 @@ export async function handleSpreadsheetPreview(
   }
 }
 
-function joinWorkspace(cwd: string, relative: string): string {
-  return isAbsolute(cwd) ? resolvePath(cwd, relative) : resolvePath(relative);
+function documentProcessingPluginUnavailable(context: DaemonContext, cwd: string): HttpError | undefined {
+  const availability = resolveDocumentProcessingPluginAvailability(context.storeRegistry.getStore(cwd), "office");
+  if (availability.enabled) return undefined;
+  return new HttpError(
+    availability.errorCode === "document_processing_plugin_disabled" ? 409 : 424,
+    availability.errorCode ?? "document_processing_plugin_not_installed",
+    availability.errorMessage ?? "Office document processing is unavailable.",
+  );
+}
+
+function documentProcessingRouteError(error: unknown): HttpError | undefined {
+  if (error instanceof HttpError) return error;
+  const code = error && typeof error === "object" && "code" in error && typeof error.code === "string"
+    ? error.code
+    : undefined;
+  if (!code || (!code.startsWith("document_processing_runtime_")
+    && !code.startsWith("document_processing_response_")
+    && code !== "document_processing_plugin_not_installed")) return undefined;
+  return new HttpError(424, code, error instanceof Error ? error.message : code);
+}
+
+function prepareDeliverablesDirectory(context: DaemonContext, cwd: string): string {
+  const root = resolvePath(isAbsolute(cwd) ? cwd : context.config.defaultWorkspaceCwd);
+  const realRoot = realpathSync(root);
+  const outputDir = resolvePath(root, DELIVERABLES_DIR);
+  let current = root;
+  for (const segment of DELIVERABLES_DIR.split(sep)) {
+    current = join(current, segment);
+    let stats;
+    try {
+      stats = lstatSync(current);
+    } catch (error) {
+      if (!(error && typeof error === "object" && "code" in error && error.code === "ENOENT")) throw error;
+      mkdirSync(current);
+      stats = lstatSync(current);
+    }
+    if (stats.isSymbolicLink()) {
+      throw new HttpError(403, "deliverables_symlink_forbidden", "Deliverables cannot be written through a symbolic link.");
+    }
+    if (!stats.isDirectory()) {
+      throw new HttpError(409, "deliverables_directory_invalid", "The deliverables path is not a directory.");
+    }
+    const realCurrent = realpathSync(current);
+    const relative = relativePath(realRoot, realCurrent);
+    if (relative.startsWith("..") || isAbsolute(relative)) {
+      throw new HttpError(403, "deliverables_outside_workspace", "Deliverables must remain inside the workspace.");
+    }
+  }
+  return outputDir;
 }

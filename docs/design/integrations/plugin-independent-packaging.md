@@ -2,13 +2,15 @@
 
 ## state
 
-Three independent repositories maintain their own source code, build processes and release documents, and all provide public development pre-release for macOS arm64 and Windows x64. Desktop also provides two-platform thin packages for manual trial. The official plug-in catalog is pending release, and the required macOS Developer ID signing and notarization, Windows Authenticode signing, and Cua Driver integrity catalog signing are not yet ready. Desktop uses compatible packaging by default, and will be switched after the officially signed assets and official directories pass the installation version acceptance.
+The package sources, builds, and release documents are maintained according to runtime responsibility. This repository provides dual-platform development candidate archives for PDF Documents and Office Processing; Office Documents, Chrome, and Cua Driver maintain their native or extension sources and release processes in their respective repositories. Desktop also provides two-platform thin packages for manual trial. The official plug-in catalog is pending release, and the required macOS Developer ID signing and notarization, Windows Authenticode signing, and Cua Driver integrity catalog signing are not yet ready. Desktop uses compatible packaging by default, and will be switched after officially signed assets and the official catalog pass installation acceptance.
 
 The upstream installation, runtime integration, and built-in migration of gstack are documented by [gstack Optional Plug-in Design](../agents/gstack-optional-plugin.md), with status as proposal.
 
 | Plug-in | Independent repository responsibility | Ling main repository responsibility |
 | --- | --- | --- |
 | [Office Documents](https://github.com/ling-stack-org/ling-plugin-office-documents) | Apple Events and Excel COM helper, native build and publish documents | File-level Office tools, approvals, `ling.office.driver.v1` hosting, recovery and interface |
+| Office Processing (`official:office-processing`) | OfficeParser, DOCX/XLSX/PPTX parsing, generation and editing runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
+| PDF Documents (`official:pdf-documents`) | PDF.js, page rendering, OCR, PDF workers and macOS/Windows runtime archives | Attachment entry points, `ling.document-processing.v1` hosting, permissions and state |
 | [Ling for Chrome](https://github.com/ling-stack-org/ling-plugin-chrome-browser) | Manifest V3 extension, Rust Native Host, Chrome Web Store documentation and assets | Native Messaging registration, trusted host path, pairing, tool authorization and sessions |
 | [Cua Driver](https://github.com/ling-stack-org/ling-plugin-cua-driver) | Upstream versions and patches, provider builds, reproduction and improvement evidence, third-party licensing | Desktop process supervision, platform trust, approvals, leases and system permissions |
 
@@ -18,7 +20,7 @@ The official plug-in package is `.ling-plugin.zip`, which contains `.ling-plugin
 
 Desktop reads `catalog.json` and `catalog.sig` from the `official-plugin-catalog` branch through daemon, and uses the built-in Ed25519 directory public key to verify the signature. daemon selects packages by Ling version, system, architecture, and channel. Downloads use HTTPS, and GitHub Release redirects are limited to its asset service. The daemon verifies archive size, SHA-256 and individual package signatures. The native package also has a running file manifest signature, and Desktop can be re-verified offline.
 
-`LING_PLUGIN_CATALOG_FILE` supports testing the market presentation and installation process using a local development directory. Official Desktop authenticates native caches using the built-in distribution public key.
+`LING_PLUGIN_CATALOG_FILE` supports testing the market presentation and installation process using a local development directory. Custom catalog URLs, public keys, and local artifact directories are limited to source development and tests. Packaged Desktop clears these environment overrides, rejects in-process overrides, and uses the official catalog URL and embedded public keys for native cache verification.
 
 ## native runtime
 
@@ -48,6 +50,8 @@ The default `assemble` operation downloads two platform ZIPs and `.zip.json` man
 
 ```json
 {
+  "official:pdf-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
+  "official:office-processing": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:office-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:chrome-browser": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:cua-driver": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } }

@@ -4,15 +4,8 @@ declare module "xlsx-populate" {
     formula(value: string): Cell;
     style(name: string, value: unknown): Cell;
   }
-
-  interface Column {
-    width(value: number): Column;
-  }
-
-  interface Row {
-    style(styles: Record<string, unknown>): Row;
-  }
-
+  interface Column { width(value: number): Column; }
+  interface Row { style(styles: Record<string, unknown>): Row; }
   interface Sheet {
     name(value: string): Sheet;
     cell(address: string): Cell;
@@ -21,19 +14,16 @@ declare module "xlsx-populate" {
     row(row: number): Row;
     freezePanes(xSplit: number, ySplit: number): Sheet;
   }
-
   interface Workbook {
     sheet(index: number): Sheet;
     sheet(name: string): Sheet | undefined;
     addSheet(name: string): Sheet;
     outputAsync(options: { type: "nodebuffer" }): Promise<Buffer | Uint8Array | ArrayBuffer>;
   }
-
   interface XlsxPopulate {
     fromBlankAsync(): Promise<Workbook>;
     fromDataAsync(data: Buffer): Promise<Workbook>;
   }
-
   const XlsxPopulate: XlsxPopulate;
   export = XlsxPopulate;
 }

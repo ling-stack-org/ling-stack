@@ -1,6 +1,7 @@
 import {
   OFFICE_DOCUMENTS_MCP_SERVER_ID,
   OFFICE_DOCUMENTS_PLUGIN_ID,
+  isOfficeDocumentToolName,
   officeDriverCapabilities,
   type ManagedPluginSetupView,
   type OfficeDocumentsSetupState,
@@ -15,6 +16,7 @@ import type {
 } from "@ling-stack/core";
 import type { OfficeDriverController } from "../office-documents/driver-controller.js";
 import { officeAllTools, officeToolsForCapabilities } from "./office-documents-generation-broker.js";
+import { resolveDocumentProcessingPluginAvailability, type DocumentProcessingPluginAvailability } from "../document-processing/plugin-state.js";
 
 type OfficePluginStore = ManagedPluginStoreFacet & McpStoreFacet;
 
@@ -30,7 +32,12 @@ export function createOfficeDocumentsDescriptor(): ManagedPluginDescriptor {
       kind: "mcp-server",
       id: OFFICE_DOCUMENTS_MCP_SERVER_ID,
       label: "Office document tools",
-      capabilities: ["office:xlsx", "office:docx", "office:pptx", "office:excel-live"],
+      capabilities: [
+        "office:xlsx",
+        "office:docx",
+        "office:pptx",
+        "office:excel-live",
+      ],
       sideEffectLevel: "write",
       defaultApproval: "ask",
     }],
@@ -54,10 +61,11 @@ export class OfficeDocumentsPluginService {
 
   sync(cwd: string, now = new Date().toISOString()): ManagedPluginHealthSnapshot {
     const store = this.options.getStore(cwd);
+    const processing = resolveDocumentProcessingPluginAvailability(store, "office");
     const pluginRecord = store.getManagedPlugin(OFFICE_DOCUMENTS_PLUGIN_ID);
     const enabled = pluginRecord?.enabled === true;
     if (!pluginRecord) {
-      return officeHealthSnapshot(this.options.controller, { installed: false, enabled: false }, now);
+      return officeHealthSnapshot(this.options.controller, { installed: false, enabled: false }, processing, now);
     }
     const server = this.ensureLogicalRuntime(store, enabled, now);
     if (server.enabled !== enabled) store.updateMcpServer(server.id, { enabled }, now);
@@ -75,7 +83,7 @@ export class OfficeDocumentsPluginService {
     const health = officeHealthSnapshot(this.options.controller, {
       installed: pluginRecord !== undefined,
       enabled,
-    }, now);
+    }, processing, now);
     store.upsertManagedPluginHealthSnapshot(health, now);
     const driverSnapshot = this.options.controller.snapshot();
     const capabilities = driverSnapshot.connected
@@ -87,7 +95,8 @@ export class OfficeDocumentsPluginService {
     const projectedByName = new Map(projectedTools.map((tool) => [tool.rawName, tool]));
     store.replaceMcpServerTools(server.id, officeAllTools.map((tool) => ({
       ...(projectedByName.get(tool.rawName) ?? tool),
-      enabled: enabled && projectedByName.has(tool.rawName),
+      enabled: enabled && projectedByName.has(tool.rawName)
+        && (!isOfficeDocumentToolName(tool.rawName) || processing.enabled),
     })), now);
     return health;
   }
@@ -145,6 +154,7 @@ export function buildOfficeDocumentsSetupView(health: ManagedPluginHealthSnapsho
 function officeHealthSnapshot(
   controller: OfficeDriverController,
   activation: { readonly installed: boolean; readonly enabled: boolean },
+  processing: DocumentProcessingPluginAvailability,
   now: string,
 ): ManagedPluginHealthSnapshot {
   const snapshot = controller.snapshot();
@@ -153,6 +163,9 @@ function officeHealthSnapshot(
     : !activation.enabled ? "disabled"
     : !snapshot.connected || !availability ? "desktop_required"
     : availability.state;
+  const fileToolsMessage = processing.enabled
+    ? "Office file tools are ready."
+    : processing.errorMessage ?? "Office Processing is unavailable.";
   return {
     pluginId: OFFICE_DOCUMENTS_PLUGIN_ID,
     checkedAt: now,
@@ -160,15 +173,18 @@ function officeHealthSnapshot(
     status: !activation.enabled ? "disabled" : officeState === "driver_error" ? "failed" : "ready",
     message: !activation.installed ? "Office Documents is not installed."
       : !activation.enabled ? "Office Documents is disabled."
-      : officeState === "ready" ? "Office file tools and native Excel control are ready."
-      : officeState === "limited" ? "Office file tools are ready; live Excel capabilities are limited on this platform."
-      : officeState === "office_missing" ? "Office file tools are ready. Microsoft Excel was not detected."
-      : officeState === "permission_required" ? "Allow Ling to control Microsoft Excel in macOS Automation settings."
-      : officeState === "application_not_running" ? "Office file tools are ready. Open Microsoft Excel for live control."
-      : officeState === "driver_error" ? "Office file tools are ready, but the native Excel driver needs repair."
-      : "Office file tools are ready. Live Excel control requires Ling Desktop.",
+      : officeState === "ready" ? `${fileToolsMessage} Native Excel control is ready.`
+      : officeState === "limited" ? `${fileToolsMessage} Live Excel capabilities are limited on this platform.`
+      : officeState === "office_missing" ? `${fileToolsMessage} Microsoft Excel was not detected.`
+      : officeState === "permission_required" ? `${fileToolsMessage} Allow Ling to control Microsoft Excel in macOS Automation settings.`
+      : officeState === "application_not_running" ? `${fileToolsMessage} Open Microsoft Excel for live control.`
+      : officeState === "driver_error" ? `${fileToolsMessage} The native Excel driver needs repair.`
+      : `${fileToolsMessage} Live Excel control requires Ling Desktop.`,
     details: {
       officeState,
+      documentProcessingEnabled: processing.enabled,
+      ...(processing.errorCode ? { documentProcessingErrorCode: processing.errorCode } : {}),
+      ...(processing.errorMessage ? { documentProcessingMessage: processing.errorMessage } : {}),
       ...(availability ? {
         platform: availability.platform,
         capabilities: availability.capabilities,

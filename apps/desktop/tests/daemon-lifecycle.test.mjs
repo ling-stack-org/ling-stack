@@ -319,6 +319,16 @@ test("Desktop daemon starts in the selected workspace and stops the owned child"
 });
 
 test("packaged Desktop marks only its fixed child bootstrap as packaged", async () => {
+  const overrideNames = [
+    "LING_PLUGIN_CATALOG_FILE",
+    "LING_PLUGIN_CATALOG_URL",
+    "LING_PLUGIN_CATALOG_PUBLIC_KEY",
+    "LING_PLUGIN_ARTIFACT_PUBLIC_KEY",
+    "LING_PLUGIN_ARTIFACT_DIR",
+    "LING_DOCUMENT_PROCESSING_RUNTIME",
+  ];
+  const previousOverrides = new Map(overrideNames.map(name => [name, process.env[name]]));
+  for (const name of overrideNames) process.env[name] = `inherited-${name}`;
   const child = createFakeChild();
   const resources = new PassThrough();
   child.stdio = [null, null, null, null, resources];
@@ -341,6 +351,12 @@ test("packaged Desktop marks only its fixed child bootstrap as packaged", async 
   assert.equal(inputs[0].env.LING_STACK_PACKAGED_DESKTOP, "1");
   assert.equal(inputs[0].env.LING_IMAGE_SANITIZER_PATH, "/fixed/product/image-sanitizer/ling-image-sanitizer");
   await lifecycle.stopOwnedDaemon();
+  for (const name of overrideNames) {
+    const value = previousOverrides.get(name);
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+    assert.equal(inputs[0].env[name], undefined, `${name} must not cross packaged process boundary`);
+  }
 });
 
 test("unexpected owned child exit emits one recovery signal while intentional stop stays silent", async () => {

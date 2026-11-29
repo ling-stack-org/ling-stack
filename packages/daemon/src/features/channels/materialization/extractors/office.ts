@@ -1,7 +1,7 @@
-import { existsSync } from "node:fs";
-import { stat } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute, relative as relativePath, resolve as resolvePath } from "node:path";
-import { OfficeParser } from "officeparser";
+import { OFFICE_PROCESSING_PLUGIN_ID } from "@ling-stack/contracts";
+import { extractOfficeText } from "../../../document-processing/runtime-client.js";
 import type { LingInputExtractor, LingMaterializationRequest, LingMaterializationResult } from "../registry.js";
 
 const SUPPORTED_OFFICE_EXTENSIONS = new Set([".docx", ".xlsx", ".pptx"]);
@@ -37,6 +37,15 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
       errorMessage: `${attachment.kind} attachment is not an Office attachment.`,
     };
   }
+  if (input.documentProcessingAvailability && !input.documentProcessingAvailability.enabled) {
+    return {
+      status: "blocked",
+      contentKind: "office_text",
+      byteCount: attachment.sizeBytes,
+      errorCode: input.documentProcessingAvailability.errorCode ?? "document_processing_plugin_not_installed",
+      errorMessage: input.documentProcessingAvailability.errorMessage ?? "Office document processing is unavailable.",
+    };
+  }
   const extension = officeExtension(attachment.fileName);
   if (!SUPPORTED_OFFICE_EXTENSIONS.has(extension)) {
     return {
@@ -64,8 +73,8 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
       errorMessage: `Office attachment is too large for text materialization (${attachment.sizeBytes} bytes).`,
     };
   }
-  const absolutePath = resolveAttachmentPath(input.attachmentsDir, attachment.path);
-  if (!absolutePath || !existsSync(absolutePath)) {
+  const absolutePath = await resolveAttachmentPath(input.attachmentsDir, attachment.path);
+  if (!absolutePath) {
     return {
       status: "blocked",
       contentKind: "office_text",
@@ -85,18 +94,9 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
         errorMessage: `Office attachment is too large for text materialization (${fileStat.size} bytes).`,
       };
     }
-    const result = await OfficeParser.parseOffice(absolutePath, {
-      extractAttachments: false,
-      includeRawContent: false,
-      ocr: false,
-      decompressionLimits: {
-        maxUncompressedBytes: Math.min(input.maxBytes * 8, 128 * 1024 * 1024),
-        maxZipEntries: 5_000,
-        maxTableCells: 250_000,
-      },
-    });
-    const extractedText = normalizeExtractedText((await result.to("text")).value);
-    const warningMessages = (result.warnings ?? []).slice(0, 3).map((warning) => String(warning).slice(0, 512));
+    const result = await extractOfficeText(absolutePath, input.maxBytes, input.maxChars);
+    const extractedText = result.text;
+    const warningMessages = result.warnings.slice(0, 3);
     if (!extractedText) {
       return {
         status: "unsupported",
@@ -105,13 +105,14 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
         structuredSummary: {
           format: extension.slice(1),
           warnings: warningMessages,
+          ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
         },
         errorCode: "no_text_extracted",
         errorMessage: `No ${extension.slice(1).toUpperCase()} text was extracted.`,
       };
     }
-    const contentText = extractedText.slice(0, input.maxChars);
-    const truncated = extractedText.length > contentText.length;
+    const contentText = extractedText;
+    const truncated = result.truncated;
     return {
       status: "available",
       contentKind: "office_text",
@@ -119,6 +120,7 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
       structuredSummary: {
         format: extension.slice(1),
         warnings: warningMessages,
+        ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
       },
       byteCount: fileStat.size,
       tokenEstimate: estimateTokens(contentText),
@@ -126,11 +128,13 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
       errorMessage: truncated ? `Extracted ${extension.slice(1).toUpperCase()} text was truncated.` : undefined,
     };
   } catch (error) {
+    const errorCode = error && typeof error === "object" && "code" in error && isDocumentProcessingRuntimeError(error.code)
+      ? "document_processing_plugin_unavailable" : "parser_failed";
     return {
       status: "blocked",
       contentKind: "office_text",
       byteCount: attachment.sizeBytes,
-      errorCode: "parser_failed",
+      errorCode,
       errorMessage: error instanceof Error ? error.message : String(error),
     };
   }
@@ -140,14 +144,19 @@ function officeExtension(fileName: string): string {
   return extname(fileName).toLowerCase();
 }
 
-function resolveAttachmentPath(attachmentsDir: string, attachmentPath: string): string | undefined {
+async function resolveAttachmentPath(attachmentsDir: string, attachmentPath: string): Promise<string | undefined> {
   const absolutePath = isAbsolute(attachmentPath)
     ? resolvePath(attachmentPath)
     : resolvePath(attachmentsDir, attachmentPath);
   if (!isPathInsideRoot(attachmentsDir, absolutePath)) {
     return undefined;
   }
-  return absolutePath;
+  try {
+    const [realRoot, realFile] = await Promise.all([realpath(attachmentsDir), realpath(absolutePath)]);
+    return isPathInsideRoot(realRoot, realFile) ? realFile : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function isPathInsideRoot(root: string, candidate: string): boolean {
@@ -155,15 +164,20 @@ function isPathInsideRoot(root: string, candidate: string): boolean {
   return relation === "" || (!relation.startsWith("..") && !isAbsolute(relation));
 }
 
-function normalizeExtractedText(value: string): string {
-  return value
-    .replace(/\u0000/gu, "")
-    .replace(/\r\n?/gu, "\n")
-    .replace(/[ \t]+\n/gu, "\n")
-    .replace(/\n{3,}/gu, "\n\n")
-    .trim();
-}
-
 function estimateTokens(value: string): number {
   return Math.ceil(value.length / 4);
+}
+
+function documentProcessingRuntimeMetadata(availability?: LingMaterializationRequest["documentProcessingAvailability"]): Record<string, string> {
+  if (availability?.runtimeMode === "plugin" && availability.pluginId) {
+    return { pluginId: availability.pluginId, runtimeMode: "plugin" };
+  }
+  return process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin"
+    ? { pluginId: OFFICE_PROCESSING_PLUGIN_ID, runtimeMode: "plugin" }
+    : {};
+}
+
+function isDocumentProcessingRuntimeError(value: unknown): boolean {
+  return value === "document_processing_plugin_not_installed"
+    || (typeof value === "string" && value.startsWith("document_processing_runtime_"));
 }

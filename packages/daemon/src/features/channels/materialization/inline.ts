@@ -1,4 +1,11 @@
-import type { Channel, ChannelAttachment, ChannelMessage, ChannelStoreFacet, RunStorePathsFacet } from "@ling-stack/core";
+import type {
+  Channel,
+  ChannelAttachment,
+  ChannelMessage,
+  ChannelStoreFacet,
+  ManagedPluginStoreFacet,
+  RunStorePathsFacet,
+} from "@ling-stack/core";
 import { defaultLingMaterializationBudgets } from "./budgets.js";
 import {
   cloneChannelInputMaterializationResult,
@@ -20,9 +27,10 @@ import type {
   LingMaterializationFetch,
   LingMaterializationHostResolver,
 } from "./registry.js";
+import { resolveDocumentProcessingPluginAvailability } from "../../document-processing/plugin-state.js";
 
 export interface MaterializeInlineChannelInputsInput {
-  readonly store: ChannelStoreFacet & RunStorePathsFacet;
+  readonly store: MaterializationStore;
   readonly channel: Channel;
   readonly sourceMessage: ChannelMessage;
   readonly now: string;
@@ -32,7 +40,7 @@ export interface MaterializeInlineChannelInputsInput {
 }
 
 export interface MaterializeChannelAttachmentIdsInput {
-  readonly store: ChannelStoreFacet & RunStorePathsFacet;
+  readonly store: MaterializationStore;
   readonly channel: Channel;
   readonly attachmentIds: readonly string[];
   readonly now: string;
@@ -60,6 +68,7 @@ export async function materializeChannelAttachmentIds(input: MaterializeChannelA
         ...input,
         attachment,
         extractor: pdfExtractorV1,
+        documentProcessingAvailability: resolveDocumentProcessingPluginAvailability(input.store, "pdf"),
         maxBytes: defaultLingMaterializationBudgets.pdfReadBytes,
         maxChars: defaultLingMaterializationBudgets.pdfPromptChars,
       });
@@ -70,6 +79,7 @@ export async function materializeChannelAttachmentIds(input: MaterializeChannelA
         ...input,
         attachment,
         extractor: officeExtractorV1,
+        documentProcessingAvailability: resolveDocumentProcessingPluginAvailability(input.store, "office"),
         maxBytes: defaultLingMaterializationBudgets.officeReadBytes,
         maxChars: defaultLingMaterializationBudgets.officePromptChars,
       });
@@ -151,6 +161,13 @@ export async function materializeInlineChannelInputs(input: MaterializeInlineCha
 interface MaterializeAttachmentWithExtractorInput extends MaterializeChannelAttachmentIdsInput {
   readonly attachment: ChannelAttachment;
   readonly extractor: LingInputExtractor;
+  readonly documentProcessingAvailability?: {
+    readonly enabled: boolean;
+    readonly errorCode?: string;
+    readonly errorMessage?: string;
+    readonly pluginId?: string;
+    readonly runtimeMode?: "plugin";
+  };
   readonly maxBytes: number;
   readonly maxChars: number;
 }
@@ -160,6 +177,25 @@ async function materializeAttachmentWithExtractor(input: MaterializeAttachmentWi
     attachmentsDir: input.store.paths.attachmentsDir,
   });
   const sourceFingerprint = sourceFingerprints[0] ?? "";
+  if (input.documentProcessingAvailability && !input.documentProcessingAvailability.enabled) {
+    writeChannelInputMaterialization({
+      store: input.store,
+      channelId: input.channel.id,
+      sourceKind: "attachment",
+      sourceId: input.attachment.id,
+      sourceFingerprint,
+      extractor: input.extractor,
+      result: {
+        status: "blocked",
+        contentKind: input.attachment.kind === "pdf" ? "pdf_text" : "office_text",
+        byteCount: input.attachment.sizeBytes,
+        errorCode: input.documentProcessingAvailability.errorCode ?? "document_processing_plugin_not_installed",
+        errorMessage: input.documentProcessingAvailability.errorMessage ?? "Document processing is unavailable.",
+      },
+      now: input.now,
+    });
+    return;
+  }
   const cached = sourceFingerprints
     .map((fingerprint) => findChannelInputMaterialization({
       store: input.store,
@@ -212,6 +248,7 @@ async function materializeAttachmentWithExtractor(input: MaterializeAttachmentWi
     attachment: input.attachment,
     attachmentsDir: input.store.paths.attachmentsDir,
     imageVisionSummarizer: input.imageVisionSummarizer,
+    documentProcessingAvailability: input.documentProcessingAvailability,
   });
   if (result.errorCode === "no_image_vision_summarizer") {
     return;
@@ -230,6 +267,9 @@ async function materializeAttachmentWithExtractor(input: MaterializeAttachmentWi
     now: input.now,
   });
 }
+
+type MaterializationStore = ChannelStoreFacet & RunStorePathsFacet &
+  Partial<Pick<ManagedPluginStoreFacet, "getManagedPlugin">>;
 
 function referencesLinkBody(text: string): boolean {
   return /(链接|网页|页面|网址|url|link|page|article)/iu.test(text) &&
