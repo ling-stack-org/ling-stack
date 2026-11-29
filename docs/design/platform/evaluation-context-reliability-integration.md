@@ -238,7 +238,7 @@ Core/Daemon build:ci, typecheck:ci and diff check pass. For details, see
 This handover (`memory-shared-scope-handoff-20260908.md`); the real model/GUI has not yet been verified,
 Sharing model context does not prove that free text cannot be leaked.
 For the specific scope and newly included skills/automatic review design, see
-[Joint Implementation Increment §5](skills-autoreview-evaluation-integration.md#5-memory-boundary-corrections-and-confirmed-scope).
+[Joint Implementation Increment §5](skills-autoreview-evaluation-integration.md#5-memory-boundary-correction-and-confirmed-range).
 
 ### 7.3 H1-B1 internal result semantics (2026-09-08)
 
@@ -307,7 +307,7 @@ There are no new product decisions this time, and the existing scope remains to 
 
 This time there is no unified token budget. First, reproduce three character corruption counterexamples on the real `executeUnifiedBashTool`:
 Cut the preview into emoji by 8 KiB, cut the surrogate pair at the 256-character desensitization cache boundary, and output the same process twice.
-UTF-8 characters decode to `���`. Real Node commands are executed in the isolated temporary directory; product metadata uses memory
+UTF-8 decoding produced replacement characters. Real Node commands are executed in the isolated temporary directory; product metadata uses memory
 fixture, and actually inspect the written product files. Not model, real SQLite, GUI or OS sandbox validation.
 
 Extract existing capture, cropping and stream summary to `unified-exec-output.ts`, the main executable file only wires:

@@ -36,11 +36,11 @@ Add new directory `packages/daemon/src/features/plugins/import/`, five files:
 
 ```text
 import/
-├── sources.ts        # 4 个读取器，输出统一候选
-├── normalize.ts      # 归一化 + fingerprint + 去重/冲突分类
-├── secret-policy.ts  # 密钥判定、剥离、落 secret store
-├── apply.ts          # preview / apply 两段逻辑
-└── report.ts         # 结构化导入报告
+├── sources.ts        # Four readers that emit unified candidates
+├── normalize.ts      # Normalization + fingerprint + deduplication/conflict classification
+├── secret-policy.ts  # Secret detection, stripping, and secret-store persistence
+├── apply.ts          # Preview/apply phases
+└── report.ts         # Structured import report
 ```
 
 ### 2.1 Reader layer (`sources.ts`)
@@ -57,11 +57,11 @@ Unified output:
 ```ts
 export interface ImportCandidate {
   readonly source: "codex-config-toml" | "claude-user-json" | "claude-plugin-mcp" | "dsh-cordis-patch";
-  readonly name: string;                    // 源里的 server 名
-  readonly displayName: string;             // 人类可读名（默认 = name）
-  readonly transport: McpServerTransport;   // 密钥已剥离，见 §3
+  readonly name: string;                    // Server name from the source
+  readonly displayName: string;             // Human-readable name (default = name)
+  readonly transport: McpServerTransport;   // Secrets stripped; see §3
   readonly fingerprint: string;             // sha256(canonical(transport))
-  readonly warnings: readonly string[];     // 解析降级说明
+  readonly warnings: readonly string[];     // Parser degradation notes
 }
 ```
 
@@ -73,13 +73,13 @@ rule:
 
 ### 2.2 Normalization and conflict classification (`normalize.ts`)
 
-fingerprint: `sha256(JSON.stringify(transport, 键排序, 剥离 secret ref 值))`. The ref name participates in the fingerprint, but the key value pointed to by ref does not participate.
+fingerprint: `sha256(JSON.stringify(transport, sorted keys, stripped secret-ref values))`. The ref name participates in the fingerprint, but the key value pointed to by ref does not participate.
 
 | Situation | Judgment | Behavior |
 | --- | --- | --- |
 | The same fingerprint already exists in any MCP server | `unchanged` | Preview marked "Already exists", apply is not checked by default |
 | New name + new configuration | `new` | Importable |
-| Same name but different fingerprint | `conflict` | Keep both sides: New entry displayName plus source suffix (such as `stitch（来自 Codex）`), user can choose or not |
+| Same name but different fingerprint | `conflict` | Keep both sides: New entry displayName plus source suffix (such as `stitch (from Codex)`), user can choose or not |
 | The entry with the same name on the Ling side is manually created by the user | `manual-exists` | The import does not overwrite, only the report prompt; consistent with the MANUAL semantics of `plugin-manager-add-local-plugin.md` |
 | Repeatedly import the same source | Idempotent | fingerprint hits all `unchanged` → apply returns all `skipped` and does not generate duplicate plug-ins |
 
@@ -114,7 +114,7 @@ POST /plugins/import/preview?cwd=...
 → {
   "candidates": [{
     "name": "stitch", "displayName": "stitch",
-    "transport": { "...": "已脱敏" },
+    "transport": { "...": "redacted" },
     "status": "new" | "unchanged" | "conflict" | "manual-exists",
     "secrets": [{ "field": "X-Goog-Api-Key", "masked": "…9vTw", "needsInput": false }],
     "warnings": []
@@ -233,5 +233,6 @@ Current evidence entries: `packages/daemon/test/plugin-import-api.test.mjs`, `pa
 | Risk | Mitigation |
 | --- | --- |
 | Source format drifts with versions (Codex TOML / dsh YAML) | Reader fault tolerance: parsing failure is only skipped and reported, not failed overall; fixture locks known shapes |
-
+| Key leakage into logs, the database, or reports | The five §2.4 rules, full-text assertion tests, and non-persistent reports prevent plaintext leakage |
+| Users mistake import for enablement | Imported artifacts remain disabled by default; the report and wizard state that they must be enabled and assigned tools |
 | The server cannot be started after importing (the command does not exist, the path is invalid) | Automatically check after apply, and failures are marked in the report and wizard, with MCP setting link attached |

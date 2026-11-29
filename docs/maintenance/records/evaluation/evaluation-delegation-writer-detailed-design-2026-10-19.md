@@ -386,7 +386,7 @@ The writer reads and revalidates the Host capture, generates and pins:
 - secret refs/scope；
 - common authority-set id, source revision and scope digest.
 
-For nested children, all dimensions must be strict subsets or equal values ​​of the parent frozen authority:
+For nested children, all dimensions must be strict subsets or equal values of the parent frozen authority:
 
 - tool/network/secret: unique collection subset;
 - workspace: canonical root containment + access mode does not expand;

@@ -1,6 +1,6 @@
 # Ling Agent Operating Model
 
-- **Status** The main line has been connected to work item order receiving, control, evidence and collaboration records. [Implementation Plan](../platform/plans/ling-app-server-implementation-plan.md#尚待完成的发布条件) records the remaining release conditions.
+- **Status** The main line has been connected to work item order receiving, control, evidence and collaboration records. [Implementation Plan](../platform/plans/ling-app-server-implementation-plan.md#pending-release-conditions) records the remaining release conditions.
 - **Owner** Conversation, Teammate, Workflow, External Agent, GitHub Automation and Development Tools Maintainer
 - **Implementation status verified** 2026-11-22 against `origin/main@469a557ee`
 - **Document type** Product Integration Contract

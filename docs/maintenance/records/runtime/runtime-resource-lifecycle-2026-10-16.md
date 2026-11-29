@@ -25,7 +25,7 @@ interface RuntimeResourceRenewal {
 
 interface RecordRuntimeHeartbeatInput extends RuntimeAttemptFenceV1 {
   readonly ts: string;
-  readonly resourceExpiresAt: string; // 必填，由可信 Host 构造。
+  readonly resourceExpiresAt: string; // Required; constructed by the trusted Host.
   readonly source: RuntimeHeartbeat["source"];
   readonly detail?: unknown;
 }

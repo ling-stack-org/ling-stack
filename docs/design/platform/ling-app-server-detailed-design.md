@@ -1,6 +1,6 @@
 # Ling App Server detailed design
 
-- **Status** The mainline has access to some capabilities of native transmission, Turn recovery, Verify and Federation. [Implementation Plan](plans/ling-app-server-implementation-plan.md#尚待完成的发布条件) records the remaining release conditions.
+- **Status** The mainline has access to some capabilities of native transmission, Turn recovery, Verify and Federation. [Implementation Plan](plans/ling-app-server-implementation-plan.md#pending-release-conditions) records the remaining release conditions.
 - **Maintainer** Contracts, Daemon, API Client, Runner and development tool maintainers
 - **Implementation status verification baseline** 2026-11-22, `origin/main@469a557ee`
 - **Type** Agreement, Execution, Storage and Recovery Contract
@@ -59,6 +59,10 @@ The client requests assertions `protocolVersions`, `clientInfo`, `requiredCapabi
 {"jsonrpc":"2.0","id":2,"method":"turn/start","params":{"threadId":"thr_123","expectedThreadRevision":"rev_1","idempotencyKey":"req_123","input":[{"type":"text","text":"修复复现用例中的刷新问题"}]}}
 {"jsonrpc":"2.0","id":2,"result":{"status":"accepted","threadId":"thr_123","turnId":"turn_123","submissionId":"sub_123"}}
 ```
+
+The `turn/start` input is the Chinese request “Fix the refresh issue in the reproduction
+case.” It is a protocol fixture, not authored product copy, and remains byte-for-byte
+stable for cross-locale clients.
 
 Each modification method takes the logic `idempotencyKey`, and state-sensitive operations also take the target ID and expected version or snapshot. Lookup receipts using workspaces, trusted actors, methods and logical keys, comparing canonical request fingerprints under valid authorization. Prioritize reuse of session input receipts, Run interventions, and uniqueness constraints for each owner. When a supplementary receipt is required, it is written with the same transaction as the call, file system or external action using the respective execution intent and attribution records. When the key matches the input, the original acceptance result is returned; when the input is different, a conflict is returned. After disconnection, the receipt will be queried first. When the receipt retention period has expired and the result is unknown, the target status will be queried first. The transport request ID is only used to match messages within the same connection.
 
@@ -197,24 +201,24 @@ Pending records remain in the original session when disconnected. Reauthorized c
 
 ```mermaid
 sequenceDiagram
-  participant C as 外部控制客户端
+  participant C as External control client
   participant S as Ling App Server
   participant D as Daemon
-  actor U as 有审批权限的用户
+  actor U as User with approval authority
   C->>S: thread/subscribe
-  S-->>C: 订阅 ID 和回放水位
-  C->>S: turn/start，含幂等键和预期版本
-  S->>D: 受理用户输入并派发 Turn
-  S-->>C: 原受理回执、turn/started、item/delta
-  D->>D: 持久写入待决审批
-  S-->>C: Item 中显示待决状态
+  S-->>C: Subscription ID and replay watermark
+  C->>S: turn/start with idempotency key and expected version
+  S->>D: Accept user input and dispatch the Turn
+  S-->>C: Original acceptance receipt, turn/started, item/delta
+  D->>D: Persist the pending approval
+  S-->>C: Show pending status in the Item
   S-->>U: approval/requestDecision
-  U->>S: 提交有权属的明确决定
-  S->>D: 校验决定、提交并续跑
-  S-->>C: serverRequest/resolved 与后续事件
-  C->>S: 断线后使用已应用游标重订阅
-  S-->>C: 快照或回放，接续 live 事件
-  S-->>C: turn/completed 与证据引用
+  U->>S: Submit an authorized, explicit decision
+  S->>D: Validate the decision, submit, and continue
+  S-->>C: serverRequest/resolved and subsequent events
+  C->>S: Resubscribe after disconnect with the applied cursor
+  S-->>C: Snapshot or replay, followed by live events
+  S-->>C: turn/completed and evidence references
 ```
 
 ### 2.5 Error and recovery tips
@@ -338,4 +342,4 @@ Release regression covers both upgrade sequences using frozen actual artifacts. 
 | Thread hard-delete | Preview and commit rechecks current Work Item, Goal, Plan, Approvals, Evidence and Delivery dependencies. Refuse to delete when not rehome or settle, allowing historical references to become restricted tombstones. |
 | Verification and editing collide | The candidate drifts, the original results and changes are recorded, and the current candidate is rescheduled for affected inspections. |
 
-The protocol implementation generates TypeScript and JSON Schema from Contracts. Each method records input, output, notifications, permissions, idempotent keys, and error types. End-to-end acceptance needs to cover two-way requests, race conditions, disconnection and retransmission after placement, old clients, real providers and target transmission, see [Implementation Matrix](plans/ling-app-server-implementation-plan.md#Acceptance Matrix).
+The protocol implementation generates TypeScript and JSON Schema from Contracts. Each method records input, output, notifications, permissions, idempotent keys, and error types. End-to-end acceptance needs to cover two-way requests, race conditions, disconnection and retransmission after placement, old clients, real providers and target transmission, see [Implementation Matrix](plans/ling-app-server-implementation-plan.md#acceptance-matrix).

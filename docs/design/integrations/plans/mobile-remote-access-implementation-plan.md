@@ -193,7 +193,8 @@ Work:
 
 1. Replace the unshipped `channel.list/open/send_text` surface with
  `conversation.list/open/send_text/mark_read`; do not carry branch-local compatibility
- aliases into protocol version 1.2. Add `RemoteConversationKindV1`, summary, identity, message, snapshot, delta, read-state,
+ aliases into protocol version 1.
+2. Add `RemoteConversationKindV1`, summary, identity, message, snapshot, delta, read-state,
  and pagination contracts for all three kinds.
 3. Add `profile.read` and `profile.update`. The update accepts only an 80-character
  `displayName` and a bounded PNG/JPEG/WebP avatar data URL with decoded-byte and pixel

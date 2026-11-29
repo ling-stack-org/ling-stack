@@ -227,7 +227,7 @@ It is recommended to add a pure function `sharedSkillSourceDisplayLabel(record, 
 
 ```ts
 const key = `ling-stack.skill-library.shared-ignored.v1:${cwd}`;
-// value: string[]，元素 `${record.sourceRootId}:${record.skillId}`
+// value: string[]; each element is `${record.sourceRootId}:${record.skillId}`
 ```
 
 - Read failed (private mode, bad JSON) → empty collection + session memory fallback;

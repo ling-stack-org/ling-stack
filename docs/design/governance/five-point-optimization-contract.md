@@ -38,7 +38,7 @@ Installation, packaging, external-provider and native Windows acceptance remain 
 | Main `4a648019` verified on 2026-10-13 | P2 isolated source baseline; matches live remote Main at verification time, not a certified release |
 | Historical testbench, 2026-10-03 | Same-inventory Node concurrency experiment, not a current-Main speed or correctness result |
 
-The retained detailed discussions are `会话优化` and `测试时长优化`.
+The retained detailed discussions are `Conversation optimization` and `Test duration optimization`.
 Source inspection identifies implementation inputs and evidence gaps, not runtime acceptance.
 
 Source anchors below were rechecked in the isolated implementation tree. The earlier
@@ -63,7 +63,7 @@ requires an affected-interface check and renewed evidence before implementation 
 ## P2: Conversation Interaction Reliability
 
 Borrow assistant-ui interaction and state ideas, not its complete framework or visual
-system. The original `会话优化` discussion retains all six objectives below and its
+system. The original `Conversation optimization` discussion retains all six objectives below and its
 three delivery batches. Main is the implementation starting point, not a second task to
 rebuild or migrate toward. This revision replaces the previous blanket architecture
 preflight with a per-objective map of existing behavior, evidence gaps, necessary local

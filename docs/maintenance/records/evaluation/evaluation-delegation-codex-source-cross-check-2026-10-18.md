@@ -69,7 +69,7 @@ Therefore, Codex cannot be described as "when restored, the old permissions will
 
 Ling should save the child's initial effective authority and superimpose the current revocation/restriction verification upon recovery;
 New permissions added by the parent later cannot automatically expand the authority of the old child.
-In SQLite, transaction freezing effective values ​​are the same as child creation, which is the persistence part that Ling's current architecture needs to implement.
+In SQLite, transaction freezing effective values are the same as child creation, which is the persistence part that Ling's current architecture needs to implement.
 
 ## You should also learn directly from the exception life cycle
 

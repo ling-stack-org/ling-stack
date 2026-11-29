@@ -45,16 +45,16 @@ Different scope/chrome, not different rendering systems.
 After the implementation is completed, any user action should be able to form the following minimum closed loop on the first screen:
 
 ```text
-叙述：我先检查 parser.ts，再运行测试。
-事实：▣ Run pnpm test · Working
-事实：▣ Ran pnpm test                         [⌄]
-结果：execute turn 由一个 `terminalReport` 结构化结果收口；它不能复制命令行，
-       可选的最终 `agentMessage` 只能是补充叙述，不能重复报告事实
+Narrative: I will inspect parser.ts first, then run the tests.
+Fact:      ▣ Run pnpm test · Working
+Fact:      ▣ Ran pnpm test                         [⌄]
+Result:    An execute turn closes with a structured `terminalReport`; it must not copy the command line,
+           and an optional final `agentMessage` may only add narrative rather than repeat the facts.
 ```
 
 "Simple and beautiful" is not a screenshot style, but four testable invariants:
 
-1. The document lane does not contain fact cards; the fact rail only displays `icon + 动词 + 目标 + 非成功状态 + optional disclosure`.
+1. The document lane does not contain fact cards; the fact rail only displays `icon + action + target + non-success status + optional disclosure`.
 2. The same `actionId` has only one owning row; the update only changes `revision` and does not append the second row.
 3. Success history is folded by default, `running/waiting/failed/blocked` is used to increase visual weight.
 4. The three surfaces are the same as the `rendererKey/kind/status/order` of the sub-Agent. The difference only comes from chrome,
@@ -69,13 +69,13 @@ SQLite durable records + Host events + SSE deltas
        scoped canonical snapshot
              │
              ▼
-  pure projector（排序、lineage、attempt、owner）
+  pure projector (ordering, lineage, attempt, owner)
              │
              ▼
        atomic typed items
              │
              ▼
- reversible display batches（可选）
+ reversible display batches (optional)
              │
              ▼
  ConversationTimeline + one renderer registry
@@ -89,9 +89,9 @@ v3.7 translates aesthetic requirements into three acceptable levels to prevent i
 "Like Codex":
 
 ```text
-document lane  = 叙述和 Markdown，保留段落、列表、代码、路径结构
-fact rail      = 真实动作，一行表达 icon + 动词 + 状态 + 一个 disclosure
-shell chrome   = header / EnvironmentPopover / Composer，不拥有历史事实
+document lane  = narration and Markdown, preserving paragraphs, lists, code, and path structure
+fact rail      = real actions, one line expressed as icon + action + status + one disclosure
+shell chrome   = header / EnvironmentPopover / Composer，does not own historical facts
 ```
 
 When implemented, it must simultaneously satisfy:
@@ -167,22 +167,22 @@ The final state must not be reopened or a second line appended.
 
 ```text
 ConversationSurfaceShell
-├─ Header（标题、参与者、policy hint）
-├─ ConversationFeedViewport       唯一 overflow-y/scroll owner
-│  └─ ConversationTimeline         普通文档流
+├─ Header（title, participant, policy hint）
+├─ ConversationFeedViewport       only overflow-y/scroll owner
+│  └─ ConversationTimeline         normal document flow
 │     ├─ document lane：user/agent/reasoning/plan/Markdown
 │     ├─ fact rail：command/file/tool/approval/protocol
-│     ├─ result：execute turn 的唯一 terminalReport
-│     └─ nested rail：depth=1 子 Agent，同一 registry
-├─ EnvironmentPopover              只显示 active action 两行
-└─ Composer                        输入、停止、重试、审批控制
+│     ├─ result：the only terminalReport for the execute turn
+│     └─ nested rail：depth=1 sub-Agent, same registry
+├─ EnvironmentPopover              displays only two lines for the active action
+└─ Composer                        input, stop, retry, and approval controls
 ```
 
 The text of the document is left-aligned and has no bubble cards; the user message track is on the right, the avatar is on the right side of the text, and the Agent avatar is on the right side of the text.
 The narrative/factual track is on the left. The three conversations are laid out according to the same sender rules, and no empty columns are retained when there is no avatar; with independent authors
 The user row of the column retains three lines: author/text/action. Sharing a component does not mean canceling the left and right position of the sender. fact row
 Use `icon + action verb + text status + a
-disclosure`；成功历史默认收敛，`Working/Waiting/Failed/Blocked` increases visual weight but does not
+disclosure`; successful history converges by default, while `Working/Waiting/Failed/Blocked` increases visual weight but does not
 Change row type. The code retains line breaks and indentation; the model path only displays basename + icon + tooltip/copy, only
 A source ref with Host capability is required to open a file, diff or artifact. Any row/detail must not
 Create a second vertical scroll container.
@@ -199,7 +199,7 @@ reply turn
   └─ agentMessage(presentationRole=reply_result)
 
 execute turn
-  ├─ narration（可有多条 agentMessage/reasoning/plan）
+  ├─ narration（may contain multiple agentMessage/reasoning/plan items）
   ├─ atomic Host facts（command/file/tool/approval）
   └─ outcome slot：Finalizing → terminalReport | diagnostic(blocked)
 ```
@@ -248,7 +248,7 @@ Codex provider session, TUI or storage table. All surfaces and children follow t
 
 ```text
 Host/SQLite facts
-  -> typed adapter（wire kind 只转换一次）
+  -> typed adapter (wire kind converted once)
   -> EvidenceFold（actionId + revision + terminal fence）
   -> CanonicalTranscriptProjector（scope/owner/attempt/order）
   -> atomic typed items
@@ -260,8 +260,8 @@ Must meet both:
 
 1. `userMessage/agentMessage/reasoning/plan` only enters document lane; paragraph, list, fenced
 Code, paths, and links retain Markdown structure and are not flattened onto one line.
-2. `commandExecution/fileChange/exploration/typed tool/approval/protocol` Host only
-evidence generates fact row; the first screen is fixed to `icon + 动词 + 文本状态 + 一个 disclosure`.
+2. `commandExecution/fileChange/exploration/typed tool/approval/protocol` Host-only
+evidence generates fact rows; the first screen is fixed to `icon + action + text status + one disclosure`.
 3. `execute` There is only one turn `terminalReport`; `reply` There is only one turn
  `agentMessage(presentationRole=reply_result)`. Composer, EnvironmentPopover, Right
 Neither outcome owner can be copied by the Dock.
@@ -312,7 +312,7 @@ Can be used as an adjacent document description.
 The target output of the same turn is as follows, subsequent implementations and UI fixtures must be based on this:
 
 ```text
-DocumentBlock  我先检查 parser.ts，再运行测试。
+DocumentBlock  I will inspect parser.ts first, then run the tests.
 FactRow        ▣ Run pnpm test · Working                         [⌄]
 FactRow        ▣ Ran pnpm test                                  [⌄]
 ResultRow      ✓ Result · Succeeded · 2 files changed · 3 checks  [⌄]
@@ -322,7 +322,7 @@ The sub-Agent only adds a layer of participant rail, and the content is still re
 
 ```text
 NestedRail  QA
-  DocumentBlock  我会复核测试输出。
+  DocumentBlock  I will review the test output.
   FactRow        ▣ Ran pnpm test                                 [⌄]
 ```
 
@@ -360,10 +360,10 @@ Host action and environment popover; they still use the same item grammar.
 ### 4.1 Factual authority
 
 ```text
-agentMessage / reasoning = 模型叙述
-RunEvent / ExecutionAction = Host 观察到的动作
-Artifact / Approval / ParticipantSpan = 可追溯事实
-TerminalReport / fan-in = 读取原子事实后的结论
+agentMessage / reasoning = model narration
+RunEvent / ExecutionAction = actions observed by the Host
+Artifact / Approval / ParticipantSpan = traceable facts
+TerminalReport / fan-in = conclusions from atomic facts
 ```
 
 Models can say "I've run tests", but only with full lineage
@@ -467,9 +467,9 @@ To realize that there are three sets of names at the same time, they must be con
 
 ```text
 SQLite / API wire kind（snake_case）
-        -> contract adapter（校验、补齐 source/lineage）
+        -> contract adapter (validate and complete source/lineage)
 Timeline projection kind（camelCase）
-        -> renderer registry key（稳定 dotted key）
+        -> renderer registry key (stable dotted key)
 ```
 
 | Layers | Examples | Responsibilities | Prohibitions |
@@ -715,7 +715,7 @@ Display rules:
 The final text can only be used as its `summary` input or audit evidence, and a duplicate final text cannot be generated.
 assistant card.
 - The `agentMessage`, plan and participant narration of the progress period can be retained, but must not be
-`ready/done/已完成` is treated as final, and the report's changes, verification, or artifacts must not be copied.
+`ready/done/Completed` is treated as final, and the report's changes, verification, or artifacts must not be copied.
 - The report only displays sources of bounded summary, changes, verification, artifacts and risks
 refs;Full command output is still opened on demand by the owning fact row/artifact viewer.
 
@@ -761,7 +761,7 @@ Timeline. This selection occurs before display batch, renderer and surface must 
  * A batch has a display identity, while its childActionIds keep the durable
  * Host identities. Do not alias this to OperationLineageEnvelope: the latter's
  * actionId names one real execution action.
- * /
+ */
 type ActivityBatchLineageEnvelope = {
   readonly actionId: string;
   readonly runId: string;
@@ -817,7 +817,7 @@ type ContextCompactionItem = ConversationTimelineItemBase & {
  * Channel/workflow lifecycle records use the factual row grammar but are not
  * execution evidence. They must never claim command/file/tool completion or
  * invent an operation lineage envelope.
- * /
+ */
 type ProtocolEventItem = ConversationTimelineItemBase & {
   readonly kind: "protocolEvent";
   readonly protocolKind: "decision" | "handoff" | "summary" | "workflow"
@@ -902,7 +902,7 @@ Ling adopts a "full history persistence, on-demand projection" model instead of 
 ```text
 LingThread
   └── LingTurn
-      └── ConversationItem（完整顺序）
+      └── ConversationItem (complete order)
           ├── Run / Attempt
           ├── RunEvent / ExecutionAction
           ├── Artifact / Approval
@@ -956,7 +956,7 @@ type ResolvedConversationSurface = {
  * A child Agent is a participant span inside the parent's Thread, not a new
  * user-visible Thread. Keeping this distinction explicit prevents a surface
  * adapter from inventing `child:<id>` or `private:<id>` transcript identities.
- * /
+ */
 type ConversationScopeIdentity =
   | {
       readonly kind: "thread";
@@ -1193,16 +1193,16 @@ The plan (`plan`) and the actual execution (`commandExecution`, `fileChange`, ty
 in the canonical timeline, but they are never the same item, nor can they "complement" each other:
 
 ```text
-agentMessage / plan       叙述：打算做什么、步骤是什么
+agentMessage / plan       narration: what to do and which steps to take
         │
         ▼
-ExecutionAction evidence  事实：命令、cwd、stdout/stderr、exit、diff、tool result
+ExecutionAction evidence  fact: command, cwd, stdout/stderr, exit, diff, and tool result
         │
         ▼
 Completion Gate + publication barrier
         │
         ▼
-terminalReport item       execute 结论：只由 required atomic evidence 计算
+terminalReport item       execute result: computed only from required atomic evidence
 ```
 
 rule:
@@ -1338,12 +1338,12 @@ fact model.
 
 ```text
 ConversationSurfaceShell（policy + chrome）
-└── ConversationTimelineFeed（三种会话共享 shell；不创建 virtualizer）
-    └── ConversationFeedViewport（唯一纵向 overflow/scroll owner）
-        └── ConversationTimeline（唯一 root display model/virtualizer）
+└── ConversationTimelineFeed（three session types share the shell；does not create a virtualizer）
+    └── ConversationFeedViewport (only vertical overflow/scroll owner)
+        └── ConversationTimeline（only root display model/virtualizer）
             ├── MessageRenderer（user/agent Markdown）
             ├── FactRenderer（command/file/tool/approval/...）
-            ├── BatchRenderer（可逆 disclosure）
+            ├── BatchRenderer（reversible disclosure）
             └── subAgentHeader + subAgentChild(depth=1, same registry/window)
 ```
 
@@ -1510,9 +1510,9 @@ Listed explicitly.
 In order to allow users to always see "action description → in progress → result", the visible life cycle of the same action is fixed as:
 
 ```text
-agentMessage（可选叙述）
+agentMessage（optional narration）
   -> commandExecution/tool/file row（Queued/Working）
-      -> 同一 row 的 revision 更新（输出、状态、duration）
+      -> revision update on the same row（output, status, and duration）
           -> Succeeded/Failed/Cancelled/Blocked
 ```
 
@@ -1594,7 +1594,7 @@ File referencing is divided into three non-conflictable stages:
 ```text
 model text / persisted fileRefs
   -> display-only path ref（basename + tooltip + copy）
-  -> Host adapter 验证 workspace/thread/run/action/permission
+  -> Host adapter validates workspace/thread/run/action/permission
   -> minted trusted ref（open_file/open_diff/open_artifact）
 ```
 
@@ -1694,7 +1694,7 @@ The surface shares the same adapter and test and does not allow route-local `fil
 
 ### 11.3 Fact row
 
-Each line only has: `icon(16px) + 动作 + basename/真实命令 + attention state + optional disclosure`.
+Each line only has: `icon(16px) + action + basename/real command + attention state + optional disclosure`.
 Non-successful status must have text (Working, Blocked, etc.), not just color. Details are expanded in the same line and are not created
 A second bubble, a second WorkCell, or a second scroll area.
 
@@ -1702,9 +1702,9 @@ A second bubble, a second WorkCell, or a second scroll area.
 
 This is an acceptance refinement of a confirmed UI rule that does not add a new design version or change the fact state or execution semantics:
 
-1. The default fact line has only one line, `icon + 动作 + 文件 basename / 真实命令 + optional disclosure`.
+1. The default fact line has only one line, `icon + action + file basename / real command + optional disclosure`.
 The full path is displayed through the hover/focus tooltip; whether it can be clicked is still determined by the Host trusted ref.
-2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded/已完成`, `exit 0` or time consumption. status remains at
+2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded/Completed`, `exit 0` or time consumption. status remains at
 typed model and accessibility semantics; other state enumerations and diagrams in this article do not require another success label to be displayed.
 3. The exit code and elapsed time only appear once each in the expanded details, and do not appear in the summary, title, and details at the same time.
 4. Expands only add real output, errors, diffs, or unshown evidence fields; do not copy titles, action summaries, or identical
@@ -1804,11 +1804,11 @@ This round is not about rewriting SQLite, Run, or provider sessions. Migration u
 
 ```text
 existing ConversationItem / RunEvent / ExecutionAction
-  -> strict snapshot adapter（先新增并测试）
-  -> shared projector + Timeline（与旧 caller 并行对比 fingerprint）
-  -> normal/private/channel/child 逐一切换 mount
-  -> 删除旧 WorkCell/activity renderer 的 production caller
-  -> 删除只为旧 renderer 服务的兼容 selector/state
+  -> strict snapshot adapter（add and test first）
+  -> shared projector + Timeline（compare fingerprints in parallel with old callers）
+  -> normal/private/channel/child switch mounts one by one
+  -> remove production callers of the old WorkCell/activity renderer
+  -> remove compatibility selectors/state serving only the old renderer
 ```
 
 What allows short-term coexistence is "test comparison of the old caller and the new Timeline", which does not allow the user interface to be rendered at the same time
@@ -1912,11 +1912,11 @@ function projectTimelineSnapshot(
 The fixed data flow is:
 
 ```text
-TimelineSourceSnapshot（durable 原始记录）
-  -> evidence fold / scope / owner / attempt 校验
+TimelineSourceSnapshot（durable source records）
+  -> evidence fold / scope / owner / attempt validation
   -> atomic typed items
-  -> 可逆 display batch（可选）
-  -> TimelineSnapshot（唯一 React 输入）
+  -> reversible display batch (optional)
+  -> TimelineSnapshot (only React input)
   -> mountConversationTimeline
 ```
 
@@ -1955,7 +1955,7 @@ The rules for stable identity are:
 
 ```text
 conversation item  -> item.id
-execution fact     -> actionId（同一 action 的 DOM id 永不改变）
+execution fact     -> actionId（the DOM id for the same action never changes）
 participant span   -> participantSpan.id
 display batch      -> batch kind + participantId + runId + firstActionId
 ```
@@ -1971,14 +1971,14 @@ Whether a local path is clickable is not determined by Markdown, `file://` strin
 Short-term capability decisions issued by the Host/daemon. The process is fixed as:
 
 ```text
-模型/历史 path（只读）
+model/history path (read-only)
         │
         ▼
 display ref：basename + tooltip + copy
-        │  Host 根据 durable artifact/file/diff 校验后签发
+        │  Host validates durable artifact/file/diff before issuing
         ▼
 trusted ref：capabilityId + scope + expiresAt
-        │  用户点击；Host 在 callback 前再次校验
+        │  user clicks; Host validates again before the callback
         ▼
 open_file / open_diff / open_artifact
 ```
@@ -2018,7 +2018,7 @@ Channel protocol events must be bound to the real root `LingThread.id`. `channel
 or temporary diagnostic string, not allowed as Timeline scope, `threadId` or source ref:
 
 ```text
-channel root  -> resolved rootThreadId（持久化 LingThread.id）
+channel root  -> resolved rootThreadId (persisted LingThread.id)
 topic         -> resolved topicThreadId + parentThreadId + anchorItemId
 branch        -> resolved branchThreadId + forkContextSnapshotId
 protocol row  -> owning threadId + anchorItemId + sourceRefs
@@ -2041,13 +2041,13 @@ All input paths (initial snapshot, SSE delta, reconnect replay, daemon restart r
 Go through the same evidence fold. The verification sequence is fixed as:
 
 ```text
-eventId 去重
-  -> entityId + revision 合并
-  -> terminal fence 检查
-  -> durable snapshot 更新
+deduplicate eventId
+  -> merge entityId + revision
+  -> check terminal fence
+  -> update durable snapshot
   -> live invalidation
   -> pure projector
-  -> display batch（可选）
+  -> display batch (optional)
 ```
 
 The following states are always computed by atomic evidence, not visible rows:
@@ -2070,19 +2070,19 @@ The implementation only allows the following tree to avoid the recurrence of "on
 ```text
 ConversationSurfaceShell
 ├─ Header / roster（surface chrome）
-├─ ConversationFeedViewport（唯一纵向 scroll owner）
-│  └─ ConversationTimeline（无纵向 overflow）
+├─ ConversationFeedViewport（only vertical scroll owner）
+│  └─ ConversationTimeline（no vertical overflow）
 │     ├─ document renderer：user/agent/reasoning/plan
 │     ├─ fact renderer：command/exploration/file/tool/approval/protocol/diagnostic
 │     ├─ result renderer：terminalReport（execute turn only）
 │     ├─ batch renderer：display-only disclosure
 │     └─ sub-agent renderer：participant rail + Timeline(depth=1)
-├─ EnvironmentPopover（只绑定 active action）
-└─ Composer（输入、停止、重试、approval control）
+├─ EnvironmentPopover（binds only to the active action）
+└─ Composer (input, stop, retry, approval control)
 ```
 
 Only three visual weights are retained above the fold: natural layout of the text, light lines of facts, and status tint that needs to be processed. Facts work
-Fixed to `icon + 动作动词 + 文本状态 + 一个 disclosure`; success history converges by default, active/
+Fixed to `icon + action verb + text status + one disclosure`; success history converges by default, active/
 Expand bounded detail only after failed/waiting/blocked. Composer, EnvironmentPopover and
 No region outside the Timeline may copy fact text or output; `terminalReport` result row only
 Appears once within Timeline. The child Agent only adds participant label and 1px
@@ -2115,22 +2115,22 @@ The model text is just the narrative, and the Host event is the action fact. An 
 Timeline:
 
 ```text
-agentMessage（可选意图）
+agentMessage（optional intent）
        │
        ▼
 tool_start ──┐
 tool_update ─┼─> durable RunEvent/ExecutionAction
 tool_end   ──┘             │
                            ▼
-                 evidence fold（去重、revision、terminal fence）
+                 evidence fold（deduplication, revision, and terminal fence）
                            │
                            ▼
                  canonical command/file/tool item
                            │
              ┌─────────────┴─────────────┐
              ▼                           ▼
-       单独事实行                   可逆 display batch
-       （active/attention）          （仅相邻安全终态）
+       standalone fact row                   reversible display batch
+       （active/attention）          （adjacent safe terminal states only）
 ```
 
 | input | unique fact owner | required above the fold | prohibited alternatives |
@@ -2204,7 +2204,7 @@ Queued ──> Working ──> Succeeded
 
 - `Queued`/`Succeeded` converges to one line by default; `Working` expands bounded tail by default;
 `Waiting`/`Failed`/`Blocked` Expands one layer by default to restore details.
-- row is fixed to `icon + 动作动词 + 文本状态 + 一个 disclosure`. The color is only tint, not
+- row is fixed to `icon + action verb + text status + one disclosure`. The color is only tint, not
 Responsible for state semantics alone.
 - Narratives, commands, files, tools, and TerminalReport do not copy each other's text. Composer only has input,
 stop/retry and approval action; EnvironmentPopover only has the current ambient state.
@@ -2220,7 +2220,7 @@ The benchmark:
 fixture.json        canonical item + lineage + scope
 semantic-state.json kind/status/revision/depth/rendererKey
 lineage.json        item/action/run/attempt/participant/source refs
-visual-contract.md  document/fact/nested/attention 的首屏样例
+visual-contract.md  first-screen examples for document/fact/nested/attention
 ```
 
 The same fixture is in normal/private/channel/topic/branch/child `itemKinds`, order,
@@ -2252,10 +2252,10 @@ Appear.
 The layout rules are fixed to:
 
 ```text
-document:  max-width 760px；自然段/列表/代码保留原结构；不使用 message bubble
-fact:      100% 宽度的轻量单行；左侧 16px icon，中心动词/状态，右侧一个 disclosure
-detail:    同一 row 内展开；stdout/stderr 只显示 bounded tail，不创建内部滚动容器
-nested:    父 row 下 1px participant rail；child 复用同一字体、行高和 renderer registry
+document:  max-width 760px；paragraphs/lists/code retain their original structure; no message bubble
+fact:      lightweight single line at 100% width; 16px icon on the left, action/status in the center, one disclosure on the right
+detail:    expand within the same row; stdout/stderr show only a bounded tail, with no inner scroll container
+nested:    1px participant rail under the parent row; the child reuses the same font, line height, and renderer registry
 ```
 
 The status words of the fact row are closed sets: `Queued`, `Working`, `Waiting`, `Waiting for approval`,
@@ -2362,7 +2362,7 @@ Comparison results in parity fixture.
 This is a minimal visual example of implementation sharing with real-world collections on macOS; it illustrates hierarchy and ownership and does not specify specific colors:
 
 ```text
-我先检查 parser.ts，再运行测试。
+I will inspect parser.ts first, then run the tests.
 
 ⌁ Read src/parser.ts · Succeeded                         [Details]
 ▣ Run pnpm test · Working                              [Details]
@@ -2370,7 +2370,7 @@ This is a minimal visual example of implementation sharing with real-world colle
 ▱ Edited parser.ts · Succeeded · +18 -4                 [Details]
 
 Engineer
-  我复核了空 token 的边界条件。
+  I reviewed the empty-token boundary condition.
   ▣ Run pnpm test -- --filter parser · Failed · exit 1   [Details]
 ```
 
@@ -2385,19 +2385,20 @@ The channel only additionally shows roster/participant rail.
 
 1. A canonical timeline + a renderer registry, three sessions and sub-agents are unified.
 2. Markdown is the narrative; Host evidence is the fact.
-3. Full SQLite history persistence, contextSegmentId only comes from submitted
-`TurnContextAssignment`/`ContextSnapshot`;Explicit choices, structural rules, and restricted model proposals are all required
-It can become assignment, UI batch and original model text after being verified by `ContextSegmentationPolicy`
-Can never be written directly.
+3. Full SQLite history persistence; `contextSegmentId` only comes from submitted
+   `TurnContextAssignment`/`ContextSnapshot`. Explicit choices, structural rules, and
+   restricted model proposals can become an assignment only after `ContextSegmentationPolicy`
+   verifies them; UI batches and original model text can never write it directly.
 4. Batch only performs reversible UI projection and does not add new SQLite tables or summary records.
 5. Switch directly during the unreleased development stage and the old renderer compatibility layer will not be retained.
 6. The child timeline is at most one level; if evidence is missing, the structured blocked is returned.
 7. TerminalReport/fan-in only reads atomic evidence and never reads the batch number or ready text.
 8. All surface and depth-1 sub-Agents pass the same timeline mount/renderer registry;
 Surface only provides scope, policy, chrome and Host callbacks.
-9. Use document lane for normal messages; fact rail for actions; any old workflow skeleton, second
-Neither summary owner nor route-local renderer are part of v3.7.10. Channel protocol events must use true `LingThread.id`; disallowing `channel:<channelId>` as
-Timeline scope. When it cannot be parsed, fail closed is `diagnostic(scope_mismatch)`.
+9. Use document lane for normal messages; fact rail for actions; any old workflow skeleton,
+   second summary owner, or route-local renderer is not part of v3.7.
+10. Channel protocol events must use the true `LingThread.id`; disallow `channel:<channelId>` as
+    the Timeline scope. If it cannot be parsed, fail closed with `diagnostic(scope_mismatch)`.
 11. trusted file/diff/artifact ref uses short-term Host capability; daemon restart makes old token
 Invalidated, the fact is still restored from SQLite and re-issued on click.
 12. All surface and depth-1 sub-Agents must pass the same `mountConversationTimeline` and end with
@@ -2423,16 +2424,16 @@ Only the `scope` passed from the front end is trusted. The opening process is fi
 ```text
 atomic item sourceRef
        │
-       ├─ issue: daemon 从 SQLite 验证 workspace/thread/run/action/participant/step/ref
-       │        + realpath + permission，签发短期 opaque capability
+       ├─ issue: daemon validates workspace/thread/run/action/participant/step/ref from SQLite
+       │        + realpath + permission, issuing a short-lived opaque capability
        ▼
-trusted ref（只带 capabilityId，不把 token 写回历史）
+trusted ref（carries only capabilityId and never writes the token back to history）
        │
-       ├─ preview: POST /workspace-files/preview（body 带 capabilityId + transcriptScope）
-       │          daemon 二次验证 capability、realpath、TTL、daemonEpoch、permission
-       └─ click: daemon 二次验证 capability、realpath、TTL、daemonEpoch、permission
+       ├─ preview: POST /workspace-files/preview（body carries capabilityId + transcriptScope）
+       │          daemon revalidates capability, realpath, TTL, daemonEpoch, and permission
+       └─ click: daemon revalidates capability, realpath, TTL, daemonEpoch, and permission
        ▼
-专用 Host viewer：open_file / open_diff / open_artifact
+dedicated Host viewer: open_file / open_diff / open_artifact
 ```
 
 The file preview in the Dock on the right belongs to the same trusted source ref and cannot be returned without capability.
@@ -2504,7 +2505,7 @@ The point of reference for Codex is information layering, rather than duplicatin
 ```text
 document lane   Markdown / agentMessage / reasoning
 fact rail       command / file / tool / approval / protocol
-nested rail     participant + 同一 registry 的 depth-1 child
+nested rail     participant + depth-1 child using the same registry
 ambient shell   EnvironmentPopover / Composer / Right Dock
 ```
 
@@ -2679,7 +2680,7 @@ Copywriting alternative:
 ```
 
 `lineage.json` must be able to link back from each fact line to `threadId → turnId → itemId → actionId →
-runId/attemptId → participantId/workflowStepId → sourceRefs`。packaged macOS 的 `case.json`
+runId/attemptId → participantId/workflowStepId → sourceRefs`. The packaged macOS `case.json`
 Also indicate `simulation=false`, client bundle/version/hash, real input, start and end time and daemon
 epoch; `logs.redacted.txt` can only retain status, id, revision, event type and error code, token, must be removed
 Cookies, user home directories, secrets and file contents in full command parameters.
@@ -2911,25 +2912,25 @@ Boundaries are written as unguessable engineering contracts.
 Host event / SQLite row / SSE delta
         │
         ▼
-TimelineSourceSnapshot（原始事实 + coverage + watermark）
+TimelineSourceSnapshot（source facts + coverage + watermark）
         │  daemon：scope、redaction、dedupe、revision、terminal fence
         ▼
-EvidenceFold（每个 actionId 只有一个当前 revision）
+EvidenceFold (one current revision per actionId)
         │
         ▼
-CanonicalTranscriptProjector（纯函数）
+CanonicalTranscriptProjector (pure function)
         │  owner、attempt、context、lineage、order、result anchor
         ▼
-TimelineSnapshot（只含已校验 atomic typed items）
+TimelineSnapshot（contains only validated atomic typed items）
         │
-        ├─ optional display-only batching（不落库）
+        ├─ optional display-only batching (not persisted)
         ▼
-ConversationTimeline（唯一历史 owner）
+ConversationTimeline（only history owner）
         │
         ├─ document lane：Markdown / code / path
         ├─ fact rail：command / file / tool / approval / protocol
-        ├─ result lane：execute turn 的 terminalReport
-        └─ nested rail：depth=1 child，复用同一 registry
+        ├─ result lane: terminalReport for the execute turn
+        └─ nested rail：depth=1 child，reuse the same registry
 ```
 
 `TimelineSourceSnapshot` must not be passed directly to React; `TimelineSnapshot` must no longer perform I/O, sorting,
@@ -3038,16 +3039,16 @@ row. It cannot create actions, change state, assemble summaries, or determine ap
 ConversationTimeline
 ├─ DocumentItem       user / agent / reasoning / plan / compaction
 │  ├─ MarkdownBody
-│  ├─ CodeBlock        保留 fence、语言、缩进和 copy
-│  └─ LocalPathRef     basename + icon；trusted ref 才能 open
+│  ├─ CodeBlock        preserve fence, language, indentation, and copy
+│  └─ LocalPathRef     basename + icon; only a trusted ref can open
 ├─ TimelineFactRow    command / exploration / file / tool / approval / protocol / diagnostic
-├─ TerminalReportRow  execute turn 唯一 outcome slot
-├─ TimelineBatchRow   只包 exact atomic children
+├─ TerminalReportRow  only outcome slot for the execute turn
+├─ TimelineBatchRow   wraps exact atomic children only
 └─ SubAgent rows      participant header + 1px rail + depth=1 atomic rows in root window
 ```
 
 The document item has no background, no bubble on the right, and a maximum width of 760px; the fact row is a single-column lightweight row with a minimum size of 28px.
-The first screen is fixed to `icon + 动作动词 + 目标 + 非成功状态 + optional disclosure`. Successful default folding, active,
+The first screen is fixed to `icon + action verb + target + non-success status + optional disclosure`. Successful default folding, active,
 Waiting, failed, and blocked will expand one layer of bounded detail by default; any status must not be expressed only by color.
 
 ### 20.6 Three surfaces and sub-Agents only change scope/chrome
@@ -3089,9 +3090,9 @@ No second message is appended. Markdown parsing fails, retaining plain text and 
 The batch is only run after the atomic projection has completed:
 
 ```text
-1–2 个相邻安全终态 read/command -> 普通 fact rows
-≥3 个相邻安全终态同 lineage   -> 一个可逆 batch header
-active / waiting / failed / blocked / approval / consequential -> 永远独立
+1–2 adjacent safe terminal states read/command -> ordinary fact rows
+≥3 adjacent safe terminal states with the same lineage   -> one reversible batch header
+active / waiting / failed / blocked / approval / consequential -> always remain independent
 ```
 
 The batch header only displays the exact number of children (such as `Read 8 items`, `Ran 3 commands`), and is restored after expansion
@@ -3152,12 +3153,12 @@ typed kind
 packaged macOS Per-case fixed save:
 
 ```text
-case.json             simulation=false、build、thread/turn/run/attempt、输入
+case.json             simulation=false、build、thread/turn/run/attempt、input
 screen-01.png         active/initial
 screen-02.png         expanded/final/recovery
 semantic-state.json   kind、id、status、revision、rendererKey、scrollOwnerCount
 lineage.json          item/action/run/attempt/participant/workflow/sourceRefs
-logs.redacted.txt     事件类型、状态、revision、错误码；无 token、cookie、secret、文件内容
+logs.redacted.txt     event type, status, revision, and error code; no token, cookie, secret, or file content
 ```
 
 At least cover normal/private/channel, child narration+command, read batch, file diff, approval,
@@ -3191,10 +3192,10 @@ session.
 ### 21.1 Four visible channels and unique owner
 
 ```text
-document lane  = 模型/用户叙述（可读，但不是事实）
-fact rail      = Host 真实动作（可审计，必须有 lineage）
-result lane    = execute turn 的唯一 terminalReport
-shell chrome   = Composer / EnvironmentPopover / viewer（只控制或定位）
+document lane  = model/user narration (readable, but not factual)
+fact rail      = real Host actions (auditable, with required lineage)
+result lane    = the only terminalReport for the execute turn
+shell chrome   = Composer / EnvironmentPopover / viewer（controls or locates only）
 ```
 
 | Visible content | Only source | Only renderer | What can be proven | Explicitly prohibited |
@@ -3239,14 +3240,14 @@ trusted file ref). The Markdown AST only determines document formatting; it can 
 ### 21.3 Deterministic algorithm for one render cycle
 
 ```text
-TimelineSourceSnapshot（可能 partial）
-  1. 校验 thread/scope/cursor coverage
-  2. EvidenceFold：按 actionId 折叠 start/update/end，拒绝旧 revision 和 terminal fence 后事件
-  3. CanonicalTranscriptProjector：按 durable sequence/partIndex 排序，绑定 owner/attempt/lineage
-  4. Completion join：按 turnId 选择最高 committed generation 的 terminalReport
-  5. Display projection：只对相邻、同 lineage、安全终态 item 计算可逆 batch
-  6. renderer registry：每个 visible item 只映射一个 rendererKey
-  7. 输出 semantic DOM + lineage snapshot
+TimelineSourceSnapshot（possibly partial）
+  1. validate thread/scope/cursor coverage
+  2. EvidenceFold：fold start/update/end by actionId, rejecting stale revisions and events after the terminal fence
+  3. CanonicalTranscriptProjector：sort by durable sequence/partIndex, binding owner/attempt/lineage
+  4. Completion join：select the terminalReport from the highest committed generation by turnId
+  5. Display projection：compute reversible batches only for adjacent items with the same lineage and safe terminal states
+  6. renderer registry：map each visible item to exactly one rendererKey
+  7. output semantic DOM + lineage snapshot
 ```
 
 This chain is a pure function boundary. React does not read SQLite/SSE, does not sort, deduplicate, or judge fan-in; batch
@@ -3270,10 +3271,10 @@ When the real thread or scope cannot be resolved, `diagnostic(scope_mismatch)` i
 ### 21.5 Selection order of `contextSegmentId`
 
 ```text
-用户显式选择
-  > 结构化规则（topic/branch/turn boundary）
-  > 受权限与 scope 约束的模型候选
-  > 服务端 ContextSegmentationPolicy 提交
+explicit user selection
+  > structured rules (topic/branch/turn boundary)
+  > model candidates constrained by permissions and scope
+  > server-side ContextSegmentationPolicy submission
 ```
 
 Only `TurnContextAssignment`/`ContextSnapshot` submitted by the server can be written
@@ -3283,7 +3284,7 @@ Atomic items; UI batch, summary, adjacent text similarity, and renderer cannot c
 ### 21.6 Unique expressions of status and failure
 
 The closed set of fact states is `Queued/Working/Waiting/Waiting for approval/Succeeded/Failed/Cancelled/Blocked`.
-Model text such as `ready`, `done`, `已完成`, `执行中` can only fall in document lane or diagnostic
+Model text such as `ready`, `done`, `Completed`, `Running` can only fall in document lane or diagnostic
 detail. The following situations fail closed uniformly:
 
 - Partial source coverage: Keep known facts, the missing part is `Waiting`, do not settle in advance;
@@ -3334,13 +3335,13 @@ System/fork wiring, slicing implementation is not a reduction requirement.
 The acceptance boundary for normal input must be synchronized `BEGIN IMMEDIATE` on the same SQLite connection:
 
 ```text
-校验输入与全部附件引用
+validate input and all attachment references
   -> appendUserTurnWithinTransaction（Turn + user Item + assignment）
-  -> 同事务重新校验并绑定 pending 附件归属
-  -> 同连接同步只读 collector（shared projector + typed hydrator）
+  -> revalidate and bind pending attachment ownership in the same transaction
+  -> same-connection synchronous read-only collector (shared projector + typed hydrator)
   -> accepted snapshot insert
   -> COMMIT
-  -> 才允许附件 materialization/config 等 await
+  -> only then await attachment materialization/configuration
 ```
 
 The collector must not write to the database, call I/O, or return a Promise; the read-only window within a transaction cannot open another transaction, nor can

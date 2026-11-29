@@ -654,12 +654,12 @@ DelegationMessage
 ```text
 accepted Workflow Step
   |
-  + -- DelegationStep A (required)
+  +-- DelegationStep A (required)
   |     +-- child Run A
   |           +-- DelegationStep A.1 (required)
   |           +-- DelegationStep A.2 (optional)
   |
-  + -- DelegationStep B (optional)
+  +-- DelegationStep B (optional)
 
 Workflow graph: unchanged
 Completion gate: accepted step + required delegation descendants

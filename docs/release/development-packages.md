@@ -15,7 +15,7 @@ corresponding platform tools to build both the compatibility package and a
 `LING_PLUGIN_EXTERNAL_ONLY=1` candidate. Keep both installers, unpacked file inventories, and
 signing evidence. The macOS local review and native-plugin system-signing requirements still
 apply. The GitHub Actions Desktop candidate workflow exposes a `plugin_mode` option and retains
-the thin package as a workflow candidate. See [thin-package build parameters and acceptance](../design/integrations/plugin-independent-packaging.md#瘦包对照和切换).
+the thin package as a workflow candidate. See [thin-package build parameters and acceptance](../design/integrations/plugin-independent-packaging.md#thin-package-comparison-and-switching).
 
 ## Release naming
 

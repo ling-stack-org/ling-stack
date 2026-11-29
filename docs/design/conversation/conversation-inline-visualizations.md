@@ -1,6 +1,6 @@
 # In-session visual design
 
-Status: Pi release, SQLite session history, Web/Desktop text script start and stop, and paired Mobile chunked readback are all accessed. For the verification scope, see [Implementation Plan](plans/conversation-inline-visualizations-implementation-plan.md#验证记录).
+Status: Pi release, SQLite session history, Web/Desktop text script start and stop, and paired Mobile chunked readback are all accessed. For the verification scope, see [Implementation Plan](plans/conversation-inline-visualizations-implementation-plan.md#verify-records).
 
 ## user experience
 
@@ -9,16 +9,16 @@ When a user asks Ling to create a clickable interface diagram, chart, or widget,
 Web and Desktop use the same message rendering component. Wide display uses the available width of the current message body, and larger visualizations can be expanded into independent reading panels. Scripted visualizations provide "run interactive preview" and stop entry on the card, and buttons and canvas are displayed along with the HTML. Authors can use responsive layouts to fit narrow windows. After closing the Web/Desktop expanded view, the focus returns to its original position. The mobile phone displays the title and "Open Visualization" in the same position, and after opening, the summary and content can be read on demand. The client passes the current theme to the preview.
 
 ```text
-普通助手回复
-  这两个视图可以共用现有的工作摘要入口。
+Normal assistant reply
+  These two views can share the existing work-summary entry point.
 
-  ┌─ 界面示意 · 示例数据 ───────────── 展开 ┐
-  │  [当前会话]  [项目概览]                  │
-  │  当前会话 · ling-stack                   │
-  │  ▸ 查看变更                              │
+  ┌─ Interface sketch · sample data ─────── Expand ┐
+  │  [Current session]  [Project overview]          │
+  │  Current session · ling-stack                  │
+  │  ▸ View changes                                │
   └─────────────────────────────────────────┘
 
-  两个视图分别服务于会话操作和项目浏览。
+  The two views serve session operations and project browsing respectively.
 ```
 
 | Content | Text | Expand |
@@ -42,15 +42,15 @@ Another approach is to send the HTML as Markdown code blocks and render them dir
 
 ```mermaid
 flowchart LR
-  A["助手提交可视化"] --> B["Daemon 校验活跃 Run 并保存产物"]
-  B --> C["工具返回产物 ID 和 Markdown 引用"]
-  C --> D["助手把引用放在正文中的展示位置"]
-  D --> E["现有会话流程提交消息"]
-  E --> F["Web / Desktop 共享消息块"]
-  E --> G["Mobile 配对会话中的消息块"]
-  F --> H["按消息和会话权限读取产物"]
+  A["Assistant submits visualization"] --> B["Daemon validates the active Run and saves the artifact"]
+  B --> C["Tool returns artifact ID and Markdown reference"]
+  C --> D["Assistant places the reference in the message body"]
+  D --> E["Existing session flow submits the message"]
+  E --> F["Web / Desktop shared message block"]
+  E --> G["Mobile paired-session message block"]
+  F --> H["Read artifact under message and session permissions"]
   G --> H
-  H --> I["隔离预览"]
+  H --> I["Isolated preview"]
 ```
 
 ### Author interface
@@ -78,8 +78,10 @@ When publishing larger files, the assistant uses existing file tools or approved
 
 The returned Markdown form is as follows. Copy it to a separate paragraph in the body of the assistant to locate it.
 
+<a id="ling-visualization-v1-viz_268e8119548048369a4328011c8fe398"></a>
+
 ```markdown
-[界面示意](#ling-visualization-v1-viz_268e8119548048369a4328011c8fe398)
+[Visualization preview](#ling-visualization-v1-viz_268e8119548048369a4328011c8fe398)
 ```
 
 - Identifies top-level, single-link dedicated paragraphs on the Markdown AST of `conversation-ui-core`, excluding quotes, lists, code blocks, and normal links. Provide a shared reference reading function for Daemon authorized reading and client parsing. Parsing turns off this capability by default, and is only enabled by callers that provide real assistant message context. User and system messages only display link labels. Old clients also display labels.

@@ -309,7 +309,7 @@ When media is generated, the channel model can be called; target selection, appr
 ## Default Selection UI
 
 - The model workbench always displays a usage configuration bar without a card frame above the filter and model list, and does not display the redundant "Default Usage" title:
-  `聊天 [下拉] | 图片 [下拉] | 视频 [下拉]`. Labels remain on the same line as the compact dropdown; the three controls directly display the current target, not hidden in more menus or tooltips.
+  `Chat [dropdown] | Image [dropdown] | Video [dropdown]`. Labels remain on the same line as the compact dropdown; the three controls directly display the current target, not hidden in more menus or tooltips.
   When not configured, the productized empty state is displayed, and the user can know the current status without opening the drop-down box.
 - Models imported in batches by custom compatible portals use specific model names in the target inventory, Runner tool, session snapshot and usage drop-down.
   Do not spell the entry name repeatedly into each option; the model with the same name only appends the minimum source information when there is ambiguity, and Workflow directly displays its name.

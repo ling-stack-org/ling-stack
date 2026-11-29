@@ -15,15 +15,15 @@ effective generation and evidence fingerprint. hydrator is generated from these 
 ```text
 origin = terminal_report
 role = context
-turnId = 被报告的 Turn
-reportId = TerminalReport 记录 ID
-sourceRefs = 一个 canonical conversation_item 引用
+turnId = the reported Turn
+reportId = the TerminalReport record ID
+sourceRefs = one canonical conversation_item reference
 ```
 
 `reportId` It belongs to a different identity than the published Item ID and cannot be required to be equal.
 The fork validator should accept this exact variant while maintaining field closure, non-null identity,
 Legal Item sequence/revision and single Item ref. The report cannot be converted into assistant narrative,
-It also cannot accept any origin or run/tool ​​ref due to the new variant.
+It also cannot accept any origin or run/tool ref due to the new variant.
 
 Branch creation is still completed within the original transaction; capture failure leaves no child or seed.
 The child branch reads the frozen payload and does not recapture due to subsequent parent history changes, nor does it inherit execution permissions.

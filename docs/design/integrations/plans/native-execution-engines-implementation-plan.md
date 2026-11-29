@@ -27,17 +27,17 @@ Adopt the approach of "retaining the protocol execution implementation and reusi
 
 ```mermaid
 flowchart TD
-    A[请求与工作区策略] --> B[统一执行选择]
-    B -->|旧 endpoint 请求| X[明确提示迁移，不发起旧网络调用]
-    B -->|Pi 或有效原生绑定| C[主线归属校验与幂等准备]
-    C --> D[持久关联 Run / WorkUnit / Attempt / Thread]
-    D --> E[共享心跳、超时、取消监督]
-    E --> P[Pi 执行]
-    E --> N[现有原生 target 执行]
-    P --> F[确认执行排空与副作用完成]
+    A[Request and workspace policy] --> B[Unified execution selection]
+    B -->|legacy endpoint request| X[Show an explicit migration notice; make no legacy network call]
+    B -->|Pi or valid native binding| C[Mainline ownership checks and idempotent preparation]
+    C --> D[Persist Run / WorkUnit / Attempt / Thread associations]
+    D --> E[Shared heartbeat, timeout, and cancellation supervision]
+    E --> P[Execute Pi]
+    E --> N[Execute the existing native target]
+    P --> F[Confirm execution drain and side-effect completion]
     N --> F
-    F -->|证据完整| G[释放所属资源并处理后续指导]
-    F -->|结果未知| H[保留阻塞与恢复证据]
+    F -->|evidence complete| G[Release owned resources and handle continuation]
+    F -->|result unknown| H[Retain blocking and recovery evidence]
 ```
 
 Agreements that must be maintained:

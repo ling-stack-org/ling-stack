@@ -76,12 +76,12 @@ Node, Bun and `browse` are prepared with the standalone gstack runtime. Chrome a
 
 ```mermaid
 flowchart LR
-  A[插件页] --> B[Daemon 插件管理]
-  C[官方来源或用户选定的安装] --> B
-  B --> D[验证并保留本机版本]
-  D --> E[工作区启用与技能注册]
-  E --> F[任务绑定准确版本]
-  F --> G[Ling Runner 与现有审批]
+  A[Plugin page] --> B[Daemon plugin management]
+  C[Official source or user-selected installation] --> B
+  B --> D[Verify and retain local version]
+  D --> E[Enable in workspace and register skills]
+  E --> F[Bind the exact version to the task]
+  F --> G[Ling Runner and existing approvals]
   D --> F
 ```
 
@@ -95,7 +95,7 @@ flowchart LR
 1. **Upgrade from built-in version.** Retain existing skill snapshots, user changes, approvals, teammate bindings and workspace status. Recheck old `sources/bundled-gstack` caches on demand and reuse the same local file for the same digest. Tasks that have been bound to a version before the first upgrade can be restored according to the original binding. Relevant restoration will be suspended after the plug-in is explicitly disabled in the workspace. New gstack tasks are entered after the user enables the plugin. Existing skill records themselves will not trigger downloading or activation.
 2. **Task fixed version.** Existing bindings continue to record resource manifest summaries, upstream commits, Ling adapted versions, and skill source summaries. Running and pending recovery tasks look for the same generation by snapshot. When missing or damaged, the "Prepare the version used for this task" entry is given to preserve history and artifacts. Only the same version verified by the original digest can continue the task.
 3. **Updates and rollbacks.** The new version enters the temporary storage first, and after passing the verification, the local selection is switched atomically. The workspace publishes the complete skill batch according to this version when the skill is enabled and loaded. If it fails, you can try again. Preserve follow, pin, rollback, existing draft, and archive semantics. Executions that have already been started continue using their own bindings. Network anomalies, concurrent installations, verification failures, and insufficient disk capacity only affect this update.
-4. **Deactivate and uninstall.** Deactivate immediately prevents the current workspace from obtaining new gstack execution permissions, and the ongoing execution is ended through the existing cancellation process. Uninstall revokes availability for new executions and preserves task snapshots, user files, and audits. The plug-in page displays reserved versions for use by other workspaces and pending recovery tasks. Only managed files that are confirmed to have no references can be recycled. When the cross-workspace reference proof is still missing, recycling or updating is postponed and Ling starts as usual. Connected external installations are managed by their original host. [Existing retention rules and migration evidence](../integrations/plugin-independent-packaging.md#原生运行时)
+4. **Deactivate and uninstall.** Deactivate immediately prevents the current workspace from obtaining new gstack execution permissions, and the ongoing execution is ended through the existing cancellation process. Uninstall revokes availability for new executions and preserves task snapshots, user files, and audits. The plug-in page displays reserved versions for use by other workspaces and pending recovery tasks. Only managed files that are confirmed to have no references can be recycled. When the cross-workspace reference proof is still missing, recycling or updating is postponed and Ling starts as usual. Connected external installations are managed by their original host. [Existing retention rules and migration evidence](../integrations/plugin-independent-packaging.md#native-runtime)
 
 ## Implementation sequence and acceptance
 

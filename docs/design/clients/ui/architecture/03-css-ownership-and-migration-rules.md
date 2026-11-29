@@ -56,4 +56,4 @@ selector, hard-coded color and old animation effects are directly deleted; pendi
 
 - `rg` Check for direct colors, legacy classes and Radix imports.
 - Structural changes record CSS line count, selector removal, color literal, `!important` and compatibility class changes.
-- Theme adaptation is a deliverable of new components/modules; covering all built-in themes, background switches and related states, and providing evidence according to [Component Acceptance Threshold](../../component-theme-presentation.md#Acceptance threshold of new modules and themes).
+- Theme adaptation is a deliverable of new components/modules; covering all built-in themes, background switches and related states, and providing evidence according to [Component Acceptance Threshold](../../component-theme-presentation.md#acceptance-threshold-for-new-modules-and-themes).

@@ -314,7 +314,7 @@ The first logical state change of the old runner cancellation has used the origi
 
 Core 554/554 (including 25 suspended items), Contracts 75/75, UI-core 137/137, Web 219/219;
 Daemon cancels isolation/audit 5/5, approval recovery/supervisor 9/9, relevant build/type check passed in this round.
-For details, see [Runtime Life Cycle §7](conversation-user-input-runtime-lifecycle.md#7-u2-c原子等待切片及迟到写入边界2026-09-07)
+For details, see [Runtime Life Cycle §7](conversation-user-input-runtime-lifecycle.md#7-u2-c-atomic-wait-for-slices-and-late-write-boundaries-2026-09-07)
 and Evidence Handover (`user-input-atomic-wait-u2c-handoff-20260907.md`).
 
 Still no problem tools open or routes created. Core cannot replace Host to prove tool/process stopped;
@@ -342,7 +342,7 @@ When the user cancels the work that has been safely yielded, Core atomically clo
 Run/Attempt. HTTP/RPC returns logical cancellation results via typed inputWait, not via old execution write or abort
 Touch successor. Accepted answers remain, unconsumed outbox becomes obsolete; claimed/applied/error consumer rejects.
 There is regression evidence for same-round and different-round sibling isolation, transaction rollback, repeated requests, and SQLite reopen.
-For details, see [Runtime Life Cycle §4](conversation-user-input-runtime-lifecycle.md#4-续接取消与恢复) and
+For details, see [Runtime Life Cycle §4](conversation-user-input-runtime-lifecycle.md#4-continuation-cancellation-and-resume) and
 Cancel slice handover (`user-input-wait-cancellation-u2-handoff-20260907.md`).
 
 Core 594/594, Electron embedded Node special project 54/54, Contracts 75/75, API client 51/51, Web type check passed;
@@ -365,7 +365,7 @@ macOS ARM64 Rust 5/5, build script 19/19, release real process handshake 19/19; 
 All release links are completed, and Windows x64 only performs cargo check. 14 dependencies and 28 license texts entered the artifact manifest.
 The helper does not perform any model tasks and explicitly reports executionSupported/enforcementReady=false.
 This time, the tools were not taken over, the readiness/permissions were not modified, the platform was not initialized, and the app was not updated.
-For details, see [Platform Plan §9.1](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#91-t0-协议与本机构建切片2026-09-07)
+For details, see [Platform Plan §9.1](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#91-t0-protocol-and-native-construction-of-slices-2026-09-07)
 Interface with slices (`native-sandbox-t0-handoff-20260907.md`). Complete T0/T1–T6 and U2/U3/U4/U5 are still not complete.
 
 ### 8.9 T1-A immutable sandbox strategy compilation (2026-09-07)
@@ -374,7 +374,7 @@ Core adds an independent pure policy/path/verification/type module, binds the cu
 Plan Mode write and read-only commands; single directory/network authorization do not replace each other. Keep the old approval restrictions and disable the verified switch.
 Initial 36 items red→green; after completing 4 red tests for real lexical defects, special items 41/41, Core 652/652, and Electron Node 41/41.
 Daemon's full 1484 pass / original 7 fail, no new failures; it is not a sandbox/GUI linkage pass.
-For details, see [Platform Plan §9.2](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#92-t1-a-不可变策略编译2026-09-07)
+For details, see [Platform Plan §9.2](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#92-t1-a-immutable-strategy-compilation-2026-09-07)
 with this handover (`native-sandbox-t1-policy-handoff-20260907.md`).
 Host current authorization/path projection, one-time approved consumption, T2/T3 true execution, T4 full tool takeover and full U/S/G/K/packaged matrix are still not complete.
 
@@ -386,7 +386,7 @@ Independent must-have probes have reappeared: stored workspace hard links can mo
 Therefore this slice is neither a complete filesystem boundary nor a complete OS-stop proof required by U2.
 SDK idle, leader exit or process-group signal cannot be used to cancel the mandatory wait and start the successor.
 
-For details, see [Platform Plan §9.3](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#93-t2-a-macos-实机后端与未通过的边界2026-09-07)
+For details, see [Platform Plan §9.3](../platform/plans/platform-native-sandbox-v1-implementation-plan.md#93-t2-a-macos-real-machine-backend-and-failed-boundaries-2026-09-07)
 and physical evidence handover (`native-sandbox-t2-macos-handoff-20260907.md`).
 T2-B's isolated execution area/controlled writeback and descendant life cycle plan need to be confirmed and verified first; do not weaken the acceptance of this slice without authorization,
 Open capabilities, install additional virtualization components, or request system permissions. The original U2/U3, T1-B/T3–T6 and all matrices are still not complete.
@@ -408,7 +408,7 @@ Open capabilities, install additional virtualization components, or request syst
   Current execution permissions are rechecked and applied acknowledgment is submitted simultaneously. Recovery of an existing successor cannot generate a new Run.
   Host coordinator, real security transfer, API/UI/hydration, N03 and all original acceptances are still pending.
 
-For detailed contracts, see [Runtime Life Cycle §4](conversation-user-input-runtime-lifecycle.md#4-续接取消与恢复),
+For detailed contracts, see [Runtime Life Cycle §4](conversation-user-input-runtime-lifecycle.md#4-continuation-cancellation-and-resume),
 See U1-B Handover (`user-input-delivery-u1b-handoff-20260907.md`) for evidence.
 This is not a packaged GUI test; there are no real model requests, app restarts, real SQLite modifications, or commits/pushes.
 

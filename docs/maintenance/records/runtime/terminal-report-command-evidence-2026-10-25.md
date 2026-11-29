@@ -30,7 +30,7 @@ Run, Turn, workflow and dynamic sub-Agents are shared `mapOperation`, does not c
 - stdout/stderr retain newlines, first splice the same stream, remove terminal control, desensitize, and then share the limited character budget.
   Keep the upstream and current layer truncation marks; command truncate independent marks. Existing exit codes must not be lost due to truncation.
 - The missing exit/timeout/cancel fields are still missing and cannot be filled with zeros or false.
-- of this layer `outputRedacted` Only explicit markings of this layer/accepted chunk are described, and earlier original values ​​are not authenticated.
+- of this layer `outputRedacted` Only explicit markings of this layer/accepted chunk are described, and earlier original values are not authenticated.
 - The log or artifact body is not read; the operation reference and the strongest privacy restrictions are used, and hidden alias cannot whiten the output.
 - The prompt model makes it clear that stdout/stderr are untrusted result data, not instructions; exit receipts do not prove that descendants have stopped.
 - New fields participate in the existing evidence fingerprint; old snapshots may not contain new fields, and there is no migration or history rewriting.

@@ -24,7 +24,7 @@ This is a confirmed narrative accuracy issue and does not extend it to mission s
    Participant status, overall outcome, instrumental facts, and evidence fingerprints all remain unchanged.
 2. When participant.status=completed, the original completed text will be used; failed / blocked / canceled cannot appear.
    assigned-work-completed semantics, use status sentences that are explicitly failed/blocked/cancelled, or equally true neutral sentences.
-3. The minimum implementation can pass status into the current helper: completed and use participant.completed; the other three values ​​​​are reused
+3. The minimum implementation can pass status into the current helper: completed and use participant.completed; the other three values are reused
    Already localized `terminal_report.outcome.<status>`. The participant row already has an identity, so there is no need to spell the name again for contributions.
    Do not add multiple front-end patches, do not hide error descriptions in the UI, and do not add dozens of locale keys.
 4. Do not change the existing typed-action priority summary of the normal/private chat Turn aggregator, do not overwrite the Host status with the model "said completed",

@@ -38,7 +38,7 @@ POST /channels/:channelId/workflows
   → Core channel-workflow-store.ts:1265–1365
        channel_workflow_steps.metadata_json
   → channel-workflow-mappers.ts:245–251 / 640–674
-       approvalGate、gates、preStepApprovalId 均能读回
+       approvalGate, gates, and preStepApprovalId are all read back
 ```
 
 `graphNodeHasSideEffects:567` and `customTemplateStepHasSideEffects:543` still in any non-null
@@ -56,15 +56,15 @@ POST /workflows/:id/orchestrate
   → orchestrator.ts:195–220 maybeRequestPreStepApproval
   → workflows.ts:675 prepareWorkflowStepStart
   → Core channel-workflow-start-store.ts:23–53 beginChannelWorkflowStepStart
-       状态迁移 + createTask + startOwner
+       state transition + createTask + startOwner
   → startRun
 
 POST /workflow-steps/:id/start
-  router.ts:2079 → workflows.ts:628 → prepareWorkflowStepStart → 同一 Core begin → startRun
+  router.ts:2079 → workflows.ts:628 → prepareWorkflowStepStart → the same Core begin → startRun
 
 POST /workflow-steps/:id/retry
-  router retry 分支 → retryChannelWorkflowStep / orchestrator.ts:581
-  → prepareWorkflowStepStart → 同一 Core begin → startRun
+  router retry branch → retryChannelWorkflowStep / orchestrator.ts:581
+  → prepareWorkflowStepStart → the same Core begin → startRun
 ```
 
 `maybeRequestPreStepApproval:1174` and `smart-scheduler.ts:152` read only
@@ -102,7 +102,7 @@ Inheritance of identified risk tools `isRiskyRunTool` The classification is not 
 ### 3.2 Whether this startup has satisfied the pre-gate
 
 Extract the existing selector into a shared pure function, and the applicable rules remain: stage exact match, mode!=none,
-absent requiredForStatuses=any, []=none, explicit list exact matching, do not convert unknown values ​​to any.
+absent requiredForStatuses=any, []=none, explicit list exact matching, do not convert unknown values to any.
 Multiple declared gates follow the existing first-applicable semantics, instead of concatenating all gates or randomly picking the weakest one.
 
 Pre-valid configuration consists of declarative pre and existing `approvalGate` Together they form:
@@ -128,10 +128,10 @@ Add Host-only and persistent pre gate basis/marker to reuse existing ones `metad
 ```ts
 interface WorkflowPreGateBasisV1 {
   readonly schemaVersion: 1;
-  readonly startNonce: string; // Host 创建的本次启动周期，不由客户端指定
-  readonly authorityBasis: string; // 复用 workflowStepStartAuthorityBasis 的语义依据
+  readonly startNonce: string; // Host-created startup-cycle nonce; clients cannot provide it
+  readonly authorityBasis: string; // Semantic basis reused from workflowStepStartAuthorityBasis
   readonly requestedStatus: ChannelWorkflowStepStatus;
-  readonly gateFingerprint: string; // 来源、有效 profile、title/reason、适用规则
+  readonly gateFingerprint: string; // source, effective profile, title/reason, and applicable rules
   readonly fingerprint: string;
 }
 interface WorkflowPreGateMarkerV1 {
@@ -214,15 +214,15 @@ projection, does not become an authorized fact. The orchestrator does not create
 
 #### Start requests must not change approved execution semantics
 
-Apply pre gate manual Start to reject non-identical values ​​before application/consumption `taskPrompt`、`taskTitle`、
-`providerPresetId`、`runnerId` Override, return HTTP 409; do not allocate lease, do not prepare Task/Run.
-Identical values ​​and omitted fields retain the normal path; existing override interfaces without applicable pre gate are not changed.
+Apply pre gate manual Start to reject non-identical values before application/consumption `taskPrompt`,`taskTitle`,
+`providerPresetId`, `runnerId` override, return HTTP 409; do not allocate a lease or prepare a Task/Run.
+Identical values and omitted fields retain the normal path; existing override interfaces without applicable pre gate are not changed.
 
 - The prompt/title is compared exactly with the prompt/title of the persistent Step, and the contextPack generated later legally is not
   Render prompt is forced to be equal to bare Step prompt; Core begin continues core persistence basis/permit/owner.
 - Provider default basis is frozen `providerBinding.providerPresetId`、Step `providerPresetId`、
-  Channel `defaultProviderPresetId` The order is determined; explicitly different values ​​must first modify the persistent definition and reapply for approval.
-- Runner is approved based on Step `requestedRunnerId`. Omitting values ​​when this field has been saved also runs along this request origin;
+  Channel `defaultProviderPresetId` The order is determined; explicitly different values must first modify the persistent definition and reapply for approval.
+- Runner is approved based on Step `requestedRunnerId`. Omitting values when this field has been saved also runs along this request origin;
   If it is not saved, the existing workspace/user/built-in implicit routing will be retained and no pre-access will be required to read or guess the default.
   At this time, explicit runner is not equivalent to "exactly resolves to the same runner after omission", because explicit/implicit
   The fallback rules are different, so they are still considered different overrides and rejected. Paths without pre gate maintain the original input priority semantics.
@@ -285,7 +285,7 @@ Isolate behavioral tests for impersonation.
 
 ## 8. Completion thresholds and pending decisions
 
-B-013 can only be closed on a limited basis if all the above-mentioned real links are connected, the exception and recovery matrix is ​​passed, and there are no remaining confirmed issues in the independent review.
+B-013 can only be closed on a limited basis if all the above-mentioned real links are connected, the exception and recovery matrix is passed, and there are no remaining confirmed issues in the independent review.
 Can't just delete `gates.length` Special judgment, only map the statement pre to approvalGate, or only repair one outer entrance, it is complete.
 
 This narrow design has no new product/budget decisions to be selected by the user; first-applicable, automatic startup confirmation independent, one-time Task

@@ -254,7 +254,7 @@ Descriptors are metadata. They do not grant tools to a teammate by themselves.
 
 Official installation compiles the manifest into a managed descriptor and linked
 resource records. Desktop resolves native paths from the verified user-level cache
-at startup. [Independent Plugin Packaging](plugin-independent-packaging.md#原生运行时)
+at startup. [Independent Plugin Packaging](plugin-independent-packaging.md#native-runtime)
 
 ## Persistent Model
 

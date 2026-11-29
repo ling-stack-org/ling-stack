@@ -24,7 +24,7 @@ new entrance `main/entry.ts` Only load Electron/Node/QA leaf statically:
 Fixed packaging options `LING_DESKTOP_PACKAGE_HUMAN_QA=1`, not an arbitrary Builder config override.
 it only selects `com.lingstack.desktop.human-qa` / `Ling Stack Human QA` / `release/human-qa`；
 Preserve existing source approval, native publication, signatures, final archive checks and `publish: never`。
-QA selection is reviewed before side effects and after configuration import, and illegal values ​​or drifts are rejected.
+QA selection is reviewed before side effects and after configuration import, and illegal values or drifts are rejected.
 Ordinary lanes retain their original identity, configuration, and output directory.
 
 Independent Review Finds Real Office Hooks Never Reviewed `packages/daemon/dist` import executable review constant module;

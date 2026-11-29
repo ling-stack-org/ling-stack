@@ -31,7 +31,7 @@ Processing, streaming, and automatic materialization landed.
 Implemented browser coverage:
 
 1. **Short contextual follow-up**
- - send a terse follow-up such as `继续` after a prior same-channel topic;
+  - send a terse follow-up such as `Continue` (localized token: `继续`) after a prior same-channel topic;
  - assert Ling replies from the current channel context;
  - assert route/context/debug/token implementation details stay out of the default
  transcript.
@@ -333,10 +333,14 @@ For larger extractor slices, add:
 3. **Text/PDF/link extraction**
  - Status: text attachment, public link body, PDF text, and DOCX raw text landed at
  core/daemon level; M5a added automatic current-turn PDF/DOCX attachment triggers.
- - Add P0-8, P0-9, P1-1, P1-2, P1-6, P1-7.4. **Image/automatic Office extraction**
+ - Add P0-8, P0-9, P1-1, P1-2, P1-6, P1-7.
+
+4. **Image/automatic Office extraction**
  - Status: image materialization contract and automatic enqueue landed; provider or
  worker-backed image summarizer remains.
- - Add P0-6, P1-3, P1-4, P1-5.5. **Polish and visual hardening**
+ - Add P0-6, P1-3, P1-4, P1-5.
+
+5. **Polish and visual hardening**
  - Add P2 mobile and visual checks.
 
 ## Open Decisions

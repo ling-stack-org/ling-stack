@@ -222,7 +222,7 @@ Do not bypass source pins or add promotion statistics in advance.
 
 ## Verification Matrix and Implementation Sequence
 
-1.159 Core: temporary real SQLite, two connections, reopen, batch/24h/midnight/callback, config/key rotation,
+1. 159 Core: temporary real SQLite, two connections, reopen, batch/24h/midnight/callback, config/key rotation,
    Dual worker race condition, replay/conflict, pin drift, old 158 bypass, BEGIN/marker/commit failure and no refund.
 2. Daemon: real owned loopback HTTP, final body/header/1024 parameters, single fetch/no redirect/no retry,
    boundedpartial/usage/finish/schema errors, pre/post admission abort, synchronous reentrancy, unknown and true drain.

@@ -15,7 +15,8 @@ This specification only answers "what users see, what they click, and how to kee
 completion and recovery are subject to detailed design.
 
 2026-09-06 Increment to be realized: [Native query capability integration plan](plans/channel-execution-capability-integration-plan.md).
-The first screen uses `icon + 查询本机网络信息 + 非成功状态 + disclosure`; after success, use "Local network information has been queried".
+The first screen uses `icon + Query local network information` + a non-success
+status + disclosure; after success, use "Local network information has been queried".
 Do not display non-existent `exit 0`, do not display tool names repeatedly, and do not create new scorecards for IPs. Expand to display the collection time,
 Interface/IP list, empty result or truncated description; IP is the result text and cannot be automatically turned into a URL or local file jump.
 Use the main color for the main text, the default secondary color for the fact row, and the main color for hover/focus; failure/approval cannot be hidden in the batch.
@@ -38,9 +39,9 @@ Ling does not copy TUI's keyboard layout, colors or provider session; Web/deskto
 
 ```text
 one page
-├── document lane：user/Agent Markdown、段落、list、code、path
-├── fact rail：command/file/tool/approval/participant 的真实动作
-└── shell chrome：header、Composer、EnvironmentPopover、可选 detail dock
+├── document lane: user/Agent Markdown, paragraphs, lists, code, paths
+├── fact rail: real command/file/tool/approval/participant actions
+└── shell chrome: header, Composer, EnvironmentPopover, optional detail dock
 ```
 
 Don't put square cards on everything. The narrative is like a document, the facts are like a small activity row, and the details unfold in place.
@@ -51,9 +52,9 @@ Visual weight is only increased in the waiting/failed/blocked/approval states th
 The default state retains only three visual weights:
 
 ```text
-document lane   = 正文排版（无外框、自然空白）
-fact rail       = 轻量行（icon + 动作 + status）
-attention       = 同一行的 tint/border + 可恢复控件
+document lane   = document typography (no frame, natural whitespace)
+fact rail       = lightweight row (icon + action + status)
+attention       = same-row tint/border + recoverable control
 ```
 
 Implement constraints:
@@ -94,14 +95,14 @@ Semantic grouping, not two left and right columns, nor two scrolling containers:
 
 ```text
 ConversationSurfaceShell
-├─ Header（标题、参与者/模型提示）
-├─ ConversationFeedViewport  ← 唯一纵向 overflow/scroll owner
-│  └─ ConversationTimeline   ← 普通文档流，无纵向 overflow
-│     ├─ document item：自然宽度，最多 760px
-│     ├─ fact row：同一列，动词 + 状态 + disclosure
-│     └─ depth=1 child：左侧 1px rail + 8px inset
-├─ EnvironmentPopover（只绑定 active action）
-└─ Composer（输入和 approval control 的唯一 owner）
+├─ Header (title, participant/model hint)
+├─ ConversationFeedViewport  ← sole vertical overflow/scroll owner
+│  └─ ConversationTimeline   ← ordinary document flow, no vertical overflow
+│     ├─ document item: natural width, up to 760px
+│     ├─ fact row: one column, verb + status + disclosure
+│     └─ depth=1 child: 1px left rail + 8px inset
+├─ EnvironmentPopover (bound only to the active action)
+└─ Composer (sole owner of input and approval controls)
 ```
 
 Page-level hard rules:
@@ -265,7 +266,7 @@ A real turn only allows the following combinations to appear in the UI, and the 
 
 ```text
 document lane
-  Agent: 我先检查解析器，然后运行测试。
+  Agent: I will inspect the parser first, then run the tests.
 
 fact rail
   ⌁ Read src/parser.ts · Succeeded                 [⌄]
@@ -276,7 +277,7 @@ result lane
   Result · Succeeded · 2 files changed · tests passed                 [⌄]
 
 nested rail (depth=1, same registry)
-  Engineer  我会复核失败用例。
+  Engineer  I will review the failing case.
             ▣ Run pnpm test -- --filter parser · Failed · exit 1  [⌄]
 ```
 
@@ -360,10 +361,12 @@ And depth-1 child can only call this set of trust adapters.
 ## 6. Batches and disclosures
 
 ```text
-▣  Ran 4 commands · 28s                      [展开]
+▣  Ran 4 commands · 28s                      [Expand]
    └─ pnpm lint                 exit 0 · 4.1s
    └─ pnpm test                 exit 0 · 9.8s
 ```
+
+Here `[Expand]` is the localized expansion control label.
 
 Batch is collapsed by default, and exact child order is restored after expansion. It has no independent completion state; batch number
 Not participating in fan-in. Cross Agent, run, attempt, retry, workflow step, approval, failed action or
@@ -415,7 +418,7 @@ Display fan-in conclusion after blocked; "Sub-Agent is ready" is not completion 
 The child Agent's narration is a plain `agentMessage`, not a system state, nor a summary of facts. For example:
 
 ```text
-Engineer  我发现 parser.ts 的边界条件可能导致空 token。
+Engineer  I found that parser.ts may mishandle the empty-token boundary.
           ▣ Run pnpm test -- --filter parser · Succeeded · exit 0
           ▱ Edited parser.ts · +6 -1
 ```
@@ -592,7 +595,7 @@ ConversationTimeline
 └─ SubAgentActivity -> participant rail + ConversationTimeline(depth=1)
 
 Composer / approval gate
-└─ allow / deny / stop / retry controls（各自唯一 owner，Timeline 不复制按钮）
+└─ allow / deny / stop / retry controls (one owner each; Timeline does not duplicate buttons)
 ```
 
 `NormalConversationFeed`, `TeammatePrivateChatFeed` and channel components can only pass items, policy,
@@ -630,10 +633,10 @@ Adjust colors and spacing.
 ### 13.1 Four moments, only one historical owner
 
 ```text
-首屏加载       -> document skeleton（不造假 action）
-动作进行中     -> 同一 fact row：动词 + Working + bounded tail
-动作结束       -> 同一 fact row：Succeeded/Failed/Cancelled + disclosure
-重连/重启恢复  -> 同一 fact row：短暂 Reconnecting，恢复后原地清除
+Initial load       -> document skeleton (no fabricated action)
+Action in progress -> same fact row: verb + Working + bounded tail
+Action completed   -> same fact row: Succeeded/Failed/Cancelled + disclosure
+Reconnect/restart  -> same fact row: brief Reconnecting, cleared in place after recovery
 ```
 
 `ConversationTimeline` is the only historical owner of the four moments. Composer, EnvironmentPopover,
@@ -715,11 +718,11 @@ fan-in or retry selection. The collapse of successful history is a reversible di
 The same `agentMessage` can contain multiple content parts, and the semantic structure must be maintained:
 
 ```text
-paragraph -> 自然换行与段落间距
-list      -> 真实 ul/ol marker
-code      -> fenced code、语言标签、copy、保留缩进换行
-fileRef   -> basename + icon；hover/focus 完整路径；Host capability 后才可打开
-link      -> http/https 安全链接
+paragraph -> natural wrapping and paragraph spacing
+list      -> real ul/ol marker
+code      -> fenced code, language tag, copy, preserved indentation and line breaks
+fileRef   -> basename + icon; full path on hover/focus; opens only after Host capability
+link      -> safe http/https link
 ```
 
 Unclosed code fence uses plain monospace first in the streaming stage and then highlights it after parsing is completed; it will be retained if parsing fails.
@@ -895,10 +898,10 @@ Audit; do not press the text into one line or treat the code as an ordinary para
 ### 15.5 Nested Agent Display
 
 ```text
-Engineer ─┐  我先检查 parser 的 token 边界。
+Engineer ─┐  I will inspect the parser token boundary.
           ├─ ⌁ Read parser.ts · Succeeded
           ├─ ▣ Run parser test · Failed · exit 1
-          └─ 我定位到空 token 分支。
+          └─ I located the empty-token branch.
 ```
 
 participant lifecycle is only displayed once; sub-Agent narration uses normal `agentMessage`, real action
@@ -944,12 +947,12 @@ reply turn
   └─ agentMessage(role=reply_result)
 
 execute turn
-  ├─ agentMessage(role=narration)          可有多条，解释过程
-  ├─ fact rows                             真实 command/file/tool evidence
+  ├─ agentMessage(role=narration)          may have multiple entries, explains the process
+  ├─ fact rows                             real command/file/tool evidence
   └─ outcome slot
-      ├─ Finalizing result                 report publication 尚未完成
+      ├─ Finalizing result                 report publication is not complete
       ├─ terminalReport                    highest committed generation
-      └─ diagnostic(blocked)               publication/join 失败
+      └─ diagnostic(blocked)               publication/join failed
 ```
 
 `execution_summary` is the final text of the provider and does not have a second visible result. TerminalReport
@@ -976,15 +979,15 @@ Brand colors; cannot restore the old WorkCell or right bubble for the purpose of
 | Composer | After the timeline, fixed input area | Input, stop, retry, approval | Control actions, do not own historical facts | action summary, stdout, result repetition |
 
 The visual state only uses the closed set of shared mappers: `Queued`, `Working`, `Waiting`, `Waiting for
-approval`、`Succeeded`、`Failed`、`Cancelled`、`Blocked`。图标、文本、`aria-label` and
+approval`, `Succeeded`, `Failed`, `Cancelled`, and `Blocked`. Icons, text, `aria-label`, and
 `data-conversation-timeline-status` must express the same state; the color is just a tint.
 
 #### 15.9.1 First screen information density and folding threshold
 
 ```text
-1–2 个相邻安全终态 action  -> 直接显示两行以内的 fact row
-≥3 个相邻、同 lineage、安全终态 read/command -> 一个 batch header
-active/failed/waiting/approval/consequential -> 独立 row + bounded detail
+1–2 adjacent safe-final actions -> show a fact row directly, at most two lines
+≥3 adjacent safe-final read/command items with the same lineage -> one batch header
+active/failed/waiting/approval/consequential -> independent row + bounded detail
 ```
 
 The success history does not set a fixed height; a single detail preview can be up to 240px, and stdout/stderr can be up to 40 lines/8KiB.
@@ -1025,12 +1028,12 @@ card. Implementers only need to combine the following three visual primitives: `
 
 ```text
 DocumentBlock
-  author/meta（可选）
-  Markdown body（段落、list、quote、code、link、path）
+  optional author/meta
+  Markdown body (paragraph, list, quote, code, link, path)
 
 FactRow
   16px icon · Host-derived verb + safe target · text status · one disclosure
-  optional bounded detail（原地展开）
+  optional bounded detail (expanded in place)
 
 ResultRow
   check/alert icon · Result · status · counters · one disclosure
@@ -1071,11 +1074,11 @@ It is only used as an auxiliary, and cannot rely on red, green or spinner to let
 ### 16.4 Floating windows, input areas and completion results
 
 ```text
-EnvironmentPopover（active action 时存在，最多两行）
+EnvironmentPopover (present while an action is active, at most two lines)
   Working · Engineer editing parser.ts
   ling-stack · feature/transcript
 
-Composer（固定在 feed 之后）
+Composer (fixed after the feed)
   draft / send / stop / retry / approval controls
 ```
 
@@ -1110,17 +1113,17 @@ The point of reference for Codex is information layering and renderer boundaries
 There are three visible primitives; `NestedRail` is the layout wrapper, not the fourth set of message components:
 
 ```text
-DocumentBlock = author/meta（可选） + Markdown AST
-FactRow       = 16px icon + Host 动词/目标 + 文本状态 + 一个 disclosure
-ResultRow     = check/alert + Result + outcome/counters + 一个 disclosure
+DocumentBlock = optional author/meta + Markdown AST
+FactRow       = 16px icon + Host verb/target + text status + one disclosure
+ResultRow     = check/alert + Result + outcome/counters + one disclosure
 ```
 
 ### 17.1 First screen and folding algorithm
 
 ```text
-1–2 个相邻、安全终态、同 lineage 的 read/command -> 普通 fact row（最多两行）
-≥3 个相邻、安全终态、同 lineage 的 read/command -> 一个可逆 batch header
-active / waiting / approval / failed / cancelled / blocked / consequential -> 永不隐藏
+1–2 adjacent safe-final read/command items with the same lineage -> ordinary fact row (at most two lines)
+≥3 adjacent safe-final read/command items with the same lineage -> one reversible batch header
+active / waiting / approval / failed / cancelled / blocked / consequential -> never hidden
 ```
 
 The bounded preview of a single detail is ≤240px by default; command stdout/stderr can be up to 5 lines/800 on the first screen
@@ -1210,7 +1213,7 @@ Agent child reuses parent Thread + participant span, and cannot implement both a
 ```text
 Host evidence -> atomic item -> optional reversible batch -> one Timeline row
 model text   -> DocumentBlock only
-active run   -> EnvironmentPopover (最多两行，不进历史)
+active run   -> EnvironmentPopover (at most two lines, excluded from history)
 ```
 
 It is forbidden to retain `renderItem`, old WorkCell, right square bubble, second scroll area or outer summary in the implementation.
@@ -1226,18 +1229,20 @@ The sub-Agent only adds a title, participant label and 1px rail to the outer lay
 ```text
 Ling / normal                         Ling / channel · 2 participants
 ──────────────────────────────       ──────────────────────────────
-我先检查 parser.ts。                  Engineer
-                                      我先检查 parser.ts。
+I will inspect parser.ts.              Engineer
+                                      I will inspect parser.ts.
 ▣ Read parser.ts · Succeeded [⌄]       ▣ Read parser.ts · Succeeded [⌄]
                                       QA
-然后运行测试。                         我会复核测试输出。
+Then I will run the tests.             I will review the test output.
 ▣ Run pnpm test · Working [⌄]          ▣ Run pnpm test · Succeeded · exit 0 [⌄]
 ✓ Result · Succeeded · 1 check [⌄]      ✓ Result · Succeeded · 1 check [⌄]
 ──────────────────────────────       ──────────────────────────────
-EnvironmentPopover（运行中时）         EnvironmentPopover（运行中时）
+EnvironmentPopover (while running)    EnvironmentPopover (while running)
 Working · Engineer editing parser.ts   Working · Engineer editing parser.ts
 ling-stack · feature/transcript         ling-stack · feature/transcript
 ```
+
+In this localized example, the parenthetical label means "while running."
 
 Visually it must meet:
 

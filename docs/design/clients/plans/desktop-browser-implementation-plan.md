@@ -141,14 +141,14 @@ It cannot be copied directly. Missing external dependencies and dynamic subcontr
 
 ```mermaid
 flowchart LR
-  UI[共享聊天与 Browser 工作区] -->|typed capability / 人工操作| Shell[Desktop Browser runtime]
-  Agent[Ling Agent] --> Approval[现有 MCP 绑定与审批]
+  UI[Shared chat and Browser workspace] -->|typed capability / user operation| Shell[Desktop Browser runtime]
+  Agent[Ling Agent] --> Approval[Existing MCP binding and approval]
   Approval --> Broker[daemon Browser broker]
-  Broker <-->|认证命令 / 代际 / 取消| Shell
-  Shell --> Page[沙箱 WebContentsView 与独立 profile]
-  Broker --> Evidence[现有运行事件与 artifact]
+  Broker <-->|authenticated command / generation / cancellation| Shell
+  Shell --> Page[Sandboxed WebContentsView and independent profile]
+  Broker --> Evidence[Existing run events and artifacts]
   Evidence --> UI
-  Chrome[现有 Chrome 工具] --> Extension[Native Host 与 Chrome 扩展]
+  Chrome[Existing Chrome tools] --> Extension[Native Host and Chrome extension]
 ```
 
 - **Desktop main** has Chromium session, actual page/tab, layout and focus, navigation interception,

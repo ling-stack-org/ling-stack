@@ -1,7 +1,7 @@
 # A32: Recoverable Seedance single poll operation deadline
 
 Status: Single deadline, local generation abort and complete Daemon bounded drain are connected;
-The real business recovery counterexample has been reproduced and the fix is ​​being verified. Neither this article nor the targeted tests are packaged App acceptance.
+The real business recovery counterexample has been reproduced and the fix is being verified. Neither this article nor the targeted tests are packaged App acceptance.
 
 ## Root cause confirmed
 

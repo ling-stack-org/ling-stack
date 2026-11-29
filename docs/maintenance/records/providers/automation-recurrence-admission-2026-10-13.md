@@ -12,7 +12,7 @@ Date: 2026-10-13. Scope: A09 RRULE, immutable anchors, draft acknowledgements, a
 
 ## limited rules contract
 
-support `MINUTELY`、`DAILY`、`WEEKLY` Limited subset of the implementation with INTERVAL, BYDAY, BYHOUR, BYMINUTE, BYSECOND, WKST; MINUTELY does not support BY* and WKST. Duplicate/unknown fields, ordinal BYDAY, COUNT, UNTIL, DTSTART and illegal values ​​are explicitly rejected without declaring the full RFC 5545.
+support `MINUTELY`, `DAILY`, `WEEKLY`. This is a limited subset of the implementation with INTERVAL, BYDAY, BYHOUR, BYMINUTE, BYSECOND, and WKST; MINUTELY does not support BY* and WKST. Duplicate/unknown fields, ordinal BYDAY, COUNT, UNTIL, DTSTART, and illegal values are explicitly rejected without declaring the full RFC 5545.
 
 1. persistence `createdAt` is the phase and creation lower limit,`updatedAt` Not involved in scheduling. The query is strictly after and no 999ms grace is given.
 2. DAILY/WEEKLY uses the timezone local calendar; WKST of WEEKLY defaults to Monday, and when BYDAY is omitted, the week of the creation day is taken.

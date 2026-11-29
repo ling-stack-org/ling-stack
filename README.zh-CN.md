@@ -3,7 +3,7 @@
   <p><strong>不同模型，同一个项目。</strong></p>
   <p>为 AI 队友选择各自的模型，在同一个本地工作区查看对话、工具审批和结果。</p>
   <p>
-    <a href="docs/community/first-project-review.md#中文快速说明"><strong>试一次项目评审</strong></a> ·
+    <a href="docs/community/first-project-review.md#chinese-quick-instructions"><strong>试一次项目评审</strong></a> ·
     <a href="#从源码启动">从源码启动</a> ·
     <a href="docs/getting-started.md">入门指南</a> ·
     <a href="#跨设备路线图">设备路线图</a> ·
@@ -30,7 +30,7 @@
 
 *英文 Web 界面，使用基于 Team Notes 的预置示例对话。* [查看原始截图](docs/assets/ling-project-review-channel-fixture.jpg)。
 
-按[第一次项目评审指南](docs/community/first-project-review.md#中文快速说明)完成一次仅讨论的评审。
+按[第一次项目评审指南](docs/community/first-project-review.md#chinese-quick-instructions)完成一次仅讨论的评审。
 使用自己的模型配置和 API key，模型费用由供应商计收。
 
 ## 跨设备路线图

@@ -197,7 +197,7 @@ offline outside the repository. `quality` validates the assurance and build sele
 must succeed, unselected may skip, and failed, cancelled, missing, or invalid selectors are
 rejected. Draft/full-ci rules remain unchanged. Reports and direct logs upload as
 `ci-framework-assurance` for seven days without uploading the consumer/toolchain tree or tarball.
-See [the complementary implementation record](../design/platform/plans/ling-framework-complementary-implementation-plan.md#9-交付记录与完成判定).
+See [the complementary implementation record](../design/platform/plans/ling-framework-complementary-implementation-plan.md#9-delivery-records-and-completion-determination).
 
 Linux CLI package tests run a real Daemon lifecycle and the new-workspace doctor check. A new
 workspace without a provider is expected to return diagnostic exit code 4. The build job creates

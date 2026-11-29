@@ -22,7 +22,7 @@ Previously packaged acceptance HEAD was consistent with main. This is not an old
 - Ordinary sessions retain the existing proven thread/draft binding and permission selection control logic, and only change the shared UI import.
 - Task Inspector removes the old sandbox editor, displays a read-only permission summary and jumps to the default authorization page for settings.
 - Parse the menu when the confirmation box returns focus `aria-labelledby`, logging persistent triggers instead of menu items about to be unloaded.
-- Settings saves the default values ​​of the current workspace. There is no addition of machine-level authorization and no merging of three sessions.
+- Settings saves the default values of the current workspace. There is no addition of machine-level authorization and no merging of three sessions.
   Authorization scope, no changes to Daemon, SQLite, real permission data, or snapshots of running tasks.
 
 ## evidence

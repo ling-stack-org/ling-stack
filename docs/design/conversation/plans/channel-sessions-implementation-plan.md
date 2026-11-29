@@ -13,10 +13,10 @@ Organize existing channel master chats and named branches into "Channel → Mult
 The current implementation is located in an isolated workspace, protecting the original workspace WIP; design, implementation, and directed regression are advanced simultaneously, and no user production
 Database migration is performed. Source code PRs/merges are documented separately from package releases; plans do not replace user authorization required for external operations.
 
-This design supplement has been determined [interface wireframe, all session directories, status feedback and keyboard layout](../channel-sessions-detailed-design.md#45-Interface wireframe and navigation).
+This design supplement has been determined [interface wireframe, all session directories, status feedback and keyboard layout](../channel-sessions-detailed-design.md#45-interface-wireframe-and-navigation).
 These are implementation and acceptance goals, and the entire set of interactions cannot be marked as passed just because some components are present.
 
-Dependency order: `S0 契约 → S1 存储与 API → S2 上下文与执行归属 → S3 Web 集成 → S4 联合验收`.
+Dependency order: `S0 contract → S1 storage and API → S2 context and execution ownership → S3 Web integration → S4 joint acceptance`.
 Each slice must be delivered after its dependencies are completed; you cannot just change "branch" to "session" and mark the feature as complete.
 Protect existing WIP during development; if implementation needs to be isolated, use a suitable independent workspace and do not reset the current checkout.
 

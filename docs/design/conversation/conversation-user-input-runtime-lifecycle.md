@@ -4,7 +4,7 @@ Status: Existing U0-S/U2/U3 slices and three-surface source input capture have b
 Date: 2026-09-07
 Baseline: 284f8c3c05f468a256adb4cee64c4455da834a4b + current recovery branch WIP.
 
-This article refines [Joint Design §5](conversation-user-input-and-sandbox-integration.md#5-runner-暂停定向恢复与多-agent),
+This article refines [Joint Design §5](conversation-user-input-and-sandbox-integration.md#5-runner-suspension-directed-recovery-and-multi-agent),
 Does not replace the original G/packaged/K/U/S matrix of [Master Plan](plans/conversation-codex-style-transcript-implementation-plan.md).
 U2-P did not add state at that time; subsequently U2-C has added `yielded` / `waiting_for_input` and atomic pause storage, see §7.
 The question tool, public creation of routes, and complete Runner/Host suspension and recovery are still not connected, and partial testing cannot be regarded as complete capability delivery.

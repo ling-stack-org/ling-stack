@@ -525,7 +525,7 @@ The next step is still to get a readable new screenshot, verify the new package 
 
 The continuation point above about "can't get the new pack GUI" is outdated. The current quarantine QA App is
 `$HOME/Applications/Ling Stack E6 QA Artifact Review 20260924.app`，
-Launch the executable file for the App `Contents/MacOS/Ling Stack`（PID `96028`），userData
+Launch the executable file for the App `Contents/MacOS/Ling Stack` (PID `96028`), userData
 for `/private/tmp/ling-e6-qa-data-20260924-AnWEvK`. ZIP SHA-256 for
 `f7505b1801d4937fcd978efa6bc66528989ac598e75bcbccbae6d6e5dc5e372c`，
 copy `app.asar` SHA-256 is
@@ -636,8 +636,9 @@ Independent QA copy `$HOME/Applications/Ling Stack E6 QA Compact Review.app`
 Re-signed ad-hoc,`codesign --verify --deep --strict` pass.
 
 When a new package reopens the same isolation history, the latest report of a single root Timeline is static
-`任务已完成。`, no empty expansion, duplicate status and jump to latest buttons; copy is only displayed after hover.
-After the actual click, the system clipboard is `# 任务已完成。`. Run/Attempt, command actionId,
+`任务已完成。` ("Task completed."), with no empty expansion, duplicate status, or jump-to-latest
+buttons; the copy action is shown only after hover. After the actual click, the system clipboard is
+`# 任务已完成。` ("# Task completed."). Run/Attempt, command actionId,
 Host tool_The SQLite relationship start/update/end to TerminalReport generation 1 is aligned.
 New package screenshots, semantic status, lineage, desensitization event summary and `simulation=false` List at
 `/private/tmp/ling-e6-qa-evidence-20260924/case-12-compact-zh-outcome/`。
@@ -700,7 +701,7 @@ exist `codex/e6-safe-continuation@3ffd2681` Re-execute the current source code g
   `5c7b16524c6dd384350d8da279edf28bc300d0b4074403b6054f41b532d6714a`；
   Main program SHA-256 `5eaf479a442c815b1c0bbe5943c202011a031078f8c876b592fe0bbdfaebc2df`。
   `codesign --verify --deep --strict` pass. These hashes identify new builds for this round and cannot be compared with previous
-  A copy of QA or a previous ZIP remix is ​​installed.
+  A copy of QA or a previous ZIP remix is installed.
 - The approval post-commit callback originally relied on Run, workflow, and media serially; now the three are independent
   owner are tried, any failure will still return the persisted decision and deferred reconciliation status by the route.
   Added owner isolation test, approved post-commit orientation 4/4 passed. Same process deferred automatically retries
@@ -953,7 +954,8 @@ final state and `find` Regarding risks, the model’s response acknowledged two 
 GUI screenshot at `/private/tmp/ling-e6-qa-evidence.VzZ9J0/`, Run is
 `simulation=false` of real packaged App operations, not yet covering all 12 categories of packaged acceptance cases.
 
-The round also found that the risk summary was only `find: <工作区路径>`, not exposed explicitly in RunEvent
+The round also found that the risk summary was only `find: <工作区路径>` (the captured
+"workspace path" placeholder), not exposed explicitly in RunEvent
 `Validation failed ... pattern: must have required properties pattern`, so the model
 Misattributed to environmental/endpoint risks. The source code has been appended with strict format required parameter verification summary projection.
 Only the tool name and field name are retained, and the original tool output is not copied to the report or subsequent context; regression testing
@@ -1006,10 +1008,12 @@ Multiple Agent fan-in, private chat/channel consistency, long history and narrow
 ### 2026-09-25 packaged acceptance N-01: The naked URL swallows Chinese sentences, the source code has been repaired, and the GUI needs to be repackaged
 
 Continue to create a standalone normal session in the same old packaged client, real composer input titles, paragraphs, lists,
-inline/fenced code、`https://example.com；以及本地文件路径 .../todo.py`。
+inline/fenced code, the URL `https://example.com`, and the local path `.../todo.py`; the
+captured input literal was `https://example.com；以及本地文件路径 .../todo.py` ("; and a local file path").
 The assistant's title/paragraph/list/code block and local file chip have their own structures in the GUI, but user messages
-Bundle `；以及本地文件路径` After swallowing the web link, the AX target becomes
-`example.xn--com;-e65fpdu52b44gj2uxxnjiejv1m`；**Didn't click on this error link**。
+The bundle's captured `；以及本地文件路径` text ("; and a local file path") was swallowed with the
+web link, and the AX target became
+`example.xn--com;-e65fpdu52b44gj2uxxnjiejv1m`;**Didn't click on this error link**.
 The screenshot of the old package is `/private/tmp/ling-e6-qa-evidence.VzZ9J0/n01-malformed-url-before-fix.png`
 （SHA-256 `53a61e14d7e29fcc69555ee9c9bd3da832d7ab3bec2c3d9dfeea4bec8e846591`）。
 SQLite `conversation_items` the original `body` Correct, not overwritten; composer parser is also correct
@@ -1046,7 +1050,8 @@ History, the native screenshot after restarting the N-01 typesetting session is
 `/private/tmp/ling-e6-qa-evidence.VzZ9J0/n01-new-package-reopen-real.png`
 （SHA-256 `c3781bc819cc1a09cf9b6f4f76574982558f615e1d37f44a488c79d8edd41946`）。
 AX tree appears simultaneously `AXLink (example.com) [help="https://example.com"]`,independent
-`；以及本地文件路径` text and `todo.py` File button; old version of mistakenly created punycode link
+the captured `；以及本地文件路径` text ("; and a local file path") and `todo.py` File button;
+the old version's mistakenly created punycode link
 no longer appears and the external link is not clicked. Titles, independent paragraphs, numbered lists, inline code,
 `python` Code blocks also maintain structure. This will only display the naked URL/Chinese boundary of N-01 and reopen it.
 Marked as true packaged GUI partially passed; N-01 remaining assertions and packaged acceptance other case IDs still to be itemized
@@ -1215,7 +1220,7 @@ The Chinese approval mode in the new package still displays in English `Help me 
 `@ling-stack/localization` Compilation directory, specification `zh-CN.json` The key is missing;
 The regression test for the newly added compilation directory before the revision was in English and failed. The key has been added in the standard en-US/zh-CN directory.
 The remaining 53 directories only have mechanical synchronization keys, source revision and source hash, and retain the original translations.
-The automatic translation service connection timed out, so the new key temporarily falls back to English in other languages ​​and does not pretend to be a complete translation.
+The automatic translation service connection timed out, so the new key temporarily falls back to English in other languages and does not pretend to be a complete translation.
 
 After repair `@ling-stack/localization` Directory check 55/55, 6547 keys, test 11/11;
 Web `check:i18n`、`git diff --check`、macOS `package:mac` All passed. New ZIP SHA-256
@@ -1840,8 +1845,9 @@ Set of four pieces of evidence, and then advance N-02’s real read×3, command 
 H2 also requires automatic compression and failure/cancellation/restart to be combined in the same real Host Run without repeated side effects.
 Previous full-scale single tests of Core/Daemon/Runner, screenshots of old packages, or partial results of this round of N-01 cannot be regarded as packaged acceptance.
 Replenishing the certificate in the same round: the copy button of the short answer appears after pointing to the message; the background AX/pixel click does not write to the clipboard,
-Read back after a previously allowed brief foreground click `收到`, the QA App will then return to the background.`N-01/` Already made up
-`case.json`、`semantic-state.json`、`lineage.json`、`logs.redacted.txt`, which is unknown
+Read back after a previously allowed brief foreground click `收到` ("Received"), the QA App
+will then return to the background. The `N-01` `case.json`, `semantic-state.json`,
+`lineage.json`, and `logs.redacted.txt` files have already been prepared, but their state is unknown;
 The renderer/viewport field is clear `null`, the whole is still `not_run`, do not pretend that the documents are complete and pass the assertion.
 Then macOS switches to another Space, and the driver returns to window 832 `off_space_or_ax_unresolved` and
 Rejecting background operation; N-02 has not sent the prompt. Three input files without sensitive data have been prepared in the isolated QA workspace,
@@ -1878,7 +1884,7 @@ The hybrid joint testing is still not completed. The private chat layout on the 
 
 Old package real command `run_9c2f0167-09e7-4efe-aae5-54018bd3de25` three short segments of output until the end of the command
 Just generated one `tool_update`. The root cause is that the Daemon command output is fixed at 256 characters before desensitization, and short lines are always left in
-buffer. Full security rows are now desensitized and issued immediately; cross-row Authorization values ​​and explicit multi-row keys are still retained until
+buffer. Full security rows are now desensitized and issued immediately; cross-row Authorization values and explicit multi-row keys are still retained until
 Security boundaries. Special first red then green, 21/21; Daemon full volume 2067/2067 and `build:ci` pass.
 
 New macOS package ZIP SHA-256 `05609198520ab31cbc2bd2ce747a7dd471ac06c316957ef1b70d2868ff921d32`，

@@ -301,7 +301,7 @@ Subsequent status (2026-10-29): The same real macOS QA package reopens the new p
 
 ## Execution and Delivery Record Method
 
-Each execution is appended to the original owning plan or the independent evidence file of this item: `ID → 本次精确源码/构建 → 改动 → 验证 → 结果 → 未完成项`. This table remains a snapshot comparison and does not carry a new long-term progress account.
+Each execution is appended to the original owning plan or the independent evidence file for this item: `ID → exact source/build for this run → changes → verification → result → unfinished items`. This table remains a snapshot comparison and does not carry a new long-term progress account.
 
 1. **New capabilities**: A03 and A06 are first split into small changes according to existing component/storage boundaries; A07 can only be changed when the actual path or remount difference is established.
 2. **Ability to close up**: Group A/B will read the existing evidence first and only fill in the uncovered scenes or fix new recurring problems. Neither the document's old status, nor the screenshot title, nor a single status string are sufficient to reopen completed work.

@@ -20,10 +20,10 @@ DiffViewer / ImageReviewEditor
            v
 ReviewDraftController -- localStorage (cwd + conversation owner)
            |
-           + --> Composer feedback shelf
+           +--> Composer feedback shelf
            |       |
            |       v
-           + --> fileRefs[].annotation + existing attachments
+           +--> fileRefs[].annotation + existing attachments
                        |
                        v
              stream / queued follow-up

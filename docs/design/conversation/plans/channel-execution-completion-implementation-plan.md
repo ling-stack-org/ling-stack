@@ -46,7 +46,7 @@ set of steps that happens to exist.
 
 The 2026-08-15 packaged amendment closes a narrower false-negative: an accepted request
 that names an executable but leaves argument construction to the Agent must not be stored
-as an exact command equal to the natural-language token. `Node 调用 ...` therefore
+as an exact command equal to the natural-language token. `Node 调用 ...` ("invoke Node ...") therefore
 materializes executable identity `node`, while an explicit `node app.js` remains an exact
 command. The Completion Gate remains strict; only the planned match policy changes.
 

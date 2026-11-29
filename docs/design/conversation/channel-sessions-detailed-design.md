@@ -11,8 +11,8 @@ Code and test anchors: See "Pre-implementation baseline and delivery entry" and 
 Related docs:
 
 - [Implementation plan](plans/channel-sessions-implementation-plan.md)
-- [Interface wireframe and navigation](#45-界面线框与导航)
-- [Interaction status and feedback](#47-交互状态与反馈)
+- [Interface wireframe and navigation](#45-interface-wireframe-and-navigation)
+- [Interaction status and feedback](#47-interaction-status-and-feedback)
 - [Conversation Surface Taxonomy](conversation-surface-taxonomy.md)
 - [Channel Conversation Continuity v2](channel-conversation-continuity-v2.md)
 - [Conversation Surface Contract](conversation-surface-contract.md)
@@ -65,13 +65,13 @@ Source code behavior, automated verification, real interface and release package
 ## 3. Product model and naming
 
 ```text
-工作区
-├── 普通对话
-└── 频道：Ling 开发              共享设置、目录、队友与资料
-    ├── 默认会话               原频道主聊天，保留历史
-    ├── 登录问题排查           独立对话
-    ├── 频道界面优化           独立对话
-    └── 发布准备               独立对话
+Workspace
+├── Normal conversation
+└── Channel: Ling Development       Shared settings, directory, teammates, and resources
+    ├── Default session             Original channel chat; history retained
+    ├── Login troubleshooting       Independent conversation
+    ├── Channel UI refinement       Independent conversation
+    └── Release preparation         Independent conversation
 ```
 
 | Concept | Name seen by users | Responsibilities |
@@ -170,19 +170,19 @@ Entry, nor package permanent deletion as archive. If it is open for deletion lat
 The picture below is a structural wireframe, representing the target interaction, not a screenshot of the running interface; buttons and state graphics use existing shared components.
 
 ```text
-侧栏                             主工作区
-┌──────────────────────────┐    ┌────────────────────────────────────────────┐
-│ 频道                     │    │ Ling 开发 / 登录问题排查      [会话菜单] │
-│                          │    ├────────────────────────────────────────────┤
-│ [展开] Ling 开发  [+] [⋯] │    │ 当前会话的消息、工具过程、审批与产物      │
-│   默认会话        默认   │    │                                            │
-│ > 登录问题排查    运行中 │    │                                            │
-│   频道界面优化    未读   │    │                                            │
-│   发布准备       待审批 1│    ├────────────────────────────────────────────┤
-│   查看全部会话           │    │ 当前会话的输入与附件                [发送] │
-│                          │    └────────────────────────────────────────────┘
-│ [收起] 客户支持  [+] [⋯] │
-└──────────────────────────┘
+Sidebar                                   Main workspace
+┌─────────────────────────────────┐      ┌──────────────────────────────────────────────┐
+│ Channel                         │      │ Ling Development / Login troubleshooting     │
+│                                 │      │                                  [Session menu]│
+│ [Expand] Ling Development [+]   │      ├──────────────────────────────────────────────┤
+│   Default session     default   │      │ Messages, tool activity, approvals, and      │
+│ > Login troubleshooting running │      │ artifacts for the current session            │
+│   Channel UI refinement unread  │      │                                              │
+│   Release preparation approval 1│      ├──────────────────────────────────────────────┤
+│   View all sessions             │      │ Current input and attachments          [Send]│
+│                                 │      └──────────────────────────────────────────────┘
+│ [Collapse] Customer Support [+] │
+└─────────────────────────────────┘
 ```
 
 The channel row maintains the container hierarchy: the expansion control, channel name, new session button, and channel menu hit independently and do not interact with each other.
@@ -201,15 +201,15 @@ The sidebar is missing its selection. Temporary new session drafts also retain o
 The new session main area uses the existing composer without popping up the required name dialog first:
 
 ```text
-Ling 开发 / 新会话
+Ling Development / New session
 
-开始一个新会话
-此会话使用频道的设置和资料，拥有独立的聊天记录。
+Start a new session
+This session uses the channel's settings and resources and has an independent history.
 
-会话名称（可选）  [输入名称；留空时按首条消息命名]
+Session name (optional)  [Enter a name; leave blank to use the first message]
 
-[ 输入要处理的事项，或添加附件……              ]
-[附件]                                      [发送]
+[ Enter a task to handle, or add an attachment…             ]
+[Attachment]                                  [Send]
 ```
 
 Drafts that have not yet been persisted do not display the archive or recovery menu, and the name is edited directly in the main area; after being persisted, both the title area and the sidebar are displayed.
@@ -230,15 +230,15 @@ Name; unconfirmed creation requests are still recognized after restoring the app
 Sessions in this channel do not open a full workspace search, nor do they change the channel configuration. The layout is fixed to:
 
 ```text
-Ling 开发 / 会话                                 [关闭]
-[按会话名称搜索                               ]
-[活跃] [已归档]                              [新建会话]
-- -----------------------------------------------------
-默认会话        默认                         [会话菜单]
-登录问题排查             运行中               [会话菜单]
-频道界面优化             未读                 [会话菜单]
-- -----------------------------------------------------
-                       [加载更多]
+Ling Development / Sessions                         [Close]
+[Search by session name                           ]
+[Active] [Archived]                              [New session]
+-----------------------------------------------------
+Default session       default                  [Session menu]
+Login troubleshooting           running        [Session menu]
+Channel UI refinement            unread         [Session menu]
+-----------------------------------------------------
+                       [Load more]
 ```
 
 The dialog box uses existing size tokens; search and filtering are fixed, and the results area scrolls independently. By default, 50 signatures are requested per page.

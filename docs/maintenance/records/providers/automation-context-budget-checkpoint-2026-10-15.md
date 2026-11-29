@@ -26,7 +26,7 @@ The original RED is not rewritten, and after the repair, the fresh Core/Daemon t
 - New real normal source→heartbeat/completed-key replay: 2/2, actual exit0, 1368.934084ms.
 - API/draft race/recurrence/timer/Core Store five files: 138/138, actual exit0, 31995.549167ms.
 - Current Desktop source-input: 360/360, actual exit0, 15348.100458ms.
-- The fail/cancelled/skipped/todo values ​​of each group are all 0; 43+2 is executed in batches, not pretending to be 45 items in a single time.
+- The fail/cancelled/skipped/todo values of each group are all 0; 43+2 is executed in batches, not pretending to be 45 items in a single time.
 
 Public uses real loopback HTTP/SQLite/orchestration, original Pi input assembler and no-model RecordingRunner;
 pure uses an explicit Store double. There are no calls to paid models or daily databases.

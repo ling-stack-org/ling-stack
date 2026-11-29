@@ -98,12 +98,12 @@ executor id.
 - `@ProductStrategy hello` can create an explicit AI reply and record route evidence with
   `createdBy: "explicit_mention"` after the coordinator classifies the turn as
   `answer`;
-- `@Ling Agent 在工作区创建 login.html` must not be swallowed by this router. It should
-  become `execute`, a workflow proposal, structured clarification, or blocked work before ordinary
-  answer routing;
-- `可以直接在工作区帮我做好吗？` after a prior reply naming one file target, such as
-  `login.html`, should resolve that target through TargetResolver before this router is
-  considered;
+- `@Ling Agent 在工作区创建 login.html` ("Ling Agent, create login.html in the workspace") must not
+  be swallowed by this router. It should become `execute`, a workflow proposal, structured
+  clarification, or blocked work before ordinary answer routing;
+- `可以直接在工作区帮我做好吗？` ("Can you do it for me directly in the workspace?") after a
+  prior reply naming one file target, such as `login.html`, should resolve that target through
+  TargetResolver before this router is considered;
 - `hello`, short acknowledgements, and punctuation fragments create a visible Ling reply
   or a visible blocked Ling reply if the channel has no runnable provider;
 - `What is the acceptance scope?` creates one ordinary `ai_reply` even in legacy
@@ -382,8 +382,9 @@ Reply-worthy:
 - contains `?` or `？`;
 - starts with common ask verbs such as `what`, `how`, `why`, `can`, `should`, `is`,
   `do`, `help`, `explain`, `define`, `summarize`;
-- Chinese question markers such as `什么`, `怎么`, `为什么`, `是否`, `能不能`,
-  `可以吗`, `是什么`, `怎么做`;
+- Chinese question markers such as `什么` (what), `怎么` (how), `为什么` (why), `是否` (whether),
+  `能不能` (can or cannot), `可以吗` (is it possible), `是什么` (what is it), and `怎么做`
+  (how to do it);
 - message has attachments or links plus a question marker;
 - message has attachments or links with no text and no executable intent; Ling should ask
   one concise "what should I do with this?" style question rather than no-op;
@@ -391,10 +392,11 @@ Reply-worthy:
 
 Legacy not-reply-worthy examples are no longer valid for root local-user messages:
 
-- `ok`, `okay`, `k`, `yes`, `no`, `thanks`, `done`, `收到`, `好的`, `嗯`, `好`,
-  `可以`, `行`, `谢谢` should receive a concise visible Ling reply;
-- greetings shorter than a threshold, such as `hi`, `hello`, `你好`, `你好?`, when the
-  same user has sent a similar greeting recently, should receive a concise visible Ling
+- `ok`, `okay`, `k`, `yes`, `no`, `thanks`, `done`, `收到` (received), `好的` (okay), `嗯`
+  (mm-hm), `好` (okay), `可以` (can do), `行` (all right), and `谢谢` (thanks) should
+  receive a concise visible Ling reply;
+- greetings shorter than a threshold, such as `hi`, `hello`, `你好` (hello), or `你好?` (hello?),
+  when the same user has sent a similar greeting recently, should receive a concise visible Ling
   reply;
 - messages that are only file paths, raw ids, or status fragments should receive a
   clarification or a concise visible Ling reply.

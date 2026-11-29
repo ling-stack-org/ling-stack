@@ -114,7 +114,7 @@ Then use head CAS to save the actual SDK view. This dedicated producer even if t
 Cannot use ordinary controller `not_needed` shortcut. The compacted view takes the existing compaction producer.
 
 Add independent suspension directive/latch and do not pretend to be user-input yield; model/HTTP DTO cannot create this authority.
-The next provider/tool ​​distribution must not be started after the archive is completed. You cannot wait for your own Run completion within the boundary callback.
+The next provider/tool distribution must not be started after the archive is completed. You cannot wait for your own Run completion within the boundary callback.
 
 whole `stopReason:"stop"` assistant requires actual provider settlement and exact terminal snapshot verification,
 can be restored to `complete` The model is not released; Core does not currently support it, and the allowlist cannot be directly expanded.
@@ -123,7 +123,7 @@ can be restored to `complete` The model is not released; Core does not currently
 
 Inherit existing durable interrupt and leaf-first exact stop for archived sources.
 Original `runCompletion`, local writers, Host effects, required questions and descendants all drain before writing stopped receipt.
-The security boundary cannot be reached, the SDK/tool ​​does not end, partial tool batch, and unknown usage/effect are all retained/blocked.
+The security boundary cannot be reached, the SDK/tool does not end, partial tool batch, and unknown usage/effect are all retained/blocked.
 A shutdown timeout is not proof of physical shutdown, nor is it an authorization to release the store or resources.
 
 ### S4: root logic remains open
@@ -210,7 +210,7 @@ There will be no new 186 rows in subsequent C. This is not a reason to allow aut
 - Ordinary resume is only verified at the exact current child`interrupted/cancelled`, original Host emptying, effects and Q&A silence,
   Then identify the consumed old latch through the original 186 actual ACK and historical lineage; all ancestors must still be exact live owners.
 - Original`delegation.resume.v1` Control is saved in the same transaction that created the successor and before dispatch verification. control,
-  Attempt, claim and pin are rolled back together; there is no new model/HTTP bypass field, and the callId prefix is ​​not used to determine the recovery source.
+  Attempt, claim and pin are rolled back together; there is no new model/HTTP bypass field, and the callId prefix is not used to determine the recovery source.
 - Historical read-only lineage bounded traversal 186 activation and ordinary resume edges, edge-by-edge verification of immutable control, digest/pin,
   parent/source/target fence, adjacent Attempt number, original SDK ACK, interrupt control/stopped audit, Host emptying,
   Independent effects/questions, resource release and settled usage. Rejection due to lack of evidence.
@@ -279,7 +279,7 @@ Final-assistant settlement, Office approval/H09/macOS acceptance are still not c
 
 1. Process A actually runs root → child → grandchild, completes read and journaled write; in the next provider
    boundary requests graceful shutdown. After A exits normally, B with different PID opens the same isolation library and recovers automatically.
-2. The assertion is the same as Run, new Attempt/fence, the first wire context has the latest toolResult, the marker/tool ​​count is still 1,
+2. The assertion is the same as Run, new Attempt/fence, the first wire context has the latest toolResult, the marker/tool count is still 1,
    Reservation/deadline remains unchanged, and finally fan-in/settle.
 3. Stop before boundary, after sealing, after interrupt, and before drain; repeat startup without repeating dispatch.
 4. Covers in-flight wait, late arrival tools, unknown effect/usage, tail watermark changes, missing snapshot,
@@ -296,6 +296,6 @@ File writes with Host evidence are not replayed; file mtime, original root budge
 Clearly distinguish this evidence from full Daemon auto-start, real Provider and packaged GUI acceptance; this example starts from the test driver
 Explicitly enter the original Host recovery entrance. The final six entries
 `/private/tmp/e6-s7-source-exit-six-cases-final-20261023.tap`(6/6 exit0); shared SSE A21 adjacency
-`/private/tmp/e6-s7-shared-transport-a21-neighbors-20261023.tap`（4/4 exit0）。
+`/private/tmp/e6-s7-shared-transport-a21-neighbors-20261023.tap` (4/4 exit 0).
 
 This record fixes the found link and will directly implement/verify it later without retrieving the same SDK/Codex data from scratch.

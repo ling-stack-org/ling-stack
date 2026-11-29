@@ -154,18 +154,18 @@ WorkCell/activity caller; does not retain runtime compatibility with renderer, n
 Vertical scroll owner.
 
 The batching entry of canonical projection has been locked to pure projection:`projectDisplayBatches()` Returns reversible
-`items` and for testing/diagnosis only `boundaries`（`BatchSplitReason`），
+`items` and for testing/diagnosis only `boundaries` (`BatchSplitReason`),
 `expandDisplayBatch()` Return the atomic child. Maintain atomic presentation when there is no committed context segment and end with
 `context_scope` Record boundaries; these diagnostics do not fall under SQLite and do not participate in TerminalReport, retry, or fan-in.
 
 Finally realize the lock and start entrance:
 
-- [Typed Transcript §1.4: Implementing locks](../design/conversation/conversation-typed-transcript-detailed-design.md#14-v391-final-实现锁开工者的一页合同)
-- [Visual Specification §16: Visual implementation lock](../design/conversation/conversation-codex-parity-visual-spec.md#16-v391-final-视觉实现锁)
-- [Component Design §26: Start detailed design](../design/conversation/conversation-codex-parity-component-detailed-design.md#26-v391-final-开工细设计)
+- [Typed Transcript §1.4: Implementing locks](../design/conversation/conversation-typed-transcript-detailed-design.md#14-v391-final-implements-lock-one-page-contract-for-starters)
+- [Visual Specification §16: Visual implementation lock](../design/conversation/conversation-codex-parity-visual-spec.md#16-v391-final-visual-implementation-lock)
+- [Component Design §26: Start detailed design](../design/conversation/conversation-codex-parity-component-detailed-design.md#26-v391-final-starts-detailed-design)
 - [Component Design §28：Surface-level single Timeline cutover](../design/conversation/conversation-codex-parity-component-detailed-design.md#28-surface-level-single-timeline-cutover)
-- [Implementation Plan §4.13: Implement starter package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-实现启动包本次设计更新)
-- [Implementation Plan §4.14：Surface-level cutover work package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#414-surface-level-cutover-work-package本次补充)
+- [Implementation Plan §4.13: Implement starter package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#413-v391-final-implementation-startup-package-this-design-update)
+- [Implementation Plan §4.14: Surface-level cutover work package](../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#414-surface-level-cutover-work-package-this-supplement)
 
 ##### Implementation brief (one page of input for the implementer)
 

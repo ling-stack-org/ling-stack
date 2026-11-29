@@ -17,10 +17,10 @@ current implementation state, merge status, deployment, or release readiness.
 
 | Measure | Count |
 | --- | ---: |
-| Dated files under docs | 162 |
-| Dated Markdown records and indexes | 144 |
+| Dated files under docs | 163 |
+| Dated Markdown records and indexes | 145 |
 | Dated JSON record artifacts | 18 |
-| Dated Markdown files containing CJK text | 79 |
+| Dated Markdown files containing CJK text | 6 |
 | Record data files under docs/maintenance/records | 124 |
 
 Date-bearing paths use YYYY-MM-DD or YYYYMMDD. Each path describes the capability or
@@ -222,7 +222,7 @@ untranslated.
 - [docs/release/evidence/windows-dev-20261009/manifest.json](../release/evidence/windows-dev-20261009/manifest.json)
 - [docs/release/evidence/windows-dev-20261009/tool-versions.json](../release/evidence/windows-dev-20261009/tool-versions.json)
 - [docs/release/evidence/windows-dev-20261009/functional-test-results.md](../release/evidence/windows-dev-20261009/functional-test-results.md)
-- [docs/release/evidence/windows-dev-20261009/功能测试结果.md](../release/evidence/windows-dev-20261009/功能测试结果.md) (original-fidelity artifact)
+- [original-fidelity functional-test-results.md](../release/evidence/windows-dev-20261009/功能测试结果.md) (original-fidelity artifact)
 - [docs/release/evidence/windows-distribution-20261010/BOOTSTRAP_REVIEW.md](../release/evidence/windows-distribution-20261010/BOOTSTRAP_REVIEW.md)
 - [docs/release/evidence/windows-distribution-20261010/INSTALLER_REPLACEMENT.md](../release/evidence/windows-distribution-20261010/INSTALLER_REPLACEMENT.md)
 - [docs/release/evidence/windows-distribution-20261010/README.md](../release/evidence/windows-distribution-20261010/README.md)

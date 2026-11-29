@@ -8,12 +8,16 @@ The production code has not been repackaged or changed. Documentation baseline 5
 
 The independent profile is `output/e6-20260928/p3-long-context-current-package-20261026/profile`；
 Main45785→Host45789，window57211，17928，runtime_d1bcb5db-4228-4de8-9732-23da17217a6a。
-Local CPA/gpt-6.1-sol; only references env:OPENAI_API_KEY, the key is not saved.
+Local CPA/gpt-6.1-sol; it only references the environment variable `OPENAI_API_KEY`; no key value is stored.
 
 Send 12 inputs serially in the same session via real GUI: early five facts, budget/theme correction,
 Intermediate rounds of non-restatement tasks, temporary topics, return to projects, and final recollections. Host reads back 24 messages,
 12 Turn/Run, each Run has an Attempt and unique created/start/end/result, and there is no tool event or action.
 The final reply is exactly:
+
+The JSON preserves the Chinese field labels and values from the recorded acceptance; in
+English, it reads “codename: Qingfeng, verification code: QF-7294, budget limit: 17,
+theme: indigo, interface language: Chinese.”
 
 ```json
 {"代号":"青枫","校验码":"QF-7294","预算上限":17,"主题":"靛蓝","界面语言":"中文"}

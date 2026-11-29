@@ -343,15 +343,15 @@ Deterministic timing; verification of the real Provider/Runner provides addition
 | Repeated/simultaneous orchestrate, response lost | The same start owner only generates a real dispatch once; resources and capacity are not repeatedly occupied |
 | preparing/linked/start ACK interrupt or daemon restart | reconcile original lineage; no stop/continuation evidence does not rerun the model or tool |
 | preparing capacity -> Attempt slots handover, failure and reopening | Atomic transfer of the same persistent capacity count; no duplicate slots, empty windows, nested transactions or unauthorized releases |
-
-
-
-
+| Late old Attempt, old callback, or old integration generation | Do not advance current state, consume approval, or release successor locks |
+| Insufficient resources, parent/child directory aliases, or different checkouts of one repository | Resolve to queued/blocked; coarse conflicts cannot be bypassed with path strings |
+| Workflow cancellation, single-branch failure, or sibling cancellation | Block new admission; stop every real branch and required/optional subtree or mark it explicitly unknown |
+| Provider/Runner crash, disconnect, deadline, or unknown usage | Do not fake no-dispatch, success, refund, or quiescence |
 | pre/post/merge approval waiting, rejection, expiration, withdrawal | Independent branches can continue; dependencies and merges will not be stolen; old approval will not authorize new candidates |
 | The same source turn starts again after multiple rounds of approval and blocked | Fixed the same `now` and executes four rounds each; each round of effective conversion retains independent events, and repeats sync in the same state without adding events |
-
-
-
+| Worktree creation, branch capture, Git merge, or apply crash window | Intent/receipt can be reopened for verification; repeated recovery does not repeat the physical effect |
+| Merge text/semantic conflict or target HEAD/dirty drift | Retain the candidate and live state; never forcibly overwrite the user's checkout |
+| Required/optional, all-terminal/any-succeeded, or missing/bad packet | Scheduling conditions do not replace completion coverage; `TerminalReport` remains accurate |
 | SSE reconnection, client reload, background recovery | The same work-cell status converges; canceled and the result needs to be confirmed are clearly distinguished |
 | Function shutdown, migration and reopening, old data/reader | Stop new admission but retain observation/closing, without losing history, without destroying the old serial process |
 | The number of worktrees/disk budget is exhausted, restarting during cleanup | New creation is restricted, unknown/dirty sites are retained, the ref and cleanup receipt can be restored without losing |
@@ -486,7 +486,7 @@ Completion of code implementation does not equal completion of release.
 ## 12. Concurrency budget and expansion
 
 Goal: Promote the first version of fixed gear into configurable, controlled, and recoverable concurrent access without adding another set of Agents
-runtime. The contract is found in [Detailed Design Sections 5.6-5.10](../ling-multi-agent-safe-concurrency-detailed-design.md#56-Concurrency budget scope and configuration).
+runtime. The contract is found in [Detailed Design Sections 5.6-5.10](../ling-multi-agent-safe-concurrency-detailed-design.md#56-scope-and-configuration-of-concurrency-budget).
 The real Provider, packaged and platform access control of P3 continue to be retained; completing the configuration does not mean that these access control are passed.
 
 ### Delivery order and status

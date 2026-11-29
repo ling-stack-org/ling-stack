@@ -22,7 +22,7 @@ Ling has been able to truly generate videos from the model workbench, but the cu
 The goal of this round is not to increase editing capabilities, but to allow users to calmly complete this creative path that already has real capabilities:
 
 ```text
-选择项目 -> 组织场景 -> 填写画面与模型 -> 确认将要生成的场景 -> 查看并选用视频结果
+Select a project -> Organize scenes -> Fill in visuals and model -> Confirm scenes to generate -> Review and select video results
 ```
 
 Success signals: You can understand the next step when entering for the first time; you can clearly see the order, preparation status and selection results when using multiple scenes; unfinished scenes will not be accidentally submitted before generation; you can watch the video task directly after it is completed, without guessing the result through universal file links.
@@ -68,7 +68,7 @@ The page only retains a "Media Production" header and in-page tabs. It describes
 The production desk uses a fixed-height three-column workbench, with all long content scrolling within their respective columns:
 
 ```text
-项目栏与场景序列  |  分镜画布  |  场景检查器
+Project panel and scene sequence  |  Storyboard canvas  |  Scene inspector
 220-248px          |  minmax    |  340-380px
 ```
 

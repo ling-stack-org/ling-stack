@@ -29,27 +29,27 @@ The first batch does not add a new persistence table, does not change the Run/At
 
 ```text
 scripts/framework-assurance/
-  index.mjs                # CLI 参数与模式路由
-  manifest.mjs             # 新任务格式、路径与摘要验证
-  preflight.mjs            # 纯离线预检与校准编排
-  grader.mjs               # 源码加载两个既有 Core 纯函数模块
-  evidence.mjs             # 离线观察格式
-  execution-evidence.mjs   # F3-A fixture 与 F3-B live evidence 适配
-  diagnostics.mjs          # F4-01 只读诊断分页报告
-  trial-preflight.mjs      # F3-02 trial manifest 与外置资源准入预检
-  host-readiness.mjs       # F3-B Host evidence 五域 review gate
-  report.mjs               # JSON/Markdown 报告与可比性检查
-  output.mjs               # 外部目录校验与不覆盖式原子发布
-  sdk-consumer.mjs         # producer 产物审计、仓外消费
-  * .test.mjs               # 对应模块的边界与回归测试
+  index.mjs                # CLI arguments and mode routing
+  manifest.mjs             # New task format, path, and summary validation
+  preflight.mjs            # Offline preflight and calibration orchestration
+  grader.mjs               # Loads two existing Core pure-function modules
+  evidence.mjs             # Offline observation format
+  execution-evidence.mjs   # F3-A fixture and F3-B live-evidence adaptation
+  diagnostics.mjs          # F4-01 read-only diagnostic pagination report
+  trial-preflight.mjs      # F3-02 trial manifest and external-resource admission preflight
+  host-readiness.mjs       # F3-B Host evidence five-domain review gate
+  report.mjs               # JSON/Markdown report and comparability checks
+  output.mjs               # External-directory validation and no-overwrite atomic publication
+  sdk-consumer.mjs         # Producer artifact audit and out-of-repository consumption
+  *.test.mjs               # Boundary and regression tests for the corresponding modules
 fixtures/framework-assurance/
-  suites/                  # 冻结任务索引
-  cases/                   # task metadata 与独立规则 case
-  controls/                # 已知正确、错误、缺证据的合成输入
-  sdk-consumer/            # 仓外消费者模板；不是 workspace 包
-  execution-evidence/      # F3-A 的 Run/WorkUnit/Attempt fixture
+  suites/                  # Frozen task index
+  cases/                   # Task metadata and independent rule cases
+  controls/                # Synthetic inputs that are known-correct, known-wrong, or incomplete
+  sdk-consumer/            # Out-of-repository consumer template; not a workspace package
+  execution-evidence/      # F3-A Run/WorkUnit/Attempt fixture
   trials/                  # F3-02 review-only trial manifest
-  execution-evidence/host-ready-shape.json # Host readiness 合成形状
+  execution-evidence/host-ready-shape.json # Synthetic Host-readiness shape
 ```
 
 The F1/F2 paths have been implemented, and F2 calls the independent consumer module through the unified CLI entrance. There are no new Core public exports or duplicate graders for scripting convenience. Output is written to a new temporary root by default, explicit `--output` must be implemented outside of checkout, and the lexical path is checked against the true location of the most recent existing ancestor before creating the directory, rejecting `.git`, `.ling-stack`, `node_modules` and directories that fall into the above locations after symlink resolution. No real logs, user databases, tarballs, or model outputs are submitted.
@@ -154,9 +154,9 @@ The current branch adds a new CLI workspace dependency on `@ling-stack/contracts
 ## 4. F1 offline process
 
 ```text
-读取 suite -> 校验 schema/上限 -> 验证 metadata 字节摘要
-  -> 验证任务身份与引用 -> 验证规则及控制样本
-  -> 已有 grader 执行合成正反校准 -> 输出观察文件 -> 生成报告
+Read suite -> validate schema/limits -> verify metadata byte digests
+  -> verify task identity and references -> verify rules and control samples
+  -> existing grader runs synthetic positive/negative calibration -> write observation file -> generate report
 ```
 
 1. The trusted fixture root is determined by the tool startup parameters; path normalization, `lstat` / `realpath` and root directory inclusion relationships are checked item by item to prevent `..`, prefix similar directories, symbolic links and platform separator bypasses.
@@ -175,11 +175,11 @@ Currently Node's native TypeScript support and narrow `registerHooks` are used t
 ### 5.1 Separation of normal execution and evaluation
 
 ```text
-现有正常任务入口 -> Host 授权与正常 Run/Attempt -> 执行结束/确认停止
-    -> 冻结源执行关联与输入/输出 -> 可信验证执行器
-    -> 封存 baseline / candidate JSON 与来源说明
-    -> 现有 enqueue + evaluation worker -> 既有判定与 rationale artifact
-    -> 新报告适配器
+Existing normal task entry -> Host authorization and normal Run/Attempt -> execution ends/stop confirmed
+    -> freeze source execution association and input/output -> trusted verification executor
+    -> seal baseline / candidate JSON with provenance
+    -> existing enqueue + evaluation worker -> existing decision and rationale artifact
+    -> new report adapter
 ```
 
 The existing evaluation worker is responsible for determining the archived input and is not responsible for replacing normal Provider execution. The existing `RunEvaluationTaskV1` and model grader pilots are not universal source code task execution entries.
@@ -419,7 +419,7 @@ After review and fixes, 64/64 tests of the new tool passed, including 47 F1/CLI 
 
 The `framework-assurance` CI lane of this branch uses Ubuntu, Node `22.22.1` and the complete Git history, performs offline regression/calibration and independent reconstruction of the real SDK consumer, and does not reuse `ci-dist`. It is a required input for `quality` in the complete non-documentation format; failed, canceled, missing, or accidentally skipped are rejected.
 
-2026-11-03 Verified [Linux job](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311185) for candidate `0a4f5327073058f45d14b5c21940a1811d9fb6b1` was successful, tool regression 64/64, v3 calibration 9/9 met expectations. Its standalone SDK reports document Linux x64, Node `22.22.1`, npm `10.9.4`, pnpm `10.0.0`, TypeScript `7.0.2` and native `@typescript/typescript-linux-x64 7.0.2`: four-pack rebuild, real packaging and off-site offline installation passed, ESM On 19/19, NodeNext/Bundler's strict positive examples, required field negative examples, and 317 file parsing audits passed. The summaries before and after the input of 251 producers are consistent; see [Implementation Record](plans/ling-framework-complementary-implementation-plan.md#9-delivery record and completion determination) for the report and input summary. This is a new real Linux consumption grid, not a copy of macOS results. The historical hash false positives of Common checks have been approved to complete 106 accurate fingerprints, the local same full history range scan has zero hits, and the scan contract 22/22 passed; the old remote failure is not modified and successful. Full CI ended and failed, Daemon shard 0 canceled, 1/2 succeeded, 3 failed, helper smoke succeeded; no longer listed as queued or in transit.
+2026-11-03 Verified [Linux job](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311185) for candidate `0a4f5327073058f45d14b5c21940a1811d9fb6b1` was successful, tool regression 64/64, v3 calibration 9/9 met expectations. Its standalone SDK reports document Linux x64, Node `22.22.1`, npm `10.9.4`, pnpm `10.0.0`, TypeScript `7.0.2` and native `@typescript/typescript-linux-x64 7.0.2`: four-pack rebuild, real packaging and off-site offline installation passed, ESM On 19/19, NodeNext/Bundler's strict positive examples, required field negative examples, and 317 file parsing audits passed. The summaries before and after the input of 251 producers are consistent; see [Implementation Record](plans/ling-framework-complementary-implementation-plan.md#9-delivery-records-and-completion-determination) for the report and input summary. This is a new real Linux consumption grid, not a copy of macOS results. The historical hash false positives of Common checks have been approved to complete 106 accurate fingerprints, the local same full history range scan has zero hits, and the scan contract 22/22 passed; the old remote failure is not modified and successful. Full CI ended and failed, Daemon shard 0 canceled, 1/2 succeeded, 3 failed, helper smoke succeeded; no longer listed as queued or in transit.
 
 Commit `3c7b905be010fa0da37780da6e5288dbff760cd1` for current PR #653 was completed and passed at [CI run 42401958832](https://github.com/ling-stack-org/ling-stack/actions/runs/42401958832). Four Core shards, four Daemon shards, framework assurance, real SDK consumer, build, type checking, dependency policy, Linux restricted-command, macOS helper/Seatbelt, quality summary and timing telemetry are all successes; the first time boundary failure of Core shard 2 passed in the job rerun of the same run. This evidence only closes the current PR gate for F1/F2 and does not extend to real Runner, GUI or F3/F4 acceptance.
 
@@ -587,7 +587,7 @@ The first batch of F1/F2 does not need to wait for the full future roadmap, but 
 
 ## 12. Code and test anchors
 
-For the complete source code baseline and anchor points, see [General Design Section 10](ling-framework-complementary-design.md#10-code and test anchor points). Implement key returns:
+For the complete source code baseline and anchor points, see [General Design Section 10](ling-framework-complementary-design.md#10-code-and-test-anchors). Implement key returns:
 
 - Core: `packages/core/src/harness/evaluation-rule-grader.ts`, `evaluation-json.ts`, `evaluations.ts`.
 - Daemon: `run-evaluation-scheduler.test.mjs`, `run-evaluation-storage-projection.test.mjs`, `run-evaluation-task-worker-composition.test.mjs`, `run-evaluation-qa-pilot-runner.test.mjs`, `harness-diagnostics-api.test.mjs`, all located at `packages/daemon/test/`.

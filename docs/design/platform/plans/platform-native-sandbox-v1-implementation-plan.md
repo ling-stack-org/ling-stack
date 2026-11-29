@@ -86,31 +86,31 @@ If upstream source code is reused, keep the applicable Apache-2.0 license, copyr
 ## 4. Execution architecture and module boundaries
 
 ```text
-工作区默认值 / 当前会话选择 / 显式策略 deny
+Workspace defaults / current session selection / explicit policy deny
                          |
                          v
-             Ling effective policy 编译
-          访问范围 + 审批规则 + 有效 grant
+             Compile Ling effective policy
+          Access scope + approval rules + effective grant
                          |
                          v
-              不可变 execution policy
+              Immutable execution policy
                          |
-Pi 工具请求 ---> daemon 审批与执行 broker
+Pi tool request ---> daemon approval and execution broker
                          |
-            + ------------+-------------+
+            +------------+-------------+
             |                          |
-      命令执行 adapter             文件 worker
-     argv / 系统 shell       read / search / edit / patch
+      Command execution adapter   File worker
+     argv / system shell       read / search / edit / patch
             |                          |
-            + ------------+-------------+
+            +------------+-------------+
                          |
-               平台原生执行 backend
+               Platform-native execution backend
                /                    \
      macOS Seatbelt              Windows helper
                \                    /
-                结果与受限输出通道
+                Result and bounded-output channel
                          |
-              daemon 事件 / 产物 / 审计
+              daemon events / artifacts / audit
 ```
 
 Module suggestions:
@@ -233,14 +233,14 @@ The weak unelevated automatic fallback is not provided by default in the first r
 Reuse the current "Settings → Default Authorization" page:
 
 ```text
-默认授权    [ 先询问 | 智能授权 | 始终授权 ]
-沙盒设置    [ 只读   | 工作区写入 | 完整访问 ]
+Default authorization [ Ask first | Smart authorization | Always authorize ]
+Sandbox settings      [ Read-only | Workspace write | Full access ]
 
-执行保护    已生效 / 未初始化 / 不可用 / 完整访问已关闭隔离
-            [检查或修复] [查看诊断]
+Execution protection Effective / Uninitialized / Unavailable / Full access disables isolation
+                       [Check or repair] [View diagnostics]
 
-Windows 未初始化时：
-            [启用原生沙盒]  首次需要系统管理员确认
+When Windows is uninitialized:
+                       [Enable native sandbox]  First use requires administrator confirmation
 ```
 
 - Do not add the "Enable Sandbox" global toggle that duplicates the existing three levels. The Windows enable button only initializes the back-end installation, not the second set of permission configurations.
@@ -405,21 +405,21 @@ T2-B Authentication Handover (`native-sandbox-t2b-copy-validation-20260909.md`).
 ## 10. Test plan and failure handling
 
 ```text
-设置／会话选择
-  |-- 旧字段／非法值／显式 deny ----------> 策略单元测试
+Setup / session selection
+  |-- Legacy fields / invalid values / explicit deny ----------> Policy unit tests
   v
-有效策略 + scope + 后端状态
-  |-- 未初始化／版本不符／探针失败 ------> 阻止执行，UI 显示原因
-  |-- 需额外权限 ------------------------> 审批／取消／过期／恢复测试
+Effective policy + scope + backend state
+  |-- Uninitialized / version mismatch / probe failure ------> Block execution and show the reason in the UI
+  |-- Additional permission required ------------------------> Approval / cancellation / expiry / recovery tests
   v
-平台执行 + 文件 worker
-  |-- 允许的操作 ------------------------> 成功结果与文件证据
-  |-- 越界／联网／链接竞争 --------------> OS 实际拒绝证据
-  |-- 取消／崩溃／大量输出 --------------> 无残留执行、有限缓冲、明确终态
+Platform execution + file worker
+  |-- Allowed operation ------------------------> Successful result and file evidence
+  |-- Out of bounds / network / link race --------------> Actual OS rejection evidence
+  |-- Cancellation / crash / large output --------------> No residual execution, bounded buffering, and an explicit terminal state
   v
-事件／产物／UI
-  |-- 旧 attempt／重复回调 --------------> 不覆盖当前状态
-  + -- 诊断／设置回读 --------------------> 不泄漏密钥、显示真实生效模式
+Events / artifacts / UI
+  |-- Stale attempt / duplicate callback --------------> Do not overwrite the current state
+  +-- Diagnostics / settings readback --------------------> Do not leak secrets; show the actual effective mode
 ```
 
 | Must-test scenarios | Failures to prevent | Processing and visible results |

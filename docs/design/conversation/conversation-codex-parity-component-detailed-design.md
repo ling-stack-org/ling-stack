@@ -100,7 +100,7 @@ SQLite records / Host events / SSE deltas
            ConversationTimeline
       one registry, no I/O or inference
                   |
-       + ----------+-----------+
+       +----------+-----------+
        |          |           |
     normal     private     channel/topic/branch
                               |
@@ -416,9 +416,9 @@ only `Running`, `Done`, raw provider JSON or the model's description of the acti
 
 This is an acceptance refinement of a confirmed UI rule that does not add a new design version or change the fact state or execution semantics:
 
-1. The default fact line is only one line, `icon + 动作 + 文件 basename / 真实命令 + optional disclosure`.
+1. The default fact line is only one line, `icon + action + file basename / real command + optional disclosure`.
    The full path is displayed through the hover/focus tooltip; whether it can be clicked is still determined by the Host trusted ref.
-2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded/已完成`, `exit 0` or time consumption. status remains at
+2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded/已完成` (`已完成` is the localized label), `exit 0` or time consumption. Status remains at
    typed model and accessibility semantics; other state enumerations and diagrams in this article do not require another success label to be displayed.
 3. The exit code and elapsed time only appear once each in the expanded details, and do not appear in the summary, title, and details at the same time.
 4. Expands only add real output, errors, diffs, or unshown evidence fields; do not copy titles, action summaries, or identical
@@ -1023,7 +1023,7 @@ root display model
   └─ subAgentChild(depth=1, same root window and registry)
        ├─ agentMessage / reasoning / plan
        ├─ command/file/tool fact rows
-       └─ terminalReport（若 child execute turn 有自己的结果）
+       └─ terminalReport (if the child execute turn has its own result)
 ```
 
 The parent is only responsible for participant span and fan-in; the child can have normal `agentMessage` description, but it cannot be used
@@ -1035,7 +1035,7 @@ Structured `diagnostic(nested_depth_exceeded)`, may not continue to nest or crea
 ```text
 display-only path -> basename/icon + tooltip/copy
 trusted source ref -> issue capability -> click -> redeem
-  -> workspace/thread/run/action/participant/step/epoch/TTL/realpath 校验
+  -> workspace/thread/run/action/participant/step/epoch/TTL/realpath validation
   -> file/diff/artifact viewer
 ```
 
@@ -1067,8 +1067,8 @@ message, action, approval or report, nor does it allow the child agent to reinve
 surface adapter
   -> ResolvedConversationSurface { threadId, scope, snapshot, policy, callbacks }
   -> mountConversationTimeline(surface)
-       -> ConversationFeedViewport      (唯一 overflow-y)
-            -> ConversationTimeline     (只接 TimelineSnapshot)
+       -> ConversationFeedViewport      (sole overflow-y owner)
+            -> ConversationTimeline     (accepts only TimelineSnapshot)
                  -> registry[item.kind](item, context)
 ```
 
@@ -1141,7 +1141,7 @@ root Timeline display rows
   -> subAgentChild(depth=1, same registry)
        -> agentMessage/reasoning/plan
        -> command/exploration/file/tool/approval
-       -> terminalReport（若 child execute turn 有结果）
+       -> terminalReport (if the child execute turn has a result)
 ```
 
 child can write normal `agentMessage`, but child's `ready/done` is only used as a narrative. Parent fan-in read-only

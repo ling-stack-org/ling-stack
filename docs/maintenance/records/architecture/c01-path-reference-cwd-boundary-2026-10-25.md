@@ -7,7 +7,7 @@ The only implementation tree remains `ling-e6-continuation/ling-stack`, do not c
 
 R8-C1 actually stops at `inputs.path`, the original rejected candidate is not persisted and cannot claim to have restored its specific fields.
 Standalone temporary directory probe capture030/031 Confirms representation ambiguity of existing candidate contract: None `relativeTo`
-The canonical input will be spliced ​​into cwd again; mixing operand surface references with canonical references will be rejected.
+The canonical input will be spliced into cwd again; mixing operand surface references with canonical references will be rejected.
 This is not an authorization expansion issue and cannot be resolved by re-issuing the prompt word or removing the source check.
 
 Starting from this slice, the candidate path is consistent with the coordinates of the existing persistent binding:
@@ -131,7 +131,7 @@ session58138 has actually exited 0, no longer waiting. This is evidence of auto-
 ## 3. Second slice: source-bound cwd of each command
 
 The source code link has been connected and is undergoing expanded regression and independent delta review; it has not yet entered the new QA package or GUI acceptance.
-The first slice only corrects early false stops. Originally, there were other features such as Run/tool ​​cwd to force equality, command input to prohibit parent operands, and
+The first slice only corrects early false stops. Originally, there were other features such as Run/tool cwd to force equality, command input to prohibit parent operands, and
 Staging is always executed from the workspace root. The Pi still passes session cwd, there is no assumption that it supports per-command cwd.
 
 The current implementation remains `Run.cwd` Is the authoritative root of the workspace, and separately freezes the working directory of each command:

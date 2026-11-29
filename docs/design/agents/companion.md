@@ -392,7 +392,7 @@ character:
 Pinning chooses the presentation character for the current window. Manual selection
 is available from the character menu. Each work card carries its own origin
 through both manual and automatic changes. For example, Yui may relay
-`#发布验收 · QA` when QA has no character asset. The answer command uses QA's
+`#Release acceptance · QA` when QA has no character asset. The answer command uses QA's
 request authority, and a separately opened private chat uses its own bound recipient.
 Use the workflow's source label for a team result with no single attributable sender.
 

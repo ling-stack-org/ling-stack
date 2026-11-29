@@ -315,9 +315,9 @@ Each locale must pass:
 1. The registry contains exactly 55 product locales, with no replication arrays for Web, Daemon, and Desktop.
 2. Interface language and AI reply language can be independently selected and persisted.
 3. All 55 Web locales can be switched, maintained after refresh, and the corresponding language directory is fully displayed.
-4.55 explicit AI reply locales to run snapshots via Contracts, Daemons, and Sessions/Channels.
+4. 55 explicit AI reply locales to run snapshots via Contracts, Daemons, and Sessions/Channels.
 5. `follow_user` no longer defines all non-Chinese input as English.
-6.55 directories gated via key, revision, source hash, placeholder, null, and guard tags.
+6. 55 directories gated via key, revision, source hash, placeholder, null, and guard tags.
 7. The first screen only loads the current directory and English fallback, and does not package all directories into the main chunk synchronously.
 8. Computer Use preview and Desktop native error dialog boxes are no longer only available in Chinese and English.
 9. macOS packaged apps include all directories offline and verify real settings switches on a locale-by-locale basis.

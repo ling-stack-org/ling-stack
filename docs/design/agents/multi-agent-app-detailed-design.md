@@ -463,7 +463,7 @@ No model output may upgrade a step to a safer side-effect class. Template valida
 deterministic skill metadata must choose the class. A declaration is not execution
 enforcement: the Host must bind the effective tool/sandbox capabilities to the step and
 Run snapshot. Artifact-only QA is not implemented merely by adding the metadata. See
-[Host enforcement](../platform/ling-multi-agent-safe-concurrency-detailed-design.md#42-host-必须真正限制执行).
+[Host enforcement](../platform/ling-multi-agent-safe-concurrency-detailed-design.md#42-host-must-truly-restrict-execution).
 
 ## Safe Parallel Scheduler
 

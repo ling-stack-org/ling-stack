@@ -19,7 +19,7 @@ This item does not change execution permissions, Host command ticket, approval, 
 
 ## module boundaries
 
-- `execution-loop-semantic-evidence.ts`: Stateless pure projection, strictly identifies known producer envelopes, and returns semantic values ​​for comparison; does not obtain execution or security authorization.
+- `execution-loop-semantic-evidence.ts`: Stateless pure projection, strictly identifies known producer envelopes, and returns semantic values for comparison; does not obtain execution or security authorization.
 - `execution-loop-detector.ts`: Keep original count, limited history/cache and findings, only use projection before hashing.
 - The original 7 real producer/SQLite narrow integration does not reduce assertions; the new focused single test verifies that unknown tool content will not be universally deleted, and typed status/content changes can still be distinguished.
 

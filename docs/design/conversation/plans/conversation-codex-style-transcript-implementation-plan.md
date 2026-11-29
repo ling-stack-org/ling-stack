@@ -12,22 +12,22 @@ Execution-entry increment: [Channel Execution Capability Integration Plan](chann
 User-input and sandbox increment: [Joint detailed design and execution sequence](../conversation-user-input-and-sandbox-integration.md) (2026-09-07: User requirements are processed together, the design has been incorporated, and the implementation has not been completed)
 
 The goal is not to rewrite the session, but to project existing durable facts into a simple, traceable, cross-surface
-Consistent transcript. The user's current dirty checkout is not modified during implementation.
+consistent transcript. The user's current dirty checkout is not modified during implementation.
 
-This plan limits "good-looking" to verifiable engineering constraints: document flow does not contain heavy cards, and facts have clear actions and
-Status, details disclosed in place, three sessions and depth-1 sub-Agent use the same renderer fingerprint.
+This plan limits "good-looking" to verifiable engineering constraints: document flow does not contain heavy cards; facts have clear actions and
+status; details are disclosed in place; and the three session surfaces plus depth-1 sub-agents use the same renderer fingerprint.
 Any visual optimization cannot change item kind, order, lineage, completion, or context semantics.
 
-Achieve hard thresholds: normal, private chat, channel sharing `ConversationTimelineFeed`, unique viewport, root
-`ConversationTimeline`, display model and renderer registry. Called once per surface
-`mountConversationTimeline`; The sub-Agent is depth-1 rows in the same root window, no additional mount is required.
-The channel only adds participant/roster, topic/branch and multi-agent fan-in. old
-`ConversationVirtualFeed` is not preserved with outer virtualizers that measure only one Timeline root.
+The hard requirements are that normal, private, and channel surfaces share `ConversationTimelineFeed`, one viewport,
+one root `ConversationTimeline`, one display model, and one renderer registry. Each surface calls
+`mountConversationTimeline` exactly once; sub-agents are depth-1 rows in the same root window and do not mount separately.
+The channel adds only participant/roster, topic/branch, and multi-agent fan-in. The old
+`ConversationVirtualFeed` and any outer virtualizer that measures only one Timeline root are not retained.
 
-v3.9.1-final only supplements the interface-level component implementation details and does not change the fact authority and storage boundaries of v3.9: SQLite is still durable facts,
-batch is still display-only, and `terminalReport` is still the only result of execute turn. The implementer must first
-Deliver evidence, projection, renderer, surface, recovery, packaged according to the work package of this article
-With six layers of macOS, you cannot start with CSS or a piece of model text on a page.
+v3.9.1-final only supplements the interface-level component implementation details and does not change the fact authority or storage boundaries of v3.9: SQLite still stores durable facts,
+batch remains display-only, and `terminalReport` remains the only result of an execute turn. The implementer must first
+deliver the evidence, projection, renderer, surface, recovery, and packaged-macOS layers defined by this plan;
+implementation cannot start with page CSS or a fragment of model text.
 
 ## Canonical phase naming (unique execution number)
 
@@ -43,34 +43,35 @@ To avoid misunderstandings caused by multiple historical plan numbers, starts an
 | `recovery and completion` | approval, retry, SSE reconnect, daemon restart, fan-in, TerminalReport recovery | atomic evidence conclusion and latest generation convergence | `P5`, `S6`, `R8` |
 | `packaged acceptance` | packaged macOS real UI and evidence collection | screenshot/semantic/lineage/log tuple of `simulation=false` | `P6`, `S7` |
 
-If the numbers `P`, `S` or `R` appear later in the article, they are only used to compare old discussions, and no new branches, repeated implementations or changes are allowed.
-Dependencies. The implementation order is fixed to `contract gate → evidence integration → canonical projection → shared rendering → surface migration → recovery and completion → packaged acceptance`; pure tests of evidence integration/canonical projection can be parallelized,
-The rest are advanced serially in that order.
+If the numbers `P`, `S`, or `R` appear later in the article, they only cross-reference earlier discussions; they do not authorize new branches,
+duplicate implementations, or changes. The implementation order is fixed to
+`contract gate → evidence integration → canonical projection → shared rendering → surface migration → recovery and completion → packaged acceptance`.
+Pure tests for evidence integration and canonical projection may run in parallel; the remaining stages proceed serially in that order.
 
-The current implementation comes from the independent `<historical-recovery-worktree>` (2026-09-06
-Restore from the preserved WIP and original HEAD; the original temporary workspace is no longer developed); whether it contains the latest `origin/main`
-Must pass fetch/ancestry and build manifest verification this round. host
-Checkout and historical experiments The dirty WIP of the worktree is not used as implementation input. Any code submissions must be from this article's
-Design gate re-examination, do not treat an unreviewed dirty work tree as a baseline.
+The current implementation comes from the independent `<historical-recovery-worktree>` (2026-09-06),
+restored from the preserved WIP and original HEAD; the original temporary workspace is no longer developed.
+Whether it contains the latest `origin/main` must be established this round with fetch/ancestry and build-manifest checks.
+The dirty WIP in the main checkout and historical experiment worktrees is not implementation input. Any code submission
+must pass this plan's design-gate review; an unreviewed dirty worktree is not a baseline.
 
 ## 0. Prerequisites for starting work (contract gate: does not cut production UI)
 
 After the design PR is merged, first build a clean implementation worktree derived from the same `origin/main`/design commit,
-Log Node, pnpm, Xcode/macOS target, current test baseline and commit SHA. Existing dirty checkout
-Experimental worktrees with history are not used as implementation input; candidate implementations can only be cherry-picked after review by commit.
+and record Node, pnpm, the Xcode/macOS target, the current test baseline, and the commit SHA. Existing dirty checkouts
+and historical experiment worktrees are not implementation input; candidate implementations may be cherry-picked only after commit-level review.
 
-The only artifacts of `contract gate` are failing tests and bounds lists for contract/type, fixture/selector; modifications allowed
-closed union, pure projector contract and testing, but no production surface switching. Current implementation of worktree
-Restored from `/private/tmp/ling-typed-transcript-v3-clean` to the above independent directory; first contract, renderer registry and
-The surface adapter has been implemented on this baseline; subsequent commits advance by the unique evidence integration through packaged acceptance slice.
+The only artifacts of `contract gate` are failing contract/type and fixture/selector tests plus a boundary list. It may modify
+the closed union, pure-projector contract, and tests, but it must not switch a production surface. The current implementation worktree
+was restored from `/private/tmp/ling-typed-transcript-v3-clean` into the independent directory; the initial contract, renderer registry,
+and surface adapter are implemented on that baseline. Subsequent commits advance through the unique evidence-integration-to-packaged-acceptance sequence.
 
 The current code review also exposed a breaking contract that must be locked first in the contract gate:
-`ConversationItemV1` Without `terminal_report`, the publisher still writes the report as
-`assistant_message`, while conversation detail is missing record's `generation` and result Item
-identity. v3.7 does not allow guessing the highest report by time or text, so the contract gate must first add a dedicated final-result
-Item, `ConversationTerminalReportProjectionDto(report + generation + resultItemId)` and
-assistant `presentationRole`. Internal `publishedMessageId` is migrated once to `resultItemId`; no
-Keep doublewrite, old renderer or feature flag. See typed transcript design §19 for detailed contract.
+`ConversationItemV1` has no `terminal_report`, so the publisher still writes the report as
+`assistant_message`, while conversation detail loses the record's `generation` and result-item identity. v3.7 does not allow
+the highest report to be guessed from time or text. The contract gate must therefore add a dedicated final-result item,
+`ConversationTerminalReportProjectionDto(report + generation + resultItemId)`, and the assistant `presentationRole`.
+Migrate internal `publishedMessageId` once to `resultItemId`; do not retain a double-write path, the old renderer, or a feature flag.
+See typed transcript design §19 for the detailed contract.
 
 | Product | Minimum Content | Pass Conditions |
 | --- | --- | --- |
@@ -79,39 +80,35 @@ Keep doublewrite, old renderer or feature flag. See typed transcript design §19
 | evidence matrix | start/update/end, reconnect, restart, fan-in | clear atomic owner |
 | visual snapshot | document/fact/result/nested/approval | No square bubble/repeat summary/Timeline outer scorecard |
 
-The contract gate also writes three layers of naming into the assertion of the fixture: the `snake_case` wire kind of persistence/API passes through once
-The contract adapter is mapped to core's `camelCase` projection kind, and then mapped to stable dotted
-`rendererKey`. The fixture must record these three columns at the same time; any surface directly treats wire kind as DOM kind,
-Or fall back to `agentMessage` with an unknown kind, which should fail at the contract gate instead of waiting for visual regression to find out.
+The contract gate also writes three naming layers into the fixture assertion: the `snake_case` wire kind used by persistence/API
+passes once through the contract adapter, maps to core's `camelCase` projection kind, and then maps to the stable dotted
+`rendererKey`. The fixture must record all three columns. A surface that treats the wire kind as a DOM kind directly, or falls back
+to `agentMessage` for an unknown kind, must fail at the contract gate rather than waiting for visual regression to expose the error.
 
 ### contract gate: design document lock (completed first in this round)
 
 Before writing business code, lock the terms and boundaries in the five authoritative documents into the same implementation input:
 
-- `TimelineSourceSnapshot` only carries durable records, coverage and revision watermark;
-`TimelineSnapshot` only carries typed items that have completed scope/owner/attempt/revision verification,
-Is React's only historical input;
-- `mountConversationTimeline()` is only responsible for pure rendering and combination, and cannot be sorted, read SQLite, or spliced again.
-message/action/approval or create batch;
-- Old types such as `ConversationSurfacePolicy`/`ConversationSurfaceView` are explicitly marked as migration inputs,
-New codes use `ResolvedConversationSurface` + `ConversationInteractionPolicy`;
-- document/fact/nested three levels of visual weight, single scroll owner, state closure and
-The owner rule of EnvironmentPopover/Composer/Right Dock/TerminalReport must be able to
-Item-by-item verification in semantic selectors and visual fixtures.
+- `TimelineSourceSnapshot` only carries durable records, coverage, and the revision watermark;
+  `TimelineSnapshot` only carries typed items that have completed scope/owner/attempt/revision verification and is React's only historical input;
+- `mountConversationTimeline()` is responsible only for pure rendering and composition. It must not sort again, read SQLite, splice
+  message/action/approval records, or create a batch;
+- Old types such as `ConversationSurfacePolicy`/`ConversationSurfaceView` are explicitly marked as migration inputs;
+  new code uses `ResolvedConversationSurface` + `ConversationInteractionPolicy`;
+- The three visual-weight levels (document/fact/nested), the single scroll owner, the closed state set, and the ownership rules for
+  EnvironmentPopover/Composer/Right Dock/TerminalReport must all be verifiable item by item in semantic selectors and visual fixtures.
 
-**contract gate exit conditions**: The five documents are linked to each other; `TimelineSnapshot` no longer has double definitions; the old wire type only
-Appears in sections marked source/migration input and cannot appear in production renderers or JSX compatible;
+**contract gate exit conditions**: The five documents link to one another; `TimelineSnapshot` has no duplicate definitions; the old wire type appears only
+in sections marked as source/migration input and cannot appear in production renderers or compatibility JSX;
 `node scripts/check-markdown-links.mjs` and
 `git diff --check` passed. When the contract gate fails, evidence integration will not be entered, and the old caller will not be deleted.
 
-**contract gate current status (2026-09-03)**: five authoritative documents have been synchronized to v3.9.1-final contract; implementation branch
-Already have `terminal_report` closed-union, Host `presentationRole`, `result_item_id` migration,
-Atomic publication item, pure projector's highest generation join and `result.terminal` renderer.
-The current merged evidence is contracts `50/50`, UI-core `93/93`, API client `51/51`, runner-pi
-`25/25`, Web `137/137`, Desktop staging/path `89/89`, all Core and Daemon tests are based on
-exit 0 ends; Web lint, TypeScript, production build, Markdown links and `git diff --check`
-Also passed. The contract gate of the contract gate has been completed; the following five items have been automatically covered, but they still need to be packaged acceptance packaged
-Replay in the client, source code testing cannot be used to replace the real App acceptance:
+**contract gate current status (2026-09-03)**: the five authoritative documents are synchronized to the v3.9.1-final contract. The implementation branch
+already has the `terminal_report` closed union, Host `presentationRole`, `result_item_id` migration, atomic publication item,
+the pure projector's highest-generation join, and the `result.terminal` renderer. Current merged evidence is contracts `50/50`,
+UI-core `93/93`, API client `51/51`, runner-pi `25/25`, Web `137/137`, and Desktop staging/path `89/89`; all Core and Daemon tests
+exit 0. Web lint, TypeScript, the production build, Markdown links, and `git diff --check` also pass. The contract gate itself is complete,
+but the following five items still need to be replayed in a packaged client; source-code tests cannot replace real App acceptance:
 
 1. The reply turn ends with the final `agentMessage`;
 2. execute turn only generates one `terminalReport`;
@@ -119,21 +116,21 @@ Replay in the client, source code testing cannot be used to replace the real App
 4. There is no repetition of final assistant summary after report;
 5. The packaged Web DOM selector can read `result.terminal`, report id, generation and lineage.
 
-At the same time, it must be proved that: report publication uses dedicated `conversation_item(kind="terminal_report")`,
-Instead of `assistant_message` with TerminalReport Markdown; after execute
-`execution_summary` is suppressed by the same turn outcome slot, and `reply_result` of the normal reply is still visible.
+It must also be shown that report publication uses the dedicated `conversation_item(kind="terminal_report")`,
+not an `assistant_message` containing TerminalReport Markdown; after execute, `execution_summary` is suppressed by the same turn-outcome slot,
+while the normal reply's `reply_result` remains visible.
 
-These five items and selector smoke have been passed at the automation layer. The source audit of the real surface cutover belongs to surface migration,
-Visual, interactive, and recovery proofs in packaged clients belong to packaged acceptance; the two cannot backfill each other.
-This implementation does not include a new batch SQLite table, provider session or runtime compatible renderer. implement sequence
-source/automated evidence has been completed, packaged acceptance must not be released or claimed to be complete until it is completed.
+These five items and the selector smoke test pass at the automation layer. The source audit of the real surface cutover belongs to surface migration;
+visual, interactive, and recovery proofs in packaged clients belong to packaged acceptance, and neither can backfill the other.
+This implementation adds no batch SQLite table, provider session, or runtime compatibility renderer. The implementation sequence's
+source and automated evidence is complete, but packaged acceptance must be completed before release or any claim of overall completion.
 
 The contract gate does not introduce the feature flag, nor does it retain the old renderer compatible branch; the test failure first is the expected design gate.
 
 ### 0.1 Historical slice evidence and current retest boundaries
 
-The following table records the passing reports of previous slices to avoid duplication of existing infrastructure. Quantities are not current test results;
-The source code, windowing and state folding modifications after this round of merger must be re-verified according to §6.2. For packaged acceptance, see §6.3 for case-by-case acceptance:
+The following table records passing reports from previous slices to avoid duplicating existing infrastructure. The quantities are not current test results.
+Source-code, windowing, and state-folding changes after this round's merge must be re-verified according to §6.2. For packaged acceptance, see §6.3 for case-by-case results:
 
 | Already implemented | Historical evidence (not this round of acceptance) | Still needs to be completed |
 | --- | --- | --- |
@@ -144,9 +141,9 @@ The source code, windowing and state folding modifications after this round of m
 | display-only command/exploration batching | UI-core `93/93` | packaged mixed action/batch disclosure acceptance |
 | file/diff/artifact capability issue/redeem with dedicated viewer | API/Web/Daemon capability tests | packaged click, tooltip, cross-workspace rejection evidence |
 
-Therefore, the implementation sequence must be "first receive real evidence, then close the surface, and then do packaged macOS acceptance."
-You cannot replace the fact that the Host has not yet been connected with a beautiful screenshot, nor can you replace the fact that a surface still has an old caller
-Just copy a local renderer.
+Therefore, the implementation sequence must be "first receive real evidence, then close the surface, and then perform packaged macOS acceptance."
+You cannot replace the absence of a connected Host with a beautiful screenshot, nor can you address a surface that still has an old caller
+by copying a local renderer.
 
 ### 0.2 What already exists
 
@@ -167,10 +164,10 @@ No additional sessions, batch tables, or second renderer are created.
 
 ### 0.3 Delivery boundary of this round
 
-This round only delivers fact projection and unified display of typed transcript, without changing provider session and SQLite
-Persistent topology or business approval policy. The contract gate allows you to change the publication anchor of TerminalReport from
-`published_message_id` is closed as `result_item_id`; otherwise, no new persistent topology is added. Achieving results must
-It allows users to understand "what was said, what was done, and whether it needs to be processed now" in the same timeline:
+This round delivers only fact projection and a unified typed-transcript display; it does not change provider sessions, SQLite
+persistence topology, or business approval policy. The contract gate permits changing the TerminalReport publication anchor from
+`published_message_id` to `result_item_id`; otherwise, no new persistent topology is added. The result must let users understand
+"what was said, what was done, and whether it needs attention now" in the same timeline:
 
 ```text
 Host/SQLite facts -> one snapshot -> atomic projector -> optional batch -> one Timeline
@@ -182,18 +179,18 @@ Host/SQLite facts -> one snapshot -> atomic projector -> optional batch -> one T
 
 ### 0.4 NOT in scope
 
-- provider session/schema, Pi loop, Codex/Claude runtime adapter: they are not transcript
-The owner of the projection will not change its life cycle this round;
-- Add `session`/`batch`/`activity_summary` SQLite table, or write the summary back
-`conversation_items`. The one-time contract migration of contract gate's `result_item_id` belongs to this plan.
-However, this does not allow you to override the SQLite topology; existing durable records are still the source of truth;
+- provider session/schema, Pi loop, and Codex/Claude runtime adapters: they are not part of the transcript, and the
+  projection owner will not change its lifecycle this round;
+- adding `session`/`batch`/`activity_summary` SQLite tables or writing summaries back to
+  `conversation_items`. The contract gate's one-time `result_item_id` migration belongs to this plan,
+  but it does not override the SQLite topology; existing durable records remain the source of truth;
 - Windows client, mobile client and cross-machine synchronization: this round of packaged acceptance is only locked for macOS;
-- New workflow engine, approval policy or fan-in protocol: just fix them to read atomic evidence
-boundaries without changing business rules;
+- new workflow engine, approval policy, or fan-in protocol: only make them read atomic evidence
+  boundaries without changing business rules;
 - Pixel-level screenshots are forced to run in every CI job: semantic fingerprint, real packaged macOS
 evidence is the release gate, and pixel snapshots belong to the subsequent testing infrastructure strategy;
-- Unretroactive "old client compatible" renderer: project still in development, old lines via strict adapter
-Read, if lineage is missing, blocked diagnostic will be displayed directly.
+- a retroactive "old-client-compatible" renderer: the project is still in development, so old lines are read through a strict adapter;
+  if lineage is missing, display a blocked diagnostic directly.
 
 These exclusions limit this round to the four necessary layers of "Fact Access → Unified Projection → Unified UI → macOS Verifiable".
 Avoid mixing provider session or storage topology rewrites into session visual modifications.
@@ -202,24 +199,23 @@ Avoid mixing provider session or storage topology rewrites into session visual m
 
 To take the guesswork out of implementations, this round treats the following visual and semantic decisions as locked input:
 
-1. The historical input of `ConversationTimeline` has only one immutable `TimelineSnapshot`; `policy` and
-`callbacks` only controls/Host dependency, message, action, approval must not be split into multiple lists, nor
-Allow surface to re-stitch history in JSX.
-2. `userMessage`, `agentMessage`, `reasoning` and `plan` remain document/structured-document
-Reading order; keep the text internally aligned to the left, the avatar of the user message is on the right side of the text, the message track is on the right, and the Agent
-The avatar and narrative/fact tracks are on the left, no longer the square bubble that is typical of normal conversations. `plan` uses standalone
-`document.plan` renderer, but does not have command completion semantics.
+1. The historical input of `ConversationTimeline` has one immutable `TimelineSnapshot`. `policy` and
+   `callbacks` contain only controls and Host dependencies; messages, actions, and approvals must not be split into multiple lists,
+   and a surface must not re-stitch history in JSX.
+2. `userMessage`, `agentMessage`, `reasoning`, and `plan` remain document/structured-document items in reading order. Keep text
+   left-aligned internally; the user avatar and message track are on the right, while the Agent avatar and narrative/fact tracks are on the left.
+   This is no longer the square bubble used by ordinary conversations. `plan` uses the standalone `document.plan` renderer and has no command-completion semantics.
 3. command/file/tool/approval/protocol is the same set of fact row: `icon + verb + text status + a
- disclosure`。状态词只使用 `Queued/Working/Waiting/Waiting for approval/Succeeded/
+ disclosure`. State labels are limited to `Queued/Working/Waiting/Waiting for approval/Succeeded/
 Failed/Cancelled/Blocked`; Approval is solely controlled by the Composer/approval gate.
-4. The output only displays bounded tail; beyond the first screen, use `Show more` or trusted artifact of the same row.
-Does not create a second vertical scroll container. The only scroll owner is surface's
-`ConversationFeedViewport`; `ConversationTimeline` and its children are ordinary document streams.
-5. `EnvironmentPopover`, Composer, right dock, TerminalReport only do ambient/control/
-preview/final owner, Timeline copy, output or summary cannot be copied.
+4. Output displays only a bounded tail; beyond the first screen, use `Show more` or a trusted artifact in the same row.
+   This must not create a second vertical scroll container. The only scroll owner is the surface's
+   `ConversationFeedViewport`; `ConversationTimeline` and its children are ordinary document flows.
+5. `EnvironmentPopover`, Composer, the right dock, and TerminalReport each own only their ambient, control, preview, or final state.
+   Timeline must not duplicate their controls, output, or summaries.
 
-To implement deviations, the canonical/visual design must be modified first, and then the code and fixtures must be modified; it must not be used on a certain surface
-These rules can be bypassed via additional CSS or the old WorkCell caller.
+To implement a deviation, modify the canonical/visual design first, then update the code and fixtures; a surface must not bypass
+these rules with additional CSS or the old WorkCell caller.
 
 ### 0.6 Implement startup package (after design PR merge)
 
@@ -238,18 +234,18 @@ contract gate design/fixture lock
 The starter package must have the following fixed:
 
 1. Commit SHA, Node/pnpm version, macOS target and baseline test results for `origin/main`;
-2. One contains paragraph/list/code/path, command, file/diff, tool, approved, nested
-Agent, retry, partial fan-in and blocked canonical fixtures;
+2. One canonical fixture containing paragraph/list/code/path, command, file/diff, tool, approval,
+   nested Agent, retry, partial fan-in, and blocked cases;
 3. The same fixture is in normal/private/channel/topic/branch/child
 `itemKinds/order/rendererKeys/disclosureCount` expected;
 4. `actionId/runId/attemptId/participantId/workflowStepId/sourceRefs` for each fact line,
 and `diagnostic` which must be obtained when evidence is missing;
-5. packaged macOS evidence directory and masking rules. Browser mocks can only be used as debugging input and cannot replace the real thing.
-Client acceptance.
+5. a packaged macOS evidence directory and masking rules. Browser mocks may be used only for debugging and cannot replace real
+   client acceptance.
 
-The design PR does not delete the old caller before merging; evidence integration–shared rendering completes the parity fixture before entering the surface cutover.
-Packaged acceptance is only allowed to be executed after the recovery/fan-in of recovery and completion has passed. In this way, each stage can be rolled back independently, and the "visual
-"Made simpler" and "The source of truth is connected" are mixed into a non-locatable change.
+The design PR does not delete the old caller before merging; evidence integration through shared rendering must complete the parity fixture before surface cutover.
+Packaged acceptance may run only after recovery/fan-in in the recovery-and-completion stage has passed. This keeps each stage independently
+reversible and prevents "visual simplification" from being mixed with an untraceable change to the source of truth.
 
 ### 0.7 Codex parity starts handover (new in this round)
 
@@ -263,7 +259,7 @@ recovery and completion → packaged acceptance`. The corresponding relationship
 | R7 | shared rendering and surface migration | Codex-style renderer registry, unified row grammar, normal/private/channel/topic/branch/child single mount |
 | R8 | recovery and completion plus packaged acceptance | recovery, approval, fan-in, TerminalReport and packaged macOS real experiment acceptance |
 
-Implementing slicing is not to rewrite the provider session or create a new set of session storage, but to reuse existing durable records:
+The slicing strategy does not rewrite provider sessions or create a new session store; it reuses existing durable records:
 
 ```text
 RunEvent/ExecutionAction/Approval/Artifact
@@ -286,12 +282,12 @@ RunEvent/ExecutionAction/Approval/Artifact
 
 #### 0.7.2 PR shape and exit conditions
 
-1. **PR-contract gate `docs(transcript): lock codex-parity contract`**: Update the design documents and parity of this group
-fixture; confirm child uses parent Thread + participant span, remove all legacy renderer/fallback
-Entrance description. The exit conditions are docs link, `git diff --check`, fixture/selector passed.
+1. **PR-contract gate `docs(transcript): lock codex-parity contract`**: update the design documents and this group's parity
+   fixture; confirm that a child uses the parent Thread plus participant span, and remove all legacy renderer/fallback
+   entry-point descriptions. Exit conditions are valid documentation links, `git diff --check`, and passing fixture/selector checks.
 2. **PR: evidence integration `feat(transcript): fold host evidence`**: implement `actionId + revision + terminal
-fence` and live invalidation; duplicate/out-of-order/late events go into audit. The exit condition is the same action only
-An atomic row, reconnect/restart fingerprint remains unchanged.
+   fence` and live invalidation; duplicate, out-of-order, and late events go to audit. The exit condition is one atomic row per action,
+   with the same fingerprint after reconnect/restart.
 3. **PR: canonical projection `feat(transcript): project atomic items and batches`**: Complete scope/owner/attempt/
 context, TerminalReport join and reversible batch. The exit condition is to expand the batch and restore exact child ids,
 completion/fan-in read-only atomic.
@@ -303,14 +299,15 @@ topic/branch calls `mountConversationTimeline` once for each viewport; Topic/Bra
 Thread, Agent child enters the root display rows with parent Thread + participant span. The exit condition is
 `timelineOwnerCount=1`, `syntheticThreadCount=0`, all old production callers are deleted.
 6. **PR: recovery and completion `test(transcript): prove recovery and fan-in`**: approval, retry, SSE reconnect,
-daemon restart, partial/complete fan-in, TerminalReport generation/supersession. quit
-The condition is that ready/plan/batch count cannot be settled in advance, and there is lack of evidence to clearly indicate waiting/blocked.
-7. **PR-packaged acceptance `test(desktop): record packaged macOS evidence`**: Real packaged App execution N/P/C/
-A/R/F/E cases, save screenshot, semantic-state, lineage, redacted logs. The exit condition is
-Each case `simulation=false` and build/thread/run/attempt can be chained back.
+   daemon restart, partial/complete fan-in, and TerminalReport generation/supersession. The exit condition is that ready/plan/batch counts
+   are not settled in advance and missing evidence is clearly reported as waiting or blocked.
+7. **PR-packaged acceptance `test(desktop): record packaged macOS evidence`**: execute the real packaged App for N/P/C/A/R/F/E cases
+   and save screenshots, semantic state, lineage, and redacted logs. The exit condition is `simulation=false` for every case and a traceable
+   build/thread/run/attempt chain.
 
-PR-contract gate is merged first; pure testing of evidence integration/canonical projection can be divided into lanes, and shared rendering must be serialized because the registry, callback and
-surface adapter. Failures at any stage are fixed at that stage, without crossing the gate with CSS, screenshots or compatibility layers.
+The contract-gate PR is merged first. Pure evidence-integration and canonical-projection tests may run in separate lanes;
+shared rendering must be serialized because it shares the registry, callbacks, and surface adapter. Fix failures at the stage where they occur;
+do not cross a gate with CSS, screenshots, or compatibility layers.
 
 ## 1. Success criteria
 
@@ -334,7 +331,7 @@ After completion, normal, private chat, channel root/topic/branch and depth-1 su
 git fetch origin --prune
 git show-ref --verify refs/remotes/origin/main
 git worktree add /private/tmp/ling-typed-transcript-v3-clean \
-  - b codex/typed-transcript-v3-implementation origin/main
+  -b codex/typed-transcript-v3-implementation origin/main
 ```
 
 Implement branch's first commit record `origin/main` SHA, Node/pnpm, macOS target and test baseline.
@@ -383,7 +380,7 @@ Guess values cannot be filled in the projector.
 
 ### 3.2 Implement file map
 
-The first round of implementation searches for entries in the following order to avoid re-piling logic in large surface files:
+The first implementation pass searches for entry points in the following order to avoid piling more logic into large surface files:
 
 1. `packages/conversation-ui-core/src/`: item union, pure projector, sorting, batch,
 fingerprints and fixtures;
@@ -394,11 +391,11 @@ fence, snapshot/replay and invalidation;
 4. `apps/web/src/shared/conversation/`: trusted file/diff adapter and source refs;
 5. `apps/web/src/features/workspace/NormalConversationFeed.tsx`,
  `apps/web/src/features/teammates/TeammatePrivateChatFeed.tsx`,
-`apps/web/src/features/workspace/ChannelMessageRenderers.tsx`: Only surface adapter is retained;
+`apps/web/src/features/workspace/ChannelMessageRenderers.tsx`: retain only the surface adapter;
 6. `apps/desktop/`: packaged shell, daemon lifecycle, Host callback and real evidence collection.
 
-If any file also bears projection, renderer, approval or scroll ownership, first remove the boundaries and then
-Keep changing; don't stuff old WorkCell logic back into the shared timeline for "temporary compatibility".
+If a file also owns projection, rendering, approval, or scrolling, restore the boundaries before continuing.
+Do not put old WorkCell logic back into the shared timeline as "temporary compatibility."
 
 ## 4. Dependency order and delivery gate
 
@@ -413,15 +410,15 @@ contract gate design/fixture lock
   -> ship gate
 ```
 
-Each stage must meet the three-piece set of "code, semantic testing, and visual/recovery evidence" before entering the next stage. unit
-If the test passes but the semantic fingerprint is inconsistent, or the screenshot is beautiful but the lineage is missing, it is considered a stage failure.
+Each stage must meet the three-part requirement of code, semantic tests, and visual/recovery evidence before the next stage begins.
+If tests pass but the semantic fingerprint is inconsistent, or the screenshot is beautiful but lineage is missing, the stage has failed.
 
-The old `S0/S1/...` section of this section is an implementation description split according to responsibilities, not the second set of stage numbers; when executing, use this page
-The `contract gate → evidence integration → packaged acceptance` at the top prevails.
+The old `S0/S1/...` sections are implementation descriptions split by responsibility, not a second set of stage numbers.
+When executing, use the `contract gate → evidence integration → packaged acceptance` sequence defined at the top of this page.
 
 ### contract gate (historical alias S0/R1): contract and fixture frozen
 
-**accomplish**
+**Deliver**
 
 - Establish `ConversationTimelineItem` closed union (including `terminalReport`), strict operation
 envelope, source refs, `TimelinePosition`, revision and semantic selectors;
@@ -434,9 +431,9 @@ envelope, source refs, `TimelinePosition`, revision and semantic selectors;
 
 **Exit conditions**
 
-contract/typecheck green; fixture contains action/run/attempt/participant/workflow/source anchor,
-Failure to relax the projector's test with missing fields; report/result Item missing join, generation conflict or
-Only blocked diagnostic is generated when the evidence fingerprint is inconsistent.
+contract/typecheck green; the fixture contains action/run/attempt/participant/workflow/source anchors;
+projector tests fail closed on missing fields, missing report/result-item joins, generation conflicts, or inconsistent evidence fingerprints,
+and emit only a blocked diagnostic.
 
 **Unify fixture shape** (all surfaces only replace scope/chrome):
 
@@ -445,43 +442,43 @@ userMessage → plan(2 steps)
            → agentMessage(narration)
            → exploration ×3  → commandExecution(start/update/end)
            → fileChange(+diff) → subAgentActivity(depth=1)
-           → terminalReport(sourceRefs，execute turn only)
+           → terminalReport(sourceRefs, execute turn only)
 ```
 
 Fixture also provides: success, failure, cancellation, approval waiting, missing evidence, retry supersession, out of order
 delta, repeat end, cross participant boundary. Each item has `actionId/runId/attemptId/
-participantId/workflowStepId/sourceRefs`；无 action 的叙述 item 仍保留 `sourceRefs` to
-Its `conversation_item` anchor.
+participantId/workflowStepId/sourceRefs`; an item without an action still retains `sourceRefs` to
+its `conversation_item` anchor.
 
 ### evidence integration (historical alias S1/R5): evidence fold and live invalidation
 
-**accomplish**
+**Deliver**
 
 1. `tool_start/update/end` is merged into an action and a DOM identity;
 2. output tail bounded + redacted, revision uses monotonic number;
 3. The first durable end is the terminal fence; late events retain the diagnostic/source ref;
 4. Each accepted revision triggers live invalidation and rejects stale/equal-conflict;
 5. daemon restart/SSE replay can rebuild the same action state.
-6. A one-time SQLite migration will lineage the old TerminalReport assistant publication
-Convert it to a dedicated result item, and close the `publishedMessageId` contract to `resultItemId`; after migration
-Runtime double reads are not preserved.
+6. A one-time SQLite migration will preserve the lineage of the old TerminalReport assistant publication,
+   convert it to a dedicated result item, and close the `publishedMessageId` contract to `resultItemId`; after migration,
+   the runtime will not perform a double read.
 
-**Implementation details**: eventId is deduplicated first, entityId+revision is then merged, and only audit is written after terminal fence;
-The accepted revision of `tool_update` must trigger the same `data-conversation-timeline-id`
-invalidation, prohibiting "appearing to have output" by appending message.
+**Implementation details**: deduplicate by eventId first, then merge by entityId+revision; after the terminal fence, write only audit entries.
+An accepted `tool_update` revision must invalidate the same `data-conversation-timeline-id`,
+preventing an apparent output update from being implemented by appending a second message.
 
 **test**
 
 fold replay, duplicate end, late update, terminal immutability, redaction, SQLite lineage
 round-trip, SSE delta merge, invalidation count.
 
-**The implementation order is fixed as**: drop durable event first, then fold, then invalidation, and then project UI. Forbidden first
-Render `tool_start` text, and later use `tool_end` to insert another line; `tool_update` must hit the same
-`data-conversation-timeline-id`, only append audit diagnostic after terminal fence.
+**The implementation order is fixed as**: persist the durable event, fold it, invalidate the projection, and then render the UI.
+Do not render `tool_start` as one text row and later insert a second row for `tool_end`; `tool_update` must target the same
+`data-conversation-timeline-id`, with only an audit diagnostic appended after the terminal fence.
 
 ### canonical projection (historical alias S2/R6): canonical projector and reversible batching
 
-**accomplish**
+**Deliver**
 
 - Sort by `ConversationItem.sequence + partIndex`, not by time or SSE arrival;
 - Verify scope, conversation-item anchor, owner, attempt supersession, revision conflict;
@@ -490,9 +487,8 @@ Render `tool_start` text, and later use `tool_end` to insert another line; `tool
 - Bind the TerminalReport with the highest committed generation to the final-result of the same thread/turn
 `conversation_item`; fail closed when anchor is missing; execute turn to suppress duplication after projecting report final
 assistant summary, reply turn does not generate report;
-- Press `terminal_report.payload.reportId/generation/evidenceFingerprint` with
-`ConversationTerminalReportProjectionDto` does a strict join; it must not be based on report time, array order,
-Markdown or adjacent message selection results;
+- Join `terminal_report.payload.reportId/generation/evidenceFingerprint` strictly with
+  `ConversationTerminalReportProjectionDto`; never select by report time, array order, Markdown, or an adjacent message;
 - `contextSegmentId` only from the submitted `TurnContextAssignment` and its ContextSnapshot/
 ContextSummary lineage derived;
 - `batchCanonicalTranscriptItems()` is called only once after atomic projection is complete;
@@ -500,10 +496,9 @@ ContextSummary lineage derived;
 
 **test**
 
-Out-of-order delta convergence, retry/latest attempt, cross-thread, owner conflict, missing anchor, context
-segment, each hard boundary, batch expansion exact recovery, fan-in partial evidence, and
-TerminalReport latest-generation, missing-final-anchor, reply-vs-execute and duplicate summary
-inhibition.
+Test out-of-order delta convergence, retry/latest attempt, cross-thread and owner conflicts, missing anchors, context segments,
+every hard boundary, exact batch expansion recovery, partial fan-in evidence, and TerminalReport latest-generation,
+missing-final-anchor, reply-vs-execute, and duplicate-summary suppression.
 
 **projection pseudocode**:
 
@@ -517,20 +512,19 @@ atomic = resolveOwnerAndAttempt(items)
 visible = batchCanonicalTranscriptItems(atomic)
 ```
 
-`visible` is only used for drawing; TerminalReport, fan-in, and retry continue to read `atomic`. any batch
-Both wrappers must carry child ids and lineage so that the exact order can be restored after disclosure.
+`visible` is used only for rendering; TerminalReport, fan-in, and retry continue to read `atomic`. Every batch wrapper
+must carry child IDs and lineage so that exact order can be restored after disclosure.
 
-Historical diagnosis of missing canonical anchor cannot be inserted at the end of the new Turn according to the latest watermark. adapter is only available from
-Authenticated Run → Unique TurnRun → Same as owner/workspace/thread's Turn.sourceItemId → Visible
-User message relationship output `diagnosticId → afterItemId` displays positioning information; this relationship does not prove canonical
-Item exists. Share `buildSurfaceTimelineSnapshot` Unify application positioning before batching, only move
-diagnostic, retains the relative order of all item objects, sequences, sourceRefs, blocked status and non-diagnostic items.
-Missing, ambiguous, conflicting, duplicate endpoints or non-user targets are kept in place; surfaces are prohibited from being reordered or hidden by themselves
-Diagnosing or forging canonical anchors for typography. normal/private/channel use the same pure projection contract.
+Historical diagnosis for a missing canonical anchor cannot be appended to the new Turn using the latest watermark. The adapter may resolve only
+Authenticated Run → Unique TurnRun → the owner/workspace/thread's `Turn.sourceItemId` → visible user-message relationship.
+`diagnosticId → afterItemId` conveys placement but does not prove that the canonical item exists. `buildSurfaceTimelineSnapshot` must unify
+placement before batching and move only the diagnostic while preserving the relative order of all items, sequences, source refs, blocked state, and non-diagnostic items.
+Missing, ambiguous, conflicting, duplicate, or non-user endpoints remain in place; surfaces must not reorder or hide them while diagnosing or forging typography anchors.
+Normal/private/channel use the same pure projection contract.
 
 ### shared rendering (historical alias S3/R7): shared timeline and renderer registry
 
-**accomplish**
+**Deliver**
 
 - `ConversationTimeline` uses exhaustive registry; messages go to document lane, facts go
 `TimelineFactRow`, the execute result goes to `terminalReport` result row; the user avatar is on the right, the Agent is on the left, the text is all left-aligned, and plan is a low-weight structured-document
@@ -540,8 +534,8 @@ Diagnosing or forging canonical anchors for typography. normal/private/channel u
 `Waiting for approval`, both generated by shared status mapper;
 - Channel decision, handoff, summary, workflow/task/run life cycle and state-transition are first converted to
 `protocolEvent`, and then enter the same `TimelineFactRow`. They are traceable protocol facts and do not carry execution
-completion semantics; old action buttons must not be injected by renderer callback, and control remains in
-Composer/approval gate, Timeline only provides status, details and focus.
+completion semantics; old action buttons must not be injected by renderer callbacks. Control remains in
+Composer/approval gate, while Timeline provides only status, details, and focus.
 - Markdown AST retains the paragraph /list/fence/link/path; command output uses pre-wrap and bounded
 tail, do not add a second vertical scroll owner;
 - file/path basename-first, trusted ref granted by Host before click;
@@ -559,36 +553,33 @@ keyboard disclosure, reduced motion, dark/light geometry, normal/private/channel
 nested narration, no duplicate summary/action/TerminalReport; model random path and Host trusted file/diff ref
 Must be verified as "copyable but not navigable" and "navigable but twice verified" respectively.
 
-**renderer acceptance**: registry to closed union exhaustive; same fixture in normal/private/
-channel/topic/branch/child produces the same `rendererKeys`, kind, status text, disclosure count;
-Only shell title, roster, participant rail and policy hints are allowed to be different.
+**Renderer acceptance**: the registry is exhaustive over the closed union; the same fixture in normal/private/
+channel/topic/branch/child produces the same `rendererKeys`, kinds, status text, and disclosure counts.
+Only the shell title, roster, participant rail, and policy hints may differ.
 `ConversationFeedViewport` is the only scroll owner; `ConversationTimeline` and nested depth=1
 New vertical `overflow:auto|scroll` must not be created.
 
-**Codex style review gate**: document lane must not have a fact-row frame; fact row must have a first screen
-icon + action + basename/real command, non-success status is clear; success history converges by default;
-active/failed/approval only expands one layer; the same action cannot
-Appears simultaneously in message, WorkCell, result row and Composer; execute turn must not be in
-The final assistant summary is repeated after `terminalReport`.
+**Codex style review gate**: the document lane must not have a fact-row frame. A fact row must show, on the first screen,
+an icon, action, basename/real command, and a clear non-success status. Successful history is collapsed by default;
+active, failed, and approval states expand by one layer only. The same action must not appear simultaneously in a message,
+WorkCell, result row, and Composer, and an execute turn must not repeat the final assistant summary after `terminalReport`.
 
-**v3.7 combination gate**: The input of `mountConversationTimeline` can only be resolved surface (scope +
-policy + chrome), canonical snapshot and Host callbacks; the output can only be a Timeline and a
-fingerprint.
-The adapter of normal/private/channel/topic/branch/child must not export renderer, sorting function,
-batch function or second scroll owner. nested depth=1 must call the same registry, depth=2
-Only `diagnostic(nested_depth_exceeded)` can be generated.
+**v3.7 combination gate**: `mountConversationTimeline` accepts only the resolved surface (scope +
+policy + chrome), the canonical snapshot, and Host callbacks; it returns only a Timeline and a fingerprint.
+Adapters for normal/private/channel/topic/branch/child must not export a renderer, sorting function, batch function, or second scroll owner.
+Nested depth=1 must use the same registry; at depth=2, only `diagnostic(nested_depth_exceeded)` may be generated.
 
-**Implement acceptance sequence**: first let the three surfaces use the same mount/fingerprint, and then delete route-local
-old renderer. You cannot delete the UI first and then rely on screenshots to guess whether the item order is still maintained; each cutover must be done at the same time
-Preserve semantic-state and lineage fixtures to ensure visual simplification does not reduce fact traceability.
+**Implementation acceptance sequence**: first make all three surfaces use the same mount/fingerprint, then delete the route-local
+renderer. Do not delete the UI first and rely on screenshots to infer whether item order remains correct; perform each cutover together
+with the semantic-state and lineage fixtures so visual simplification cannot reduce fact traceability.
 
 #### shared rendering acceptance: default fact rows and unique display rules for details (refined in this acceptance)
 
 This is an acceptance refinement of a confirmed UI rule that does not add a new design version or change the fact state or execution semantics:
 
-1. The default fact line has only one line, `icon + 动作 + 文件 basename / 真实命令 + optional disclosure`.
-The full path is displayed through the hover/focus tooltip; whether it can be clicked is still determined by the Host trusted ref.
-2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded/已完成`, `exit 0` or time consumption. status remains at
+1. The default fact line has one line: `icon + action + file basename / actual command + optional disclosure`.
+   The full path is shown in the hover/focus tooltip; clickability remains determined by the Host trusted ref.
+2. Success is expressed by the completion state of the action, without additional repetitions of `Succeeded`, `exit 0` or time consumption. Status remains at
 typed model and accessibility semantics; other state enumerations and diagrams in this article do not require another success label to be displayed.
 3. The exit code and elapsed time only appear once each in the expanded details, and do not appear in the summary, title, and details at the same time.
 4. Expands only add real output, errors, diffs, or unshown evidence fields; do not copy titles, action summaries, or identical
@@ -597,15 +588,14 @@ output. Do not fill in details with a summary because the tool has no additional
 to the successful batch. The state of execution must also be identifiable.
 6. normal, private, channel and child use the same renderer, batch/disclosure rules.
 The child only adds the participant identifier and depth=1 indentation, and does not maintain its own tool UI or scroll container.
-7. The narrative of the same message is interleaved according to real events, but attachments, generated media, errors and full-text copy/feedback are only represented by the last
-A narrative paragraph carries. The display owner does not modify the canonical identity, nor does it cross run/attempt/participant
-Sharing; user messages retain their original editing capabilities. The copy action clearly corresponds to the entire message and cannot be repeated for each paragraph.
-8. The avatar of the document user row is located on the right side of the text, and is in the same grid row as the text; the user message track is on the right,
-Keep the text internally aligned to the left. The Agent avatar is placed to the left of the text, in the same direction as the narrative and fact lines.
-Copy/edit the action line after the exclusive body text. The DOM order must not allow the avatar to be automatically arranged into the action row, resulting in a seemingly
-Display of "empty messages". Reusable components must not be misunderstood to mean that both users and agents adopt the left avatar. Variant with separate author column
-Keep the author/text/action lines; when there is no avatar in a normal session, no empty avatar column is allowed. Shared styles and three surfaces
-Wide/narrow screen geometry regression jointly guarantees this rule without adding channel-specific renderers.
+7. The narrative of the same message is interleaved according to real events, but attachments, generated media, errors, and full-text copy/feedback
+   are represented only by the final narrative paragraph. The display owner does not modify canonical identity or cross run/attempt/participant
+   boundaries. User messages retain their original editing capabilities; the copy action applies to the entire message and is not repeated per paragraph.
+8. The document user's avatar is on the right side of the text in the same grid row; the user message track is on the right,
+   with text left-aligned internally. The Agent avatar is on the left, aligned with the narrative and fact lines.
+   Place copy/edit actions after the body text. DOM order must not move the avatar into the action row and create an apparent "empty message."
+   Reusable components must not imply that both users and agents use a left avatar. Variants with a separate author column retain the author/text/action lines;
+   when a normal session has no avatar, do not reserve an empty avatar column. Shared styles and wide/narrow geometry tests enforce this without channel-specific renderers.
 
 Both component testing and packaged macOS acceptance check: folding line, full path tooltip, no duplication of success status
 Metadata; after expansion, exit/time consumption is once each, and there is no duplication of title, summary, and output. Three surface and child
@@ -622,21 +612,20 @@ channel     -> scope + roster/topic/branch policy
 child       -> parent anchor + depth=1 policy
 ```
 
-The adapter is not allowed to branch by kind; `ConversationTimeline` only accepts the parsed canonical snapshot.
-No reservations allowed
-Summary below the old workflow skeleton, second portrait activity panel, or Composer.
+The adapter must not branch by kind; `ConversationTimeline` accepts only the parsed canonical snapshot.
+No summary may be reserved below the old workflow skeleton, in a second activity panel, or in the Composer.
 
 #### surface migration private chat agent boundary (implementation constraints of confirmed behavior)
 
-- Private chats only include the user and the selected teammate. Sharing UI does not represent sharing participants or scheduling permissions; multi-Agent collaboration
-Only belongs to the channel. If the names of other Agents are ordinary text that the user actively pastes, they will not obtain participant status.
-- API, context builder, narrative/media/transcript and front-end adapter must be checked
-`teammateId + directThreadId + canonical private LingThread`. Run must also be the same as owner/thread,
-There is no channel/workflow, and there is a consistent owning Turn/Run link; the linked ID itself is not authorization.
+- Private chats include only the user and the selected teammate. Sharing UI does not represent shared participants or scheduling permissions;
+  multi-agent collaboration belongs only to the channel. Names of other agents pasted by the user as ordinary text do not acquire participant status.
+- The API, context builder, narrative/media/transcript, and front-end adapter must validate
+  `teammateId + directThreadId + canonical private LingThread`. Run must match the owner/thread;
+  there is no channel/workflow, and there must be a consistent owning Turn/Run link. The linked ID itself is not authorization.
 - The idempotent early return of the existing reply is verified first by owner/lane/author; the history helper must not re-mark heterogeneous messages.
 is the current Agent. Linked task/workflow content is not read when there is no provable private chat ownership.
-- Feed filters owner before constructing body, message action, attachment and activeRun; when explicit runId does not match,
-Same-turn is prohibited. After switching teammate, old snapshots and late responses must not be published.
+- The feed filters by owner before constructing the body, message action, attachment, and activeRun. When an explicit runId does not match,
+  same-turn publication is prohibited. After switching teammates, old snapshots and late responses must not be published.
 - Private chats do not publish other Agents' facts, source quotes, or collaboration buttons. Collaboration/sub-Agent/channel of current owner
 Protocol entries can only produce generic scope-blocked diagnostics with no external target and operable sourceRefs; success cannot be faked.
 - The Host must restrict the private chat delegation capability and cannot just change the prompt or hide the UI. Register capability according to actual
@@ -651,12 +640,12 @@ Private chat request confirmation is not dispatched across agents. P series acce
 
 #### The surface migration channel startup narrative must read the real state
 
-The proposal being accepted, the workflow being created, and the run being started are three different things. pending only expresses that it is being checked
-Execution conditions; the fixed Starting now must not be left when orchestration returns blocked/approval/idle. Verifiable
-startedSteps/runId only proves that the dispatch is accepted; running + startedAt of persistent Run is also required to indicate that it has been started.
-Run may cancel, fail, or wait for approval during dispatch await of other participants; current persistent state takes precedence over
-started envelope, terminal/approval Run must not be written as queued or started. Multiplayer mixed statuses are listed separately,
-A partial launch must not claim that all required participants have been launched; completion of a single run does not mean the workflow/fan-in is successful.
+The proposal being accepted, the workflow being created, and the run being started are three different events. `pending` only expresses that execution conditions are being checked;
+the fixed "Starting now" label must not remain when orchestration returns blocked, approval, or idle. Verifiable
+`startedSteps/runId` proves only that dispatch was accepted; `running` plus `startedAt` on the persistent Run is also required to show that it started.
+The Run may cancel, fail, or wait for approval while dispatch awaits other participants; current persistent state takes precedence over
+the started envelope. A terminal or approval Run must not be written as queued or started. Mixed participant statuses are listed separately;
+a partial launch must not claim that all required participants launched, and completion of one run does not mean the workflow/fan-in succeeded.
 This rule does not change final facts, permissions, or fan-in; faulty action plans must still be fixed independently and cannot be renamed later.
 Original C01 completed. The test must cover pending, blocked normal return, exception throwing, approval, idle, partial and full startup.
 
@@ -679,9 +668,9 @@ Verify in order:
 6. fan-in: settle after all required participant evidence or structured blocked;
 7. Packaged macOS does not belong to recovery and completion; you must wait for recovery/fan-in to pass before entering packaged acceptance.
 
-TerminalReport commit, private result Item, supersession link and invalidation must be in one
-Submitted in a publication transaction. Any failure in the process will be rolled back as a whole; report committed cannot appear
-But the Timeline has no results, or the result Item is visible but the report is still a draft.
+TerminalReport commit, private result item, supersession link, and invalidation must be submitted in one publication transaction.
+Any failure rolls the transaction back as a whole; a committed report must not appear without a Timeline result, and a visible result item
+must not point to a report that is still a draft.
 
 Recovery tests must inject process and transport failures while the action is still running:
 
@@ -700,12 +689,11 @@ A packaged smoke case to prevent unit tests from hiding process life issues.
 
 ### packaged acceptance (historical alias S7/P6): packaged macOS
 
-The real client must execute commands, files, codes, nested Agents, environment pop-ups and recovery cases, and keep them intact
-evidence tuple. packaged acceptance no longer adds transcript renderer or source of fact, only verifies the implementation sequence in packaged
-Real closed loops in the shell.
+The real client must execute command, file, code, nested-agent, environment-popover, and recovery cases, preserving each evidence tuple.
+Packaged acceptance does not add a transcript renderer or new source of facts; it verifies the implementation sequence through real closed loops in the packaged shell.
 
-**Real UI evidence gate**: Each case must save screenshot, semantic-state, lineage and
-Desensitized logs; when there are only mock/API screenshots, the status is marked as `simulation`, and packaged acceptance cannot be claimed.
+**Real UI evidence gate**: each case must save a screenshot, semantic state, lineage, and redacted logs. When only mock/API screenshots exist,
+mark the status as `simulation`; packaged acceptance cannot be claimed.
 SSE reconnect and daemon restart must be executed when the action is still running, and the action will be compared after recovery.
 fingerprint, terminal fence and scroll owner instead of just looking at the final text.
 
@@ -732,7 +720,7 @@ Submit implementation, single test and semantic evidence at the same time; you c
 | Stage | Primary file/module | Specific work | Exit conditions |
 | --- | --- | --- | --- |
 | evidence integration evidence | `packages/contracts/src/conversation-continuity.ts`, `packages/core/src/terminal-report-types.ts`, TerminalReport SQLite migration, `packages/daemon/src/features/runs/execution-actions.ts`, `execution-action-command-evidence.ts`, `execution-action-invalidation.ts`, `unified-exec.ts` | Add dedicated `terminal_report` Item/resultItemId; one-time migration of old publications; folded `tool_start/update/end`; fixed `actionId + revision + terminalFence`; bounded stdout/stderr; accepted update invalidation | contract/migration round-trip, replay, repeated end, late update, equal revision conflict all green; the same action/result has only one stable id; no runtime double read |
-Canonical projection `terminalReport` and suppress `execution_summary`; display-only batch; missing lineage/anchor fail closed | out-of-order, retry, reply/execute, report generation/anchor/fingerprint, cross-agent/run/attempt, non-contiguous and consequential boundaries all covered; batch expansion exact recovery |
+| canonical projection | `packages/contracts/src/conversations.ts`, `packages/conversation-ui-core/src/canonical-transcript-projector.ts`, `typed-transcript-batching.ts`, `timeline-fingerprint.ts` | Detail projection passes generation/resultItemId; strict-joins the final-result Item; unifies sorting, owner/attempt, and context segment; projects the latest committed `terminalReport` and suppresses `execution_summary`; display-only batch; missing lineage/anchor fails closed | Out-of-order, retry, reply/execute, report generation/anchor/fingerprint, cross-agent/run/attempt, non-contiguous and consequential boundaries all covered; batch expansion exactly recovers atomic identity |
 | shared rendering capability/viewer | daemon workspace-file action and `apps/web/src/shared/conversation/timeline/source-ref.ts` | Issue short-term opaque capability; bind workspace/thread/run/action/participant; callback the first two realpath/permission verifications; daemon epoch invalidation; prohibit lineage from filling in according to path `hostTarget` | Cross workspace, symlink, expiration, restart old token all blocked; legal file/diff can be opened, but the model path can still only be copied |
 | shared rendering renderer | `apps/web/src/shared/conversation/timeline/*`, `packages/conversation-ui-react/src/styles/blocks/message-frame.css` | Markdown AST, command/output, file/diff, tool, approval, protocol, `terminalReport` result, diagnostic, nested depth=1; a disclosure; document row is uniformly positioned by sender, and the text is left aligned | registry exhaustive; DOM semantic selectors Stable; no square message bubble, no second scroll area |
 | surface migration surface | normal/private/channel/topic/branch adapters are exactly the same as `apps/web/src/features/workspace/ChannelMessageRenderers.tsx` | All entries only construct `ResolvedConversationSurface` and call `mountConversationTimeline`; remove route-local activity caller, old workflow skeleton and Composer summary | kind/order/status/disclosure/fingerprint of the same fixture; difference only shell/policy/participant rail |
@@ -754,8 +742,8 @@ Host emits tool_start/update/end
   -> shared renderer (same DOM id)
 ```
 
-If any step fails, the last durable evidence will be retained and displayed in the Timeline
-`diagnostic(blocked)` or `Reconnecting` shell hint; MUST NOT fake a successful action in the UI.
+If any step fails, retain the last durable evidence and display either `diagnostic(blocked)` or a `Reconnecting` shell hint in the Timeline;
+never fake a successful action in the UI.
 
 ### 4.2.2 Real UI case number
 
@@ -775,9 +763,9 @@ The packaged macOS client is executed according to a fixed case ID, which is con
 | `F-01` | partial fan-in → all required evidence | partial can only wait; TerminalReport settled after all evidence |
 | `E-01` | active action + long cwd + dark/light + reduced motion | EnvironmentPopover Up to two lines; do not copy timeline/summary |
 
-Each case's `case.json` records at least `surface`, true `threadId`, turn/run/attempt, input text,
-Expected owner and whether to simulate. Only `simulation=false` and screenshots, semantic, lineage, log
-Packaged acceptance is only when the four-piece set is complete.
+Each case's `case.json` records at least `surface`, the true `threadId`, turn/run/attempt, input text,
+the expected owner, and whether to simulate. Packaged acceptance requires `simulation=false` and the complete four-piece set:
+screenshots, semantic state, lineage, and logs.
 
 ### 4.3 Dependencies and parallelizable workflows
 
@@ -791,59 +779,54 @@ Avoid changing the same set of renderers in two branches at the same time:
 | C Renderer | `apps/web/src/shared/conversation/timeline` | B's item union/fingerprint | document/fact/nested renderer, a11y selectors |
 | D Surfaces + QA | `apps/web/src/features/*`, `apps/desktop` | C's mount contract | route cutover, packaged macOS evidence |
 
-Execution order: Start A and the fixture/selector document that does not depend on the code in parallel first; A is merged and then B is started; B is merged
-Then start C; after C is merged, D can delete the old caller and perform real UI acceptance. A and B should not change the same thing at the same time
-contracts file, C and D should not modify the same surface adapter at the same time.
+Execution order: start A and the fixture/selector document that does not depend on code in parallel; after A merges, start B;
+after B merges, start C; after C merges, D may delete the old caller and perform real UI acceptance. A and B must not change the same
+contracts file simultaneously, and C and D must not modify the same surface adapter simultaneously.
 
-If the team only retains one worktree, it will be executed serially in the order A → B → C → D; no copying will be done for parallelism.
-`ConversationTimeline` or maintain two batch algorithms.
+If the team has only one worktree, execute the lanes serially in order A → B → C → D; do not copy `ConversationTimeline`
+or maintain two batch algorithms merely to obtain parallelism.
 
 ### 4.4 Implementation Tasks
 
-These tasks start from the remaining gaps in the current baseline; each must simultaneously submit implementation, testing, and corresponding semantics
-evidence:
+These tasks start from the remaining gaps in the current baseline; each must submit the implementation, tests, and corresponding semantic
+evidence together:
 
 The `(P1)/(P2)` in the task title here is the release priority, not the stage number; the execution order only depends on `implementation sequence through packaged acceptance`.
 
-- [ ] **T1 (P1)** `packages/daemon` + shared source-ref adapter: turn on capability
-UI callback and capability-bound preview of issue/redeem, scope/realpath/permission/
-epoch/TTL is verified twice before preview/open; transcript ref is `POST /workspace-files/preview`
-Same as `POST /workspace-files/open`, across workspace, symlink, expired and old token after restart.
- blocked.
+- [ ] **T1 (P1)** `packages/daemon` + shared source-ref adapter: enable the capability UI callback and capability-bound issue/redeem preview.
+  Verify scope/realpath/permission/epoch/TTL twice before preview/open; the transcript ref uses `POST /workspace-files/preview`,
+  with the same checks as `POST /workspace-files/open`, across workspaces, symlinks, expired tokens, and old tokens after restart.
 - [ ] **T2 (P1)** channel adapter: remove `channel:<channelId>` synthetic scope, root/topic/
 branch only uses real `LingThread.id` and anchor; parsing failure outputs `diagnostic(scope_mismatch)`.
-- [ ] **T3 (P1)** daemon recovery: latest-generation TerminalReport replay, approval deny
-After stopping the old runner, late event terminal fence is incorporated into the same integration fixture; no second
-action row or post-terminal event; report record + `terminal_report` Item + supersession +
-invalidation atomic commit.
+- [ ] **T3 (P1)** daemon recovery: replay the latest-generation TerminalReport and approval denial. After stopping the old runner,
+  incorporate the late-event terminal fence into the same integration fixture; there must be no second action row or post-terminal event.
+  Commit the report record, `terminal_report` item, supersession, and invalidation atomically.
 - [ ] **T3a (P1)** final-result contract: remove TerminalReport-as-assistant-message publication;
-Added `presentationRole`, generation/resultItemId detail projection and one-time schema migration;
-The production `publishedMessageId`/TerminalReport Markdown renderer must not exist after migration.
-- [ ] **T4 (P1)** shared Timeline cutover: normal/private/channel only called once per viewport
-`mountConversationTimeline`, child only adds root display rows; deletes production WorkCell/activity caller, old workflow skeleton,
-Composer/Popover/Right Dock duplicate summary; the same fixture fingerprint must be consistent.
+  add `presentationRole`, generation/resultItemId detail projection, and a one-time schema migration. The production
+  `publishedMessageId`/TerminalReport Markdown renderer must not exist after migration.
+- [ ] **T4 (P1)** shared Timeline cutover: normal/private/channel call `mountConversationTimeline` once per viewport;
+  children add only root display rows. Delete the production WorkCell/activity caller, old workflow skeleton, and duplicate summaries
+  from Composer/Popover/Right Dock; the same fixture fingerprint must remain consistent.
 - [ ] **T4a (P1)** document geometry: retain legacy `message-bubble-*` selector as migration
 mark, but the document row is uniformly positioned according to the sender: on the right side of the user's avatar, on the left side of the Agent's avatar, and inside the text
 Left-aligned, no card chrome; synchronous migration `expectOwnMessageBubble` A type of old assertion, check separately
 The left and right positions and the bubble frame cannot cancel the identity of the right side of the user message by canceling the bubble.
-- [ ] **T5 (P1)** fan-in/completion: ready/plan/batch quantity cannot be settled; required participant
-Keep waiting if evidence or structured blocked is missing, and indicate missing participant.
+- [ ] **T5 (P1)** fan-in/completion: ready/plan/batch counts cannot be settled in advance; keep waiting when evidence or structured blocked
+  state is missing, and identify the missing participant.
 - [ ] **T6 (P2)** regression suite: complete Markdown AST fallback, single scroll owner, horizontal
 Overflow, SSE reconnect, daemon restart, capability expiry, retry and nested depth-2
 unit/integration/Playwright override.
-- [ ] **T7 (P1)** packaged macOS: execute N/P/C/A/R/F/E all real cases, write screenshot,
-Only the four-piece set of semantic-state, lineage and redacted logs; `simulation=false` can pass the release gate.
+- [ ] **T7 (P1)** packaged macOS: execute all real N/P/C/A/R/F/E cases and record screenshots plus the four-piece set of
+  semantic state, lineage, and redacted logs; only `simulation=false` may pass the release gate.
 
-The execution order is fixed to `T1/T2/T3 → T4/T5 → T6 → T7`. T1/T2/T3 can be in different modules worktree
-Parallel; T4/T5 must wait for the canonical contract to close and then be serialized; T7 must be in semantic and recovery
-Conducted after passing the test.
+The execution order is fixed to `T1/T2/T3 → T4/T5 → T6 → T7`. T1/T2/T3 may run in parallel in different worktrees;
+T4/T5 must wait for the canonical contract to close and then run serially; T7 is conducted only after semantic and recovery tests pass.
 
 ### 4.5 v3.7 blueprint for starting construction (implemented according to the Codex item idea)
 
-v3.7 no longer takes "the page looks uniform" as the completion condition, but first puts the fact of each Codex style item
-The source, renderer and acceptance selector are fixed, and the surface only provides scope/chrome. Implementer press
-The following responsibilities are submitted sequentially, and each step can be rolled back independently; these are the task decomposition of `evidence integration`–`packaged acceptance`, not new
-Stage number:
+v3.7 no longer treats "the page looks uniform" as the completion condition. It first fixes the source, renderer, and acceptance selector
+for each Codex-style item, while the surface provides only scope/chrome. Implementers deliver the following responsibilities sequentially;
+each step can be rolled back independently. These are task decompositions for `evidence integration`–`packaged acceptance`, not new stage numbers:
 
 ```text
 contract gate  contract fixture + selector
@@ -886,10 +869,9 @@ Host event
   -> renderer + semantic selectors
 ```
 
-The accepted revision of `tool_update` must be read in the same render cycle; if the daemon restarts or
-SSE is disconnected, first rebuild the atomic snapshot from SQLite, and then restore the same DOM id. Any missing action/run/
-The facts of participant/source ref are stopped at `diagnostic(blocked)`, and `ready`, `done`, plan cannot be used
-step or batch count instead.
+The accepted revision of `tool_update` must be read in the same render cycle. If the daemon restarts or SSE disconnects,
+first rebuild the atomic snapshot from SQLite, then restore the same DOM id. Missing action/run/participant/source-ref facts stop at
+`diagnostic(blocked)`; `ready`, `done`, plan, or step/batch counts must not be used as substitutes.
 
 #### 4.5.3 Implementation constraints of three surfaces
 
@@ -904,36 +886,35 @@ SubAgentActivity              -> ResolvedConversationSurface(child, depth=1)
                                    └-> mountConversationTimeline()
 ```
 
-adapter must not export renderer, sorter, batch function, Markdown parser, status copy or second
-scroll owner. The channel must pass in the real root/topic/branch `LingThread.id`; if the parsing fails, only the
-`scope_mismatch` diagnostic. Child depth exceeding 1 only generates `nested_depth_exceeded`.
+The adapter must not export a renderer, sorter, batch function, Markdown parser, status copy, or second scroll owner.
+The channel must pass the real root/topic/branch `LingThread.id`; if parsing fails, emit only the `scope_mismatch` diagnostic.
+Child depth greater than 1 emits only `nested_depth_exceeded`.
 
 #### 4.5.4 "Simple and beautiful" gate implementation
 
 UI screenshots and semantic tests to implement PR must meet both:
 
 1. Document lane is a natural Markdown flow and does not contain square message bubbles;
-2. The fact row has `icon + 动作动词 + 文本状态` on the first screen, and the details are only in the same row disclosure;
+2. The fact row has `icon + action verb + text status` on the first screen, and the details are only in the same row disclosure;
 3. The success history converges by default, and bounded detail is expanded only in active/failed/waiting/blocked;
 4. Composer, EnvironmentPopover, Right Dock, and Timeline outer areas do not repeat historical facts;
 execute turn has only one `terminalReport` result row;
 5. The fingerprint of normal/private/channel/child is the same, the difference is only shell/policy/participant
  rail;
-6. Each real macOS case saves `screenshot + semantic-state + lineage + redacted logs`,
-The screenshot of `simulation=true` can only be used for debugging and cannot be used as proof of completion.
+6. Each real macOS case saves `screenshot + semantic-state + lineage + redacted logs`.
+   A `simulation=true` screenshot is for debugging only and cannot prove completion.
 
 #### 4.5.5 Notes on file capability implementation
 
-`capabilityTarget` (`open_file/open_diff/open_artifact`) and user-selected `appTarget`
-(`vscode/cursor/zed/system`) A different field must be used. The front end can only pass the information signed by the Host.
-`capabilityId`; The path, `file://` or editor name in the model body cannot be regarded as authorized input. accomplish
-The order is "issue → scope/realpath/permission/epoch/TTL secondary verification → open", diff/artifact
-The `open_file` endpoint cannot be silently reused.
+`capabilityTarget` (`open_file/open_diff/open_artifact`) and the user-selected `appTarget`
+(`vscode/cursor/zed/system`) must be separate fields. The front end may pass only the Host-signed `capabilityId`.
+Paths, `file://` URLs, or editor names in model text are not authorized input. The order is
+"issue → scope/realpath/permission/epoch/TTL secondary verification → open"; diff/artifact endpoints must not silently reuse `open_file`.
 
 ### 4.6 v3.7 start execution board
 
-The following is the only sequence of execution continuing from the current implementation of worktree. It puts "Design frozen" and "Code not yet accepted"
-Separate to avoid falsely reporting existing infrastructure as complete:
+The following is the only execution sequence continuing from the current implementation worktree. It separates "Design frozen" from "Code not yet accepted"
+to avoid falsely reporting existing infrastructure as complete:
 
 | Stages | Code actions | Evidence that must be left behind | Things that cannot be done in advance |
 | --- | --- | --- | --- |
@@ -944,9 +925,10 @@ Separate to avoid falsely reporting existing infrastructure as complete:
 | recovery and completion recovery | approval deny, SSE reconnect, daemon restart, retry supersession, partial/complete fan-in | integration trace, latest-generation fingerprint | not needed ready/plan/batch count settle |
 | packaged acceptance packaged QA | Run the N/P/C/A/R/F/E case and collect macOS evidence | screenshot + semantic-state + lineage + redacted logs | No need to use browser mock screenshots to pretend to be real experiments |
 
-The stage dependency is `evidence integration → canonical projection → shared rendering → surface migration → recovery and completion → packaged acceptance`. Evidence integration's daemon single test and canonical projection's pure fixture can
-Parallel in different worktrees; shared rendering must be serialized later because they share callback, renderer registry and
-surface caller. If any stage fails, the failure evidence will be retained and returned to that stage for repair without jumping to the next stage.
+The stage dependency is `evidence integration → canonical projection → shared rendering → surface migration → recovery and completion → packaged acceptance`.
+The evidence-integration daemon test and canonical-projection fixture may run in parallel in different worktrees; shared rendering must be serialized
+because the stages share callbacks, the renderer registry, and the surface caller. If a stage fails, retain its evidence and return to that stage for repair;
+do not jump to the next stage.
 
 ### 4.7 Forced mapping of design to code
 
@@ -974,32 +956,33 @@ rg -n "publishedMessageId|renderTerminalReportMarkdown|kind:\s*\"assistant_messa
   packages/core packages/daemon packages/contracts
 ```
 
-The condition for exiting surface cutover is not "find a mount", but only one for each canonical turn
-Production DOM output; all old renderers/callers must be removed. If there are indeed old durable wire lines that need to be read, only
-Exists in the source adapter and must not export JSX, state copy, or second Timeline entry, nor enter the production DOM.
+The surface-cutover exit condition is not merely "find a mount"; there must be exactly one production DOM output per canonical turn,
+and all old renderers/callers must be removed. If old durable wire lines still need to be read, they may exist only in the source adapter;
+they must not export JSX or state copy, create a second Timeline entry, or enter the production DOM.
 If synthetic `channel:<id>` still appears in the channel, or there is a second Timeline owner, the stage will fail directly.
 The design layer must also ensure that `TimelineSnapshot` has only one canonical definition; durable original records can only be used
 `TimelineSourceSnapshot`, otherwise it will be directly determined as contract drift.
 
 ## 4.8 v3.9.1-final implementation launchpad (from now on)
 
-The design is ready to start. The following is the execution board arranged according to "facts first, projection second, visual second, and real client last";
-Each item has clear input, code boundaries, and exit evidence. In addition to the existing contract gate WIP of the current implementation branch, there is no need to
-Open a second set of transcripts or create a new SQLite table.
+The design is ready to start. The following execution board follows "facts first, projection second, visual second, and real client last."
+Each item has clear inputs, code boundaries, and exit evidence. Beyond the existing contract-gate WIP in the implementation branch, there is no need to
+open a second transcript set or create a new SQLite table.
 
 ### WP-0: Closure contract gate baseline (completed)
 
-**Input**: `origin/main=ebfadd1b`, v3.9.1-final five designs, closed contract/result-anchor implementation.**action**:
+**Input**: `origin/main=ebfadd1b`, the five v3.9.1-final designs, and the closed contract/result-anchor implementation.
+**Action**:
 
 1. Complete the remaining daemon TerminalReport contract migration test and correct `resultItemId`,
 `terminal_report` item and partial-lineage fixture;
-2. Update remaining in `apps/desktop/tests/run-packaged-continuity-smoke.mjs`
-`publishedMessageId/published_message_id` Quote;
+2. Update the remaining `publishedMessageId/published_message_id` references in
+   `apps/desktop/tests/run-packaged-continuity-smoke.mjs`;
 3. Pass docs link, contract, core, daemon, web typecheck, and record baseline SHA and failure logs.
 
-**Exit evidence**: contract gate contract/selector fixture is all green; `rg` is no longer found in the old production path
-`publishedMessageId` or TerminalReport-as-assistant renderer; unresolved daemon failure must
-Classified as specifically P1, rather than brought through with "Basic Pass".
+**Exit evidence**: the contract-gate contract/selector fixture is green; `rg` finds no `publishedMessageId` or
+TerminalReport-as-assistant renderer in the old production path; any unresolved daemon failure is classified explicitly as P1,
+not carried through as "Basic Pass."
 
 ### WP-1: evidence integration evidence fold
 
@@ -1016,11 +999,11 @@ tool_start/update/end
   -> invalidation(actionId, revision)
 ```
 
-**Must cover**: repeated start/end, late update, out-of-order SSE, equal-revision conflict, output desensitization
-With tail limit, restart replay. Any rejected events are written to audit diagnostic only, and the ended row is not reopened.
+**Must cover**: repeated start/end, late update, out-of-order SSE, equal-revision conflict, output redaction with a tail limit, and restart replay.
+Rejected events are written only to an audit diagnostic, and an ended row is never reopened.
 
-**Exit evidence**: The same `actionId` produces only one atomic item and one DOM id in all event sequences,
-Accepted updates can be seen in the same render cycle, and old revisions never overwrite new revisions.
+**Exit evidence**: the same `actionId` produces one atomic item and one DOM ID across all event sequences;
+accepted updates appear in the same render cycle, and old revisions never overwrite new ones.
 
 ### WP-2: canonical projection atomic projection + display batching
 
@@ -1032,9 +1015,9 @@ segment → TerminalReport join → atomic items → optional batch. batch only 
 participant/run/attempt/workflow step, read/command of successful final state; the header is only displayed if ≥3.
 active/failure/approval/consequential is always independent.
 
-**Exit evidence**: The same fixture outputs the same in normal/private/channel/topic/branch/child
-`kind/order/rendererKey/status/disclosureCount`;batch expansion can restore exact child order;
-The tests for `TerminalReport`, fan-in, and `contextSegmentId` only read the atomic projection.
+**Exit evidence**: the same fixture produces the same normal/private/channel/topic/branch/child
+`kind/order/rendererKey/status/disclosureCount`; batch expansion restores exact child order; tests for `TerminalReport`, fan-in, and
+`contextSegmentId` read only the atomic projection.
 
 ### WP-3: shared rendering shared Timeline + Host viewer
 
@@ -1057,46 +1040,44 @@ Open.
 
 **Code Boundaries**: normal/private/channel/topic/branch/child surface adapters.
 
-Each entry only constructs `ResolvedConversationSurface` and calls `mountConversationTimeline` once;
-Delete production WorkCell/activity caller, old workflow skeleton, partial status copy and Composer
-summary. The channel must pass the true `LingThread.id`; topic/branch parsing failure will only generate
+Each entry constructs `ResolvedConversationSurface` and calls `mountConversationTimeline` once.
+Delete the production WorkCell/activity caller, old workflow skeleton, partial status copy, and Composer summary.
+The channel must pass the true `LingThread.id`; topic/branch parsing failure emits only
 `diagnostic(scope_mismatch)`.
 
-**Exit evidence**: `rg` Only the migration adapter is left in the audit; the renderer fingerprint of all surfaces
-Same, difference only shell/policy/participant rail.
+**Exit evidence**: `rg` shows only the migration adapter in the audit; all surfaces have the same renderer fingerprint,
+differing only in shell/policy/participant rail.
 
 ### WP-5: recovery and completion recovery, approval, fan-in
 
-**Code Boundaries**: TerminalReport publication/recovery, retry, approval, fan-in consumers.**Must be covered**: failed→retry latest attempt, approved allow/deny/expired, SSE reconnect,
-daemon restart, late terminal event, partial→complete fan-in, ready-only child, depth-2
-child blocked. TerminalReport/report Item/supersedes/invalidation must be submitted with the transaction; fan-in
-Must wait for all required evidence or structures to be blocked.
+**Code Boundaries**: TerminalReport publication/recovery, retry, approval, and fan-in consumers.
+**Must be covered**: failed→retry latest attempt, approved/denied/expired approval, SSE reconnect, daemon restart, late terminal event,
+partial→complete fan-in, ready-only child, and depth-2 child blocked. TerminalReport/report item/supersession/invalidation must be submitted
+in one transaction; fan-in must wait for all required evidence or enter a structured blocked state.
 
-**Exit evidence**: The old attempt is only in audit; reconnect/restart to get the same action fingerprint; the second one does not appear
-action row, TerminalReport or final summary; when participant is missing, the user will see clearly Waiting/Blocked.
+**Exit evidence**: the old attempt appears only in audit; reconnect/restart restores the same action fingerprint; no second action row,
+TerminalReport, or final summary appears; when a participant is missing, the user clearly sees Waiting or Blocked.
 
 ### WP-6: packaged macOS real experimental results
 
-**Code Boundaries**: `apps/desktop` packaged shell and evidence harness. Windows, mobile and
-Mock-only browsers are outside the scope of this round.
+**Code Boundaries**: `apps/desktop` packaged shell and evidence harness. Windows, mobile, and
+mock-only browsers are outside this round's scope.
 
-The basic case is `N-01/N-02/P-01/C-01/C-02/A-01/R-01/R-02/R-03/F-01/E-01`, the complete execution set of this round
-Subject to §6.3, including continuous context, topic/branch, protocol actions, all typed kind, long history and complete small projects.
-Each case is saved
+The basic case set is `N-01/N-02/P-01/C-01/C-02/A-01/R-01/R-02/R-03/F-01/E-01`, subject to §6.3. It includes continuous context,
+topic/branch, protocol actions, every typed kind, long history, and complete small projects. Each case saves
 `case.json + screen-01.png + screen-02.png + semantic-state.json + lineage.json +
-logs.redacted.txt`。`case.json` 必须写 `simulation=false`, bundle/version/hash, true
+logs.redacted.txt`. `case.json` must set `simulation=false`, bundle/version/hash, true
 thread/turn/run/attempt, input and daemon epochs.
 
-**Exit evidence**: You can see complete Markdown, real command/file/tool, and
-nested Agent, batch disclosure, approval, retry, SSE reconnect, daemon restart, fan-in
-and EnvironmentPopover; missing one of the four-piece set can only be marked as debugging evidence.
+**Exit evidence**: complete Markdown, real command/file/tool, nested Agent, batch disclosure, approval, retry, SSE reconnect,
+daemon restart, fan-in, and EnvironmentPopover are visible; a missing member of the four-piece set is marked only as debugging evidence.
 
 ### 4.8.1 Submission status when starting work
 
 Submit in the following order, each commit can be rolled back separately, and only the files in this stage are staged:
 
 ```text
-docs: v3.9.1 Codex-parity component design（本次）
+docs: v3.9.1 Codex-parity component design (this change)
 feat(transcript): fold tool evidence and terminal fence
 feat(transcript): project atomic timeline and reversible batches
 refactor(web): mount shared ConversationTimeline and Host viewers
@@ -1105,24 +1086,23 @@ test(transcript): recovery, approval, fan-in and renderer parity
 test(desktop): packaged macOS evidence cases
 ```
 
-If changes to `kind`, lineage, Thread mapping, context allocation or completion authority are required at some stage,
-First modify the five authoritative designs and fixtures, and then modify the code. Cannot keep "temporary compatibility" as sixth in implementation branch
-kind of renderer.
+If a stage requires changes to `kind`, lineage, Thread mapping, context allocation, or completion authority,
+first update the five authoritative designs and fixtures, then update the code. Do not keep a "temporary compatibility" sixth
+renderer kind in the implementation branch.
 
 ## 4.9 v3.9.1-final component-level implementation list
 
-This section translates the detailed component design into executable files and test tasks. The implementer must check items one by one according to the stages and shall not
-All logic is stuffed back into `ConversationWorkCell.tsx` or a surface page.
+This section translates the detailed component design into executable files and test tasks. The implementer must check each item by stage;
+logic must not be pushed back into `ConversationWorkCell.tsx` or a surface page.
 
 ### 4.9.1 contract gate: freeze the input first and do not cut the production UI
 
 **Code Boundaries**
 
-- `packages/contracts/src/*conversation*`: wire kind, lineage, TerminalReport
-The closed set contract of projection; snake_case only converts once in the adapter.
+- `packages/contracts/src/*conversation*`: wire kind, lineage, and TerminalReport;
+  the closed projection-kind contract, with `snake_case` converted only once in the adapter.
 - `packages/conversation-ui-core/src/transcript-item.ts`, `timeline-snapshot.ts`,
-`canonical-transcript-projector.ts`: projection kind, snapshot layer, owner/attempt
-Select and blocked fallback.
+  `canonical-transcript-projector.ts`: projection kind, snapshot layer, owner/attempt selection, and blocked fallback.
 - `packages/conversation-ui-core/test/*transcript*`: reply/execute, unknown kind, missing
 anchor/lineage, highest generation, fingerprint fixture.
 
@@ -1155,16 +1135,15 @@ result anchor and publication/recovery input.
 1. `start → update → end` only generates one action row, and the DOM id remains unchanged;
 2. Updates that are out of order, repeated, late updates after equal revision and terminal are all fail-closed;
 3. tail is limited to 40 lines/8KiB/64 chunks, and the complete content is only available through artifact ref;
-4. accepted update triggers invalidation by `actionId + revision`, the old run key must not become
-The only refresh condition;
-5. Got the same `actionId/revision/terminalFence` after reconnect/restart replay.
+4. an accepted update triggers invalidation by `actionId + revision`; the old run key must not be the only refresh condition;
+5. reconnect/restart replay restores the same `actionId/revision/terminalFence`.
 
 ### 4.9.3 canonical projection: atomic projection and reversible batch
 
 **Code Boundaries**
 
-- `packages/conversation-ui-core/src/canonical-transcript-projector.ts`: scope, order,
-The only pure function entry for owner, attempt, and TerminalReport join.
+- `packages/conversation-ui-core/src/canonical-transcript-projector.ts`: scope and order;
+  the only pure-function entry for owner, attempt, and TerminalReport joins.
 - `packages/conversation-ui-core/src/typed-transcript-batching.ts`, `command-batching.ts`,
 `activity-projection.ts`: display-only grouping of adjacent successful low-risk read/commands; output
 `splitReason` is used for testing and diagnosis, but is not included in the library.
@@ -1180,8 +1159,8 @@ otherwise
   -> flush; keep atomic rows
 ```
 
-approval, retry/resume/repair, failed/cancelled/active, consequential action, missing lineage
-All are forced to split. TerminalReport, fan-in, contextSegmentId only reads atomic items.
+Approval, retry/resume/repair, failed/cancelled/active states, consequential actions, and missing lineage
+always force a split. TerminalReport, fan-in, and `contextSegmentId` read only atomic items.
 
 ### 4.9.4 shared rendering: a Timeline and Host viewer
 
@@ -1199,10 +1178,9 @@ thread/run/action, daemon epoch and TTL.
 
 **Special handling**
 
-The old `renderFactActions` injection point and route-local action controls have been removed from the current implementation. shared rendering/surface migration
-Only typed row action + callback is allowed; Composer/approval gate reserves the only allow/deny/stop/retry
-control. If action is later found to be missing, closed enum and Host callback must be added, and any actions cannot be restored.
-`ReactNode` injected.
+The old `renderFactActions` injection point and route-local action controls have been removed from the current implementation. During shared rendering and surface migration,
+only typed row actions plus callbacks are allowed; Composer/approval gate owns the only allow/deny/stop/retry controls.
+If an action is later found to be missing, add it to the closed enum and Host callback; do not restore arbitrary injected `ReactNode` actions.
 
 ### 4.9.5 surface migration: surface cutover
 
@@ -1210,13 +1188,12 @@ control. If action is later found to be missing, closed enum and Host callback m
 
 - `apps/web/src/domains/conversations/canonical-transcript-snapshot.ts`,
 `timeline-snapshot.ts`: Unify snapshot assembly.
-- `NormalConversationFeed.tsx`, `TeammatePrivateChatFeed.tsx`, `ChannelMessageFeed.tsx`
-and topic/branch adapters: only parse true `LingThread.id`, policy/chrome/callbacks, and
-Call `mountConversationTimeline()` once.
+- `NormalConversationFeed.tsx`, `TeammatePrivateChatFeed.tsx`, `ChannelMessageFeed.tsx`,
+  and topic/branch adapters: parse only the true `LingThread.id`, policy/chrome/callbacks, and call
+  `mountConversationTimeline()` once.
 - `ChannelMessageRenderers.tsx`, `conversation-work-cell.ts`,
-`collaboration-task-work-cell.ts`, `WorkspaceClientView.tsx`: The old activity caller is changed to
-Delete it after strict adapter and do not keep WorkCell, old workflow skeleton, etc. in the production DOM.
-activity summary or report card.
+  `collaboration-task-work-cell.ts`, `WorkspaceClientView.tsx`: remove the old activity caller after the strict adapter is in place;
+  do not keep WorkCell, the old workflow skeleton, activity summary, or report card in the production DOM.
 
 **Exit Evidence**
 
@@ -1235,8 +1212,8 @@ branch/child uses the same fixture to get the same fingerprint.
 - `packages/daemon/src/features/channels/terminal-report-coordinator.ts`,
  `terminal-report-publisher.ts`, `workflow-completion-gate.ts`: publication transaction,
 highest committed generation, supersession and blocked fallback.
-- `workflow-fanin.ts`, `workflow-evidence.ts`, `workflow-participant-run-profile.ts`: Press
-atomic evidence join of required participants, not by batch/ready/plan quantity.
+- `workflow-fanin.ts`, `workflow-evidence.ts`, `workflow-participant-run-profile.ts`: join required participants by atomic evidence,
+  not by batch/ready/plan counts.
 - `apps/web` reconnect/invalidation handlers: in-place revision, reconnecting hint, focus and
 disclosure maintained.
 
@@ -1254,7 +1231,7 @@ approval allow/deny/expired
 
 ### 4.9.7 packaged acceptance: packaged macOS real experimental acceptance
 
-Only macOS packaged clients are accepted; Windows, mock fixtures, and browser screenshots cannot replace this stage. use
+Only macOS packaged clients are accepted; Windows, mock fixtures, and browser screenshots cannot replace this stage.
 `apps/desktop/tests/run-packaged-continuity-smoke.mjs` extends the following real-life cases:
 
 | Case | Must See |
@@ -1272,8 +1249,8 @@ Only macOS packaged clients are accepted; Windows, mock fixtures, and browser sc
 | `E-01` | EnvironmentPopover has only two lines of active action and is closed after terminal |
 
 Each case must be placed in `case.json`, `screen-01.png`, `screen-02.png`, `semantic-state.json`,
-`lineage.json`, `logs.redacted.txt`, and write `simulation=false`, build hash, true
-thread/turn/run/attempt, daemon epoch. Screenshots and semantics/lineage/log Any missing items are marked as debugging evidence.
+`lineage.json`, and `logs.redacted.txt`; set `simulation=false`, record the build hash, true
+thread/turn/run/attempt, and daemon epoch. Any missing screenshot, semantic state, lineage, or log is marked as debugging evidence.
 
 ### 4.9.8 Commit and rollback boundaries
 
@@ -1289,9 +1266,8 @@ test(transcript): recovery approval fan-in and parity matrix
 test(desktop): capture packaged macOS evidence
 ```
 
-Any changes to item kind, lineage, Thread mapping, contextSegmentId, completion owner or
-To implement the Host capability boundary, five authoritative documents and fixtures must be updated first; adding it to the code is not allowed
-"Temporary Compatibility" as the sixth path.
+Any changes to item kind, lineage, Thread mapping, `contextSegmentId`, or completion ownership must first update the five authoritative
+documents and fixtures. Do not add a "temporary compatibility" sixth path in code.
 
 ### 4.10 v3.9.1-final starts detailed design (the implementer will directly split the tasks according to this)
 
@@ -1308,8 +1284,8 @@ Host/SQLite/SSE
   -> mountConversationTimeline (one registry, one viewport)
 ```
 
-Each arrow can only occur once in a module. React cannot read source snapshot directly; surface cannot
-Reorder or merge; batch cannot write back to SQLite; TerminalReport/fan-in cannot read display rows.
+Each arrow may occur only once in a module. React cannot read the source snapshot directly; a surface cannot reorder or merge;
+batch cannot write back to SQLite; and TerminalReport/fan-in cannot read display rows.
 
 #### 4.10.2 Modules and responsibilities
 
@@ -1347,9 +1323,9 @@ function renderItem(item: ConversationTimelineItem, ctx: RendererContext): React
 }
 ```
 
-`createTimelineSnapshot` only does immutable snapshot encapsulation and does not copy or rewrite items. `fingerprint` contains only
-`kind/order/status/rendererKey/disclosureCount/lineage ids`, does not contain copy, color, or shell title,
-In this way, the same fixture can perform semantic parity comparison on three surfaces.
+`createTimelineSnapshot` only encapsulates an immutable snapshot; it does not copy or rewrite items. `fingerprint` contains only
+`kind/order/status/rendererKey/disclosureCount/lineage ids`, not copy, color, or shell title, so the same fixture can provide semantic parity
+comparisons across three surfaces.
 
 #### 4.10.4 Start gate and stop conditions
 
@@ -1363,80 +1339,76 @@ In this way, the same fixture can perform semantic parity comparison on three su
 | G5 recovery | retry, approval, SSE, restart, fan-in | Packaging macOS |
 | G6 packaged | `simulation=false` Complete four-piece set | Announcing the completion of Codex-parity |
 
-Any gate failure must be repaired at this level. Do not use CSS to hide duplicate rows, and do not use model text or plan
-Progress, batch number, or ready/done copy fill in missing evidence.
+Repair any gate failure at this level. Do not use CSS to hide duplicate rows, and do not use model text, plan progress, batch counts,
+or ready/done copy to fill in missing evidence.
 
 #### 4.10.5 Minimum Acceptance Combination for Real UI
 
 The final macOS packaged acceptance will show at least one continuous timeline:
 
 ```text
-Agent Markdown（段落 + list + fenced code + path）
-  -> Read / Run / Edited（真实 Host facts，成功可折叠）
+Agent Markdown (paragraphs + list + fenced code + path)
+  -> Read / Run / Edited (real Host facts; successful output may be collapsed)
   -> child Agent narration + fact rows（depth=1 rail）
   -> Waiting for approval / Failed / Retry
   -> partial fan-in Waiting -> single TerminalReport result
 ```
 
-In the same case, the same action ids/revisions must be restored after SSE reconnect and daemon restart;
-EnvironmentPopover only appears two lines when the action is active and closes after the final state; Composer only retains the input and
-Control, do not display the second summary. Without this continuous chain of evidence, screenshots can only be considered partial component debugging.
+In the same case, restore the same action IDs/revisions after SSE reconnect and daemon restart. EnvironmentPopover appears for at most two lines
+while the action is active and closes after the final state; Composer retains only input and controls and does not display a second summary.
+Without this continuous chain of evidence, screenshots are only partial component debugging.
 
 ## 4.11 v3.9.1-final currently implements order reception
 
-The design has been locked. The next step is not to open a new v4 session project, but to continue closing the existing worktree implementation.
-Uncommitted WIP in the current worktree is not automatically considered completed, nor should it be reset; when implemented, it is only implemented piece by piece in the following order
-Review and Submit.
+The design is locked. The next step is not to open a new v4 project, but to continue closing the existing worktree implementation.
+Uncommitted WIP in the current worktree is not automatically complete and must not be reset; implement it piece by piece in the following order,
+then review and submit.
 
 ### 4.11.1 Three things to do first
 
-1. **evidence integration evidence audit**: Check `tool_start/update/end`'s `actionId`, revision, terminal one by one
-fence, late/duplicate/equal-conflict processing and invalidation by action; add SSE reconnect,
-The same fingerprint assertion for daemon restart.
-2. **shared rendering/surface migration real mounting**: normal, teammate-private, channel root/topic/branch and child
-The route adapter converges to once `mountConversationTimeline()`, deletes the old WorkCell in the production DOM,
-workflow skeleton, partial status copy, and second summary owner; not retained by the current implementation
-`renderFactActions` Runtime compatible entry, all controls go through typed row action + unique gate.
-3. **recovery and completion/packaged acceptance acceptance closed loop**: verify capability issue/redeem, approval, on the real daemon/Host
-retry, fan-in and TerminalReport; then use packaged macOS to collect complete evidence tuple. Windows is not there
-Within this round of testing matrix.
+1. **evidence-integration audit**: check `actionId`, revision, terminal fence, late/duplicate/equal-conflict handling,
+   and action invalidation for each `tool_start/update/end`; add the same fingerprint assertion for SSE reconnect and daemon restart.
+2. **shared rendering/surface migration real mounting**: converge normal, teammate-private, channel root/topic/branch, and child route adapters
+   on one `mountConversationTimeline()` call; remove the old WorkCell, workflow skeleton, partial status copy, and second summary owner from the production DOM.
+   Do not retain the `renderFactActions` runtime-compatibility entry; all controls go through typed row actions and the unique gate.
+3. **recovery and completion/packaged-acceptance closed loop**: on the real daemon/Host, verify capability issue/redeem, approval,
+   retry, fan-in, and TerminalReport; then use packaged macOS to collect the complete evidence tuple. Windows is outside this round's test matrix.
 
 ### 4.11.2 Contracts that cannot be changed by the implementer
 
 ```text
-模型文本 = narration
-Host evidence = command/file/tool/approval/completion 的唯一事实
-batch = reversible display projection，不能落库或参与完成
-一个 actionId = 一个 owning row
-一个 execute turn = 一个 terminalReport outcome
-一个 surface = 一个 Feed viewport + 一个 ConversationTimeline
-child = depth-1，同一 registry；depth-2 = structured blocked
+Model text = narration
+Host evidence = the sole fact source for command/file/tool/approval/completion
+batch = reversible display projection; must not be persisted or participate in completion
+one actionId = one owning row
+one execute turn = one terminalReport outcome
+one surface = one Feed viewport + one ConversationTimeline
+child = depth-1, same registry; depth-2 = structured blocked
 ```
 
-Any implementation needs to add session/batch/summary tables, retain dual-write/old renderers, allow model text proofs to be completed,
-Let batch count participate in fan-in, let surface parse Markdown/sort/scroll by itself, or let path bypass Host
-capability, you must first stop coding and update the design and fixtures. The development phase allows direct switching to new contracts,
-The introduction of a sixth path "for compatibility with older clients" is not acceptable.
+If an implementation would add session/batch/summary tables, retain dual writes or old renderers, use model text as proof,
+let batch counts participate in fan-in, let a surface parse/sort/scroll Markdown itself, or bypass Host capability for a path,
+stop coding and update the design and fixtures first. The development phase allows direct switching to new contracts;
+introducing a sixth path "for compatibility with older clients" is not acceptable.
 
 ### 4.11.3 Minimum delivery format for each PR
 
 ```text
-1. contract/fixture 变化（如有）
-2. 实现代码（单一阶段边界）
-3. 对应 unit/component/integration test
-4. data-* semantic selector 断言
+1. contract/fixture changes (if any)
+2. implementation code (single stage boundary)
+3. corresponding unit/component/integration tests
+4. data-* semantic selector assertions
 5. lineage/action/revision evidence
-6. 未通过项和下一阶段阻塞原因
+6. failed items and blockers for the next stage
 ```
 
-PR only enters the next stage after the testing and evidence of the corresponding stage are complete; "the screenshot looks correct" cannot replace the source of truth,
-Restore or complete gates.
+A PR enters the next stage only after that stage's tests and evidence are complete. "The screenshot looks correct" cannot replace the source of truth;
+restore or complete the gates instead.
 
 ## 4.12 v3.9.1-final start execution board
 
-Implementation starts from here, no longer deducing the protocol from JSX of a certain surface. Each stage begins with the same canonical
-fixture, the same set of semantic selectors and the same lineage as input; if a stage fails, it stops at this stage.
-Not relying on CSS to hide or renderer-compatible gets past the floodgates.
+Implementation starts here; do not deduce the protocol from one surface's JSX. Each stage begins with the same canonical
+fixture, semantic selectors, and lineage. If a stage fails, stop at that stage; do not rely on CSS to hide the failure or on a compatibility renderer to pass the gate.
 
 | Stages | Failed tests written first | Achieving goals | Exit evidence |
 | --- | --- | --- | --- |
@@ -1455,14 +1427,14 @@ contract/fixture -> evidence fold -> projector/batch -> shared Timeline/viewer
                 -> surface cutover -> recovery/fan-in -> packaged macOS
 ```
 
-If any changes require adding item kind, changing Thread mapping, changing `contextSegmentId` ownership, letting
-Composer/Popover must first go back to the five design documents and fixture updates before it has historical facts; it must not be directly
-Add local exceptions to a surface. Only after the three sets of code, tests, and evidence are complete will the phase be marked as complete.
+If a change would add an item kind, change Thread mapping or `contextSegmentId` ownership, or let Composer/Popover own historical facts,
+return first to the five design documents and update the fixtures. Do not add local exceptions to a surface.
+Mark the phase complete only after code, tests, and evidence are all complete.
 
 ## 4.13 v3.9.1-final implementation startup package (this design update)
 
-This section is the execution sequence and file-level boundaries when starting work. It does not introduce new phases, nor does it treat old WIP as accepted;
-The current code is still implementing the worktree, and the dirty WIP of the main checkout does not participate in this plan.
+This section defines the execution sequence and file-level boundaries for starting work. It introduces no new phases and does not treat old WIP as accepted;
+the current code is still being implemented in the worktree, and dirty WIP in the main checkout does not participate in this plan.
 
 ### 4.13.1 Six work packages
 
@@ -1479,13 +1451,13 @@ The current code is still implementing the worktree, and the dirty WIP of the ma
 ### 4.13.2 File-by-file boundary when starting work
 
 ```text
-source snapshot     = 读 durable/API/SSE + coverage，不做展示判断
-core projector      = scope/owner/attempt/revision/order，不做 I/O
-batch projection    = 只压缩相邻安全终态，不落库、不 completion
-timeline renderer   = closed union -> Document/Fact/Result/Nested，不读 raw source
-surface adapter     = real LingThread + policy/chrome/callbacks，不自建 renderer
-composer/popover    = control/ambient hint，不复制历史事实
-host viewer         = capability issue/redeem + scope/epoch/TTL/realpath 校验
+source snapshot     = read durable/API/SSE + coverage; do not make display decisions
+core projector      = scope/owner/attempt/revision/order; no I/O
+batch projection    = compress adjacent safe terminal states only; do not persist or complete
+timeline renderer   = closed union -> Document/Fact/Result/Nested; do not read raw source
+surface adapter     = real LingThread + policy/chrome/callbacks; do not build a renderer
+composer/popover    = control/ambient hint; do not duplicate historical facts
+host viewer         = capability issue/redeem + scope/epoch/TTL/realpath validation
 ```
 
 ### 4.13.3 Dependencies and parallelizability
@@ -1493,34 +1465,34 @@ host viewer         = capability issue/redeem + scope/epoch/TTL/realpath 校验
 ```text
 contract gate
  ├─ evidence integration evidence fold
- └─ canonical projection projector/batch（纯函数部分可与 evidence integration 的纯测试并行）
+             └─ canonical projection projector/batch (pure-function portions may run in parallel with evidence-integration tests)
        └─ shared rendering shared Timeline/viewer
              └─ surface migration surface cutover
                    └─ recovery and completion recovery/fan-in
                          └─ packaged macOS
 ```
 
-Only daemon tests of evidence integration and pure projector tests of canonical projection are allowed to run in parallel in independent worktrees; shared rendering will be shared later
-Renderer, fixture and surface adapter must be merged serially to prevent two work trees from changing the same owner at the same time. any
-No work package should bring the old WorkCell, second summary, or compatibility flag back to the production path.
+Only daemon evidence-integration tests and pure canonical-projection tests may run in parallel in independent worktrees.
+The shared renderer, fixture, and surface adapter must merge serially so two worktrees cannot change the same owner at once.
+No work package may bring the old WorkCell, a second summary, or a compatibility flag back into the production path.
 
 ### 4.13.4 Minimum delivery format for each PR
 
 ```text
 contract/fixture -> implementation -> unit/component/integration test
                  -> semantic selector -> lineage/action evidence
-                 -> 未通过项和下一阶段阻塞原因
+                 -> failed items and blockers for the next stage
 ```
 
-The completion condition of PR is not "screenshot codex", but the same fixture in normal/private/channel/topic/branch/
-`kind/order/status/rendererKey/disclosure/scrollOwner` in child is consistent and real Host evidence
-Can pass the recovery/fan-in/TerminalReport gate. The development phase allows direct switching to the new contract without retaining the old rendering compatibility layer.
+The PR completion condition is not a "Codex screenshot." The same fixture must produce consistent
+`kind/order/status/rendererKey/disclosure/scrollOwner` values in normal/private/channel/topic/branch/child, and real Host evidence
+must pass the recovery/fan-in/TerminalReport gate. The development phase allows direct switching to the new contract without retaining an old rendering compatibility layer.
 
 ## 4.14 Surface-level cutover work package (this supplement)
 
-The current shared Timeline can render typed items, but "each row calls the shared renderer" cannot be regarded as
-Completed uniformly. The implementation goal of surface migration is that a real `LingThread` corresponds to a Timeline composition; normal,
-private, channel/topic/branch no longer re-splice history in their respective MessageRow/activity callers.
+The current shared Timeline can render typed items, but "each row calls the shared renderer" is not yet uniformly true.
+The surface-migration goal is for each real `LingThread` to correspond to one Timeline composition; normal, private, and channel/topic/branch
+surfaces must no longer re-splice history in their MessageRow/activity callers.
 
 ### 4.14.1 Change the contract first, then change the caller
 
@@ -1531,25 +1503,24 @@ Timeline item presentation metadata
   -> typed interaction callbacks
   -> fixture-only mountConversationSurface()
   -> normal/private/channel surface adapter
-  -> 删除 route-local MessageRow/WorkCell/activity caller
+  -> delete route-local MessageRow/WorkCell/activity caller
 ```
 
 The first step only extends the projection contract, not the production UI:
 
 - The message item carries `presentationRole`, actor, created/edited metadata and typed resources;
-- Attachment, web evidence, and memory citation are expressed through message resource/disclosure and are not
-Create a second historical evidence card outside the Timeline;
+- Attachments, web evidence, and memory citations are expressed through message resources/disclosure; do not
+  create a second historical evidence card outside the Timeline;
 - copy/edit/feedback/reply/create-task provides status and
 callback, it is forbidden to pass any `ReactNode`;
 - The protocol item exposes the `availableActions` enum verified by the Host, and the renderer passes the typed callback
 Execution, action card cannot be redrawn by route;
-- protocol status according to approval/decision/handoff/workflow/step/task/run/state-transition respectively
-Exhaustive mapping; decision `active` does not pretend to be running, canceled/skipped/pending approval remains correct
-Semantics;
+- Protocol status for approval/decision/handoff/workflow/step/task/run/state-transition uses an exhaustive mapping;
+  decision `active` must not pretend to be running, and cancelled/skipped/pending-approval states must retain their semantics;
 - `supersede_decision` Go `BEGIN IMMEDIATE + source-active CAS + single-successor unique
- index`，首次 `201`、等价复用 `200`、不同 payload 或 stale source `409`;
-- owning row provides synchronization in-flight guard, disabled and `aria-busy` when mutation pending, but
-Correctness is still guaranteed by Store transactions and indexes;
+ index`; first `201`, equivalent reuse `200`, different payload or stale source `409`;
+- The owning row provides the in-flight synchronization guard and is disabled with `aria-busy` while a mutation is pending,
+  while correctness remains guaranteed by store transactions and indexes;
 - The approval row only presents status and disclosure, and the decision dialog is the only allow/deny control owner;
 - The target input parameter of `mountConversationTimeline` is `ResolvedConversationSurface`, which is responsible for once internally
 display projection and registry composition; surface no longer transmits the second message/action/report
@@ -1569,37 +1540,33 @@ array.
 
 The two slices that have landed only change the surface composition, not the source of fact:
 
-- normal: The entire feed first constructs a `TimelineSnapshot`, and uses `renderMessageChrome` to combine existing authors,
-Time, edit, attachment, feedback and retry chrome package returns message item; `NormalConversationMessageRow`
-No more per-message Timeline fallback.
-- private: The entire private chat feed first constructs a snapshot according to the real `LingThread.id`, and all direct messages
-Sorted on the same timeline as its facts. The outer virtualizer that used to only measure a Timeline root is obsolete
-Interim implementation of `ConversationTimelineFeed` now works with normal/channel pure shell. message chrome
-Provided by surface adapter. Only one is displayed when there is no verified thread
-`diagnostic(scope_mismatch)`, `private:<teammateId>` transcript id will not be generated.
+- normal: the entire feed first constructs a `TimelineSnapshot`; `renderMessageChrome` combines existing author,
+  time, edit, attachment, feedback, and retry chrome into the message item. `NormalConversationMessageRow` no longer has a per-message Timeline fallback.
+- private: the entire private-chat feed first constructs a snapshot from the real `LingThread.id`, and direct messages are sorted
+  on the same timeline as facts. The outer virtualizer that measured only a Timeline root is obsolete. The interim `ConversationTimelineFeed`
+  now uses the normal/channel pure shell, with message chrome supplied by the surface adapter. When no verified thread exists, show only
+  `diagnostic(scope_mismatch)`; never generate a `private:<teammateId>` transcript ID.
 
-The sorting exit conditions of the private adapter also include "each message slice is rebased only once": within the slice
-`threadSequence` Starting from scratch, the surface is uniformly added to `baseSequence`; there must be a regression assertion to prevent the message from being
-Repeat the offset to fall behind its facts. This is a display projection constraint and does not change the canonical sequence of SQLite.
+The private adapter's sorting exit conditions also require that "each message slice is rebased only once": within a slice,
+`threadSequence` starts from zero and the surface adds it to `baseSequence` exactly once. A regression assertion must prevent an offset from
+being applied twice and causing a message to fall behind its facts. This constrains display projection only; it does not change SQLite's canonical sequence.
 
-This round continues to close the surface contract of channel: `ChannelMessageRenderers` is only exported
-`renderUnifiedTimeline`, `WorkspaceClientView` no longer passes `renderMessageFeedItem` into the channel
-feed; `ConversationTimelineFeed` directly accommodates a mounted Timeline. Only this Timeline is suitable for display
-rows calls `useVirtualizer`. Removed `ConversationVirtualFeed`, `renderVirtualRow` and
-`virtualRowIdentity` is no longer a production or fixture contract. old channel per-item
-protocol/activity/workflow/run fact renderer has been deleted, message chrome adapter is still only responsible for the author,
-attachments and typed callbacks without changing durable facts; the topic reply panel has also passed the real
-`resolvedThreadId` constructs a `topic_reply` snapshot and cannot directly map `MessageRow`. previously
-source-contract/typecheck/Web `137/137` is a historical slice report; the current combined WIP must be rechecked.
-These quantities cannot be upgraded to proof of completion for this round of surface migration or packaged.
+This round continues to close the channel surface contract: `ChannelMessageRenderers` exports only
+`renderUnifiedTimeline`, and `WorkspaceClientView` no longer passes `renderMessageFeedItem` into the channel feed.
+`ConversationTimelineFeed` hosts the mounted Timeline directly; only this Timeline renders rows and calls `useVirtualizer`.
+`ConversationVirtualFeed`, `renderVirtualRow`, and `virtualRowIdentity` are no longer production or fixture contracts.
+The old per-item channel protocol/activity/workflow/run renderers are deleted. The message-chrome adapter handles only author,
+attachments, and typed callbacks without changing durable facts. The topic-reply panel now uses the real `resolvedThreadId` to construct
+a `topic_reply` snapshot and cannot map directly to `MessageRow`. The previous source-contract/typecheck/Web `137/137` report is historical;
+the current combined WIP must be rechecked and those quantities cannot prove completion of this surface-migration or packaged stage.
 
 The `timelineId` of the three feeds only identifies the shell content; the actual scroll anchor uses the stable root display row
 `rowKey + offsetTop`. Neither `older-loader`, the first message, nor the entire Timeline root can replace visible rows.
 The display model expands the child to `header + child rows`, uniformly measured by the root window. pending message
 slice's `threadSequence` is only rebased once like private and must override `feedIndex > 0`.
 
-The source/behavior threshold of this round of surface migration is concentrated in §6.2; the real vision of channel root/topic/branch/child,
-Interactive, SSE reconnect, and daemon restart must continue to be accepted in packaged macOS in §6.3.
+The source/behavior threshold for this surface-migration round is concentrated in §6.2. The real channel root/topic/branch/child UI,
+interaction, SSE reconnect, and daemon restart must still be accepted in packaged macOS under §6.3.
 
 ### 4.14.3 Mechanical Acceptance Assertion
 
@@ -1623,17 +1590,17 @@ participant rail change;
 - virtualizer only crops the visible window, without changing the order, batch, TerminalReport generation or
  stable identity.
 
-Long history and sub-Agents use the same root-window contract: normal, private, and channel all use unique
-The feed ref is passed to shared Timeline; the expanded `subAgentActivity.childItems` is first passed to pure display-model
-Project to `header + child rows`, and then enter the root virtualizer. Disable child mount second Timeline or
-virtualizer. The virtualization enablement criterion uses potential row count to avoid collapsed/expanded switching DOM
-model. The CI hard threshold for the 500-child use case is mounted child rows `<=48`, one root virtualizer, zero
-nested scroll owner, and can locate the first and last children; expand p95 `<100ms` and record it as native performance evidence.
+Long histories and sub-agents use the same root-window contract: normal, private, and channel each pass a unique
+feed ref to the shared Timeline. Expanded `subAgentActivity.childItems` first pass through the pure display model as
+`header + child rows`, then enter the root virtualizer. Do not mount a second child Timeline or virtualizer.
+Enable virtualization based on potential row count to avoid switching the DOM model when collapsed/expanded. For the 500-child CI case,
+the hard threshold is mounted child rows `<=48`, one root virtualizer, zero nested scroll owners, and discoverable first and last children;
+record expand p95 `<100ms` as native performance evidence.
 
 ### 4.14.4 surface migration test files and assertions
 
-The following are the test entrances that have been confirmed to exist in this round; the assertions listed are acceptance requirements and do not mean that each entrance is currently covered.
-Entire row. During execution, the coverage is confirmed according to the specific test name, and the gaps are filled in the same module; no duplicate files are created to follow the old plan:
+The following test entry points are confirmed to exist in this round. The listed assertions are acceptance requirements, not proof that each entry point is currently covered.
+During execution, confirm coverage by test name and fill gaps in the same module; do not create duplicate files to follow the old plan:
 
 | Tests | Types | Core Assertions |
 | --- | --- | --- |
@@ -1658,8 +1625,8 @@ Verify, and then perform the packaged macOS real experiment in §6.3. Historical
 
 ## 4.15 Codex-parity implementation startup plan (this design is locked)
 
-The following is the shortest closed loop from design to code. At every step, failure tests should be written first, and then the implementation should be written; it is not allowed to change CSS first or
-A set of renderers is temporarily connected to a surface. Manpower and Codex time are estimates and are based on the current testing baseline.
+The following is the shortest closed loop from design to code. At every step, write failure tests first and then implement them;
+do not change CSS first or temporarily connect a set of renderers to a surface. People and Codex time are estimates based on the current test baseline.
 
 | Stages | Code actions | Main modules | Tests that must be passed first | Estimated investment |
 | --- | --- | --- | --- | --- |
@@ -1673,34 +1640,34 @@ A set of renderers is temporarily connected to a surface. Manpower and Codex tim
 
 ### 4.15.1 File boundaries implemented in the first round
 
-In the first round, only the following directories are allowed to be touched; if it is found that the provider session, SQLite topology or business must be modified
-To approve the strategy, first stop at the contract gate to update the design:
+In the first round, touch only the following directories. If provider sessions, SQLite topology, or business approval must change,
+stop at the contract gate and update the design before proceeding:
 
 ```text
 contracts       -> item union / source refs / terminal result anchor
 daemon          -> evidence fold / revision / snapshot / invalidation
 ui-core         -> pure projector / display batch / fingerprint
 shared/timeline -> DocumentBlock / FactRow / ResultRow / nested rail
-surface adapters-> scope + policy + Host callback（不拥有历史）
+surface adapters-> scope + policy + Host callback (does not own history)
 desktop         -> packaged shell + real evidence collector
 ```
 
 ### 4.15.2 Split start-up tasks
 
-- [ ] `T0` Create the same parity fixture: normal, private, channel, topic, branch, child respectively
-Only change scope/chrome, and record the three-layer kind name and lineage.
-- [ ] `T1` creates `actionId/runId/attemptId/participantId/workflowStepId` for each action
-Stable selector; `tool_update` only updates revision and does not append rows.
+- [ ] `T0` Create the same parity fixture for normal, private, channel, topic, branch, and child;
+  change only scope/chrome and record the three-layer kind name and lineage.
+- [ ] `T1` Create `actionId/runId/attemptId/participantId/workflowStepId` for each action and a stable selector;
+  `tool_update` updates only the revision and does not append rows.
 - [ ] `T2` implements `projectDisplayBatches()`/`expandDisplayBatch()`, all cross-boundary condition outputs
 `BatchSplitReason`, and completion/fan-in always reads `atomicItems`.
-- [ ] `T3` Let `ConversationTimeline` only accept immutable snapshots; implements Markdown AST, fact lines,
-Result line and depth-1 nested renderer, remove generic message fallback.
+- [ ] `T3` Make `ConversationTimeline` accept only immutable snapshots; implement the Markdown AST, fact lines,
+  result line, and depth-1 nested renderer, and remove the generic message fallback.
 - [ ] `T4` closes the caller of normal/private/channel/topic/branch to each viewport once
 `mountConversationTimeline()`, and add `timelineOwnerCount=1` assertion for each surface.
-- [ ] `T5` Connect Host capability secondary checksum typed interaction; EnvironmentPopover only displays
-The two lines of active action do not copy history.
-- [ ] `T6` Complete the atomic regression of recovery/fan-in/TerminalReport, and then do packaged macOS actual testing;
-The checkmark must not be completed without complete evidence of `simulation=false`.
+- [ ] `T5` Connect Host capability secondary checks to typed interactions; EnvironmentPopover displays only
+  two lines of the active action and does not copy history.
+- [ ] `T6` Complete atomic recovery/fan-in/TerminalReport regression, then run packaged macOS tests;
+  do not check this item until complete `simulation=false` evidence exists.
 
 ### 4.15.3 Conditions for start and stop of construction
 
@@ -1758,9 +1725,9 @@ TerminalReport/fan-in atomic consumers         R-01/A-01
   ├─ [gap] approval deny stops old runner      └─ [gap→E2E] failed → retry → settled
 ```
 
-Coverage requirements are not just about "function being called": each `[gap]` must add the corresponding unit/integration to the same PR
-or `[→E2E]` Playwright/packaged case. Production failure must meet the requirements of "testing, error handling, and users can see
-"Clear status" three; if there are none of the three, it is regarded as P1 critical gap:
+Coverage requirements are not just about "function being called": each `[gap]` must add the corresponding unit/integration test to the same PR,
+or a `[→E2E]` Playwright/packaged case. A production failure must have all three: a test, error handling, and a clear user-visible status;
+without all three, it is a P1 critical gap:
 
 | Failure Mode | Testing | Processing | User Sees |
 | --- | --- | --- | --- |
@@ -1772,29 +1739,27 @@ or `[→E2E]` Playwright/packaged case. Production failure must meet the require
 | The old runner continues to send events after deny | daemon integration | terminal fence + stop | does not append the second result |
 | channel feed horizontal overflow | desktop visual regression | `overflow-x:hidden` + one scroll owner | horizontal dragging does not occur |
 
-Non-obvious state machines in implementation files need to retain ASCII comments: `packages/daemon` evidence fold/
-TerminalReport recovery, `packages/conversation-ui-core` projector/batch, and
-nested depth/ of `apps/web/src/shared/conversation/timeline/ConversationTimeline.tsx`
-scroll ownership. Comments must be synchronized with the state diagram in this plan to avoid subsequent fixes that only change the code but not the semantics.
+Non-obvious state machines in implementation files must retain ASCII comments: the `packages/daemon` evidence fold/
+TerminalReport recovery, the `packages/conversation-ui-core` projector/batch, and nested-depth/scroll ownership in
+`apps/web/src/shared/conversation/timeline/ConversationTimeline.tsx`. Keep these comments synchronized with this plan's state diagram so later fixes
+do not change code without changing semantics.
 
 ### 5.2 Performance and concurrency budget
 
-- projector, attempt selection, and batching are all single linear scans, target `O(n)`; must not be used in each
-Query SQLite, sort or request daemon again in row;
-- A render cycle only consumes one immutable snapshot to avoid message/action/approval
-N+1 reading and asynchronous splicing; SSE only triggers invalidation by `actionId`;
-- stdout/stderr only retains bounded tail (default 8KiB/64 chunks), the complete output is provided by artifact ref
-Delayed reading; batch expansion must not copy the complete log into the parent row;
-- Nested children are at most depth 1; high-density children are converged through safe batching and group disclosure,
-Not using local max-height or second scroll owner;
-- reconnect/restart uses entity map for idempotent merge, and the old snapshot can be GC; each SSE must not be
-delta is appended to the memory array without watermark;
+- projector, attempt selection, and batching are all single linear scans targeting `O(n)`; rows must not query SQLite,
+  sort, or request the daemon again;
+- a render cycle consumes one immutable snapshot to avoid message/action/approval N+1 reads and asynchronous splicing; SSE triggers invalidation only by `actionId`;
+- stdout/stderr retain only a bounded tail (default 8 KiB/64 chunks); the complete output is available through a delayed artifact-ref read,
+  and batch expansion must not copy the complete log into the parent row;
+- nested children are at most depth 1; high-density children converge through safe batching and group disclosure,
+  without local max-height or a second scroll owner;
+- reconnect/restart uses an entity map for idempotent merge, and old snapshots may be garbage-collected; never append an SSE
+  delta to an in-memory array without a watermark;
 - The capability registry only saves short-term opaque tokens and scopes. The default TTL is no more than 5 minutes. The daemon
 Epoch changes are invalidated immediately, avoiding long-term tokens and infinitely growing caches.
 
-Performance acceptance checks using synthetic fixtures of 10, 1,000, 10,000 atomic items projector/batch
-Time consumption, peak memory, and number of rendering nodes; this benchmark only verifies the complexity and upper limit, and does not replace the reality of packaged UI.
-Interactive testing.
+Performance acceptance checks projector/batch time, peak memory, and rendered-node count with synthetic fixtures of 10, 1,000, and 10,000 atomic items.
+This benchmark verifies complexity and upper bounds only; it does not replace interactive testing in the packaged UI.
 
 ## 6. Packaged macOS evidence contract
 
@@ -1843,17 +1808,16 @@ corepack pnpm check:docs
 corepack pnpm --filter @ling-stack/desktop package:mac
 ```
 
-The necessary conditions for exiting the packaged acceptance/ship gate are: the relevant unit/component/E2E is fully green, `git diff --check` passes, and packaged
-macOS has completed at least one round of real cases, and the `case.json` of each round of evidence tuple indicates the build hash,
-thread/run/attempt, test input and whether it is simulation. If the entire Web E2E fails to include the existing baseline, it must
-Listed separately in the report and not mixed with the passing conclusion of the typed transcript.
+The packaged-acceptance/ship gate requires the relevant unit/component/E2E checks to be green, `git diff --check` to pass, and at least one round of real cases
+on packaged macOS. Each evidence tuple's `case.json` must record the build hash, thread/run/attempt, test input, and simulation status.
+If the complete Web E2E baseline is not run, list that separately in the report rather than mixing it with the typed-transcript result.
 
 ### 6.2 Current implementation sequence acceptance ledger of combined WIP (2026-09-05)
 
-This section is the only summary entry for current acceptance. The above `[covered]`, `137/137`, `93/93`, etc. only record history
-Slicing does not prove that the following combined version is complete. This documentation review has checked the production source and existing
-Test file, but there is no re-run test; the following items require the executor to associate the current round of command output, test name and code fingerprint,
-can be changed to pass. Old planned test names that do not exist in a file with the same name are not evidence of coverage and should be mapped to existing use cases or gaps.
+This section is the only summary of current acceptance. The `[covered]`, `137/137`, and `93/93` entries above record historical slices;
+they do not prove that the combined version below is complete. This documentation review checked production source and existing test files but did not rerun tests.
+The executor must associate each item with this round's command output, test name, and code fingerprint. Planned test names that do not exist in a file with the same name
+are not coverage evidence; map them to existing use cases or gaps.
 
 | Gate | Behavior that must be verified in this round | Current code/existing test entry | Acceptance status in this round |
 | --- | --- | --- | --- |
@@ -1871,15 +1835,15 @@ can be changed to pass. Old planned test names that do not exist in a file with 
 | `G-11` recovery and completion recovery | SSE interrupt/reconnect and daemon restart when running; durable action/revision/fence/generation convergence; deny/cancel to stop the old runner; late end audit-only; old capability is invalid after restart | Core `continuity-recovery.test.mjs`, Daemon TerminalReport recovery/channel tests, Web reconnect E2E | To be combined Retest; real process/GUI requires packaged acceptance |
 | `G-12` Merge quality | Related Core/Daemon/API/UI-core/UI-react/Web tests, typecheck/build; Desktop Node/renderer/a11y; docs/public/licenses/dependency-security/i18n; diff whitespace | Actual scripts and root of each package `check:*`; If necessary, explicitly limit the inspection range for the protected path and record the restrictions | All required gates in this round to be associated |
 
-The severity aggregation of `G-10` cannot degenerate into "any historical failures will always outweigh successes": supersession must be proven
-lineage; nor can it degenerate into "the latest completed covering the entire participant". Two of the same participant
-In independent required steps, when one fails/blocked and the other is completed, the conclusion still cannot succeed.
+The severity aggregation of `G-10` cannot degenerate into "any historical failure always outweighs success"; supersession must have proven
+lineage. Nor can it degenerate into "the latest completion covers the entire participant": if two independent required steps for the same participant
+exist and one fails or is blocked while the other completes, the overall conclusion still cannot succeed.
 
 ### 6.3 Packaged macOS complete case list
 
-All the following are pending acceptance; the use case table provides proof requirements, which does not mean that they have been implemented. Can cover multiple items in the same real session,
-But each case id must point to the corresponding screenshot time point, semantic state and SQLite lineage. Run the model using epicycles
-User-specified OpenAI-compatible relay; manifest only records provider/base URL, model and
+All of the following remain pending acceptance. The use-case table defines proof requirements and does not imply implementation.
+One real session may cover multiple items, but each case ID must point to its screenshot time point, semantic state, and SQLite lineage.
+Run the model through the user-specified OpenAI-compatible relay; the manifest records only provider/base URL, model, and
 `apiKeyRef=env:OPENAI_API_KEY`, does not record the key. No source code, SQLite, configuration JSON, logs, or screenshots may be written.
 
 | Case | Real client operation | Assertions/evidence that must be retained |
@@ -1905,31 +1869,31 @@ User-specified OpenAI-compatible relay; manifest only records provider/base URL,
 | `E-01` Environment/narrow window | active action long cwd, narrow window, light/dark, reduced motion; use keyboard to switch EnvironmentPopover | up to two lines active ambient; close after terminal; do not copy summary/output; no horizontal overflow or second vertical scrolling, Escape returns to the trigger point, the status does not rely solely on color |
 | `J-01` Complete small project | In an independent QA project, from requirements → planning → code creation → running tests → failure repair → multi-agent verification → final delivery, continuous completion, and then follow up for modifications | Keep the real project files, command exit/test results, participant evidence and a single TerminalReport; users can restart the client to check the entire process round by round, not only seeing screenshots of preset completion |
 
-Check Composer Below, EnvironmentPopover, Inspector for each case without repeating the text, facts, or summary.
-The screenshot contains at least the executing state and the final/expanded state; reconnect/restart/approval/partial fan-in also needs to keep the intermediate state.
-state. `semantic-state.json` should take kind/id/status/revision/rendererKey/depth/disclosure and
+Check Composer, EnvironmentPopover, and Inspector in each case without repeating text, facts, or summaries.
+Screenshots must include at least the executing state and the final/expanded state; reconnect/restart/approval/partial fan-in must also retain the intermediate state.
+`semantic-state.json` records kind/id/status/revision/rendererKey/depth/disclosure and
 viewport/root/nested owner count; `lineage.json` with thread/turn/action/run/attempt/participant/
 workflowStep/sourceRefs, report/resultItem/generation, non-applicable fields are clearly `null`.
 
-The acceptance records are divided into `pass`, `fail`, `not_run`, `simulation`, and single items that are not executed are not hidden in overall green.
-Test input, packaged bundle path, version/build hash, daemon epoch/PID, relay model, log
-The time range and screenshot must correspond to the same round. Cannot reuse old builds, manual puzzles, API-only screenshots or directly modify SQLite
-The production is successful; screenshots and logs will be delivered after the sensitive fields are scanned and passed.
+Acceptance records are divided into `pass`, `fail`, `not_run`, and `simulation`; unexecuted items must not be hidden in an overall green result.
+Test input, packaged bundle path, version/build hash, daemon epoch/PID, relay model, log time range, and screenshots must correspond to the same round.
+Do not reuse old builds, manual workarounds, API-only screenshots, or direct SQLite edits as production evidence; deliver screenshots and logs only after sensitive fields are scanned.
 
-Pending design decisions: None. Single UI/viewport/root window, child depth and completion authority
-What has been identified; what has not yet been completed is the evidence of implementation of the above table and the implementation gaps that may be exposed. If the real tool/model fails to trigger
-For a certain item, keep the item `not_run` and explain the missing running capabilities. The overall packaged acceptance is not marked in advance.
+Pending design decisions: none. The single UI/viewport/root window, child depth, and completion authority are defined.
+What remains is implementation evidence for the table and any gaps it exposes. If the real tool/model cannot trigger an item,
+keep it `not_run` and explain the missing capability; do not mark overall packaged acceptance in advance.
 
 ### 6.4 Increment of local query capabilities (2026-09-06, not implemented/accepted)
 
-The local IP query blind spots from the task "Locate and confirm problem repair status" are included in the current plan. For details, see
-[the capability integration plan](channel-execution-capability-integration-plan.md). This is the execution-entry gap,
-It's not a problem that can be fixed by changing the UI renderer, nor by re-implementing Continuity v2.
+The local IP-query gaps from "Locate and confirm problem repair status" are included in this plan. See
+[the capability integration plan](channel-execution-capability-integration-plan.md) for details. This is an execution-entry gap;
+it cannot be fixed by changing the UI renderer or re-implementing Continuity v2.
 
-This increment follows `contract gate → evidence integration → canonical projection → shared rendering/surface migration → recovery and completion → packaged acceptance` and does not require a new set of stage numbers: lock capabilities first
-contract/permission/failure fixture, then migrate the shell security module, connect the Host executor, and finally remove the existing atoms
-evidence, unified Timeline and TerminalReport. The natural language discovery responsibilities of the old matcher were eventually removed,
-The original file will be deleted only after the security check is migrated out and the protection test passes; the second-line fallback will not be retained.
+This increment follows `contract gate → evidence integration → canonical projection → shared rendering/surface migration → recovery and completion → packaged acceptance`
+and introduces no new stage numbers. First lock the capability/permission/failure fixture, then migrate the shell-security module,
+connect the Host executor, and finally remove the old atom-evidence, unified-Timeline, and TerminalReport paths.
+The old matcher's natural-language discovery responsibilities have been removed; delete the original file only after the security check is migrated and the protection test passes.
+Do not retain a second-line fallback.
 
 | New case | Acceptance scope | Current status |
 | --- | --- | --- |
@@ -1941,9 +1905,9 @@ The original file will be deleted only after the security check is migrated out 
 | `K-06` surface parity | normal/private/channel/child The same tool renderer; no additional Agent for private chat; the result does not appear in Composer or environment pop-up window | not_run |
 | `K-07` packaged macOS | New package real natural language query, screenshots before and after execution, API/SQLite lineage, model/Host evidence and permission failure cases | not_run |
 
-The above use case is an increment outside of §6.2 `G-00–G-12`, §6.3 `N/P/C/B/T/A/R/F/V/H/E/J`,
-Unfinished items in the original table cannot be overwritten, deleted, or changed to pass. The source code, fixtures and new packages of new capabilities must be accepted separately;
-This round only integrates positioning and design, and does not use matcher probe or copy button QA capabilities to pass end-to-end.
+The above use case is an increment outside §6.2 `G-00–G-12` and §6.3 `N/P/C/B/T/A/R/F/V/H/E/J`.
+Unfinished items in the original table cannot be overwritten, deleted, or changed to pass. New capability source, fixtures, and packages must be accepted separately.
+This round integrates positioning and design only; it does not use matcher probes or copy-button QA to pass end to end.
 
 ### 6.5 Structured questioning and dual-platform sandbox increment (2026-09-07)
 
@@ -1952,66 +1916,64 @@ Native sandboxes T0–T6 are included together. For details, see [Joint Detailed
 and [Platform Plan](../../platform/plans/platform-native-sandbox-v1-implementation-plan.md), do not merge the old branch of the source task.
 
 - The same general plan, independent modules: Q&A is a user decision, approval is a permission fact, and tool results are execution facts; the three do not replace each other.
-- The contract gate unifies scope/participant/run/attempt, status, N03 new snapshot and approval/policy reference; then evidence integration storage,
-recovery and completion safe yield/directed recovery, platform T2–T4 restricted execution, canonical projection–surface migration shared renderer/settings, and finally packaged acceptance joint acceptance.
-- normal/private/channel/child shares the Q&A UI; child Agent answers are not broadcast and only dependent work is suspended.
-Q&A does not enter the batch, does not add nested Timeline, and does not require Composer/Inspector/Environment floating windows to repeat the text.
-- The input to be input does not directly reuse the normal boot queue waiting for terminal run; answer receipt and delivery are separated,
-Restarting the re-investment is idempotent. Old problems/cancellation/revocation of permissions cannot wake up the old attempt.
+- The contract gate unifies scope/participant/run/attempt, status, the N03 snapshot, and approval/policy references; then evidence-integration storage,
+  safe-yield/directed recovery, platform T2–T4 restricted execution, canonical-projection/surface-migration shared renderer/settings, and finally packaged acceptance.
+- normal/private/channel/child share the Q&A UI; child-Agent answers are not broadcast and only dependent work is suspended.
+  Q&A does not enter the batch, add a nested Timeline, or require Composer/Inspector/Environment windows to repeat the text.
+- Input does not reuse the normal boot queue waiting for a terminal run; answer receipt and delivery are separate.
+  Retrying delivery is idempotent. Old errors, cancellations, or permission revocations cannot wake the old attempt.
 - Both macOS and Windows are delivered in the first version; the actual Windows machine is accepted by colleagues, and UAC is explicitly operated by them.
 Explicitly deny when sandbox is unavailable, do not fall back to original Pi/host tools; do not configure true in lieu of quarantine evidence.
 - U-01–U-10 and S-01–S-06 all not_run; S group shall override platform plan §10 all assertions.
 They are the increments of §6.2, §6.3, and §6.4. The original G-00–G-12, packaged full cases, and K-01–K-07 are not reduced.
-- U0 content protocol and U1-A atomic storage have completed local source code slicing: 25 protocol projects, 20 SQLite projects + 1 workflow source guard;
-Contracts 75/75, Core 529/529, UI-core 137/137, Web 216/216, Daemon related regression 40/40,
-Five packages typecheck passed. Red → green including unknown fields and source snapshot integrity.
+- U0 content protocol and U1-A atomic storage have completed local source-code slicing: 25 protocol projects, 20 SQLite projects, and one workflow source guard.
+  Contracts 75/75, Core 529/529, UI-core 137/137, Web 216/216, and 40/40 related Daemon regressions passed; five packages typechecked.
+  Red → green coverage includes unknown fields and source-snapshot integrity.
 The complete U1 delivery/dependency and Runner/UI are not connected, the QA package is not updated, and the complete U use case is not passed.
 The core running status consumer audit has been placed on the disk, and the complete status wiring has not yet been completed; see joint design §8.1/§8.2/§8.3
 and [Detailed design of operation life cycle](../conversation-user-input-runtime-lifecycle.md).
 - U2-P pre-fix: real Pi SDK and memory SSE reappear in 3 red and fixed (requests are still sent after cancellation before startup, Host boundary exception continues after being swallowed).
 Life cycle special project 13/13, Runner total 51/51, Runner build/typecheck, Daemon typecheck passed; independent read-only review without blocking items.
-U2-P did not add yielded at that time; the subsequent new state and atomic storage of U2-C are as follows. Complete safe give/answer recovery missed,
-The question tool is not open, the app is not packaged/launched, and the U2/U3 mark is not required to pass.
+U2-P did not add yield at that time. Subsequent U2-C state and atomic storage are described below; safe answer recovery is still incomplete.
+The question tool is not open, the app is not packaged/launched, and U2/U3 are not marked as passed.
 - U2-C Core atomic wait slice: migration 132, checkpoint atomic commit, old fence resource/event isolation,
 Turn sibling waiting for projection, independent workflow state and lease, dedicated late auditing and de-isolation are implemented.
 Core 554/554 (including suspended special 25), Contracts 75/75, UI-core 137/137, Web 219/219;
 Daemon cancellation/audit 5/5, approval recovery/supervisor 9/9, related build and status consumer type checks passed.
 Handover evidence (`user-input-atomic-wait-u2c-handoff-20260907.md`) lists Host/Runner/U1/U3/U4 that have not yet been connected.
 This is a source code slice, and does not reduce G-00–G-12, packaged 20 cases, K-01–K-07, U-01–U-10, S-01–S-06.
-- N03 prepared-request, G-08 batch root windowing and Daemon 7 failures remain in their original status;
-U2 captured hydration, atomic write access of two execution portals, and first-permit-then-write summary have continued to be implemented. For details, see
- [Lifecycle §8](../conversation-user-input-runtime-lifecycle.md) and
-This round of evidence (`user-input-execution-admission-u2-handoff-20260907.md`).
+- N03 prepared-request, G-08 batch root windowing, and seven Daemon failures remain in their original status.
+  U2 hydration, atomic write access for two execution portals, and the first-permit-then-write summary continue to be implemented. See
+  [Lifecycle §8](../conversation-user-input-runtime-lifecycle.md) and this round's evidence (`user-input-execution-admission-u2-handoff-20260907.md`).
 This slice does not complete the full pause, deliver/resume, share Q&A UI, nor clear the original 7 ability failures.
 Just because the sandbox plan is added, it cannot be assumed that all execute/fan-in issues will be automatically fixed.
 
 The integration scope has been confirmed this time; the pre-implementation status/Runner boundaries, T0 constructability and external test authorization are shown at the end of the joint design.
 
-U4-B1 (2026-09-08): Shared Q&A DTO merge, request/delivery anti-rollback, same version conflict closure,
-No text recall markers, Host cursor paging range, reading epoch and ordinary/private/channel/topic data
-Wiring is implemented; see Joint Design §8.13 and Handover (`user-input-u4b1-handoff-20260908.md`) for details.
+U4-B1 (2026-09-08): shared Q&A DTO merge, request/delivery anti-rollback, same-version conflict closure,
+text-recall markers, Host cursor paging range, reading epoch, and ordinary/private/channel/topic wiring are implemented.
+See Joint Design §8.13 and Handover (`user-input-u4b1-handoff-20260908.md`) for details.
 This is not the complete U4-B: typed rows/registry, child hydration, closeable Q&A window, and all packaged
 The Q&A case is not yet complete; the real questioning tool is not open, and data regression is not counted as U-01–U-10 GUI pass.
 
-U4-B2-A (2026-09-08): Independent Q&A typed union/projector, detail/child hydration,
-normal/private shared history renderer and hover/focus copy have been implemented; UI-core 153/153,
-Web 257/257, Browser Synthetic DTO Case 4/4, 8 Figure Check. Production channel feed wiring, windows,
-The actual delivery/receiver ACK and new package real cases have not yet been completed and will continue to be included in this plan, excluding U-01–U-10
-Passed end-to-end. See Joint Design §8.14 and Handover (`user-input-u4b2a-handoff-20260908.md`) for details.
+U4-B2-A (2026-09-08): the independent Q&A typed union/projector, detail/child hydration, normal/private shared history renderer,
+and hover/focus copy are implemented; UI-core 153/153, Web 257/257, Browser Synthetic DTO Case 4/4, and eight figure checks pass.
+Production channel-feed wiring, windows, actual delivery/receiver ACK, and new packaged cases remain incomplete and stay in this plan;
+U-01–U-10 are not marked end to end. See Joint Design §8.14 and Handover (`user-input-u4b2a-handoff-20260908.md`).
 
 ### 6.6 evaluation four reliability increments (2026-09-07)
 
-According to the user's latest structured selection, summary failure/budget review, Pi single long run compression, Memory recall and freshness,
-Tool results are budgeted into the current master plan; automatic experience extraction and semantic retrieval are post-processed. Complete detailed design, module boundaries, H0–H5
-For the execution sequence and H-01–H-06 exit conditions, see [evaluation joint design](../../platform/evaluation-context-reliability-integration.md).
+Based on the user's latest structured selection, summary-failure/budget review, Pi single-long-run compression, memory recall/freshness,
+and tool-result constraints are budgeted into the master plan; automatic experience extraction and semantic retrieval are post-processing.
+For the complete design, module boundaries, H0–H5 execution sequence, and H-01–H-06 exit conditions, see [evaluation joint design](../../platform/evaluation-context-reliability-integration.md).
 H1-A execution coordination layer has been verified (11 special items, 47 related regressions); the complete H1–H4 has not been completed, and the complete acceptance is still
 not_run. See Detailed Design §7.1 for details; old packages or single tests must not be used to replace real cases of the new package.
 Reuse Ling/Pi/SQLite, the original G/K/U/S/packaged acceptance is not reduced, and the existing permissions are still independent and valid.
 
 ### 6.7 Skills and automatic review complete link (2026-09-08)
 
-Incorporate SK1–SK4 and AR0–AR6 according to new user requirements, detailed design, Codex fixed SHA basis, module boundaries,
-Error/recovery path, SK/AR acceptance see [Joint Implementation Increment](../../platform/skills-autoreview-evaluation-integration.md).
+Incorporate SK1–SK4 and AR0–AR6 according to the new requirements, detailed design, fixed Codex SHA basis, module boundaries, and error/recovery path.
+For SK/AR acceptance, see [Joint Implementation Increment](../../platform/skills-autoreview-evaluation-integration.md).
 The goal of automatic review is to "automatically approve and continue after passing", not just to give suggestions; actually enabling it requires reviewer/provider and policy
 Configuration and complete security acceptance. Reuse U/H/N03/T without reducing the original E/G/K/U/S/H/packaged case.
 SK/AR currently only completes the design wiring and does not standardize the implementation; Memory has fixed the false interception according to the sharing range confirmed in §5 of the same text.
@@ -2026,36 +1988,35 @@ SK/AR currently only completes the design wiring and does not standardize the im
 5. `test(transcript): add parity and recovery matrix`
 6. `test(desktop): record packaged macOS transcript evidence`
 
-Each commit can be reviewed/revert independently. Design commits are merged first; when implementing PR, docs, evidence,
-renderer and extensive route cleanup mixed into an unreviewable commit.
+Each commit can be reviewed or reverted independently. Merge design commits first; do not combine docs, evidence, renderer, and extensive route cleanup
+into an unreviewable implementation PR.
 
 ## 8. Definition of done
 
 - [ ] Five authoritative design documents are linked to each other, and README only retains one current entry point.
-- [ ] The surface of normal/private/channel root/topic/branch/child to `LingThread` can be mapped by
-fixtures and lineage reproduce; Topic/Branch does not copy parent transcript.
+- [ ] The normal/private/channel root/topic/branch/child surfaces map to `LingThread` through fixtures and reproducible lineage;
+  Topic/Branch does not copy the parent transcript.
 - [ ] `contextSegmentId` is generated by explicit selection/structural rules/restricted model proposals/server-side policy and is not affected by
 UI batch impact.
 - [ ] All fact lines/batch have complete lineage and are explicitly blocked when missing.
-- [ ] `tool_update` Update in place; terminal fence does not fall back.
-- [ ] TerminalReport uses dedicated `conversation_item(kind="terminal_report")`; detail API
-Explicitly provide generation/resultItemId; no production assistant-message report publication.
+- [ ] `tool_update` updates in place; the terminal fence does not fall back.
+- [ ] TerminalReport uses dedicated `conversation_item(kind="terminal_report")`; the detail API explicitly provides generation/resultItemId;
+  no production assistant-message report publication remains.
 - [ ] command/exploration batch is reversible and does not participate in completion judgment.
-- [ ] plan/agentMessage only describes the intent; real commands, files, tools and execute `terminalReport`
-Each has a unique factual owner, and Composer does not duplicate the summary.
+- [ ] plan/agentMessage describes intent only; real commands, files, tools, and execute `terminalReport` each have a unique factual owner,
+  and Composer does not duplicate the summary.
 - [ ] Normal/private chat/channel/topic/branch/child uses the same registry and rolling owner.
 - [ ] No production WorkCell/message-bubble activity caller, no duplicate summary.
 - [ ] TerminalReport/fan-in/retry only reads atomic evidence.
 - [ ] SSE reconnect and daemon restart converge to the same fingerprint.
 - [ ] channel protocol event using real root/topic/branch `LingThread.id`, synthetic
 `channel:<id>` does not enter Timeline snapshot.
-- [ ] trusted file/diff/artifact ref has short-term capability, scope secondary checksum daemon
-restart invalidation/reissuance behavior.
+- [ ] trusted file/diff/artifact refs use short-lived capabilities with scope verification, daemon-restart invalidation, and reissuance.
 - [ ] packaged macOS complete evidence tuple for each case.
 - [ ] `git diff --check`, related single tests, E2E, typecheck, and build are all green.
 
-Pending designs: None. Implementation deviations must first update the detailed design before changing the code; any "temporary" that conflicts with the Codex style
-Compatibility" must be submitted as an explicit blocked decision, rather than silently retaining the old rendering path.
+Pending designs: none. Update the detailed design before changing code for any implementation deviation. Any "temporary" choice that conflicts with Codex-style
+compatibility must be submitted as an explicit blocked decision, not silently retained as an old rendering path.
 
 ## GSTACK REVIEW REPORT
 

@@ -712,7 +712,7 @@ direct processing, startup recovery, report APIs, and conversation projection.
   audit and compatibility, but report collection/detail APIs and the channel timeline do
   not expose it;
 - eligibility never depends on matching visible markdown, titles, or phrases such as
-  `Done` or `任务已完成`.
+  `Done` or `Task completed`.
 
 This filtering is intentionally non-destructive. It repairs the user-facing projection
 without rewriting or deleting historical user data.

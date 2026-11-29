@@ -79,7 +79,7 @@ connected to the current execution.
 ### Inbox / Review Queue
 
 Inbox is a review and routing queue, not the main permission UI.
-In the Web sidebar, the short navigation label is `Inbox` / `收件箱`; the product
+In the Web sidebar, the short navigation label is `Inbox` (localized label: `收件箱`); the product
 concept remains Review Queue.
 
 It answers:
@@ -96,7 +96,7 @@ cross-context visibility, external action review, or offline catch-up.
 ### Global Work Board
 
 Global Work Board is the full work ledger across channels and sources.
-In the Web sidebar, this is a top-level `Work Board` / `工作看板` entry. It is not a
+In the Web sidebar, this is a top-level `Work Board` (localized label: `工作看板`) entry. It is not a
 Model Workbench subview.
 
 P1 product-semantic convergence note: the current Web IA keeps Global Work Board reachable
@@ -434,8 +434,8 @@ This slice is where the strongest OpenClaw Workboard execution protocol becomes 
 
 ## Resolved IA Decisions
 
-- The Web sidebar uses `Inbox` / `收件箱` as the short label for Review Queue.
-- The Web sidebar uses a top-level `Work Board` / `工作看板` entry for Global Work Board.
+- The Web sidebar uses `Inbox` (localized label: `收件箱`) as the short label for Review Queue.
+- The Web sidebar uses a top-level `Work Board` (localized label: `工作看板`) entry for Global Work Board.
 - Work detail is a contextual drawer inside Work Board or Review Queue flows, not a
   navigation item.
 - Global Work Board does not live under Model Workbench.

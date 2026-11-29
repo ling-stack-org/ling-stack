@@ -11,9 +11,9 @@ Not intended as operational acceptance or real user data.
 
 | Concept Map | Implementation Contract |
 | --- | --- |
-| ![Worktree](01-worktrees.png) | [Managed Worktree Lifecycle](../../platform/managed-worktree-lifecycle.md#settings-consolidation-plan) |
+| ![Worktree](01-worktrees.png) | [Managed Worktree Lifecycle](../../platform/managed-worktree-lifecycle.md#worktree-settings-and-management) |
 | ![Device Storage](02-device-storage.png) | [Device Storage Settings](../../platform/plans/device-storage-settings-implementation-plan.md) |
-| ![Browser](03-browser-permissions.png) | [Desktop Browser M6](../../clients/plans/desktop-browser-implementation-plan.md#m6--独立浏览器设置页拟实施) |
+| ![Browser](03-browser-permissions.png) | [Desktop Browser M6](../../clients/plans/desktop-browser-implementation-plan.md#m6-independent-browser-settings-page-source-code-implementation) |
 
 The work tree "ready" label, capacity header, and refresh button in the layout are just visual placeholders. When implemented, the corresponding contract
 Abnormal status display, file size and refresh timing shall prevail.

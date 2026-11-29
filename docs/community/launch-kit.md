@@ -132,14 +132,14 @@ Only record the information needed to locate the problem. When the user does not
 It is recommended to submit to the appropriate [Issue form](https://github.com/ling-stack-org/ling-stack/issues/new/choose) using the following format:
 
 ```text
-版本或 commit：
-系统与运行方式：
-尝试的任务：
-预期结果：
-实际结果：
-首次卡住的步骤：
-最小复现与脱敏报错：
-结果对我有用 / 无用的原因：
+Version or commit:
+System and runtime:
+Attempted task:
+Expected result:
+Actual result:
+First blocking step:
+Minimal reproduction and redacted error:
+Why the result was useful or not useful:
 ```
 
 ## 7 day action list

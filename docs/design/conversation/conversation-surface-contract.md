@@ -85,7 +85,7 @@ But different scopes/chromes of the same `ConversationTimeline`. Implementers on
 
 ```text
 route state -> real LingThread.id + scope -> TimelineSourceSnapshot
-           -> EvidenceFold -> atomic TimelineSnapshot -> mountConversationTimeline (一次)
+           -> EvidenceFold -> atomic TimelineSnapshot -> mountConversationTimeline (once)
 ```
 
 | Variations allowed | Must be consistent |
@@ -171,10 +171,10 @@ Path string, surface name, or scope of the currently selected item. The click li
 
 ```text
 display-only ref
-  -> daemon issue capability（workspace/thread/run/action/participant/step/ref）
+  -> daemon issues a capability (workspace/thread/run/action/participant/step/ref)
   -> user click
-  -> daemon redeem + TTL/epoch/realpath/permission 二次校验
-  -> 专用 viewer
+  -> daemon redeems it and rechecks TTL/epoch/realpath/permission
+  -> dedicated viewer
 ```
 
 Host viewer targets cannot be mixed:

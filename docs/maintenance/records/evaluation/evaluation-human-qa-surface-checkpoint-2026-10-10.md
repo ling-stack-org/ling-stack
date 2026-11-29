@@ -9,7 +9,7 @@ See the design[Visible QA contract](../../../design/platform/evaluation-human-qa
   own read-only SQLite snapshot verifies the consumed intent, real audit, sealed bytes of the immutable report,
   config/rubric and complete head lineage. Correction/withdrawal only changes the currentness, not the original event or 137grade.
 - Daemon/Main: dedicated private list/report and strict DTO; Main fixed configuration path/canonical trusted binding,
-  Alias ​​retarget/missing rejection; check owner, epoch, OS session again after cleanup, and do not disclose path selection rights.
+  Alias retarget/missing rejection; check owner, epoch, OS session again after cleanup, and do not disclose path selection rights.
   The list is independent of 2MiB/report256KiB, the read field 500/4096 is aligned with the Core legal upper bound, and the old mutation budget remains unchanged.
 - Web: The QA area is collapsed by default within the startup and diagnosis settings, and is read only after it is expanded; feedback is only opened after a single inspection.
   Save the exact unresolved request before dispatch, suspend/reopen or late rejection without pretending that the submission failed;

@@ -30,15 +30,15 @@ The route for this round is fixed as:
 The complete goal is to close these five product stages and the Host concurrency budget of B1-B5 in the same Ling execution path:
 
 ```text
-用户消息
-  -> 冻结 workflow/template、依赖与副作用计划
-  -> Host 准入、workspace/Host 持久容量与公平排队
+User message
+  -> Freeze workflow/template, dependencies, and side-effect plan
+  -> Host admission, persistent workspace/Host capacity, and fair queueing
   -> Run / WorkUnit / fenced Attempt
-  -> 受限的只读或 isolated worktree 分支
-  -> branch evidence、确定性 fan-in 与检查
-  -> 审批后的 candidate-only 或目标 apply
-  -> TerminalReport 回到原会话
-  -> 可选的 Experience review candidate
+  -> Restricted read-only or isolated worktree branch
+  -> Branch evidence, deterministic fan-in, and checks
+  -> Approved candidate-only or target apply
+  -> TerminalReport returns to the original session
+  -> Optional Experience review candidate
 ```
 
 Single-step and serial chains of the same Agent continue to use normal text conversation flow; only true multi-participants or verifiable
@@ -578,9 +578,9 @@ After approving the consumption and obtaining the start owner, establish fenced 
 | scope plan | Plan `executionRoot`, worktree/branch identity | Host pre-allocated; does not point to user or other step's checkout; does not require physical creation at this time |
 | scope plan | `integrationRoundId`, `baseCommit` | Immutable after creation, does not follow the moving branch name |
 | scope plan | `graphFingerprint`, `safetyFingerprint`, template pins and resource plans | Bind compilation results, tools and permissions into pre-gate/start semantic basis |
-Execution binding
+| execution binding | `bindingId`, `revision`, `planId`, `planDigest` | Host allocation and CAS updates; references only the approved plan and cannot change scope through linking |
 | execution binding | `startOwner`, `runId`, `workUnitId`, `attemptId`, `fencingToken` | Bind real execution after approval and consumption, do not accept model specified owner |
-| execution binding | Actual `executionRoot`, `worktreeId`, `branchRef` is consistent with the plan before creating receipt | dispatch; identity filling does not change the approved semantic basis |
+| execution binding | Actual `executionRoot`, `worktreeId`, `branchRef`, and creation receipt | Verify consistency with the plan before dispatch; identity filling does not change the approved semantic basis |
 
 retry/resume must check that the old Attempt has been stopped and that the physical resources have no unconfirmed effects; there is a security checkpoint
 Only then can the old worktree be explicitly continued. Otherwise, the new generation will start from the determined baseline and the old site will be retained.

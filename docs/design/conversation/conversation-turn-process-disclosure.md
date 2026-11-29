@@ -64,7 +64,7 @@ all privacy-filtered narration in the response, not just mounted/expanded rows.
 
 Process header durations use the shared `formatElapsedDuration` with the app's
 locale. Floor to whole seconds, split into hours/minutes/seconds and omit zero
-units: `19分钟49秒` / `19m 49s`, `1小时1分钟1秒` / `1h 1m 1s`.
+units: `19m 49s`, `1h 1m 1s`.
 Below one second displays zero seconds; absent/negative/non-finite facts remain
 absent. Do not change Host timing semantics or tool-detail precision.
 

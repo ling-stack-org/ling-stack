@@ -68,7 +68,7 @@ Each engine installation source (review one by one before implementation):
 
 ### 3.4 One-time authorized takeover (in-situ management)
 
-Key points of the authorization pop-up copy: `<引擎> <版本>` (`<路径>`) detected; allow Ling to manage this installation? Authorization scope: Automatically detect and perform upgrades. The authorization record is placed on disk (authorization time, engine, path, current version, scope, authorizer), which is visible in the settings and can be revoked.
+Key points of the authorization pop-up copy: `<engine> <version>` (`<path>`) detected; allow Ling to manage this installation? Authorization scope: Automatically detect and perform upgrades. The authorization record is placed on disk (authorization time, engine, path, current version, scope, authorizer), which is visible in the settings and can be revoked.
 
 After authorization, Ling can be upgraded in place: identify the installation source (Homebrew / npm global / other) → execute the corresponding upgrade command (`brew upgrade <formula>` / `npm i -g <pkg>@<version>`) → detect once before and after the upgrade to keep a certificate → truthfully report the failure and try to roll back (npm can install and pin the old version; truthfully inform brew if the rollback capability is weak).
 
@@ -92,18 +92,18 @@ profile/revision/fingerprint, installation and connection detection, owned spawn
 
 ```mermaid
 flowchart TD
-    A[设置页打开] --> B[engine-scanner 只读扫描]
-    B -->|扫到| C{授权状态}
-    C -->|未授权| D[一次性授权弹窗]
-    D -->|允许| E[记录授权, 纳入原地管理]
-    D -->|拒绝| F[只读探测轨道]
-    B -->|未扫到| G[托管安装按钮]
-    G --> H[managed-installer 下载/校验/落位]
+    A[Open settings] --> B[engine-scanner read-only scan]
+    B -->|detected| C{Authorization state}
+    C -->|not authorized| D[One-time authorization dialog]
+    D -->|allow| E[Record authorization and manage in place]
+    D -->|deny| F[Read-only probe path]
+    B -->|not detected| G[Managed installation button]
+    G --> H[managed-installer download/verify/place]
     E --> I[engine-upgrader]
     H --> I
-    I --> J[update-checker 只读检测]
-    J -->|区间内新版| K[一键升级/回滚]
-    J -->|超出区间| L[等待 Ling 适配提示]
+    I --> J[update-checker read-only check]
+    J -->|new version within range| K[One-click upgrade/rollback]
+    J -->|outside range| L[Wait for Ling adaptation notice]
 ```
 
 Changes:

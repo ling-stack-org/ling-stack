@@ -578,6 +578,10 @@ Request examples:
 }
 ```
 
+The goal example uses the Chinese objective “refine the design, then produce a detailed
+design, covering the `/plan` and `/goal` conversation entry points.” It remains a
+non-English fixture so goal persistence tests do not depend on the UI locale.
+
 ```json
 {
   "objective": "补设计，然后细设计，同时覆盖 /plan 和 /goal 会话入口",
@@ -585,6 +589,8 @@ Request examples:
   "replaceExisting": false
 }
 ```
+
+The `objective` value is a preserved Chinese user-input fixture. Its meaning is “refine the design, then produce a detailed design, while covering both the `/plan` and `/goal` session entry points.”
 
 Important response behavior:
 

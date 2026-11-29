@@ -8,14 +8,15 @@ The ability to run is only obtained if explicitly enabled by the user.
 
 ## Product Flow
 
-- The main action `添加插件` is available at the top of the plugin page.
+- The main action `Add plug-in` (`添加插件`) is available at the top of the plug-in page.
 - Click to open the right drawer without leaving the plug-in list.
 - The user fills in the plug-in name, description and connection method:
-  - `本地命令`: executable command and line-by-line parameters.
-  - `HTTP 地址`: streamable HTTP MCP address.
-- After successful creation, close the drawer and the new plug-in will immediately appear in the list with the status `待启用`.
+  - `Local command` (`本地命令`): executable command and line-by-line parameters.
+  - `HTTP address` (`HTTP 地址`): streamable HTTP MCP address.
+- After successful creation, close the drawer and the new plug-in will immediately appear in the list
+  with the status `Pending enablement` (`待启用`).
 - Users can check the connection before enabling it explicitly.
-- `查看 MCP 连接` in the plug-in details enters the corresponding MCP setting page.
+- `View MCP connection` (`查看 MCP 连接`) in the plug-in details opens the corresponding MCP settings page.
 
 ## Table Contract
 

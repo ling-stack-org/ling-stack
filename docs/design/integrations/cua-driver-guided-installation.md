@@ -30,18 +30,18 @@ Product rules:
 ## External Fallback User Flow
 
 ```text
-打开插件管理
-  -> 检测本地 cua-driver
-     -> 已检测
-        -> 已接入：显示已连接或已启用
-        -> 未接入：静默创建禁用 MCP 配置，显示待启用
-     -> 未检测
-        -> macOS 显示安装引导；Windows 显示未检测到外部 provider
-        -> 用户从平台适用的官方渠道安装，或通过显式配置/API 指定绝对路径
-        -> 重新检测
-        -> 自动接入为禁用状态
-     -> 平台不支持
-        -> 显示不可用，不展示安装按钮
+Open Plugin Manager
+  -> Detect local cua-driver
+     -> Detected
+        -> Connected: show connected or enabled
+        -> Not connected: silently create a disabled MCP configuration and show pending enablement
+     -> Not detected
+        -> macOS shows installation guidance; Windows shows that no external provider was detected
+        -> User installs from the platform's official channel, or supplies an absolute path through explicit configuration/API
+        -> Detect again
+        -> Automatically connect in the disabled state
+     -> Platform unsupported
+        -> Show unavailable and hide the installation button
 ```
 
 ## External Fallback Visible States

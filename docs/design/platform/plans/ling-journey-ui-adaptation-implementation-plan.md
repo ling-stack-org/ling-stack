@@ -223,9 +223,9 @@ Delivery: The settings page has a complete theme hierarchy; the theme card and h
 
 Delivery screenshot:
 
-1.1440×960 travel theme homepage;
-2.1440×960 Ordinary conversation on the theme of traveling;
-3.1440×960 Composer focus / selected / error;
+1. 1440×960 travel theme homepage;
+2. 1440×960 Ordinary conversation on the theme of traveling;
+3. 1440×960 Composer focus / selected / error;
 4. Sidebar expands, collapses rail, right dock;
 5. Theme settings page and background settings page;
 6. Dialog, Popover, Toast, Menu;

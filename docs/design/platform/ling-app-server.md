@@ -1,6 +1,6 @@
 # Ling App Server and Development Workflow
 
-- **Status** The mainline has access to some capabilities of native transmission, Turn recovery, Verify and Federation. [Implementation Plan](plans/ling-app-server-implementation-plan.md#尚待完成的发布条件) records the remaining release conditions.
+- **Status** The mainline has access to some capabilities of native transmission, Turn recovery, Verify and Federation. [Implementation Plan](plans/ling-app-server-implementation-plan.md#pending-release-conditions) records the remaining release conditions.
 - **Maintainer** Daemon, Conversation, Workspace and Development Tools Maintainer
 - **Implementation status verification baseline** 2026-11-22, `origin/main@469a557ee`
 - **Type** Product and Architecture Contract
@@ -12,7 +12,7 @@
 
 Ling App Server provides a long connection to the IDE, automation client and Codex controller. They can create or access the same Ling session, submit Turns, view plans, tool executions, file changes and verification results in real time, handle requests that require user participation, and continue to observe after disconnection. Web and Desktop in the workspace can open the same Thread using the existing session interface.
 
-Work items from GitHub Issues, Automation, or external requests may be boxed first and then the session is established. Authorized clients can view and subscribe by workspace and work item from the moment they are in the box. In the same workspace, portals that clearly point to the same authorization target share the default work item and first dispatch, and each retains the source receipt. When a Thread is associated, session references and content are projected according to the Thread's authority. [Source Merge Rules](../agents/ling-agent-operating-model-detailed-design.md#32-work-item-target-identity) · [Work Item Subscription and Playback](ling-app-server-detailed-design.md#231-work-item-的原生订阅范围)
+Work items from GitHub Issues, Automation, or external requests may be boxed first and then the session is established. Authorized clients can view and subscribe by workspace and work item from the moment they are in the box. In the same workspace, portals that clearly point to the same authorization target share the default work item and first dispatch, and each retains the source receipt. When a Thread is associated, session references and content are projected according to the Thread's authority. [Source Merge Rules](../agents/ling-agent-operating-model-detailed-design.md#32-work-item-target-identity) · [Work Item Subscription and Playback](ling-app-server-detailed-design.md#231-native-subscription-scope-of-work-item)
 
 Development tasks start with an acceptable goal. Ling reads the repository contract, modifies the code within the managed worktree, verifies the current changes with actual running results, and then reviews them with independent context. Tasks can be stopped at the authenticated stage and handed over to a new session. The entire chain uses the same execution, permissions, and evidence rules across normal development sessions and external clients.
 
@@ -22,21 +22,21 @@ Development tasks start with an acceptable goal. Ling reads the repository contr
 
 ```mermaid
 flowchart LR
-  Client["IDE 或自建控制器"]
+  Client["IDE or self-built controller"]
   Codex["Codex"]
-  Bridge["Ling 控制客户端或 MCP 桥接"]
+  Bridge["Ling control client or MCP bridge"]
   Server["Ling App Server"]
   UI["Ling Web / Desktop"]
   Daemon["Ling Daemon"]
   Runtime["Thread / Turn / Run / Workflow"]
   Authority["Workspace / Worktree / Approval"]
-  Evidence["事件与交付证据"]
+  Evidence["Events and delivery evidence"]
 
   Codex --> Bridge
-  Bridge <-->|"双向 JSON-RPC"| Server
-  Client <-->|"双向 JSON-RPC"| Server
+  Bridge <-->|"Bidirectional JSON-RPC"| Server
+  Client <-->|"Bidirectional JSON-RPC"| Server
   Server --> Daemon
-  UI <-->|"现有会话 API"| Daemon
+  UI <-->|"Existing session API"| Daemon
   Daemon --> Runtime
   Daemon --> Authority
   Daemon --> Evidence
@@ -90,11 +90,11 @@ Development writes use a standalone worktree. A write-based Fork records the sou
 
 Long-term goals are advanced according to work segments with independent acceptance conditions. After the model context is compressed, Run retains the original task anchor and takes over the session to reconstruct the context from persistent conditions, recent work, and evidence. Reuse the budget, pause, and blocking mechanisms of the Goal and execution loop when repeated failures occur and new evidence is lacking. Parallel tasks follow existing Workflow and controlled delegation configurations, and independently running products have their own candidate status. Verify and authorize via existing merge or patch application paths during merging.
 
-Information added by the user midway is recorded from the same session entry as the source and receipt. When changes need to be made to the accepted scope, Ling displays the pending Plan revisions, affected steps, and applicable evidence. The original execution owner checks the in-progress actions and unaffected work can continue. [Input contract during operation](ling-app-server-detailed-design.md#211-运行中新增消息与变更要求)
+Information added by the user midway is recorded from the same session entry as the source and receipt. When changes need to be made to the accepted scope, Ling displays the pending Plan revisions, affected steps, and applicable evidence. The original execution owner checks the in-progress actions and unaffected work can continue. [Input contract during operation](ling-app-server-detailed-design.md#211-new-messages-and-change-requirements-during-operation)
 
 ## Codex control Ling
 
-Ling provides App Server and typed control clients. Out-of-the-box Codex View progress by cursor and control approved Ling tasks via MCP or companion CLI. When you need to send instructions to Codex and Ling at the same time and continuously observe the progress of both sides, the programmable control host connects to the Ling App Server and Codex App Server respectively, and displays the push in its own task view. Codex Turn, which supports in-transit guidance, can receive authorized brief citations of evidence. Ling Web or Desktop can also directly display the real-time progress of the same Ling session. [Control Host Contract](ling-app-server-detailed-design.md#35-codex-控制宿主)
+Ling provides App Server and typed control clients. Out-of-the-box Codex View progress by cursor and control approved Ling tasks via MCP or companion CLI. When you need to send instructions to Codex and Ling at the same time and continuously observe the progress of both sides, the programmable control host connects to the Ling App Server and Codex App Server respectively, and displays the push in its own task view. Codex Turn, which supports in-transit guidance, can receive authorized brief citations of evidence. Ling Web or Desktop can also directly display the real-time progress of the same Ling session. [Control Host Contract](ling-app-server-detailed-design.md#35-codex-control-host)
 
 Codex roles can be initiator, collaborator, or observer. Actual permissions are determined by the workspace and Thread scope granted by the user, and the Actor name submitted by the controller is for display only. In-session approval is handled by the user interface with decision-making authority, and trusted clients can submit the user's explicit decision back for approval. The controller can read the pending approval status, suspend the Goal that is allowed to be managed, or terminate the Turn that is allowed to be controlled.
 
@@ -110,4 +110,4 @@ The following acceptance uses the same candidate version to record the correspon
 - Use real providers to complete reproducible bugs, web interactions, and cross-module tasks involving interruptions or handovers, and record manual corrections, constraint omissions, and behavioral acceptance results.
 - Publish using documented system and client combinations. Daily self-research uses the stable control terminal, candidate worktree and independent running directory. The candidate code can be opened or taken over on the stable terminal.
 
-The mainline [Framework Assurance Program](plans/ling-framework-complementary-implementation-plan.md#1-交付结论) records offline verification and admission status for F3-B real pilots. The delivery of new protocols and development workflows, task acceptance using real models, and installation package verification are recorded separately according to the implementation plan.
+The mainline [Framework Assurance Program](plans/ling-framework-complementary-implementation-plan.md#1-deliver-conclusion) records offline verification and admission status for F3-B real pilots. The delivery of new protocols and development workflows, task acceptance using real models, and installation package verification are recorded separately according to the implementation plan.

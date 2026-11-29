@@ -27,7 +27,7 @@ refresh.
 Use one horizontal settings navigation below the page header:
 
 ```text
-常规 | 工作区 | 成员 | 智囊团 | 健康
+General (常规) | Workspace (工作区) | Members (成员) | Council (智囊团) | Health (健康)
 ```
 
 Only the active section is mounted. The page header remains the single channel identity
@@ -77,12 +77,12 @@ surface and the single refresh entry point.
   raw English metric sentences, or backend policy notes. Independently meaningful risk,
   reliability, learning, and agent-activity values must remain visible rather than being
   collapsed into one aggregate number.
-- The selected `健康` tab already identifies the page. A detached `健康` status pill is not
-  rendered; delayed, unavailable, risk, reliability, and critical counts carry the actionable
+- The selected `Health` (`健康`) tab already identifies the page. A detached `Health` (`健康`)
+  status pill is not rendered; delayed, unavailable, risk, reliability, and critical counts carry the actionable
   state directly.
 - Real agent activity may show its latest summary. An empty activity list is represented by
   its zero count and does not add a second empty-state sentence.
-- Notification controls remain owned by `常规`; `健康` does not duplicate or hide them.
+- Notification controls remain owned by `General` (`常规`); `Health` (`健康`) does not duplicate or hide them.
 
 ## Notification Semantics
 
@@ -117,17 +117,17 @@ surface and the single refresh entry point.
   shared gap; child cards must not simulate that spacing with local margins.
 - The channel name and provider are not repeated in a separate profile or summary block.
 - The header refresh command is the only page-level refresh command.
-- In `工作区`, the upper controls edit the channel's persistent execution path and
-  write lock. `当前工作区` reports the effective runtime location and owns worktree,
-  refresh, open, and handoff actions. Its `本地 / 工作树 / 外部` mode remains visible
+- In `Workspace` (`工作区`), the upper controls edit the channel's persistent execution path and
+  write lock. `Current workspace` (`当前工作区`) reports the effective runtime location and owns
+  worktree, refresh, open, and handoff actions. Its `Local / Worktree / External` (`本地 / 工作树 / 外部`) mode remains visible
   as plain text without a decorative status dot. When the effective path equals the
   already displayed workspace root, it is not repeated below as the Unix `.` alias;
   distinct child, worktree, and external paths remain visible in compact form.
 
 ## Interaction Rules
 
-- Opening settings starts on `常规`.
-- Changing the selected channel resets the active section to `常规`.
+- Opening settings starts on `General` (`常规`).
+- Changing the selected channel resets the active section to `General` (`常规`).
 - Left/right arrow keys, Home, and End move through the tab list.
 - Each tab exposes an ARIA tab/tabpanel relationship.
 - Existing save, directory selection, workspace handoff, member, council, notification,
@@ -143,8 +143,8 @@ surface and the single refresh entry point.
 
 ## Acceptance Criteria
 
-- `常规` does not render workspace, member, council, or health controls.
-- Workspace controls are available only under `工作区`.
+- `General` (`常规`) does not render workspace, member, council, or health controls.
+- Workspace controls are available only under `Workspace` (`工作区`).
 - Direct teammates and councils no longer share the same viewport.
 - No duplicate channel summary or secondary page-level refresh action is visible.
 - The general information and notification surfaces have no top border; the tab strip

@@ -44,13 +44,13 @@ The delivery goals cover persistent sessions, mid-stream input, two-way push, ap
 
 ```mermaid
 flowchart LR
-  A["A 协议合同与共用会话入口"]
-  B["B 订阅与恢复"]
-  C["C 审批、传输与客户端"]
-  D["D 项目规范、工作树与候选"]
-  E["E Verify、Review 与交付"]
-  F["F 长任务交接与 Codex 接入"]
-  G["G 真实任务和发布验收"]
+  A["A Protocol contract and shared session entry"]
+  B["B Subscription and recovery"]
+  C["C Approval, transport, and client"]
+  D["D Project rules, worktrees, and candidates"]
+  E["E Verify, review, and delivery"]
+  F["F Long-task handoff and Codex integration"]
+  G["G Real-task and release acceptance"]
 
   A --> B --> C --> F --> G
   A --> D --> E --> F
@@ -92,7 +92,7 @@ Teams, tasks, external agents, and GitHub designs outside of App Server cannot e
 
 These work packages correspond to [Ling Agent Operating Model](../../agents/ling-agent-operating-model.md) and [Detailed Design](../../agents/ling-agent-operating-model-detailed-design.md). They complement App Server's protocol methods but do not add a separate execution system that replaces Thread, Goal, Workflow, Run, Approval, or Device Fabric.
 
-O7 can be used in parallel with evidence integration and canonical projection after work item, candidate and event contracts are available. O4 uses canonical projection's evidence suitability interface to return GitHub's provenance, validation objects, and merge receipts to the same acceptance owner. O8 Review evidence and acceptance rules using canonical projection. O9 reuses session components and transports from F2. The results of O4 and O9 enter G for release acceptance. [Phase collaboration](../../agents/ling-agent-operating-model-detailed-design.md#57-plan-stages-and-stage-briefs) · [Deliberation trigger](../../agents/ling-agent-operating-model-detailed-design.md#54-deliberation-workflow) · [O9 joint acceptance](#o9-联合验收)
+O7 can be used in parallel with evidence integration and canonical projection after work item, candidate and event contracts are available. O4 uses canonical projection's evidence suitability interface to return GitHub's provenance, validation objects, and merge receipts to the same acceptance owner. O8 Review evidence and acceptance rules using canonical projection. O9 reuses session components and transports from F2. The results of O4 and O9 enter G for release acceptance. [Phase collaboration](../../agents/ling-agent-operating-model-detailed-design.md#57-plan-stages-and-stage-briefs) · [Deliberation trigger](../../agents/ling-agent-operating-model-detailed-design.md#54-deliberation-workflow) · [O9 joint acceptance](#o9-joint-acceptance)
 
 The code ownership of interface changes is subject to the existing directory. Contracts manages public types and parsing, Core manages transactions and evidence indexing, Daemon feature manages domain behavior, `server` manages protocols and transmission, and API Client/CLI manages connection and consumption. Front-end controls and evidence views inherit shared session components and localized directories. The new document is split by actual responsibilities.
 

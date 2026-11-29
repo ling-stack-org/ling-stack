@@ -38,7 +38,7 @@ must remain near the object they affect.
 
 | Feedback type | Use global toast? | Default location | Examples |
 | --- | --- | --- | --- |
-| Lightweight success | Yes | Top-center toast | `个人资料已保存`, `Profile saved`, `Copied`, `Skill governance policy saved` |
+| Lightweight success | Yes | Top-center toast | `Profile saved`, `Copied`, `Skill governance policy saved` |
 | Lightweight info | Yes | Top-center toast | `Goal paused`, `Source unavailable`, `Saved view limit reached` |
 | Non-blocking warning | Sometimes | Toast plus optional inline context | `Saved, but check failed` when the form still shows the repair path |
 | Blocking error | No, not as the only message | Inline alert near the failed object | Missing API key, daemon unavailable, failed provider check, invalid workflow |
@@ -203,7 +203,7 @@ Dark mode should use the same structure:
 
 ## Acceptance Criteria
 
-- `Profile saved` / `个人资料已保存` uses the new global toast, not an inline page chip.
+- `Profile saved` uses the new global toast, not an inline page chip.
 - At least Settings profile, personalization, skill governance, plugin action notices,
   and provider save success share the same visual toast component.
 - No feature defines a new one-off top-center toast style after the shared component

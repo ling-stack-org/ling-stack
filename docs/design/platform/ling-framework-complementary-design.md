@@ -44,7 +44,7 @@ The "enhancements" here are based on the engineering division of Ling's current 
 | Original document workspace | `codex/retry-report-supersession`, HEAD `8b259da0ff4302b97c69f9ef65e221fd108e0ee0` | Only the original WIP is retained, not implemented here |
 | Current implementation workspace | `codex/f3b-readiness-evidence`, based on `origin/main@878e422a` | Independent worktree; synchronize current access records after reviewing Host readiness and evaluation association |
 | Verify submission in advance | `0a4f5327073058f45d14b5c21940a1811d9fb6b1`, mainline has been integrated `9f0b72d028f1` | 2026-11-03 Verify the same submitted hosting job and product; PR has not been created, and the complete CI has not yet passed |
-| Concurrent implementation session | When starting the verification, `评估 Super-agent 设计是否适合 Ling` is advancing P1/P2 | This is an observation snapshot, not real-time progress; re-verify before formal access |
+| Concurrent implementation session | When starting the verification, `Evaluate whether the Super-agent design fits Ling` is advancing P1/P2 | This is an observation snapshot, not real-time progress; re-verify before formal access |
 | F1 verification level | Pure function and CLI process regression, actual offline calibration | Three tasks and nine controls; candidate code is not executed and does not constitute real tasks or GUI acceptance |
 | F2 verification level | macOS arm64 local record and Linux x64 hosting candidate, real tarball consumption of Node `22.22.1`, TypeScript `7.0.2`; retain previous Node `24.22.1` local record | Each report is saved independently, using mock transport at runtime; Windows SDK, real daemon/Runner or browser are not accepted |
 
@@ -67,29 +67,29 @@ In the SDK baseline, flow entries such as `streamConversation` return the origin
 ## 4. Overall structure
 
 ```text
-              [版本化任务集 / suite / task / 可信验证规则]
+              [Versioned task set / suite / task / trusted verification rules]
                       |                      |
                       v                      v
-              [离线预检与正反校准]      [普通 Run 正常执行]
+              [Offline preflight and positive/negative calibration]      [Normal Run execution]
                       |                      |
-                      |              [Host 收集执行证据]
+                      |              [Host collects execution evidence]
                       |                      |
-                      |              [可信验证 + 封存 artifact]
+                      |              [Trusted verification + sealed artifact]
                       |                      |
-                      |              [现有 evaluation 队列]
+                      |              [Existing evaluation queue]
                       |                      |
-                      + ----------+-----------+
+                      +----------+-----------+
                                  |
                                  v
-                        [可复核结果与对比报告]
+                        [Reviewable results and comparison report]
                                  ^
                                  |
- [四包真实 tarball] -> [仓外 SDK consumer]     [现有只读 evaluation 诊断]
+ [Four real tarballs] -> [Out-of-repository SDK consumer]     [Existing read-only evaluation diagnostics]
                                  |                      |
-                                 + --------报告引用-------+
+                                 +--------report reference-------+
 
- 多代理调度 / worktree / 合并 / 审批 / Run 与 Attempt / 数据库
-                   继续由既有模块及另一会话拥有
+ Multi-agent scheduling / worktrees / merge / approval / Run and Attempt / database
+                   remain owned by the existing modules and the other session
 ```
 
 "Evidence" means the sources, inputs, results, and summaries recorded by the Host or trusted verification process, not the model's own claim to have "passed the test." Reports reference immutable artifacts and do not copy user private input or raw logs into public reports.

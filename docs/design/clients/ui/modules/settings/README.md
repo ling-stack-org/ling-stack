@@ -59,11 +59,11 @@ Protect unsaved work-tree settings before switching; work-tree, browser, and oth
 Missing directories are not selectable and the last selection will be re-verified at startup. For specific permission boundaries and acceptance, see
 [Managed Worktree Lifecycle](../../../../platform/managed-worktree-lifecycle.md#app-wide-workspace-selection).
 
-- The work tree inherits existing workspace policies and recovery semantics, including compact row layout, workspace scope, draft saving, and managed list buttons. Implement it according to the [Worktree Contract](../../../../platform/managed-worktree-lifecycle.md#settings-consolidation-plan).
+- The work tree inherits existing workspace policies and recovery semantics, including compact row layout, workspace scope, draft saving, and managed list buttons. Implement it according to the [Worktree Contract](../../../../platform/managed-worktree-lifecycle.md#worktree-settings-and-management).
 - Device storage is Desktop-specific native file size inventory; only verified Ling data roots are counted when the scan is incomplete
 The guess total is not shown. Navigate to the respective management page for classification operations. For details, see
  [Device Storage Implementation Plan](../../../../platform/plans/device-storage-settings-implementation-plan.md).
-- Browser settings only manage the Ling built-in browser. Workspace-level native management of default and per-site rules and independent settings pages follow [Browser M6](../../../plans/desktop-browser-implementation-plan.md#m6-independent-browser-settings-page-source-implementation).
+- Browser settings only manage the Ling built-in browser. Workspace-level native management of default and per-site rules and independent settings pages follow [Browser M6](../../../plans/desktop-browser-implementation-plan.md#m6-independent-browser-settings-page-source-code-implementation).
 External Chrome plug-ins retain separate entrances.
 
 ## Intentionally Hidden Or Pending

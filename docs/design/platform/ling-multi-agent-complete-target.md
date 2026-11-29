@@ -21,16 +21,16 @@ The complete goal is not to add a product named `Super-agent` or create a second
 Let the existing Ling execution path have the following closed loop:
 
 ```text
-用户消息
-  -> 冻结 workflow/template、参与者、权限与副作用计划
-  -> Host/workspace 统一容量准入与公平排队
+User message
+  -> Freeze workflow/template, participants, permissions, and side-effect plan
+  -> Unified Host/workspace capacity admission and fair queueing
   -> Run / WorkUnit / fenced Attempt
-  -> 串行执行，或显式隔离的 sibling worktree 并行执行
-  -> branch evidence、检查与确定性 fan-in
-  -> candidate-only 或独立审批后的目标 apply
-  -> TerminalReport 回到原会话
-  -> 可选的 Experience review candidate
-  -> 用户审核后进入既有 skill、memory、channel review 流程
+  -> Serial execution, or parallel execution in explicitly isolated sibling worktrees
+  -> Branch evidence, checks, and deterministic fan-in
+  -> Candidate-only or independently approved target apply
+  -> TerminalReport returns to the original session
+  -> Optional Experience review candidate
+  -> After user review, enter the existing skill, memory, and channel-review flow
 ```
 
 To achieve the goal, the code requires that all execution entries included in the scope use the same set of owner, capacity, approval,
@@ -162,14 +162,14 @@ Fake finalization also cannot create a second set of retry control planes next t
 ## 6. Delivery phases and dependencies
 
 ```text
-G0 目标与契约收口
- └─> G1 安全副作用与 workspace 准入
-      └─> G2 isolated worktree、fan-in、审批 apply
-           └─> G3 重启/取消/冲突/未知结果联合验收
-                ├─> G4 模板 registry 与 authoring UI
-                └─> G5 会话 Graph/read model
-                     └─> G6 Experience review candidate 闭环
-                          └─> G7 Provider、packaged、平台与远端交付
+G0 Goal and contract closure
+ └─> G1 Safe side effects and workspace admission
+      └─> G2 Isolated worktree, fan-in, and approval apply
+           └─> G3 Joint acceptance of restart/cancellation/conflict/unknown results
+                ├─> G4 Template registry and authoring UI
+                └─> G5 Session Graph/read model
+                     └─> G6 Experience review candidate loop
+                          └─> G7 Provider, packaged, platform, and remote delivery
 ```
 
 | Phase | Goal | Current Status | Closing Conditions |

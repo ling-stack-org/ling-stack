@@ -24,7 +24,7 @@ The field continuation increment is already in `63ecdbb9`、`9afa5248`、`c965dd
 Initial clarification freezes full draft, answer only fill-in `demo` Directory scope; after removing the new scope and answer source,
 The operation diagram is exactly the same as the required participant manifest and the frozen value. After SQLite Store is closed and reopened
 Reuse the same proposal without requesting the model again. Actually two logical model tasks and one proposal,
-Zero Run/Task/tool ​​events. This is evidence of planning agreement, not tool execution or macOS GUI acceptance.
+Zero Run/Task/tool events. This is evidence of planning agreement, not tool execution or macOS GUI acceptance.
 
 The exact wire name must be used:`clarification.missingFields=["projectInputRoot"]`，
 `slots[].field="project_input_root"`. The old prompt word did not specify the existing contract. It has been completed and no new addition has been made.

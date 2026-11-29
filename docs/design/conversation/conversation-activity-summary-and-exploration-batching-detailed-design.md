@@ -35,11 +35,11 @@ visual noise:
 
 ```text
 read_only
-  已读取
+  Read
 read_only
-  已读取
+  Read
 read_only
-  已读取
+  Read
 ```
 
 The target presentation has two layers:
@@ -94,7 +94,7 @@ canonical channel/item projection directly and must not restore the legacy
 v3.9.1 does not render a cross-kind row such as:
 
 ```text
-已编辑 2 个文件 · 已读取 8 项 · 已运行 3 个命令
+Edited 2 files · Read 8 items · Ran 3 commands
 ```
 
 That row duplicates the owning file, exploration, and command facts and caused the
@@ -127,7 +127,7 @@ Rules:
 The first slice groups adjacent successful read-family operations:
 
 ```text
-已读取 8 项
+Read 8 items
 ```
 
 Expanding the batch reveals the original rows in transcript order. Each child remains
@@ -288,9 +288,9 @@ legacy `ConversationWorkCell`.
 Suggested copy:
 
 ```text
-已读取 8 项
-已展开读取记录
-折叠读取记录
+Read 8 items
+Expand read records
+Collapse read records
 ```
 
 ## 7. Refresh And Recovery

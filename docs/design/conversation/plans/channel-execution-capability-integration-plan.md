@@ -2,7 +2,7 @@
 
 Date: 2026-09-06. Status: Investigation reviewed, incremental design incorporated; implementation and real capability QA not completed.
 
-This document is [Master Implementation Plan §6.4](conversation-codex-style-transcript-implementation-plan.md#64-本机查询能力增量2026-09-06未实现未验收)
+This document is [Master Implementation Plan §6.4](conversation-codex-style-transcript-implementation-plan.md#64-increment-of-local-query-capabilities-2026-09-06-not-implementedaccepted)
 Supplementary, not new timeline/session/de facto authority.
 Data semantics obeys [typed detailed design](../conversation-typed-transcript-detailed-design.md), components obey
 [the component design](../conversation-codex-parity-component-detailed-design.md); presentation follows
@@ -36,10 +36,10 @@ Regularize or add ifconfig whitelist as a long-term fix, and do not retain the m
 Three levels of responsibilities:
 
 ```text
-用户输入 + 可见历史 -> 模型选择 catalog 中的 capabilityId + typed input
-                     -> Host 校验来源/owner/权限，编译确定的执行绑定（无副作用）
-                     -> 真正工具调用/持久调度执行 -> 原子 action evidence
-                     -> canonical projection -> 共享 Timeline -> 唯一 TerminalReport
+User input + visible history -> model selects a capabilityId from the catalog + typed input
+                     -> Host validates source/owner/permission and compiles a deterministic execution binding (no side effects)
+                     -> actual tool call/persistent scheduling -> atomic action evidence
+                     -> canonical projection -> shared Timeline -> single TerminalReport
 ```
 
 The selector ability to select is not equal to the ability being executed. Inputs that ask about IP concepts, discuss commands, or explicitly "don't do it yet" are still
@@ -56,8 +56,8 @@ First capability: `host.local_network_info`. Enter a closed set:
 
 ```ts
 type LocalNetworkInfoInput = {
-  readonly family: "all" | "IPv4" | "IPv6"; // 默认 all
-  readonly includeLoopback: boolean;        // 默认 false
+  readonly family: "all" | "IPv4" | "IPv6"; // default: all
+  readonly includeLoopback: boolean;        // default: false
 };
 ```
 

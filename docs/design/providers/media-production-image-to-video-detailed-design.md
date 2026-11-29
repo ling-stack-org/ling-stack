@@ -33,23 +33,23 @@ The prompt word is required in all three modes. It describes subject movements, 
 Scene inspector order adjusted to:
 
 ```text
-场景名称
-提示词
-图片素材
-模型、比例、时长
-运行
-当前结果
-历史记录
+Scene name
+Prompt
+Image assets
+Model, aspect ratio, duration
+Run
+Current result
+History
 ```
 
 Picture material area rules:
 
 - When there is no picture, "Upload Picture" and "Select from Project Materials" are displayed, and the usage control is not displayed;
 - After the upload is completed, it immediately becomes the project material and is then bound to the current scene;
-- The `参考图片 | 起始画面` segmented control is displayed when the current model supports both uses;
+- The `Reference image | Starting frame` segmented control is displayed when the current model supports both uses;
 - When the current model only supports one use, the fixed use is displayed and the inoperable alternative is not displayed;
 - When both uses are supported at the same time, the newly uploaded image will be used as the reference image by default; when only the first frame is supported, it will be used as the starting image by default;
-- Reference pictures allow multiple selections and display `已选 N / 上限`; there can only be one starting picture;
+- Reference pictures allow multiple selections and display `Selected N / Limit`; there can only be one starting picture;
 - When multiple reference pictures are switched to the starting picture, the picture selection dialog box opens, and the user explicitly reserves one before submitting the modification;
 - Switch from the starting screen to the reference picture to directly modify the character without copying the material;
 - Thumbnails remain single row, fixed size and internal horizontal scrolling, and deleting the button does not change the layout;
@@ -224,6 +224,10 @@ Scene draft
 ```
 
 Seedance `content`:
+
+The text fixture means “the camera slowly pushes in.” It remains in Chinese to verify
+that media prompts are passed through as user-authored content rather than translated by
+the transport layer.
 
 ```json
 [

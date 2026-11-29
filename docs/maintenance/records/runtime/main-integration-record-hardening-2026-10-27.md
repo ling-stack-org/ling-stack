@@ -62,7 +62,7 @@ Content approved. The first read-only proposal is approved:false, approval:null:
 
 Independently read 39 new articles in 55 languages, totaling 2145 articles, and found that the structure check could not identify
 Domain mistranslation: Execution as racing, logging as wood, dictation as dictatorship, and `Ultra`
-Translated into character identity. Only 96 values ​​that were confirmed to be incorrect were corrected, covering 12 new keys in 46 locales;
+Translated into character identity. Only 96 values that were confirmed to be incorrect were corrected, covering 12 new keys in 46 locales;
 The rest of the old copy, English keys, sourceRevision, sourceHashes, model capabilities and execution enumerations remain unchanged.
 There is no full database re-translation, online translation or new translation services.
 

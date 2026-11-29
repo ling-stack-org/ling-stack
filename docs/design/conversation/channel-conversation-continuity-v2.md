@@ -597,7 +597,7 @@ multi-Agent fan-in, restart recovery, and reconnect-driven refresh.
 GitHub issue [#421](https://github.com/ling-stack-org/ling-stack/issues/421)
 shows the immediate product failure:
 
-- a conversational continuation such as `需要，开始吧` is interpreted as
+- a conversational continuation such as `Yes, start` is interpreted as
   `direct_workflow/file_create`;
 - file target validation then asks for a path that the user never intended to provide;
 - the generic clarification becomes recent context and influences later unrelated turns;
@@ -1217,11 +1217,11 @@ Examples:
 
 | Turn | Result |
 | --- | --- |
-| `先别修，继续分析 #421` | continue the issue segment |
-| `还有一个问题，最近 8 条是不是会失忆` | new context-architecture segment, linked back to #421 by source ref |
-| `方案 B 就这样定` | continue the context-architecture segment |
-| `回到 #421，现在直接修` | switch to the existing issue segment |
-| `为上下文架构正式建一个 Topic` | create a child thread, not another hidden segment |
+| `Do not fix it yet; continue analyzing #421` | continue the issue segment |
+| `One more question: will the latest eight messages be forgotten?` | new context-architecture segment, linked back to #421 by source ref |
+| `Use plan B` | continue the context-architecture segment |
+| `Return to #421 and fix it now` | switch to the existing issue segment |
+| `Create an official Topic for the context architecture` | create a child thread, not another hidden segment |
 
 ## Shared Context Projection
 
@@ -1292,7 +1292,7 @@ different 30-message window.
 
 Local file target validation runs only when the validated intent outcome requests a local
 file or workspace side effect. A conversation subject such as an article is not promoted
-to a filesystem target merely because the user said `写` or `开始`.
+to a filesystem target merely because the user said `write` or `start`.
 
 ## Rolling Summaries
 
@@ -2443,9 +2443,9 @@ targets, dependency validity, tools, approvals, and whether the plan is executab
   content and escapes; normalization is limited to line-ending and outer-whitespace
   normalization. It does not collapse whitespace inside quoted program text.
 - `executable` is used when the executable is explicit but the runner must choose the
-  arguments, for example `Node 调用 formatProof("7319")`. The daemon canonicalizes the
+  arguments, for example `Node calls formatProof("7319")`. The daemon canonicalizes the
   allowlisted identity to `node`. A bare runtime name without an execution verb or bounded
-  objective is discussion, not executable authority, so `介绍 Node` and `Node 是什么`
+  objective is discussion, not executable authority, so `Explain Node` and `What is Node`
   remain `reply`.
 - Backticks are content delimiters, not command authority. Every candidate still passes a
   daemon-owned parser, allowlist, workspace policy, tool policy, and runtime approval.
@@ -2919,7 +2919,7 @@ work_units
 | Summary completes after assignment correction | reject late result by assignment/projection version |
 | Agent returns against stale projection | accept only if changed refs are unrelated; otherwise rebase or rerun |
 | Explicit local write has no target | structured clarify with `missingFields=["target"]` |
-| Conversational article continuation says `开始` | remain `reply`; do not call file TargetResolver |
+| Conversational article continuation says `start` | remain `reply`; do not call file TargetResolver |
 | Root reply is active while a Branch message arrives | reject cross-line queueing; run Branch intent/reply independently |
 | `activeRunId` is stale, terminal, or belongs to another line | ignore the queue relation and continue normal intent selection |
 | New unrelated root request follows bad clarification | assign/switch segment before intent; do not inherit clarification as task state |
@@ -2960,7 +2960,7 @@ work_units
 | Two distinct explicitly mentioned teammates have the same role | preserve both ids; compile both into the graph or block/clarify operation assignment; never de-duplicate by role |
 | An explicitly mentioned participant lacks a required tool | keep the named identity and publish `participant_required_tools_unavailable`; do not silently choose a tool-capable peer |
 | A delegated Agent returns "I will execute" with no tool action | keep the participant/Turn non-terminal and record a typed missing-outcome blocker; do not treat `ready` as success |
-| Natural-language `Node 调用...` is stored as exact command `Node` | reject that materialization; store executable identity `node` and validate the concrete single-command evidence |
+| Natural-language `Node call...` is stored as exact command `Node` | reject that materialization; store executable identity `node` and validate the concrete single-command evidence |
 | An executable match sees a wrapper, chain, redirect, substitution, or unrelated command | fail closed with missing required-operation evidence; do not credit stdout or aggregate shell success |
 | Engineer finishes but required QA has no graph step | fail the manifest/graph consistency check with `required_participant_missing`; workflow cannot start or succeed |
 | Required branch reaches terminal state without verified operation evidence | keep fan-in blocked with `required_participant_evidence_missing` |

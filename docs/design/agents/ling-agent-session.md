@@ -123,7 +123,7 @@ logic, and CLI should not become the source of truth for message projection.
 
 Coordinator prose is not the structure. The transcript projector must not decide start,
 terminal, delegation, or blocked states by matching generated phrases such as
-`确认需求` or `完成`. Those states come from turn/cell metadata and lower-level records.
+`Confirm requirements` or `Completed`. Those states come from turn/cell metadata and lower-level records.
 
 ## Problem
 
@@ -395,10 +395,10 @@ themselves.
 
 Examples:
 
-- `300字的小说` followed by Ling Agent's story, then `400字` means rewrite or continue the
+- `A 300-word story` followed by Ling Agent's story, then `400 words` means rewrite or continue the
   same request at roughly 400 characters, not ask for a new topic.
-- `继续` after an explanation continues the previous answer.
-- `改短点` after a draft revises the draft.
+- `Continue` after an explanation continues the previous answer.
+- `Make it shorter` after a draft revises the draft.
 
 The context pack must exclude the current pending assistant placeholder so model input
 does not contain `Thinking...` or `AI teammate is preparing a reply...` as if it were
@@ -977,6 +977,9 @@ user: "在 README.md 里加一句测试说明"
 -> task/run starts
 -> runtime edit approval follows the workspace policy
 ```
+
+The Chinese user-input fixture means “Add one testing note to `README.md`.” It remains
+byte-for-byte here so intent-acceptance tests can exercise a non-English request.
 
 Auto-start is allowed only when all are true:
 

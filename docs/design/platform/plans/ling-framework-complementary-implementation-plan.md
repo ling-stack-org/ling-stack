@@ -224,23 +224,23 @@ The following is a recommended minimum reviewable batch and does not imply that 
 | --- | --- | --- | --- |
 | contract gate | three documents and index | document check, boundary description | re-modification of the original six WIPs |
 | evidence integration | F1-01 Fixed tasks/parsing | True source or explicit injection, path and summary negative examples | Real model execution |
-
-
-
-
+| canonical projection | F1-02 offline calibration | Positive/negative and missing-evidence results; proof of zero side effects | New grader or scheduling engine |
+| shared rendering | F1-03 report | Comparability, denominator, unknown items, and redaction tests | Database or dashboard |
+| S1 | F2-01 real packaging and isolation | Archive/dependency audit, out-of-repository parsing, and lock digest | Public API unification |
+| S2 | F2-02 consumption matrix | Type/runtime positive and negative examples, plus per-cell artifact summaries | Claim of real Runner acceptance |
 | B1 | F3-A evidence adaptation (fixture scope completed) | source/snapshot/restore/idempotent counterexample | concurrent implementation session in-flight fix |
 | B2 | F3-B real pilot | access, calling ledger, real evidence chain | default paid CI |
-
+| O1 | F4 read-only diagnosis (F4-01 complete) | cold workspace, permissions, zero execution side effects | node rerun |
 | R1 | F5-02 Host read-only observation | Single snapshot lineage, graph/artifact/dependency and current policy review, missing fact fail-closed | New Attempt/fence, approval, Provider execution |
 
 ```text
-F0 -> 实施基线 -> evidence integration -> canonical projection -> shared rendering -----> B1 -> B2
-                     \-> shared rendering 草拟       ^
-       实施基线 -> S1 -> S2             |
-       并发会话对应能力合并/验收 --------+
+F0 -> implementation baseline -> evidence integration -> canonical projection -> shared rendering -----> B1 -> B2
+                     \-> shared rendering draft       ^
+       implementation baseline -> S1 -> S2             |
+       Merge/acceptance of capabilities from concurrent sessions --------+
                         shared rendering -> O1
 
-F5-01/02/03 -> R1/R2: 普通物化图提交/后继/恢复本地实现；高级 profile 和外部验收保持独立门禁
+F5-01/02/03 -> R1/R2: local implementation of ordinary materialized-graph submission/successor/recovery; advanced profiles and external acceptance retain independent gates
 ```
 
 The two parallel implementers submit clear file lists and test results, and the integration leader checks the final actual consumed commits/fixtures/tarballs, rather than summarizing "all passes" based on just one pass each. Shared CLI, CI and documentation integrated by a single person.

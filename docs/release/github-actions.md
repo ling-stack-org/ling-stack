@@ -31,7 +31,7 @@ acceptance uses a fresh user directory. Users can connect a prepared gstack thro
 the independent runtime are downloaded and verified on demand by the relevant capability, with
 verification recorded with the skill package. A candidate enters aggregation only after native
 review, actual bundled resources, and distribution materials pass. See the
-[gstack usage guide](../design/agents/gstack-optional-plugin.md#从源码准备-gstack-运行时).
+[gstack usage guide](../design/agents/gstack-optional-plugin.md#prepare-gstack-runtime-from-source).
 
 ## Each release
 
@@ -58,7 +58,7 @@ pointed to by every published tag.
 
    For thin-package acceptance, use `on-demand` with `create_draft=false`, then build a
    compatibility package from the same source SHA and record the comparison data in
-   [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md#瘦包对照和切换).
+   [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md#thin-package-comparison-and-switching).
    `on-demand` skips the Excel helper, Chrome Native Host, and extension ZIP builds, so the
    Windows thin package does not require the .NET SDK for the Excel helper. The distribution
    manifest collects the native sources and licenses actually bundled for the selected mode,
@@ -115,7 +115,7 @@ Download the dual-platform thin package and SHA-256 file manually from GitHub Re
 [Desktop v0.6.2-alpha.1](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1).
 
 For the build source, measured scope, and size records, see [Independent plugin packaging and
-distribution](../design/integrations/plugin-independent-packaging.md#desktop-开发预发布).
+distribution](../design/integrations/plugin-independent-packaging.md#desktop-development-pre-release).
 
 ## Cloud verification before merge
 
