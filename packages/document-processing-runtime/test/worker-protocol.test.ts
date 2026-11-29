@@ -79,6 +79,20 @@ test("Office worker bounds spreadsheet file reads before parsing", async (t) => 
   });
   assert.equal(window.ok, false);
   assert.equal(window.error?.code, "office_document_too_large");
+
+  const zeroBased = await worker.request({
+    protocol: "ling.document-processing.v1",
+    operation: "spreadsheet-window",
+    capability: "document:office:read",
+    deadlineAt: deadlineAt(),
+    path: resolve(root, "missing.xlsx"),
+    sheetIndex: 0,
+    rowStart: 0,
+    colStart: 0,
+    maxBytes: 1,
+  });
+  assert.equal(zeroBased.ok, false);
+  assert.equal(zeroBased.error?.code, "ENOENT");
 });
 
 type WorkerResponse = {

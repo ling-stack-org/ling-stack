@@ -56,7 +56,9 @@ function readNonNegativeNumber(request: Record<string, unknown>, key: string): n
 }
 function optionalNumber(request: Record<string, unknown>, key: string): number | undefined {
   const value = request[key];
-  return value === undefined ? undefined : readNumber(request, key);
+  if (value === undefined) return undefined;
+  if (!Number.isSafeInteger(value) || (value as number) < 0) throw new Error(`${key}_invalid`);
+  return value as number;
 }
 function readString(request: Record<string, unknown>, key: string): string {
   const value = request[key];

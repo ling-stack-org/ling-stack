@@ -30,6 +30,7 @@
     "@ling-stack/contracts": "workspace:*",
     "@ling-stack/conversation-ui-core": "workspace:*",
     "@ling-stack/core": "workspace:*",
+    "@ling-stack/document-processing-runtime": "workspace:*",
     "@ling-stack/localization": "workspace:*",
     "@ling-stack/plugin-sdk": "workspace:*",
     "@ling-stack/providers": "workspace:*",
@@ -50,7 +51,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@ling-stack/document-processing-runtime": "workspace:*",
     "typescript": "7.0.2",
     "@babel/parser": "8.1.2",
     "@types/pdf-parse": "1.1.5",
