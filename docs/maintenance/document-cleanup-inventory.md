@@ -441,5 +441,3 @@ Every new long-lived document must declare:
 Broad Ling features still start with a contract and an implementation plan. Completion
 includes consolidating or deleting that implementation plan so the documentation tree
 does not become an append-only work log.
-
-| `docs/design/integrations/document-processing-plugins.md` | `ACTIVE_PROTECTED_PLAN` |

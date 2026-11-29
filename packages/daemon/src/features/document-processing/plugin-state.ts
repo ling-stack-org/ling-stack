@@ -5,6 +5,11 @@ import {
   isOfficeDocumentToolName,
 } from "@ling-stack/contracts";
 import type { ManagedPluginStoreFacet } from "@ling-stack/core";
+import {
+  isOfficialNativePluginId,
+  readOfficialPluginRuntimePointerSync,
+  usesHostPluginCache,
+} from "@ling-stack/core/official-plugin-runtime";
 
 export type DocumentProcessingPluginKind = "pdf" | "office";
 export type DocumentProcessingPluginErrorCode =
@@ -71,8 +76,67 @@ export function resolveDocumentProcessingPluginAvailability(
         errorMessage: health?.message ?? `${label} document processing runtime health has not been verified.`,
       };
     }
+    if (getManagedPluginHealthSnapshot && packageRecord && usesHostPluginCache(packageRecord.cacheRef)) {
+      const selectionError = resolveHostSelectionError(pluginId, packageRecord, health);
+      if (selectionError) return { enabled: false, ...selectionError };
+    }
   }
   return { enabled: true };
+}
+
+function resolveHostSelectionError(
+  pluginId: string,
+  packageRecord: NonNullable<ReturnType<NonNullable<ManagedPluginStoreFacet["getManagedPluginPackage"]>>>,
+  health: ReturnType<NonNullable<ManagedPluginStoreFacet["getManagedPluginHealthSnapshot"]>>,
+): Pick<DocumentProcessingPluginAvailability, "errorCode" | "errorMessage"> | undefined {
+  if (!isOfficialNativePluginId(pluginId)) {
+    return {
+      errorCode: "document_processing_plugin_incompatible",
+      errorMessage: "The document processing package uses an unsupported host runtime selection.",
+    };
+  }
+  let pointer;
+  try {
+    pointer = readOfficialPluginRuntimePointerSync({ pluginId });
+  } catch (error) {
+    return {
+      errorCode: "document_processing_plugin_failed",
+      errorMessage: error instanceof Error ? error.message : String(error),
+    };
+  }
+  if (!pointer) {
+    return {
+      errorCode: "document_processing_plugin_not_installed",
+      errorMessage: "The selected document processing runtime is not installed on this host.",
+    };
+  }
+  if (pointer.pluginId !== packageRecord.pluginId
+    || pointer.version !== packageRecord.version
+    || pointer.cacheRef !== packageRecord.cacheRef
+    || pointer.packageHash !== packageRecord.packageHash
+    || pointer.artifactId !== packageRecord.artifactId
+    || pointer.platform !== packageRecord.platform
+    || pointer.arch !== packageRecord.arch
+    || pointer.platform !== process.platform
+    || pointer.arch !== process.arch
+    || typeof pointer.runtimeChecksumSignature !== "string") {
+    return {
+      errorCode: "document_processing_plugin_health_unknown",
+      errorMessage: "The host runtime selection changed; run a plugin health check before using document processing.",
+    };
+  }
+  const details = health?.details;
+  if (!isRecord(details) || details.pluginId !== pluginId || details.version !== packageRecord.version) {
+    return {
+      errorCode: "document_processing_plugin_health_unknown",
+      errorMessage: "The document processing runtime health check does not match the selected package.",
+    };
+  }
+  return undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 export function throwIfDocumentProcessingPluginUnavailable(

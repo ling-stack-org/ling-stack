@@ -290,12 +290,31 @@ export async function syncOfficialNativePluginPackage(
       // A failed cache check must leave the workspace's package and activation records available.
       return false;
     }
+    const previousHealth = store.getManagedPluginHealthSnapshot(pluginId);
     store.upsertManagedPluginPackage({
       pluginId, sourceKind: "official-remote", version: selected.version, status: "installed",
       cacheRef, packageHash: selected.packageHash, manifestJson: JSON.stringify(plugin.manifest),
       artifactId: selected.artifactId, platform: selected.platform, arch: selected.arch,
       sourceUrl: selected.sourceUrl, catalogVersion: selected.catalogVersion, previousVersion,
     }, now);
+    if (previousHealth?.status === "ready") {
+      store.upsertManagedPluginHealthSnapshot({
+        pluginId,
+        checkedAt: now,
+        expiresAt: now,
+        status: "unknown",
+        message: "The host runtime selection changed; run a plugin health check before using it.",
+        details: {
+          errorCode: "document_processing_plugin_health_unknown",
+          version: selected.version,
+          cacheRef,
+          packageHash: selected.packageHash,
+          artifactId: selected.artifactId,
+          platform: selected.platform,
+          arch: selected.arch,
+        },
+      }, now);
+    }
     return true;
   });
 }

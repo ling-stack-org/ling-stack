@@ -66,6 +66,29 @@ test("packaged plugin mode rejects an unverified runtime override", async (t) =>
   });
   await assert.rejects(
     client.checkDocumentProcessingRuntime(client.OFFICE_DOCUMENTS_RUNTIME_PLUGIN_ID),
-    /not installed or is unavailable/u,
+    (error) => {
+      assert.match(error.message, /not installed or is unavailable/u);
+      assert.equal(error.code, "document_processing_plugin_incompatible");
+      return true;
+    },
+  );
+});
+
+test("document processing client classifies a missing development runtime as a dependency failure", async (t) => {
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  const previousRuntime = process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "test";
+  process.env.LING_DOCUMENT_PROCESSING_RUNTIME = "/tmp/missing-document-runtime.mjs";
+  const client = await import("../dist/features/document-processing/runtime-client.js");
+  t.after(() => {
+    client.closeDocumentProcessingRuntimes();
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+    if (previousRuntime === undefined) delete process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+    else process.env.LING_DOCUMENT_PROCESSING_RUNTIME = previousRuntime;
+  });
+  await assert.rejects(
+    client.checkDocumentProcessingRuntime(client.OFFICE_DOCUMENTS_RUNTIME_PLUGIN_ID),
+    (error) => error.code === "document_processing_plugin_dependency_missing",
   );
 });

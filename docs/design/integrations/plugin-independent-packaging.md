@@ -4,8 +4,6 @@
 
 插件包按运行时职责独立维护。当前主仓已提供 PDF Documents 与 Office Processing 的双平台开发候选归档，Office Documents、Chrome 和 Cua Driver 仍分别维护其 native/扩展源码与发布流程。Desktop 也提供两平台瘦包供手动试用。官方插件目录待发布，所需的 macOS Developer ID 签名和公证、Windows Authenticode 签名及 Cua Driver 完整性目录签名尚未就绪。Desktop 默认使用兼容打包，待正式签名资产和官方目录通过安装版验收后切换。
 
-gstack 的上游安装、运行时接入和内置版迁移由 [gstack 可选插件设计](gstack-optional-plugin.md) 记录，状态为提案。
-
 gstack 的上游安装、运行时接入和内置版迁移由 [gstack 可选插件设计](../agents/gstack-optional-plugin.md) 记录，状态为提案。
 
 | 插件 | 独立仓库职责 | Ling 主仓职责 |

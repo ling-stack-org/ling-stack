@@ -53,12 +53,23 @@ export interface DocumentProcessingRuntimeHealth {
   readonly checkedAt: string;
 }
 
-export class DocumentProcessingRuntimeUnavailableError extends Error {
-  readonly code = "document_processing_plugin_not_installed";
+export type DocumentProcessingRuntimeErrorCode =
+  | "document_processing_plugin_not_installed"
+  | "document_processing_plugin_dependency_missing"
+  | "document_processing_plugin_incompatible"
+  | "document_processing_plugin_failed";
 
-  constructor(readonly pluginId: string, cause?: unknown) {
+export class DocumentProcessingRuntimeUnavailableError extends Error {
+  readonly code: DocumentProcessingRuntimeErrorCode;
+
+  constructor(
+    readonly pluginId: string,
+    code: DocumentProcessingRuntimeErrorCode = "document_processing_plugin_not_installed",
+    cause?: unknown,
+  ) {
     super(`Document processing plugin ${pluginId} is not installed or is unavailable.`);
     this.name = "DocumentProcessingRuntimeUnavailableError";
+    this.code = code;
     if (cause !== undefined) this.cause = cause;
   }
 }
@@ -232,20 +243,47 @@ async function resolveRuntimeExecutable(
     if (process.env.LING_DOCUMENT_PROCESSING_MODE !== "test"
       && process.env.LING_DOCUMENT_PROCESSING_MODE !== "development") {
       throw new DocumentProcessingRuntimeUnavailableError(pluginId,
+        "document_processing_plugin_incompatible",
         new Error("Unverified document processing runtime overrides are limited to development and test modes."));
     }
-    await access(configured);
+    try {
+      await access(configured);
+    } catch (error) {
+      throw new DocumentProcessingRuntimeUnavailableError(pluginId,
+        "document_processing_plugin_dependency_missing", error);
+    }
     return { executablePath: configured, version: "0.1.0" };
   }
-  const runtime = await readVerifiedOfficialPluginRuntime({
-    pluginId,
-    lingVersion: LING_PRODUCT_VERSION,
-    executable: "runtime/ling-document-processing.mjs",
-  }).catch((error) => {
-    throw new DocumentProcessingRuntimeUnavailableError(pluginId, error);
-  });
+  let runtime;
+  try {
+    runtime = await readVerifiedOfficialPluginRuntime({
+      pluginId,
+      lingVersion: LING_PRODUCT_VERSION,
+      executable: "runtime/ling-document-processing.mjs",
+    });
+  } catch (error) {
+    throw new DocumentProcessingRuntimeUnavailableError(
+      pluginId,
+      classifyRuntimeResolutionError(error),
+      error,
+    );
+  }
   if (!runtime) throw new DocumentProcessingRuntimeUnavailableError(pluginId);
   return runtime;
+}
+
+function classifyRuntimeResolutionError(error: unknown): DocumentProcessingRuntimeErrorCode {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/(?:receipt|cache identity|does not match|incompatible|platform|architecture|Ling release)/iu.test(message)) {
+    return "document_processing_plugin_incompatible";
+  }
+  if (/(?:checksum|signature|metadata|inventory|integrity|tamper|changed|invalid official plugin runtime)/iu.test(message)) {
+    return "document_processing_plugin_failed";
+  }
+  if (/(?:ENOENT|not found|no such file|regular directory|directory)/iu.test(message)) {
+    return "document_processing_plugin_dependency_missing";
+  }
+  return "document_processing_plugin_failed";
 }
 
 class PluginProcess {

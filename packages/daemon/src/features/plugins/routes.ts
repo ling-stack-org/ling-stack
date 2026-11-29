@@ -65,6 +65,7 @@ import {
 import { comparePluginVersions, fetchOfficialPluginCatalog, pluginArtifactSupportsLing, selectOfficialPluginArtifact } from "./remote-catalog.js";
 import {
   installRemotePluginArtifact,
+  readCurrentPluginPointer,
   rollbackRemotePluginArtifact,
   syncOfficialNativePluginPackage,
   withRemotePluginMutation,
@@ -498,23 +499,33 @@ export async function handlePluginItem(
       const body = await readJsonBody(request, config.maxBodyBytes);
       const input = parseManagedPluginRemoteInstallRequest(body);
       const now = new Date().toISOString();
-      const catalogResult = await fetchOfficialPluginCatalog();
-      const artifact = selectOfficialPluginArtifact({
-        catalog: catalogResult.catalog,
-        pluginId: route.pluginId,
-        platform: toPluginArtifactPlatform(process.platform),
-        arch: toPluginArtifactArchitecture(process.arch),
-        channel: input.channel,
-        version: input.version,
-        lingVersion: LING_PRODUCT_VERSION,
-      });
-      if (route.pluginId === CUA_DRIVER_PLUGIN_ID
-        && (artifact.runtimeChecksumSignature || config.cuaDriver.catalogManaged)
-        && (!config.cuaDriver.catalogManaged || !catalogResult.signatureVerified || !artifact.runtimeChecksumSignature)) {
-        throw new HttpError(409, "cua_driver_catalog_authority_required",
-          "A catalog-managed Desktop package and signed Cua Driver runtime are required.");
-      }
       const installedResult = await withRemotePluginMutation(route.pluginId, async () => {
+        const catalogResult = await fetchOfficialPluginCatalog();
+        const artifact = selectOfficialPluginArtifact({
+          catalog: catalogResult.catalog,
+          pluginId: route.pluginId,
+          platform: toPluginArtifactPlatform(process.platform),
+          arch: toPluginArtifactArchitecture(process.arch),
+          channel: input.channel,
+          version: input.version,
+          lingVersion: LING_PRODUCT_VERSION,
+        });
+        if (route.pluginId === CUA_DRIVER_PLUGIN_ID
+          && (artifact.runtimeChecksumSignature || config.cuaDriver.catalogManaged)
+          && (!config.cuaDriver.catalogManaged || !catalogResult.signatureVerified || !artifact.runtimeChecksumSignature)) {
+          throw new HttpError(409, "cua_driver_catalog_authority_required",
+            "A catalog-managed Desktop package and signed Cua Driver runtime are required.");
+        }
+        if (input.version === undefined) {
+          const currentPointer = await readCurrentPluginPointer(store.paths, route.pluginId);
+          const currentPackage = store.getManagedPluginPackage(route.pluginId);
+          const currentVersion = [currentPointer?.version, currentPackage?.version]
+            .filter((version): version is string => version !== undefined)
+            .reduce<string | undefined>((latest, version) => latest === undefined || comparePluginVersions(version, latest) > 0 ? version : latest, undefined);
+          if (currentVersion !== undefined && comparePluginVersions(artifact.version, currentVersion) < 0) {
+            throw new HttpError(409, "plugin_install_stale", `A newer ${route.pluginId} version is already selected: ${currentVersion}.`);
+          }
+        }
         const installed = await installRemotePluginArtifact({
           paths: store.paths,
           artifact,

@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import {
   resolveDocumentProcessingPluginAvailability,
@@ -69,6 +72,60 @@ test("document processing availability fails closed until plugin health is verif
     getManagedPluginHealthSnapshot: id => id === pluginId ? undefined : undefined,
   }, "office");
 
+  assert.equal(availability.enabled, false);
+  assert.equal(availability.errorCode, "document_processing_plugin_health_unknown");
+});
+
+test("document processing availability rejects a workspace projection after the host selection changes", async (t) => {
+  withPluginMode(t);
+  const root = await mkdtemp(join(tmpdir(), "ling-document-plugin-selection-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const previousHome = process.env.LING_STACK_HOME;
+  process.env.LING_STACK_HOME = join(root, "config");
+  t.after(() => {
+    if (previousHome === undefined) delete process.env.LING_STACK_HOME;
+    else process.env.LING_STACK_HOME = previousHome;
+  });
+
+  const packageHash = "a".repeat(64);
+  const cacheRef = `host/official-remote/official-office-processing/1.0.0/${process.platform}/${process.arch}/aaaaaaaaaaaa`;
+  const pointerRoot = join(root, "config", "plugins", "cache", "host", "current");
+  await mkdir(pointerRoot, { recursive: true });
+  const pointerPath = join(pointerRoot, "official-office-processing.json");
+  const pointer = {
+    pluginId,
+    version: "1.0.0",
+    cacheRef,
+    packageHash,
+    artifactId: "official-office-processing-1.0.0",
+    platform: process.platform,
+    arch: process.arch,
+    runtimeChecksumSignature: "ed25519:fixture",
+  };
+  await writeFile(pointerPath, JSON.stringify(pointer));
+  const packageRecord = {
+    pluginId,
+    status: "installed",
+    version: "1.0.0",
+    cacheRef,
+    packageHash,
+    artifactId: pointer.artifactId,
+    platform: process.platform,
+    arch: process.arch,
+  };
+  const health = {
+    status: "ready",
+    details: { pluginId, version: "1.0.0" },
+  };
+  const store = {
+    getManagedPlugin: (id: string) => id === pluginId ? { enabled: true } as never : undefined,
+    getManagedPluginPackage: (id: string) => id === pluginId ? packageRecord as never : undefined,
+    getManagedPluginHealthSnapshot: (id: string) => id === pluginId ? health as never : undefined,
+  };
+  assert.deepEqual(resolveDocumentProcessingPluginAvailability(store, "office"), { enabled: true });
+
+  await writeFile(pointerPath, JSON.stringify({ ...pointer, version: "1.1.0", cacheRef: cacheRef.replace("1.0.0", "1.1.0") }));
+  const availability = resolveDocumentProcessingPluginAvailability(store, "office");
   assert.equal(availability.enabled, false);
   assert.equal(availability.errorCode, "document_processing_plugin_health_unknown");
 });

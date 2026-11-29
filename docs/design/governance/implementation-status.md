@@ -61,6 +61,7 @@ counts, screenshots, hashes and run diaries belong in CI or Release artifacts.
 | [Ling Agent Session](../agents/plans/ling-agent-session-implementation-plan.md) | Initial P1-P6 control-plane slices exist | Durable identity, instruction, report and execution ownership decisions close |
 | [Memory Review Policy](../agents/plans/memory-review-policy-implementation.md) | MRP.1-MRP.5 and first MRP.7 surface exist; review remains in existing ownership surfaces | Full considered/excluded/supplied recall audit closes |
 | [Office Documents Native Plugin](../integrations/plans/office-documents-native-plugin-implementation-plan.md) | Source implementation and automated acceptance are complete | Real Excel/WPS acceptance and Windows/macOS packaged driver gates close |
+| [Document Processing Plugins](../integrations/document-processing-plugins.md) | PDF and Office processing runtimes are isolated into official plugin packages; daemon consumers, health gates, rollback, and macOS/Windows fixture archives are implemented | Signed catalog assets, clean-host remote install, and signed macOS/Windows package acceptance close |
 | [Sidebar, Approval, And Proposal Dialogs](../platform/plans/sidebar-approval-proposal-dialogs-implementation-plan.md) | Sidebar context previews, runtime approval queue, and channel proposal dialog boundaries are defined | Focused Web, Playwright, and real-browser acceptance across all three surfaces closes |
 | [Thread-First Work History](../conversation/plans/thread-first-work-history-implementation-plan.md) | V1/V2 storage, evidence, archive and fork foundations exist | Diagnostics UI placement and remaining V2 work close |
 | [Desktop Theme Persistence](../clients/ui/modules/settings/10-Desktop-Theme-Pack-Persistence-implementation-plan.md) | Web, repository and Apple Silicon implementation exist | Intel macOS and Windows packaged gates pass |
@@ -122,5 +123,3 @@ These are real gaps, but they must not be described as currently scheduled work.
   gate is open.
 - Security, approval, recovery, migration and release boundaries require explicit review
   before consolidation.
-
-- Document processing runtime plugin boundary: `docs/design/integrations/document-processing-plugins.md`
