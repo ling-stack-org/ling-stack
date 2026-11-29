@@ -6,7 +6,7 @@ import { triggerFocusRevalidation } from "./support/focus-revalidation";
 import { createBaseState, createMockTeammate, isRecord, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/council-members/",
+  "../../../docs/design/clients/ui/evidence/features/council-members/",
   import.meta.url,
 ));
 

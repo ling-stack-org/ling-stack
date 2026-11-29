@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createChatProvider, cwd, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/normal-conversation/",
+  "../../../docs/design/clients/ui/evidence/conversations/normal-conversation/",
   import.meta.url,
 ));
 

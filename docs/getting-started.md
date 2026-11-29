@@ -118,7 +118,7 @@ On a paired phone, press **打开可视化** in the reply while the PC is connec
 The phone can use built-in HTML controls such as tabs and expandable sections.
 For custom JavaScript, open the reply on Web or Desktop. Mobile access follows
 the PC's conversation permissions and includes the default conversation in a
-channel. See [Conversation Visualization Design](design/conversation-inline-visualizations.md).
+channel. See [Conversation Visualization Design](design/conversation/conversation-inline-visualizations.md).
 
 ## Start A Project Channel
 
@@ -159,7 +159,7 @@ The conversation's Right Dock also offers **Review → Code review** and **Secur
 Partial coverage is shown when sensitive, binary, oversized or unsupported content is
 excluded or redacted. Findings are unverified candidates; dismissal does not fix code.
 This local Diff feature does not scan the whole repository, verify exploits or apply
-patches. See the [workbench contract](design/code-review-and-security-workbench.md)
+patches. See the [workbench contract](design/platform/code-review-and-security-workbench.md)
 for scope and resource limits.
 
 ## Try Media Production
@@ -192,9 +192,9 @@ there before startup; creating a `.env` file alone does not configure the daemon
 
 An explicit user-data-directory state mode is also available. Use the CLI migration
 and registry-repair flows documented in
-[Workspace State Storage](design/workspace-state-storage.md) when changing storage
+[Workspace State Storage](design/conversation/workspace-state-storage.md) when changing storage
 location. Keep local state, API keys, logs, and private outputs out of Git.
 
 Continue with [Troubleshooting](troubleshooting.md),
-[Implementation Status](design/implementation-status.md), or
+[Implementation Status](design/governance/implementation-status.md), or
 [Contributing](../CONTRIBUTING.md).

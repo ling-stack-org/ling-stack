@@ -19,7 +19,7 @@ import {
 
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/media-workspace-root-ownership/",
+  "../../../docs/design/clients/ui/evidence/features/media-workspace-root-ownership/",
   import.meta.url,
 ));
 

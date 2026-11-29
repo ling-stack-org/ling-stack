@@ -7,7 +7,7 @@ import { createBaseState } from "./support/mock-state";
 import { openChannelContextPanel } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/channel-task-strip-legacy-writer/",
+  "../../../docs/design/clients/ui/evidence/features/channel-task-strip-legacy-writer/",
   import.meta.url,
 ));
 

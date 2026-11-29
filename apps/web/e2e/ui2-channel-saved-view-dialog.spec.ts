@@ -10,7 +10,7 @@ import {
 } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-saved-view-dialog/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-saved-view-dialog/",
   import.meta.url,
 ));
 

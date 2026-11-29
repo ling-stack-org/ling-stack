@@ -15,7 +15,7 @@ import { createBaseState, createChatProvider, type MockState } from "./support/m
 import { openPendingInbox } from "./support/pending-primary-navigation";
 
 const evidenceDirectory = process.env.LING_P2_APPROVAL_EVIDENCE_DIR ?? fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/approvals/",
+  "../../../docs/design/clients/ui/evidence/features/approvals/",
   import.meta.url,
 ));
 

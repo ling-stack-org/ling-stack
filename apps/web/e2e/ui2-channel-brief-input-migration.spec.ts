@@ -6,7 +6,7 @@ import { createBaseState } from "./support/mock-state";
 import { openChannelContextPanel, openEngineeringChannel } from "./support/test-helpers";
 
 const repositoryDirectory = fileURLToPath(new URL("../../../", import.meta.url));
-const screenshotDirectory = `${repositoryDirectory}docs/design/ui2.0升级/evidence/features/raw-text-controls/second-wave`;
+const screenshotDirectory = `${repositoryDirectory}docs/design/clients/ui/evidence/features/raw-text-controls/second-wave`;
 
 const fieldContracts = [
   { label: "Objective", rows: "2", key: "objective" },

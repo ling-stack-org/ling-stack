@@ -6,7 +6,7 @@ import { createBaseState } from "./support/mock-state";
 import { openPendingStartupDiagnostics } from "./support/pending-settings-sections";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/settings-shell/",
+  "../../../docs/design/clients/ui/evidence/settings/settings-shell/",
   import.meta.url,
 ));
 

@@ -7,7 +7,7 @@ import { openChannelChatTools } from "./support/test-helpers";
 import { isViteClientTransportError } from "./support/vite-client-console-error";
 
 const repositoryDirectory = fileURLToPath(new URL("../../../", import.meta.url));
-const screenshotDirectory = `${repositoryDirectory}docs/design/ui2.0升级/evidence/features/raw-text-controls/second-wave`;
+const screenshotDirectory = `${repositoryDirectory}docs/design/clients/ui/evidence/features/raw-text-controls/second-wave`;
 const profileSourceUrl = new URL("../src/features/profile/ProfilePage.tsx", import.meta.url);
 const profileCssUrl = new URL("../src/styles/profile.css", import.meta.url);
 const appShellSourceUrl = new URL("../src/app/AppShell.tsx", import.meta.url);

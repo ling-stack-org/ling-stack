@@ -16,7 +16,7 @@ const repositoryDirectory = fileURLToPath(new URL("../../../", import.meta.url))
 const webSourceDirectory = fileURLToPath(new URL("../src/", import.meta.url));
 const packageDirectory = fileURLToPath(new URL("../../../packages/", import.meta.url));
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/layout-legacy-prototype-dead-family/",
+  "../../../docs/design/clients/ui/evidence/features/layout-legacy-prototype-dead-family/",
   import.meta.url,
 ));
 

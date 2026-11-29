@@ -9,7 +9,7 @@ import { openWorkBoardFromInbox } from "./support/open-work-board";
 import { openPendingInbox } from "./support/pending-primary-navigation";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/app-shell-state/",
+  "../../../docs/design/clients/ui/evidence/shell/app-shell-state/",
   import.meta.url,
 ));
 

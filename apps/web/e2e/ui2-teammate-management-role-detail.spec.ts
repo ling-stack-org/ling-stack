@@ -11,7 +11,7 @@ import {
 type Locale = "en-US" | "zh-CN";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-role-detail/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-role-detail/",
   import.meta.url,
 ));
 

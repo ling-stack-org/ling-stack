@@ -11,7 +11,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/council-list-health/",
+  "../../../docs/design/clients/ui/evidence/features/council-list-health/",
   import.meta.url,
 ));
 

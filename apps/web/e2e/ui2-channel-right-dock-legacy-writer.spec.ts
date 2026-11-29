@@ -9,7 +9,7 @@ import { openEngineeringChannel } from "./support/test-helpers";
 
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-right-dock-legacy-writer/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-right-dock-legacy-writer/",
   import.meta.url,
 ));
 const webStylesDirectory = fileURLToPath(new URL("../src/styles/", import.meta.url));

@@ -1,0 +1,82 @@
+# Clients Design
+
+Status: maintained architecture index
+Owner: repository maintainers
+Document type: domain index
+
+Web, Desktop, shared UI, themes, and presentation contracts.
+
+Read the [design overview](../README.md) for the cross-domain map and [Implementation Status](../governance/implementation-status.md) for delivery state.
+
+## Contracts And Detailed Designs
+
+- [Codex Window Shell Parity](codex-window-shell-parity.md)
+- [共享组件主题外观合同](component-theme-presentation.md)
+- [Data Revalidation And Manual Refresh Policy](data-revalidation-and-manual-refresh-policy.md)
+- [Desktop Adaptive Layout And Model Workbench Table](desktop-adaptive-layout-model-workbench.md)
+- [Desktop Computer Use Picture-in-Picture Detailed Design](desktop-computer-use-picture-in-picture-detailed-design.md)
+- [Desktop Computer Use Picture-in-Picture](desktop-computer-use-picture-in-picture.md)
+- [Desktop dictation design](desktop-dictation.md)
+- [Desktop Shell](desktop-shell.md)
+- [文件预览与变更切换](file-preview-changes.md)
+- [Ling Internationalization And Language Parity](internationalization-language-parity.md)
+- [启动页动画设计](launch-animation.md)
+- [Ling Design System](ling-design-system.md)
+- [代码批注与图片评论、编辑](review-annotations-and-image-editing.md)
+- [Secondary Copy And Information Density](secondary-copy-and-information-density.md)
+- [官方场景主题、背景与交互动效统一设计方案](theme-background-motion-contract.md)
+- [Ling UI 2.0 Product And Architecture Contract](ui/00-UI2.0整体升级方案.md)
+- [Ling UI 2.0 Acceptance Specification](ui/03-UI2.0验收总规范.md)
+- [@ling-stack/ui-react 共享包架构](ui/architecture/01-ui-react共享包架构.md)
+- [Radix 交互边界](ui/architecture/02-Radix交互边界.md)
+- [CSS 所有权与迁移规则](ui/architecture/03-CSS所有权与迁移规则.md)
+- [Web 适配层与 Desktop 复用](ui/architecture/04-Web适配层与Desktop复用.md)
+- [官方主题注册表与运行时切换](ui/architecture/07-主题注册表与运行时切换.md)
+- [基础控件与表单](ui/components/01-基础控件与表单.md)
+- [浮层与反馈](ui/components/02-浮层与反馈.md)
+- [导航与数据展示](ui/components/03-导航与数据展示.md)
+- [会话与 Composer](ui/components/04-会话与Composer.md)
+- [图标与主题控件](ui/components/05-图标与主题控件.md)
+- [Desktop 紧凑窗口与能力控件](ui/components/06-Desktop紧凑窗口.md)
+- [视觉语言与设计原则](ui/foundations/01-视觉语言与设计原则.md)
+- [Design Tokens 与独立主题包](ui/foundations/02-Design-Tokens与主题.md)
+- [布局栅格与页面骨架](ui/foundations/03-布局栅格与页面骨架.md)
+- [交互动效与无障碍](ui/foundations/04-交互动效与无障碍.md)
+- [Web 与 Desktop 表面规范](ui/foundations/05-Web与Desktop表面规范.md)
+- [i18n 与产品文案](ui/foundations/06-i18n与产品文案.md)
+- [Iconography 与图标色系](ui/foundations/07-Iconography与图标色系.md)
+- [AppShell、Sidebar 与全局导航](ui/modules/01-AppShell与全局导航.md)
+- [首次使用与初始化](ui/modules/03-首次使用与初始化.md)
+- [频道、普通对话与 AI 队友私聊](ui/modules/04-会话界面.md)
+- [AI 队友管理](ui/modules/07-AI队友管理.md)
+- [Council Workspace](ui/modules/08-Council-Workspace.md)
+- [模型工作台](ui/modules/09-Model-Workbench.md)
+- [Plugin Manager](ui/modules/10-Plugin-Manager.md)
+- [自动化、运行与审批](ui/modules/11-自动化运行与审批.md)
+- [媒体任务与媒体生产](ui/modules/12-媒体生产.md)
+- [Work Board 重新开放实施计划](ui/modules/14-Work-Board-implementation-plan.md)
+- [Work Board 产品合同](ui/modules/14-Work-Board.md)
+- [Profile](ui/modules/17-Profile.md)
+- [Desktop Client Shell](ui/modules/18-Desktop-Client-Shell.md)
+- [Desktop Computer Use PiP](ui/modules/19-Desktop-Computer-Use-PiP.md)
+- [Startup 与 Diagnostics 重新开放计划](ui/modules/settings/08-Startup与Diagnostics-implementation-plan.md)
+- [Workspace Tools 嵌入态重新开放计划](ui/modules/settings/09-Workspace-Tools嵌入态-implementation-plan.md)
+- [Desktop Theme Pack Persistence Release Plan（已停用）](ui/modules/settings/10-Desktop-Theme-Pack-Persistence-implementation-plan.md)
+- [Desktop 跨平台发布验收清单](ui/release/01-Desktop跨平台发布验收清单.md)
+- [官方主题包产品模型](ui/themes/01-独立主题包产品模型.md)
+- [官方主题 Schema 与 Token 合同](ui/themes/02-主题包Schema与Token合同.md)
+- [官方主题资源与安全](ui/themes/05-主题资源导入与安全.md)
+- [AI 生成主题产品流程（已停用）](ui/themes/07-AI生成主题产品流程.md)
+- [Web API Facade Modularization](web-api-facade-modularization.md)
+- [Web AppShell Domain Modularization](web-appshell-domain-modularization.md)
+- [Web Modularization](web-modularization.md)
+
+## Plans And Validation
+
+- [共享组件统一与三主题精修实施方案](plans/component-theme-presentation-implementation-plan.md)
+- [共享组件与三主题外观验证记录](plans/component-theme-presentation-validation.md)
+- [Desktop 内置浏览器实施计划](plans/desktop-browser-implementation-plan.md)
+- [Desktop Computer Use Picture-In-Picture Release Plan](plans/desktop-computer-use-picture-in-picture-implementation-plan.md)
+- [三套场景主题专项验证：森灵晴空、夏日漫画与山谷机甲](plans/photographic-scene-themes-validation.md)
+- [主题阅读保护、媒体播放与构图偏好实施合同](plans/theme-background-hardening-plan.md)
+- [Web E2E Acceptance Matrix For Ling Agent Inputs](plans/web-e2e-acceptance-matrix.md)

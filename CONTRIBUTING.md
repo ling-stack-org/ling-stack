@@ -10,7 +10,7 @@ honest product status matter more than adding surface area quickly.
 ## Before You Start
 
 - Read the [README](README.md), [architecture](docs/architecture.md), and
-  [implementation status](docs/design/implementation-status.md).
+  [implementation status](docs/design/governance/implementation-status.md).
 - Search existing issues and pull requests before opening duplicate work.
 - Open an issue before a large feature, public API change, storage migration, security
   boundary change, or new external integration.
@@ -97,8 +97,8 @@ only when its description is complete and its claimed validation has actually ru
 
 ### UI Components, Modules And Themes
 
-- Read the [Design System](docs/design/ling-design-system.md) and
-  [Shared Component Theme Contract](docs/design/component-theme-presentation.md)
+- Read the [Design System](docs/design/clients/ling-design-system.md) and
+  [Shared Component Theme Contract](docs/design/clients/component-theme-presentation.md)
   before adding UI. A new module's design must include its shared components,
   appearance tokens/defaults, background surface policy and acceptance states.
 - Reuse shared primitives. New shared components provide semantic appearance

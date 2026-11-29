@@ -105,7 +105,7 @@ interface Ui2ReleaseManifest {
 }
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
-const releaseDirectory = path.join(repositoryRoot, "docs/design/ui2.0升级/evidence/release/web");
+const releaseDirectory = path.join(repositoryRoot, "docs/design/clients/ui/evidence/release/web");
 const manifestPath = path.join(releaseDirectory, "manifest.json");
 let releaseSourceIdentity: Ui2ReleaseSourceIdentity | undefined;
 

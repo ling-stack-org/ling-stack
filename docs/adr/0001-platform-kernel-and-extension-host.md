@@ -38,7 +38,7 @@ Ling Stack will use a platform-kernel architecture:
 
 The first implementation may keep most kernel code inside `packages/core` while v0.1 is
 stabilized. The target package split is documented in
-[Platform Architecture](../design/platform-architecture.md), but it should be migrated
+[Platform Architecture](../design/platform/platform-architecture.md), but it should be migrated
 incrementally rather than in one large rewrite.
 
 ## Consequences

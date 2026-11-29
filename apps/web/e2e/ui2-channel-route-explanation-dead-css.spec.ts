@@ -12,7 +12,7 @@ const packageDirectory = fileURLToPath(new URL("../../../packages/", import.meta
 const e2eDirectory = fileURLToPath(new URL("./", import.meta.url));
 const currentSpecName = "ui2-channel-route-explanation-dead-css.spec.ts";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-route-explanation-dead-css/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-route-explanation-dead-css/",
   import.meta.url,
 ));
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";

@@ -12,7 +12,7 @@ const themes = [
 ] as const;
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/council-empty-selection/",
+  "../../../docs/design/clients/ui/evidence/features/council-empty-selection/",
   import.meta.url,
 ));
 

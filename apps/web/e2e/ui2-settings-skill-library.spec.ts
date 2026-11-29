@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, isRecord, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/skill-library/",
+  "../../../docs/design/clients/ui/evidence/settings/skill-library/",
   import.meta.url,
 ));
 

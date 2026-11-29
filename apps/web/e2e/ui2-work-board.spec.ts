@@ -8,7 +8,7 @@ import { createBaseState, createChatProvider, cwd } from "./support/mock-state";
 import { openWorkBoardFromInbox } from "./support/open-work-board";
 import { openChannelChatTools } from "./support/test-helpers";
 
-const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/ui2.0升级/evidence/features/work-board/", import.meta.url));
+const evidenceDirectory = fileURLToPath(new URL("../../../docs/design/clients/ui/evidence/features/work-board/", import.meta.url));
 
 test.describe("UI2 Work Board", () => {
   test.beforeEach(async ({ page }) => {

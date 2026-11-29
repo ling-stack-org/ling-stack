@@ -11,7 +11,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-permissions/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-permissions/",
   import.meta.url,
 ));
 const captureEvidence = process.env.LING_CAPTURE_UI2_EVIDENCE === "1";

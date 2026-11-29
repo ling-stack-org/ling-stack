@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 
 const evidenceRoot = fileURLToPath(new URL(
-  "../../../../docs/design/ui2.0升级/evidence/",
+  "../../../../docs/design/clients/ui/evidence/",
   import.meta.url,
 ));
 

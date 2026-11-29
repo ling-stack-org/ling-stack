@@ -15,7 +15,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/shared-conversation-evidence/",
+  "../../../docs/design/clients/ui/evidence/conversations/shared-conversation-evidence/",
   import.meta.url,
 ));
 const containmentTolerance = 1;
