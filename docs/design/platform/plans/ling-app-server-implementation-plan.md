@@ -92,7 +92,7 @@ Windows 源码验收使用独立的 GitHub Actions 作业，启动真实 CLI std
 
 已发布的 `v0.6.2-alpha.1@cf8f0b183` macOS arm64 开发包通过 DMG 摘要与 ad-hoc 签名校验。隔离安装后，Desktop 启动自有 Daemon、加载主窗口并正常退出。另一次包内 Daemon 与候选 `61c96ad9a` 的切换验证了 CLI 协商、原 Thread 与事件、旧游标续读，以及缺少 `workItem.device` 能力时拒绝新请求。同一发行的 Windows x64 报告记录了安装、同版本升级、启动、正常退出及卸载。正式签名候选的安装验收仍在发行矩阵。 [开发包](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1) · [Windows 安装报告](https://github.com/ling-stack-org/ling-stack/releases/download/v0.6.2-alpha.1/desktop-windows-x64-package-verification.json)
 
-在 macOS arm64、Node 22.22.1 上，上一版 `3fe77440e` 和协议基线 `05cb86a41` 均从源码完成依赖构建，候选与两套历史构建在隔离工作区运行同一份 `app-server-release-acceptance.test.ts`。使用桌面版 Codex `0.171.0-alpha.13.2` 后，73 项测试全部通过，包含上一版 Thread/Approval 恢复、main→candidate 协议切换、真实 Codex 控制宿主、MCP 桥接、回退和联合工作流。该结果覆盖源码级兼容与本机宿主组合，外部签名安装、独立物理主机、GitHub App 主动入队和真实 Provider 试点仍按下方发布条件单独管理。
+在 macOS arm64、Node 22.22.1 上，上一版 `3fe77440e` 和协议基线 `05cb86a41` 均从源码完成依赖构建，候选与两套历史构建在隔离工作区运行同一份 `app-server-release-acceptance.test.ts`。使用桌面版 Codex `0.171.0-alpha.13.2` 后，75 项测试全部通过（75 passed / 0 failed / 0 skipped），包含上一版 Thread/Approval 恢复、main→candidate 协议切换、真实 Codex 控制宿主、MCP 桥接、回退和联合工作流。该结果覆盖源码级兼容与本机宿主组合，外部签名安装、独立物理主机、GitHub App 主动入队和真实 Provider 试点仍按下方发布条件单独管理。
 
 Ubuntu 24.04 ARM64 虚拟机的 Node 22.22.1 SDK 通过 TLS 1.3 连接同一物理机上的 macOS Daemon 候选 `0.6.2-alpha.1`。实测证书校验、在途用户答复、原游标与回执重读、独立审批凭据拒绝工具执行、撤权关闭 `1008` 和重连 `401`。Pi 使用受控 Provider。回归另验证答复派发后继 Run 后，重启并重发 `turn/start` 仍返回原 Run 和原回执，两个 Run 的归属及两次模型调用保持可核对。 [发行验收测试](../../../../packages/daemon/test/app-server-release-acceptance.test.ts)
 
