@@ -6,7 +6,7 @@ import { createBaseState, createChatProvider, createMockTeammate } from "./suppo
 import { openEngineeringChannel } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/shared-toolbar/",
+  "../../../docs/design/clients/ui/evidence/conversations/shared-toolbar/",
   import.meta.url,
 ));
 

@@ -7,7 +7,7 @@ import { createBaseState, createChatProvider, createMockTeammate, isRecord, type
 import { openChannelChatTools, openEngineeringChannel } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-settings-overlay-dock/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-settings-overlay-dock/",
   import.meta.url,
 ));
 

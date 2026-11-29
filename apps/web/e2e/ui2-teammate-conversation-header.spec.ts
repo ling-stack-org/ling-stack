@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createChatProvider, createMockTeammate, cwd, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/teammate-conversation-header/",
+  "../../../docs/design/clients/ui/evidence/conversations/teammate-conversation-header/",
   import.meta.url,
 ));
 

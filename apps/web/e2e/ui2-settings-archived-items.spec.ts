@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createMockTeammate, isRecord, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/archived-items/",
+  "../../../docs/design/clients/ui/evidence/settings/archived-items/",
   import.meta.url,
 ));
 

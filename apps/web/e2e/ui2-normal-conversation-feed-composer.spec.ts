@@ -8,7 +8,7 @@ import { createBaseState, createChatProvider, cwd, type MockState } from "./supp
 import { expectRailAtSurfaceEdge } from "./support/conversation-position-assertions";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/normal-conversation-feed-composer/",
+  "../../../docs/design/clients/ui/evidence/conversations/normal-conversation-feed-composer/",
   import.meta.url,
 ));
 for (const fixture of [

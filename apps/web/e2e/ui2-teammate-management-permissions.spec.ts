@@ -5,7 +5,7 @@ import { mockDaemon } from "./support/mock-daemon";
 import { createBaseState, createMockTeammate, isRecord } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-permissions/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-permissions/",
   import.meta.url,
 ));
 

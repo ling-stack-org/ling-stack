@@ -13,7 +13,7 @@ import {
 
 const evidenceDirectory = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../../../docs/design/ui2.0升级/evidence/features/model-workbench",
+  "../../../docs/design/clients/ui/evidence/features/model-workbench",
 );
 
 const readyCheck = {

@@ -6,7 +6,7 @@ import { createBaseState, createExternalWorkStatus } from "./support/mock-state"
 import { openChannelChatTools } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/settings/ui-form-foundation/",
+  "../../../docs/design/clients/ui/evidence/settings/ui-form-foundation/",
   import.meta.url,
 ));
 

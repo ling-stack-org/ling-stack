@@ -54,7 +54,7 @@ Ling Stack はそれらをプロジェクトチャンネルにまとめます。
 - 対応する **Android 車載機** に、車両を停車した状態でアプリをインストールして検証できます。
 - **ハードウェアベンチ** でプロトコルデータを取得・デコードし、デバイスの応答を検証できます。
 
-[クロスデバイス設計](docs/design/ling-device-fabric.md)と[実装・デバイス受け入れ計画](docs/design/ling-device-support-platform-implementation-plan.md)をご覧ください。
+[クロスデバイス設計](docs/design/integrations/ling-device-fabric.md)と[実装・デバイス受け入れ計画](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md)をご覧ください。
 
 ## どのような人向けか
 
@@ -149,7 +149,7 @@ Doctor はモデルの準備状況とローカルサービスの状態を確認�
 | Mobile | 実験的な開発であり、現在の製品検証の対象外 |
 
 一部のネイティブ機能では、実行、アクセシビリティ、署名、インストーラーの検証が未完了です。
-[実装状況](docs/design/implementation-status.md)に実装済みの内容と残る検証を記載しています。
+[実装状況](docs/design/governance/implementation-status.md)に実装済みの内容と残る検証を記載しています。
 ソースのビルド成功や個別テストの成功だけでは、インストーラーの利用準備完了を保証できません。
 
 質問や再現可能な不具合は、[サポート方針](SUPPORT.md)を読み、[GitHub Issue フォーム](https://github.com/ling-stack-org/ling-stack/issues/new/choose)で報告してください。
@@ -177,7 +177,7 @@ Model Workbench に入力した API キーもローカルのワークスペー�
 
 キー、データベース、セッションログ、非公開の成果物を Git や公開レポートに含めないでください。
 ファイルアクセス、シェルコマンド、外部サービスへの変更、有料生成はワークスペースの権限に従います。承認前に要求内容を確認してください。
-保存先の移行には [CLI のストレージ操作](docs/design/workspace-state-storage.md)を使ってください。
+保存先の移行には [CLI のストレージ操作](docs/design/conversation/workspace-state-storage.md)を使ってください。
 
 ## 詳しく知る・貢献する
 
@@ -189,7 +189,7 @@ Web (`apps/web`)、Desktop (`apps/desktop`)、CLI (`packages/cli`) は共通の 
 - [貢献ガイド](CONTRIBUTING.md)と [README 翻訳方針](CONTRIBUTING.md#readme-translations): 開発、検証、翻訳の修正。
 - [最初のプロジェクトレビュー](docs/community/first-project-review.md)と[コミュニティ公開資料](docs/community/launch-kit.md): 初めての共同作業とフィードバック。
 - [アーキテクチャ](docs/architecture.md)と [Daemon API](docs/daemon-api.md): システムの境界。
-- [設計索引](docs/design/README.md)と[実装状況](docs/design/implementation-status.md): 現行の契約と検証条件。
+- [設計索引](docs/design/README.md)と[実装状況](docs/design/governance/implementation-status.md): 現行の契約と検証条件。
 - [プロバイダーアダプター](docs/provider-adapters.md)と [Pi 連携](docs/pi-coding-agent-integration.md): モデルとランタイム。
 - [リリース方針](docs/release/README.md)、[変更履歴](CHANGELOG.md)、[サードパーティーに関する表記](THIRD_PARTY_NOTICES.md)。
 

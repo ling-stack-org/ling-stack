@@ -12,7 +12,7 @@ import {
 } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/teammates-legacy-writer/",
+  "../../../docs/design/clients/ui/evidence/features/teammates-legacy-writer/",
   import.meta.url,
 ));
 

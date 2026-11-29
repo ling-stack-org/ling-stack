@@ -3,7 +3,7 @@
 This standalone Swift package implements the protected-unlock native subsystem
 for Ling. It requires macOS 14 or later. The Desktop product remains disabled
 until its native backend, provider and signed package have completed real-machine
-acceptance. See the [design and acceptance contract](../../../../docs/design/macos-locked-use.md).
+acceptance. See the [design and acceptance contract](../../../../docs/design/integrations/macos-locked-use.md).
 
 ## Build and offline checks
 

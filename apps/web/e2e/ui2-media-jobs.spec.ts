@@ -16,7 +16,7 @@ import {
   type MediaRouteControl,
 } from "./support/media-jobs-fixtures";
 
-const evidenceDir = path.resolve(process.cwd(), "../../docs/design/ui2.0升级/evidence/features/media-jobs");
+const evidenceDir = path.resolve(process.cwd(), "../../docs/design/clients/ui/evidence/features/media-jobs");
 
 test.describe.configure({ mode: "serial" });
 

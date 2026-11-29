@@ -7,7 +7,7 @@ import { expectMessageFrameContained } from "./support/message-frame-assertions"
 import { createBaseState, createChatProvider, createMockTeammate, cwd, type MockState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/teammate-conversation-feed-composer/",
+  "../../../docs/design/clients/ui/evidence/conversations/teammate-conversation-feed-composer/",
   import.meta.url,
 ));
 

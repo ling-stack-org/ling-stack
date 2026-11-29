@@ -50,8 +50,8 @@ host that has an authorized connection to the device.
 - For a compatible **Android head unit**, install and validate apps while the vehicle is parked.
 - At a **hardware bench**, capture and decode protocol data and verify the device response.
 
-See the [cross-device design](docs/design/ling-device-fabric.md)
-and the [implementation and device acceptance plan](docs/design/ling-device-support-platform-implementation-plan.md).
+See the [cross-device design](docs/design/integrations/ling-device-fabric.md)
+and the [implementation and device acceptance plan](docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md).
 
 ## Meet Yui
 
@@ -180,7 +180,7 @@ builds are development previews. Stable signed installers and production support
 | Mobile | Experimental work outside the current product acceptance scope |
 
 Platform execution, accessibility, signing, and installer acceptance remain open for
-selected native features. The [Implementation Status](docs/design/implementation-status.md)
+selected native features. The [Implementation Status](docs/design/governance/implementation-status.md)
 index records what is implemented and what still needs acceptance. A source build or
 focused test result does not establish installer readiness.
 
@@ -216,7 +216,7 @@ also available; see [Configuration and data](docs/getting-started.md#configurati
 Keep keys, databases, session logs, and private outputs out of Git and public reports.
 Workspace permissions govern file access, shell commands, external mutations, and paid
 generation. Review approval requests before accepting them. For storage migration, use
-the [CLI storage flows](docs/design/workspace-state-storage.md).
+the [CLI storage flows](docs/design/conversation/workspace-state-storage.md).
 
 ## Explore Or Contribute
 
@@ -236,7 +236,7 @@ runner integrations live under `packages/`.
 - [Contributing](CONTRIBUTING.md): setup, focused checks, and pull request expectations.
 - [Architecture](docs/architecture.md) and [Daemon API](docs/daemon-api.md): system boundaries.
 - [Work summary](docs/features/work-summary.md) (Chinese): shared session, change, commit, and pull request summaries.
-- [Design index](docs/design/README.md), [Implementation Status](docs/design/implementation-status.md), and
+- [Design index](docs/design/README.md), [Implementation Status](docs/design/governance/implementation-status.md), and
   [Documentation Records](docs/maintenance/documentation-records.md): maintained contracts, delivery gates, and dated records.
 - [Provider adapters](docs/provider-adapters.md) and [Pi integration](docs/pi-coding-agent-integration.md): model and runtime integration.
 - [Release policy](docs/release/README.md), [Changelog](CHANGELOG.md), and [Third-party notices](THIRD_PARTY_NOTICES.md): publication and licensing.

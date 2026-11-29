@@ -28,7 +28,7 @@ import {
 } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/conversation-package-boundary/",
+  "../../../docs/design/clients/ui/evidence/conversations/conversation-package-boundary/",
   import.meta.url,
 ));
 const webConversationDirectory = fileURLToPath(new URL(

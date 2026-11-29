@@ -23,7 +23,7 @@ const conversationPackageSourceDirectory = fileURLToPath(new URL(
   import.meta.url,
 ));
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/conversation-composer-ownership/",
+  "../../../docs/design/clients/ui/evidence/conversations/conversation-composer-ownership/",
   import.meta.url,
 ));
 

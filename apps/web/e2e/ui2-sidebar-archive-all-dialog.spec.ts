@@ -5,7 +5,7 @@ import { mockDaemon, type MockLingThread } from "./support/mock-daemon";
 import { createBaseState } from "./support/mock-state";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/shell/sidebar-archive-all-dialog/",
+  "../../../docs/design/clients/ui/evidence/shell/sidebar-archive-all-dialog/",
   import.meta.url,
 ));
 

@@ -50,7 +50,7 @@ HTTP/RunStore 路径核对缺证据时的拒绝和 canonical 输入关联。它�
 `candidateObservations` 只表示这些窄场景的结果。完整 release checks、生产调度与资源
 准入、跨工作区约束、身份认证及签名目标包验收仍为 `not_run`，不能拿候选报告导入
 `RunnerAcceptanceStore`。`productionCertification` 和 `published` 始终为 `false`。
-完整可信检查编排与发布后生产请求验收仍属于 [T7 计划](../../docs/design/native-execution-engines-implementation-plan.md)。
+完整可信检查编排与发布后生产请求验收仍属于 [T7 计划](../../docs/design/integrations/plans/native-execution-engines-implementation-plan.md)。
 
 退出码：场景/身份/清理失败为 1，候选场景成功但完整验收有缺项为 2。此版本不会返回
 生产验收成功。排空确认后只移除本次临时根目录；无法确认时报告失败并保留目录供定位，

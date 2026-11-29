@@ -8,7 +8,7 @@ import { expectMessageFrameContained } from "./support/message-frame-assertions"
 import { openEngineeringChannel } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-feed-composer/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-feed-composer/",
   import.meta.url,
 ));
 

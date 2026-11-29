@@ -11,7 +11,7 @@ import {
 } from "./support/test-helpers";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/conversations/channel-activity-work-thread/",
+  "../../../docs/design/clients/ui/evidence/conversations/channel-activity-work-thread/",
   import.meta.url,
 ));
 

@@ -14,7 +14,7 @@ import {
 const teammateId = "teammate_channels_reviewer";
 const teammateName = "Channel Systems Reviewer";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-channels/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-channels/",
   import.meta.url,
 ));
 

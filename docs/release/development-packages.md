@@ -9,7 +9,7 @@
 `LING_PLUGIN_EXTERNAL_ONLY=1` 候选。保留两套安装包、解包文件清单及签名证据。
 macOS 的本机审查和原生插件的系统签名要求仍适用。
 GitHub Actions 的 Desktop candidate 工作流提供 `plugin_mode` 选项，瘦包产物作为工作流候选保留。
-[插件瘦包的构建参数与验收](../design/plugin-independent-packaging.md#瘦包对照和切换)
+[插件瘦包的构建参数与验收](../design/integrations/plugin-independent-packaging.md#瘦包对照和切换)
 
 ## 发布命名
 
@@ -66,7 +66,7 @@ Office 原生打包还需要经过独立审核的本机编译器、macOS SDK、N
 [审查记录](../../native/office-local/reviewed-packaged-source-v1-review.md)。该记录绑定本次实际
 Darwin arm64、本机工具链和固定源码输入，不是任意机器或后续源码的通用批准。
 19 项 sandbox 源码和 15 项 Office 源码未变；原始 Host 运行时指纹必须同时匹配，
-ad-hoc 签名不会豁免这一要求。本次没有纳入 E6 或 PR #527。
+ad-hoc 签名不会豁免这一要求。本次没有纳入 packaged acceptance 或 PR #527。
 
 这个记录绑定审核过的编译器、SDK、headers、Office 源码和打包源码摘要。
 **不能用成功构建、测试结果或自动生成的摘要替代独立审核，也不能为了让打包通过而生成或批准该记录。**

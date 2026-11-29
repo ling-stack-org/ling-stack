@@ -11,7 +11,7 @@ export const UI2_P9EF_CAPTURE_COMMAND =
   "LING_CAPTURE_UI2_P9EF_EVIDENCE=1 LING_PLAYWRIGHT_PORT=4284 corepack pnpm --filter @ling-stack/web exec playwright test e2e/ui2-p9ef-final-evidence.spec.ts --workers=1";
 export const UI2_P9EF_SERVED_ARTIFACT = "Vite source via Playwright webServer";
 export const UI2_P9EF_EVIDENCE_RELATIVE_DIRECTORY =
-  "docs/design/ui2.0\u5347\u7ea7/evidence/release/web/p9ef-final-error-ownership";
+  "docs/design/clients/ui/evidence/release/web/p9ef-final-error-ownership";
 export const UI2_P9EF_EXPECTED_SCENARIO_IDS = [
   "p9ef-conversation-beta-clean-after-late-alpha",
   "p9ef-conversation-alpha-failure-restored",

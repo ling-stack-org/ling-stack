@@ -7,7 +7,7 @@ import { createBaseState, createMockTeammate } from "./support/mock-state";
 const teammateId = "teammate_memory_projection";
 const teammateName = "Memory Projection Reviewer";
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/ai-teammate-management-memory/",
+  "../../../docs/design/clients/ui/evidence/features/ai-teammate-management-memory/",
   import.meta.url,
 ));
 

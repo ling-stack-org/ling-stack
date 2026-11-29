@@ -9,7 +9,7 @@ import {
 } from "./support/runs-threads-fixture";
 
 const evidenceDirectory = fileURLToPath(new URL(
-  "../../../docs/design/ui2.0升级/evidence/features/run-guidance-legacy-writer/",
+  "../../../docs/design/clients/ui/evidence/features/run-guidance-legacy-writer/",
   import.meta.url,
 ));
 const expectedInjected400 = /400 \(Bad Request\)/u;
