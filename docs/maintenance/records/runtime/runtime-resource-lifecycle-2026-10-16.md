@@ -61,8 +61,8 @@ current created/started/waiting_for_approval/cancelling allows resources to be m
 
 Resource rows only update status=active:
 
-- `last_renewed_at = MAX(原值, renewedAt)`；
-- `expires_at = MAX(原值, expiresAt)`；
+- `last_renewed_at = MAX(previousValue, renewedAt)`;
+- `expires_at = MAX(previousValue, expiresAt)`;
 - The original acquiredAt/identity remains unchanged;
 - released/expired will not be revived; the old fence will not touch the successor.
 
@@ -131,7 +131,7 @@ The peer is opened before the business row is created to avoid mistaking the rec
 | replacement/late callback | old HB/renew/release does not touch successor; the overdue line of the current generation is still blocked | fence does not fall back |
 | Two connection order | Two actual submission orders: heartbeat-first and acquire-first | Is true SQLite sequential coverage, does not claim simultaneous writer stress |
 | trigger rollback | lease/slot AFTER UPDATE really triggers RAISE, heartbeat/WU/Attempt/two types of lease renewals are fully rolled back, you can try again after removing trigger | Actual trigger/transaction failure, no mock DTO counter |
-| time verification | Missing deadline, illegal/non-standard date,<=0或>6h window rejection with no half written | New contract RED |
+| time verification | Missing deadline, illegal/non-standard date, or a window `<=0` or `>6h` is rejected without a partial write | New contract RED |
 | owner-level | workflow/system four NULL guarantees TTL; partial ownership/no precise Attempt slot does not bypass | Return of old design boundaries |
 
 unknown/missing-parent test-specific construct**Damage history fixture**: Only briefly close the foreign on the test's own temporary SQLite connection_The keys are restored immediately after the bad row is built to avoid expiry not being reached due to FK setup error.

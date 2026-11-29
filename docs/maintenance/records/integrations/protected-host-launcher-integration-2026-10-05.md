@@ -186,7 +186,7 @@ There is no new confirmed finding in the independent source and test segment rev
 The above two sources are now connected; the uncertified system tag is not exempted and is temporarily controlled+stickyunknown.
 Customized secret store/verifyBundle does not inherit the default sourceproof; CLI’s original codesign history before Supervisor
 The post-binding remains. The frozen opaque record in the source private WeakMap is consumed once, and then the entire registry is consumed.
-readonly gate；无效record/consumer错误不污染coverage、不制造本entry真实拒绝来源。
+readonly gate; invalid record or consumer errors do not pollute coverage or create a real rejection source for this entry.
 Only the exact entry is actually added to the private WeakSet by gatecatch; the consumer, entered notification or original producer reuses the old
 Error removes the old labels; the identity of the original native Promise is retained, and the ordinary thenable getter is not executed.
 Private record and consumer are not used as public factory dependency parameters, and do not expose any argv or native callback.

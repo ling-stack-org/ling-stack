@@ -3,7 +3,7 @@
 This record answers the question "Is there a Codex open source implementation for R1–R4 that can be used for reference?" It is the source code verification result,
 Not an H10 budget decision approval, nor an implementation or acceptance record of Ling dynamic delegation.
 Existing persistence foundation and master plan see
-[H10 checkpoint](evaluation-delegation-storage-checkpoint-2026-10-09.md) 与
+[H10 checkpoint](evaluation-delegation-storage-checkpoint-2026-10-09.md) and
 [Evaluation gap closure plan](../../../design/platform/plans/evaluation-gap-closure-plan.md)。
 
 ## Fixed source

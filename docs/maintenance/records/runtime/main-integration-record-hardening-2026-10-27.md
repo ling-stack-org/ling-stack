@@ -49,7 +49,7 @@ Replace the resource cleanup evidence when startup and shutdown fail.
   Do not pretend to be a full Daemon or GUI acceptance, nor will you close the following database accidents because of this.
 
 Office fixed input list expanded from 1625 to 1637: ten new runtime reachable inputs, one explicit
-type-only diagnostics contract，以及共享鉴权 helper。列表包含不等于内容批准。
+type-only diagnostics contract, and a shared authorization helper. Listing an item does not approve its contents.
 The original audit map has 68 changes (13 tracked, 55 generated) in the fixed d369 snapshot,
 Subsequent fixes will also change the hash; old official records cannot be automatically overwritten. The final accurate difference and testing need to be in
 Implement binding after stopping writing, without re-reading all source code whose bytes have not changed, nor relaxing existing audit contracts.

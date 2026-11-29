@@ -69,7 +69,7 @@ Samples, not equivalent to durable manual submission, scrolling/cancel screensho
 Expecting canceled but returning confirmed, actual exit1 is not an authentication failure; original log
 `h09-human-native-ui-cua-20261010.log`reserve.
 The true grader completion is still 0. See the new internal wiring of QA and report producer
-[后继实施合同](../../../design/platform/evaluation-human-qa-surface-detailed-design.md)，不再列为未实现。
+[follow-up implementation contract](../../../design/platform/evaluation-human-qa-surface-detailed-design.md); it is no longer listed as unimplemented.
 Real packaged QA, formal Office approval/isolated Keychain, Mobile native and owned macOS12 type acceptance
 Still not finished. You cannot mark the entire H09 or the overall goal as completed.
 

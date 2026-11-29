@@ -198,7 +198,7 @@ Below is the shortest version that implementers should be able to directly refer
 | What users see | only renderer | Data authority | Above the fold rules |
 | --- | --- | --- | --- |
 | User/Agent/Sub-Agent narrative, reasoning, plan | `document.*` | `conversation_items` + message anchor | Document flow, left alignment, retain Markdown/code wrapping |
-| command, read, file, tool, approval | `fact.*` | `RunEvent`/`ExecutionAction`/Approval/Artifact | `icon + 动词 + 状态 + 一个 disclosure` |
+| command, read, file, tool, approval | `fact.*` | `RunEvent`/`ExecutionAction`/Approval/Artifact | `icon + verb + state + one disclosure` |
 | The final result of execute turn | `result.terminal` | Completion Gate + atomic evidence | Show only one `terminalReport`, no more summary cards will be added |
 | Sub-Agent | `agent.nested` + same Timeline registry | participant span + child atomic evidence | Only add participant label/1px rail, maximum depth=1 |
 | Current environment floating window | shell chrome | active run/action | Up to two lines of ambient hint, closed after settled |
