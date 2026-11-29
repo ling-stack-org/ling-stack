@@ -245,6 +245,12 @@ export async function checkInstalledPluginRuntimeDependencies(input: {
   readonly now: string;
 }): Promise<void> {
   if (input.descriptor.id === PDF_DOCUMENTS_PLUGIN_ID || input.descriptor.id === OFFICE_PROCESSING_PLUGIN_ID) {
+    if (process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin") {
+      const packageRecord = input.store.getManagedPluginPackage(input.descriptor.id);
+      if (!packageRecord || packageRecord.status !== "installed") {
+        throw new HttpError(400, "document_processing_plugin_not_installed", "Document processing plugin package is not installed.");
+      }
+    }
     try {
       const health = await checkDocumentProcessingRuntime(input.descriptor.id === PDF_DOCUMENTS_PLUGIN_ID
         ? PDF_DOCUMENTS_RUNTIME_PLUGIN_ID : OFFICE_PROCESSING_RUNTIME_PLUGIN_ID);

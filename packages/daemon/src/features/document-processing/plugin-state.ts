@@ -24,6 +24,8 @@ export interface DocumentProcessingPluginAvailability {
   readonly enabled: boolean;
   readonly errorCode?: DocumentProcessingPluginErrorCode;
   readonly errorMessage?: string;
+  readonly pluginId?: string;
+  readonly runtimeMode?: "plugin";
 }
 
 /**
@@ -81,7 +83,9 @@ export function resolveDocumentProcessingPluginAvailability(
       if (selectionError) return { enabled: false, ...selectionError };
     }
   }
-  return { enabled: true };
+  return process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin"
+    ? { enabled: true, pluginId, runtimeMode: "plugin" }
+    : { enabled: true };
 }
 
 function resolveHostSelectionError(

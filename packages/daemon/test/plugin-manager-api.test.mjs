@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { chmod, mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
@@ -143,6 +143,58 @@ test("packaged document processing previews require the optional runtime package
     await rm(cwd, { recursive: true, force: true });
     if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
     else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+  }
+});
+
+test("disabling or uninstalling a document plugin closes its cached runtime", async (t) => {
+  const root = await mkdtemp(resolve(tmpdir(), "ling-stack-document-plugin-lifecycle-"));
+  const cwd = join(root, "workspace");
+  const executable = join(root, "runtime.mjs");
+  const startsFile = join(root, "starts.log");
+  await mkdir(cwd);
+  await writeFile(executable, `import { appendFileSync } from "node:fs";
+import { createInterface } from "node:readline";
+appendFileSync(${JSON.stringify(startsFile)}, String(process.pid) + "\\n");
+const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+for await (const line of input) {
+  const request = JSON.parse(line);
+  const result = request.operation === "health"
+    ? { protocol: "ling.document-processing.v1", pluginId: process.env.LING_DOCUMENT_PROCESSING_PLUGIN_ID, version: "0.1.0", status: "ready", capabilities: ["document:office:read", "document:office:write"], checkedAt: new Date().toISOString() }
+    : { toolName: request.toolName, requestedPath: request.input?.path, format: "docx", overwrite: false, bytesBase64: Buffer.from("plugin-bytes").toString("base64"), resultDetails: { format: "docx", blockCount: 1 } };
+  process.stdout.write(JSON.stringify({ protocol: "ling.document-processing.v1", id: request.id, ok: true, result }) + "\\n");
+}`);
+  await chmod(executable, 0o755);
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  const previousRuntime = process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "test";
+  process.env.LING_DOCUMENT_PROCESSING_RUNTIME = executable;
+  const client = await import("../dist/features/document-processing/runtime-client.js");
+  const daemon = await startDaemonForTest();
+  const route = `${daemon.url}/plugins/${encodeURIComponent(officeProcessingPluginId)}`;
+  const query = `?cwd=${encodeURIComponent(cwd)}`;
+  const startCount = async () => {
+    const text = await readFile(startsFile, "utf8");
+    return text.trim() === "" ? 0 : text.trim().split("\n").length;
+  };
+  try {
+    await postJson(`${route}/enable${query}`, {});
+    assert.equal(await startCount(), 1);
+
+    await postJson(`${route}/disable${query}`, {});
+    await client.checkDocumentProcessingRuntime(client.OFFICE_PROCESSING_RUNTIME_PLUGIN_ID);
+    assert.equal(await startCount(), 2);
+
+    await postJson(`${route}/uninstall${query}`, {});
+    await client.checkDocumentProcessingRuntime(client.OFFICE_PROCESSING_RUNTIME_PLUGIN_ID);
+    assert.equal(await startCount(), 3);
+  } finally {
+    client.closeDocumentProcessingRuntimes();
+    await daemon.close();
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+    if (previousRuntime === undefined) delete process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
+    else process.env.LING_DOCUMENT_PROCESSING_RUNTIME = previousRuntime;
+    await rm(root, { recursive: true, force: true });
   }
 });
 

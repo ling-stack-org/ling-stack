@@ -81,7 +81,7 @@ async function materializePdfAttachment(input: LingMaterializationRequest): Prom
         byteCount: attachment.sizeBytes,
         structuredSummary: {
           pageCount: parsed.total,
-          ...documentProcessingRuntimeMetadata(),
+          ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
         },
         errorCode: "no_text_extracted",
         errorMessage: "No embedded PDF text was extracted.",
@@ -95,7 +95,7 @@ async function materializePdfAttachment(input: LingMaterializationRequest): Prom
       contentText,
       structuredSummary: {
         pageCount: parsed.total,
-        ...documentProcessingRuntimeMetadata(),
+        ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
       },
       byteCount: attachment.sizeBytes,
       tokenEstimate: estimateTokens(contentText),
@@ -139,7 +139,10 @@ function estimateTokens(value: string): number {
   return Math.ceil(value.length / 4);
 }
 
-function documentProcessingRuntimeMetadata(): Record<string, string> {
+function documentProcessingRuntimeMetadata(availability?: LingMaterializationRequest["documentProcessingAvailability"]): Record<string, string> {
+  if (availability?.runtimeMode === "plugin" && availability.pluginId) {
+    return { pluginId: availability.pluginId, runtimeMode: "plugin" };
+  }
   return process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin"
     ? { pluginId: PDF_DOCUMENTS_PLUGIN_ID, runtimeMode: "plugin" }
     : {};

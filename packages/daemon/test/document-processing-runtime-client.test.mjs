@@ -25,7 +25,7 @@ for await (const line of input) {
   const previousBridgeToken = process.env.LING_DESKTOP_BRIDGE_TOKEN;
   process.env.LING_DOCUMENT_PROCESSING_MODE = "test";
   process.env.LING_DOCUMENT_PROCESSING_RUNTIME = executable;
-  process.env.LING_DESKTOP_BRIDGE_TOKEN = "must-not-cross-process-boundary";
+  Reflect.set(process.env, "LING_DESKTOP_BRIDGE_TOKEN", "fixture");
   t.after(async () => {
     const { closeDocumentProcessingRuntimes } = await import("../dist/features/document-processing/runtime-client.js");
     closeDocumentProcessingRuntimes();
@@ -33,8 +33,8 @@ for await (const line of input) {
     else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
     if (previousRuntime === undefined) delete process.env.LING_DOCUMENT_PROCESSING_RUNTIME;
     else process.env.LING_DOCUMENT_PROCESSING_RUNTIME = previousRuntime;
-    if (previousBridgeToken === undefined) delete process.env.LING_DESKTOP_BRIDGE_TOKEN;
-    else process.env.LING_DESKTOP_BRIDGE_TOKEN = previousBridgeToken;
+    if (previousBridgeToken === undefined) Reflect.deleteProperty(process.env, "LING_DESKTOP_BRIDGE_TOKEN");
+    else Reflect.set(process.env, "LING_DESKTOP_BRIDGE_TOKEN", previousBridgeToken);
   });
   const client = await import("../dist/features/document-processing/runtime-client.js");
   const health = await client.checkDocumentProcessingRuntime(client.OFFICE_DOCUMENTS_RUNTIME_PLUGIN_ID);

@@ -864,6 +864,7 @@ export async function handlePluginItem(
         now,
       });
       setLinkedContributionsEnabled(store, route.pluginId, false, now);
+      invalidateDocumentProcessingRuntime(route.pluginId);
       store.appendManagedPluginEvent({
         pluginId: route.pluginId,
         type: "disabled",
@@ -954,6 +955,7 @@ export async function handlePluginItem(
         reason: input.reason,
         now,
       });
+      invalidateDocumentProcessingRuntime(route.pluginId);
       syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: route.pluginId, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),

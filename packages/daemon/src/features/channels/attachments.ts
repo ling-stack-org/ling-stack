@@ -461,8 +461,9 @@ export function resolveReadableAttachmentContentPath(
   attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment,
 ): string {
   const lexicalPath = resolveAttachmentContentPath(store, attachment);
+  const rootRealPath = realpathSync(store.paths.attachmentsDir);
   const realPath = realpathSync(lexicalPath);
-  if (!isPathInsideRoot(store.paths.attachmentsDir, realPath) || realPath !== lexicalPath || !lstatSync(lexicalPath).isFile()) {
+  if (!isPathInsideRoot(rootRealPath, realPath) || !lstatSync(lexicalPath).isFile()) {
     throw new Error(`Attachment content path must be a regular file inside .ling-stack/attachments: ${attachment.path}`);
   }
   return realPath;

@@ -40,6 +40,8 @@ export interface BuildAttachmentPreviewInput {
     readonly enabled: boolean;
     readonly errorCode?: string;
     readonly errorMessage?: string;
+    readonly pluginId?: string;
+    readonly runtimeMode?: "plugin";
   };
 }
 

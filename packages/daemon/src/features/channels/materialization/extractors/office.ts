@@ -105,7 +105,7 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
         structuredSummary: {
           format: extension.slice(1),
           warnings: warningMessages,
-          ...documentProcessingRuntimeMetadata(),
+          ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
         },
         errorCode: "no_text_extracted",
         errorMessage: `No ${extension.slice(1).toUpperCase()} text was extracted.`,
@@ -120,7 +120,7 @@ async function materializeOfficeAttachment(input: LingMaterializationRequest): P
       structuredSummary: {
         format: extension.slice(1),
         warnings: warningMessages,
-        ...documentProcessingRuntimeMetadata(),
+        ...documentProcessingRuntimeMetadata(input.documentProcessingAvailability),
       },
       byteCount: fileStat.size,
       tokenEstimate: estimateTokens(contentText),
@@ -168,7 +168,10 @@ function estimateTokens(value: string): number {
   return Math.ceil(value.length / 4);
 }
 
-function documentProcessingRuntimeMetadata(): Record<string, string> {
+function documentProcessingRuntimeMetadata(availability?: LingMaterializationRequest["documentProcessingAvailability"]): Record<string, string> {
+  if (availability?.runtimeMode === "plugin" && availability.pluginId) {
+    return { pluginId: availability.pluginId, runtimeMode: "plugin" };
+  }
   return process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin"
     ? { pluginId: OFFICE_PROCESSING_PLUGIN_ID, runtimeMode: "plugin" }
     : {};

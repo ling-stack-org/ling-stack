@@ -54,6 +54,8 @@ export interface LingMaterializationRequest {
     readonly enabled: boolean;
     readonly errorCode?: string;
     readonly errorMessage?: string;
+    readonly pluginId?: string;
+    readonly runtimeMode?: "plugin";
   };
 }
 

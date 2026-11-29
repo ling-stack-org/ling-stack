@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -91,4 +91,54 @@ test("attachment content reads reject symlink replacement outside the attachment
     createdAt: "2026-01-01T00:00:00.000Z",
   } as never;
   assert.throws(() => resolveReadableAttachmentContentPath(store, attachment), /regular file inside/u);
+});
+
+test("attachment content reads allow a workspace symlink alias but reject a symlink leaf", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ling-attachment-workspace-alias-"));
+  const workspace = join(root, "workspace");
+  const workspaceAlias = join(root, "workspace-alias");
+  const attachmentsDir = join(workspace, ".ling-stack", "attachments");
+  await mkdir(attachmentsDir, { recursive: true });
+  try {
+    await symlink(workspace, workspaceAlias, "dir");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && (error.code === "EPERM" || error.code === "EACCES")) {
+      t.skip("symlink creation is unavailable on this host");
+      await rm(root, { recursive: true, force: true });
+      return;
+    }
+    throw error;
+  }
+  t.after(() => rm(root, { recursive: true, force: true }));
+
+  const regularPath = join(attachmentsDir, "regular.txt");
+  await writeFile(regularPath, "inside");
+  const store = { paths: { attachmentsDir: join(workspaceAlias, ".ling-stack", "attachments") } } as never;
+  const regularAttachment = {
+    id: "attachment-workspace-alias",
+    workspaceId: "workspace-test",
+    channelId: "channel-test",
+    kind: "text",
+    fileName: "regular.txt",
+    path: "regular.txt",
+    contentType: "text/plain",
+    sizeBytes: 6,
+    createdAt: "2026-01-01T00:00:00.000Z",
+  };
+  assert.equal(resolveReadableAttachmentContentPath(store, regularAttachment as never), await realpath(regularPath));
+
+  const targetPath = join(attachmentsDir, "target.txt");
+  const leafLinkPath = join(attachmentsDir, "leaf-link.txt");
+  await writeFile(targetPath, "target");
+  try {
+    await symlink(targetPath, leafLinkPath, "file");
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && (error.code === "EPERM" || error.code === "EACCES")) {
+      t.skip("symlink creation is unavailable on this host");
+      return;
+    }
+    throw error;
+  }
+  const linkedAttachment = { ...regularAttachment, fileName: "leaf-link.txt", path: "leaf-link.txt" } as never;
+  assert.throws(() => resolveReadableAttachmentContentPath(store, linkedAttachment), /regular file inside/u);
 });

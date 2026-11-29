@@ -165,6 +165,8 @@ interface MaterializeAttachmentWithExtractorInput extends MaterializeChannelAtta
     readonly enabled: boolean;
     readonly errorCode?: string;
     readonly errorMessage?: string;
+    readonly pluginId?: string;
+    readonly runtimeMode?: "plugin";
   };
   readonly maxBytes: number;
   readonly maxChars: number;
@@ -246,6 +248,7 @@ async function materializeAttachmentWithExtractor(input: MaterializeAttachmentWi
     attachment: input.attachment,
     attachmentsDir: input.store.paths.attachmentsDir,
     imageVisionSummarizer: input.imageVisionSummarizer,
+    documentProcessingAvailability: input.documentProcessingAvailability,
   });
   if (result.errorCode === "no_image_vision_summarizer") {
     return;
