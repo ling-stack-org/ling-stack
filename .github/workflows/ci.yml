@@ -306,6 +306,9 @@ jobs:
       - name: Check dependency license policy
         run: corepack pnpm check:licenses
 
+      - name: Build document processing runtime for dependency checks
+        run: corepack pnpm --filter @ling-stack/document-processing-runtime build:ci
+
       - name: Check patched dependency security regressions
         run: corepack pnpm check:dependency-security
 
