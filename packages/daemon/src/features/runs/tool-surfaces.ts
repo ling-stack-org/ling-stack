@@ -35,6 +35,7 @@ import { estimateTextTokens } from "../channels/context-packs.js";
 import type { PiRunnerProviderConfig } from "@ling-stack/runner-pi";
 import type { ProviderRuntimeObservationScope } from "../providers/runtime-observation-scope.js";
 import { resolveRunToolContextBudget } from "./tool-context-budget.js";
+import { isOfficeDocumentToolAvailable } from "../document-processing/plugin-state.js";
 
 import { assertCurrentRunCallbackOwner, captureToolLoadRequestFence, isCurrentRunCallbackOwner } from "./run-callback-ownership.js";
 
@@ -241,7 +242,7 @@ function buildToolCatalog(store: RunStore, runnerRegistry: RunnerRegistry, gener
   return buildLingToolNamespaceCatalog({
     approvalPolicy: store.getApprovalPolicy(),
     mcpServers: store.listMcpServers(),
-    mcpTools: store.listMcpTools(),
+    mcpTools: store.listMcpTools().filter((tool) => isOfficeDocumentToolAvailable(store, tool.serverId, tool.rawName)),
     skills: store.listSkillRegistryEntries().map((entry) => entry.definition),
     runners: runnerRegistry.list().map((runner) => ({
       id: runner.id,

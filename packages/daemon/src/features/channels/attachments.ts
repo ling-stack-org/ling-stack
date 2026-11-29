@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, isAbsolute, join, resolve as resolvePath } from "node:path";
 import type { ChannelAttachment, ChannelAttachmentKind, ConversationAttachment, RunStore, TeammatePrivateAttachment } from "@ling-stack/core";
@@ -9,6 +9,7 @@ import { readJsonBody, readOptionalIntegerQuery } from "../../shared/request.js"
 import { setCorsHeaders, writeJson } from "../../shared/response.js";
 import { formatTimestampSlug } from "../../shared/time.js";
 import { buildAttachmentPreview } from "../previews/content-preview.js";
+import { resolveDocumentProcessingPluginAvailability } from "../document-processing/plugin-state.js";
 import { validateChannelMessageOwner } from "./protocol.js";
 import { parseChannelAttachmentRequest, type ChannelAttachmentRequest } from "./schemas.js";
 
@@ -364,10 +365,11 @@ function textContentTypeForExtension(extension: string): string {
 function handleGetAttachmentContent(response: ServerResponse, store: RunStore, attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment): void {
   let contentPath: string;
   try {
-    contentPath = resolveAttachmentContentPath(store, attachment);
+    contentPath = resolveReadableAttachmentContentPath(store, attachment);
   } catch (error) {
-    writeJson(response, 403, {
-      error: "attachment_outside_root",
+    const missing = error && typeof error === "object" && "code" in error && error.code === "ENOENT";
+    writeJson(response, missing ? 404 : 403, {
+      error: missing ? "attachment_content_not_found" : "attachment_outside_root",
       message: error instanceof Error ? error.message : String(error),
     });
     return;
@@ -402,10 +404,11 @@ function handleGetAttachmentContent(response: ServerResponse, store: RunStore, a
 async function handleGetAttachmentPreview(response: ServerResponse, url: URL, store: RunStore, attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment): Promise<void> {
   let contentPath: string;
   try {
-    contentPath = resolveAttachmentContentPath(store, attachment);
+    contentPath = resolveReadableAttachmentContentPath(store, attachment);
   } catch (error) {
-    writeJson(response, 403, {
-      error: "attachment_outside_root",
+    const missing = error && typeof error === "object" && "code" in error && error.code === "ENOENT";
+    writeJson(response, missing ? 404 : 403, {
+      error: missing ? "attachment_preview_not_found" : "attachment_outside_root",
       message: error instanceof Error ? error.message : String(error),
     });
     return;
@@ -419,6 +422,11 @@ async function handleGetAttachmentPreview(response: ServerResponse, url: URL, st
       attachmentsDir: store.paths.attachmentsDir,
       maxBytes,
       imageUrl: attachment.kind === "image" ? attachmentContentUrl(url, attachment.id) : undefined,
+      documentProcessingAvailability: attachment.kind === "pdf"
+        ? resolveDocumentProcessingPluginAvailability(store, "pdf")
+        : attachment.kind === "office"
+          ? resolveDocumentProcessingPluginAvailability(store, "office")
+          : undefined,
     }));
   } catch (error) {
     writeJson(response, 404, {
@@ -446,6 +454,18 @@ export function deleteAttachmentPath(store: RunStore, path: string): void {
 
 export function resolveAttachmentContentPath(store: RunStore, attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment): string {
   return resolveAttachmentPath(store, attachment.path);
+}
+
+export function resolveReadableAttachmentContentPath(
+  store: RunStore,
+  attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment,
+): string {
+  const lexicalPath = resolveAttachmentContentPath(store, attachment);
+  const realPath = realpathSync(lexicalPath);
+  if (!isPathInsideRoot(store.paths.attachmentsDir, realPath) || realPath !== lexicalPath || !lstatSync(lexicalPath).isFile()) {
+    throw new Error(`Attachment content path must be a regular file inside .ling-stack/attachments: ${attachment.path}`);
+  }
+  return realPath;
 }
 
 function attachmentContentUrl(url: URL, attachmentId: string): string {

@@ -1,8 +1,7 @@
 import { build } from "esbuild";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, copyFileSync, fsyncSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync,
-  realpathSync, renameSync, unlinkSync, writeSync } from "node:fs";
-import { createRequire } from "node:module";
+import { closeSync, constants, fsyncSync, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, unlinkSync,
+  realpathSync, renameSync, writeSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildFreshRestrictedCommandHelperPublication, readOriginalRestrictedCommandBuildPublication } from "./build-restricted-command-helper.mjs";
@@ -169,18 +168,17 @@ async function bundleOriginalDaemon(prepareOriginals) {
   try {
     const { codesignReceipt, officeReceipt, sourceInputs } = prepareOriginals();
     await buildOriginalDaemonBundle(codesignReceipt, officeReceipt, sourceInputs);
-    publishPdfWorkerArtifact();
+    removeLegacyPdfWorkerArtifact();
     return officeReceipt;
   }
   finally { bundling = false; }
 }
 
-function publishPdfWorkerArtifact() {
-  const desktopRequire = createRequire(resolve(desktopRoot, "package.json"));
-  const pdfParseEntry = desktopRequire.resolve("pdf-parse");
-  const workerPath = createRequire(pdfParseEntry).resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  copyFileSync(workerPath, resolve(desktopRoot, "dist/daemon/pdf.worker.mjs"));
+function removeLegacyPdfWorkerArtifact() {
+  try { unlinkSync(resolve(desktopRoot, "dist/daemon/pdf.worker.mjs")); }
+  catch (error) { if (error?.code !== "ENOENT") throw error; }
 }
+
 
 function readBundledAcpSdkManifest(entry) {
   let directory = dirname(entry);

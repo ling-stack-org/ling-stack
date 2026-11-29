@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { OFFICE_PROCESSING_PLUGIN_ID, PDF_DOCUMENTS_PLUGIN_ID } from "@ling-stack/contracts";
 import {
   type LingStackRuntimePaths,
   type ManagedPluginDescriptor,
@@ -53,9 +54,13 @@ export function buildManagedPluginRuntimePreview(input: {
     blockers.push("Plugin is disabled.");
   }
   const runtimeProvidedByLing = isRuntimeProvidedByLing(input.descriptor.id);
-  if (input.descriptor.sourceKind !== "built-in" && !runtimeProvidedByLing && !bundledEmbedded && (!packageRecord || packageRecord.status !== "installed")) {
+  const documentProcessingPackageRequired = isDocumentProcessingPlugin(input.descriptor.id)
+    && process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin";
+  const packageRequired = documentProcessingPackageRequired
+    || (input.descriptor.sourceKind !== "built-in" && !runtimeProvidedByLing && !bundledEmbedded);
+  if (packageRequired && (!packageRecord || packageRecord.status !== "installed")) {
     blockers.push("Plugin package is not installed.");
-  } else if (input.descriptor.sourceKind !== "built-in" && !runtimeProvidedByLing && !bundledEmbedded && packageRecord && !cacheRefExists(input.store.paths, packageRecord.cacheRef)) {
+  } else if (packageRequired && packageRecord && !cacheRefExists(input.store.paths, packageRecord.cacheRef)) {
     blockers.push("Installed plugin package cache is missing.");
   }
   const health = input.store.getManagedPluginHealthSnapshot(input.descriptor.id, input.now);
@@ -107,6 +112,10 @@ function isRuntimeProvidedByLing(pluginId: string): boolean {
   return pluginId === "official:chrome-browser"
     || pluginId === "official:office-documents"
     || pluginId === "official:desktop-browser";
+}
+
+function isDocumentProcessingPlugin(pluginId: string): boolean {
+  return pluginId === PDF_DOCUMENTS_PLUGIN_ID || pluginId === OFFICE_PROCESSING_PLUGIN_ID;
 }
 
 export function createManagedPluginRuntimeSnapshot(input: {

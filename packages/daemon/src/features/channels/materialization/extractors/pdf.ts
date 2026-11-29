@@ -1,14 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { PDF_DOCUMENTS_PLUGIN_ID } from "@ling-stack/contracts";
+import { realpath } from "node:fs/promises";
 import { isAbsolute, relative as relativePath, resolve as resolvePath } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { PDFParse } from "pdf-parse";
+import { extractPdfText } from "../../../document-processing/runtime-client.js";
 import type { LingInputExtractor, LingMaterializationRequest, LingMaterializationResult } from "../registry.js";
-
-// pdfjs otherwise falls back to a relative `./pdf.worker.mjs` path. Resolve the
-// emitted Desktop asset first, then use the exact locked worker in source
-// builds. Neither path depends on the process working directory.
-configurePdfWorker();
 
 export const pdfExtractorV1: LingInputExtractor = {
   id: "pdf_text_v1",
@@ -22,17 +16,6 @@ export const pdfExtractorV1: LingInputExtractor = {
     return materializePdfAttachment(input);
   },
 };
-
-function configurePdfWorker(): void {
-  const bundledWorkerUrl = new URL("./pdf.worker.mjs", import.meta.url);
-  if (existsSync(fileURLToPath(bundledWorkerUrl))) {
-    PDFParse.setWorker(bundledWorkerUrl.href);
-    return;
-  }
-  const pdfParseEntry = createRequire(import.meta.url).resolve("pdf-parse");
-  const workerPath = createRequire(pdfParseEntry).resolve("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  PDFParse.setWorker(pathToFileURL(workerPath).href);
-}
 
 async function materializePdfAttachment(input: LingMaterializationRequest): Promise<LingMaterializationResult> {
   const attachment = input.attachment;
@@ -52,6 +35,15 @@ async function materializePdfAttachment(input: LingMaterializationRequest): Prom
       errorMessage: `${attachment.kind} attachment is not a PDF attachment.`,
     };
   }
+  if (input.documentProcessingAvailability && !input.documentProcessingAvailability.enabled) {
+    return {
+      status: "blocked",
+      contentKind: "pdf_text",
+      byteCount: attachment.sizeBytes,
+      errorCode: input.documentProcessingAvailability.errorCode ?? "document_processing_plugin_not_installed",
+      errorMessage: input.documentProcessingAvailability.errorMessage ?? "PDF document processing is unavailable.",
+    };
+  }
   if (!input.attachmentsDir) {
     return {
       status: "blocked",
@@ -69,8 +61,8 @@ async function materializePdfAttachment(input: LingMaterializationRequest): Prom
       errorMessage: `PDF attachment is too large for text materialization (${attachment.sizeBytes} bytes).`,
     };
   }
-  const absolutePath = resolveAttachmentPath(input.attachmentsDir, attachment.path);
-  if (!absolutePath || !existsSync(absolutePath)) {
+  const absolutePath = await resolveAttachmentPath(input.attachmentsDir, attachment.path);
+  if (!absolutePath) {
     return {
       status: "blocked",
       contentKind: "pdf_text",
@@ -80,66 +72,62 @@ async function materializePdfAttachment(input: LingMaterializationRequest): Prom
     };
   }
   try {
-    const bytes = readFileSync(absolutePath);
-    if (bytes.byteLength > input.maxBytes) {
-      return {
-        status: "blocked",
-        contentKind: "pdf_text",
-        byteCount: bytes.byteLength,
-        errorCode: "too_large",
-        errorMessage: `PDF attachment is too large for text materialization (${bytes.byteLength} bytes).`,
-      };
-    }
-    const parser = new PDFParse({ data: bytes });
-    const parsed = await parser.getText().finally(async () => {
-      await parser.destroy().catch(() => undefined);
-    });
-    const extractedText = normalizeExtractedText(parsed.text ?? "");
+    const parsed = await extractPdfText(absolutePath, input.maxBytes, input.maxChars);
+    const extractedText = parsed.text;
     if (!extractedText) {
       return {
         status: "unsupported",
         contentKind: "pdf_text",
-        byteCount: bytes.byteLength,
+        byteCount: attachment.sizeBytes,
         structuredSummary: {
           pageCount: parsed.total,
+          ...documentProcessingRuntimeMetadata(),
         },
         errorCode: "no_text_extracted",
         errorMessage: "No embedded PDF text was extracted.",
       };
     }
-    const contentText = extractedText.slice(0, input.maxChars);
-    const truncated = extractedText.length > contentText.length;
+    const contentText = extractedText;
+    const truncated = parsed.truncated;
     return {
       status: "available",
       contentKind: "pdf_text",
       contentText,
       structuredSummary: {
         pageCount: parsed.total,
+        ...documentProcessingRuntimeMetadata(),
       },
-      byteCount: bytes.byteLength,
+      byteCount: attachment.sizeBytes,
       tokenEstimate: estimateTokens(contentText),
       truncated,
       errorMessage: truncated ? "Extracted PDF text was truncated." : undefined,
     };
   } catch (error) {
+    const errorCode = error && typeof error === "object" && "code" in error && isDocumentProcessingRuntimeError(error.code)
+      ? "document_processing_plugin_unavailable" : "parser_failed";
     return {
       status: "blocked",
       contentKind: "pdf_text",
       byteCount: attachment.sizeBytes,
-      errorCode: "parser_failed",
+      errorCode,
       errorMessage: error instanceof Error ? error.message : String(error),
     };
   }
 }
 
-function resolveAttachmentPath(attachmentsDir: string, attachmentPath: string): string | undefined {
+async function resolveAttachmentPath(attachmentsDir: string, attachmentPath: string): Promise<string | undefined> {
   const absolutePath = isAbsolute(attachmentPath)
     ? resolvePath(attachmentPath)
     : resolvePath(attachmentsDir, attachmentPath);
   if (!isPathInsideRoot(attachmentsDir, absolutePath)) {
     return undefined;
   }
-  return absolutePath;
+  try {
+    const [realRoot, realFile] = await Promise.all([realpath(attachmentsDir), realpath(absolutePath)]);
+    return isPathInsideRoot(realRoot, realFile) ? realFile : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function isPathInsideRoot(root: string, candidate: string): boolean {
@@ -147,15 +135,17 @@ function isPathInsideRoot(root: string, candidate: string): boolean {
   return relation === "" || (!relation.startsWith("..") && !isAbsolute(relation));
 }
 
-function normalizeExtractedText(value: string): string {
-  return value
-    .replace(/\u0000/gu, "")
-    .replace(/\r\n?/gu, "\n")
-    .replace(/[ \t]+\n/gu, "\n")
-    .replace(/\n{3,}/gu, "\n\n")
-    .trim();
-}
-
 function estimateTokens(value: string): number {
   return Math.ceil(value.length / 4);
+}
+
+function documentProcessingRuntimeMetadata(): Record<string, string> {
+  return process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin"
+    ? { pluginId: PDF_DOCUMENTS_PLUGIN_ID, runtimeMode: "plugin" }
+    : {};
+}
+
+function isDocumentProcessingRuntimeError(value: unknown): boolean {
+  return value === "document_processing_plugin_not_installed"
+    || (typeof value === "string" && value.startsWith("document_processing_runtime_"));
 }

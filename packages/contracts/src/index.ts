@@ -69,6 +69,7 @@ export { comparePluginVersions } from "./plugins.js";
 export * from "./chrome-browser.js";
 export * from "./desktop-browser.js";
 export * from "./office-documents.js";
+export * from "./document-processing.js";
 export * from "./cua-driver-bundled.js";
 export * from "./locked-computer-control.js";
 export type * from "./skills.js";

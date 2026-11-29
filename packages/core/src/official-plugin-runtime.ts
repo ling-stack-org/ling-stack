@@ -14,7 +14,13 @@ MCowBQYDK2VwAyEA7ua9pbZ24GNj4qwssYOMEiwu7ypghh3pzluiMAX2xXw=
 -----END PUBLIC KEY-----`;
 
 export const OFFICIAL_PLUGIN_RUNTIME_SIGNATURE_CONTEXT = "ling-plugin-runtime-checksums/v1\0";
-export const OFFICIAL_NATIVE_PLUGIN_IDS = ["official:chrome-browser", "official:office-documents", "official:cua-driver"] as const;
+export const OFFICIAL_NATIVE_PLUGIN_IDS = [
+  "official:chrome-browser",
+  "official:office-documents",
+  "official:office-processing",
+  "official:pdf-documents",
+  "official:cua-driver",
+] as const;
 const metadataLimit = 512 * 1024;
 const nativeFileLimit = 1024 * 1024 * 1024;
 const digestPattern = /^[a-f0-9]{64}$/u;

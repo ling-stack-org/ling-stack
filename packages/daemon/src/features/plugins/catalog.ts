@@ -28,7 +28,12 @@ import { createDesktopBrowserDescriptor } from "./desktop-browser.js";
 import { readBundledCuaDriverSetupMetadata } from "./cua-driver-catalog-projection.js";
 import { buildManagedPluginRuntimePreview, toManagedPluginPackageView } from "./runtime-injection.js";
 import { isBundledEmbeddedCuaDriverRuntime } from "./cua-driver-runtime-mode.js";
-import { CHROME_BROWSER_PLUGIN_ID, OFFICE_DOCUMENTS_PLUGIN_ID } from "@ling-stack/contracts";
+import {
+  CHROME_BROWSER_PLUGIN_ID,
+  OFFICE_DOCUMENTS_PLUGIN_ID,
+  OFFICE_PROCESSING_PLUGIN_ID,
+  PDF_DOCUMENTS_PLUGIN_ID,
+} from "@ling-stack/contracts";
 import {
   buildChromeBrowserSetupView,
   createChromeBrowserDescriptor,
@@ -38,6 +43,8 @@ import {
   createOfficeDocumentsDescriptor,
 } from "./office-documents.js";
 import { getBundledPluginPackage } from "./source-index.js";
+import { createOfficeProcessingDescriptor, createPdfDocumentsDescriptor } from "./document-processing.js";
+import { isPackagedDesktopProcess } from "./trust-policy.js";
 
 const sourceOrder = new Map([
   ["built-in", 0],
@@ -175,7 +182,13 @@ function listProductManagedBuiltInPluginDescriptors(
   extensionRegistry: LingExtensionRegistry,
 ): readonly ManagedPluginDescriptor[] {
   void extensionRegistry;
-  return [createChromeBrowserDescriptor(), createDesktopBrowserDescriptor(), createOfficeDocumentsDescriptor()];
+  return [
+    createChromeBrowserDescriptor(),
+    createDesktopBrowserDescriptor(),
+    createOfficeDocumentsDescriptor(),
+    createPdfDocumentsDescriptor(),
+    createOfficeProcessingDescriptor(),
+  ];
 }
 
 function shouldIncludePersistedManagedPluginRecord(record: ManagedPluginRecord): boolean {
@@ -372,7 +385,13 @@ function createManagedPluginView(input: {
   const packagedPlugin = effectiveSourceKind === "bundled" || effectiveSourceKind === "official-remote";
   const catalogManagedCua = bundledProjection && input.cuaDriverFeatureFlags?.catalogManaged === true;
   const runtimeProvidedByLing = isRuntimeProvidedByLing(input.descriptor.id);
-  const runtimePreviewAvailable = packagedPlugin || runtimeProvidedByLing;
+  const documentProcessingPlugin = isDocumentProcessingPlugin(input.descriptor.id);
+  // Packaged document descriptors expose remote distribution actions only when
+  // the effective package source is an official remote package.
+  const documentProcessingCatalogAvailable = !documentProcessingPlugin
+    || !isPackagedDesktopProcess()
+    || effectiveSourceKind === "official-remote";
+  const runtimePreviewAvailable = packagedPlugin || runtimeProvidedByLing || documentProcessingPlugin;
   const runtimePreview = runtimePreviewAvailable
     ? buildManagedPluginRuntimePreview({
         cwd: input.cwd,
@@ -414,10 +433,13 @@ function createManagedPluginView(input: {
         : !blocked && status !== "enabled" && (input.descriptor.id !== CUA_DRIVER_PLUGIN_ID || setup?.state === "connected"),
       canDisable: bundledProjection ? requestedEnabled : status === "enabled",
       canCheck: input.descriptor.id === CUA_DRIVER_PLUGIN_ID || linkedResources.length > 0 || effectiveSourceKind === "built-in" || effectiveSourceKind === "bundled" || effectiveSourceKind === "official-remote",
-      canCheckUpdate: effectiveSourceKind === "official-remote",
+      canCheckUpdate: (effectiveSourceKind === "official-remote" || documentProcessingPlugin)
+        && documentProcessingCatalogAvailable,
       canApplyPreset: !bundledProjection && !blocked && input.descriptor.id === CUA_DRIVER_PLUGIN_ID,
       canInstall: !blocked && bundledPackageAvailable && packageView?.status !== "installed",
-      canInstallRemote: (catalogManagedCua || !blocked && !bundledProjection && effectiveSourceKind === "official-remote")
+      canInstallRemote: (catalogManagedCua || !blocked && !bundledProjection
+        && (effectiveSourceKind === "official-remote" || documentProcessingPlugin)
+        && documentProcessingCatalogAvailable)
         && packageView?.status !== "installed",
       canUninstall: !blocked && !bundledProjection && packagedPlugin && packageView?.status === "installed",
       canRefreshPackage: !blocked && !bundledProjection && bundledPackageAvailable && packageView?.status === "installed",
@@ -492,6 +514,10 @@ function isRuntimeProvidedByLing(pluginId: string): boolean {
   return pluginId === CHROME_BROWSER_PLUGIN_ID
     || pluginId === OFFICE_DOCUMENTS_PLUGIN_ID
     || pluginId === "official:desktop-browser";
+}
+
+function isDocumentProcessingPlugin(pluginId: string): boolean {
+  return pluginId === PDF_DOCUMENTS_PLUGIN_ID || pluginId === OFFICE_PROCESSING_PLUGIN_ID;
 }
 
 function resolveLinkedResource(

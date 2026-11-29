@@ -63,7 +63,12 @@ import {
   toPluginPackageView,
 } from "./source-index.js";
 import { comparePluginVersions, fetchOfficialPluginCatalog, pluginArtifactSupportsLing, selectOfficialPluginArtifact } from "./remote-catalog.js";
-import { installRemotePluginArtifact, rollbackRemotePluginArtifact, syncOfficialNativePluginPackage } from "./remote-package.js";
+import {
+  installRemotePluginArtifact,
+  rollbackRemotePluginArtifact,
+  syncOfficialNativePluginPackage,
+  withRemotePluginMutation,
+} from "./remote-package.js";
 import {
   checkInstalledPluginRuntimeDependencies,
   assertExclusiveBundledCuaMcpServerOwnership,
@@ -75,10 +80,22 @@ import {
 import { buildManagedPluginRuntimePreview } from "./runtime-injection.js";
 import { createTrustedLocalMcpPlugin } from "./create-local-plugin.js";
 import type { LockedComputerControlRegistry } from "../computer-use/locked-control-registry.js";
-import { CHROME_BROWSER_PLUGIN_ID, OFFICE_DOCUMENTS_PLUGIN_ID, DESKTOP_BROWSER_PLUGIN_ID } from "@ling-stack/contracts";
+import {
+  CHROME_BROWSER_PLUGIN_ID,
+  DESKTOP_BROWSER_PLUGIN_ID,
+  OFFICE_DOCUMENTS_PLUGIN_ID,
+  OFFICE_PROCESSING_PLUGIN_ID,
+  PDF_DOCUMENTS_PLUGIN_ID,
+} from "@ling-stack/contracts";
 import type { DesktopBrowserPluginService } from "./desktop-browser.js";
 import type { ChromeBrowserPluginService } from "./chrome-browser.js";
 import type { OfficeDocumentsPluginService } from "./office-documents.js";
+import {
+  checkDocumentProcessingRuntime,
+  closeDocumentProcessingRuntime,
+  OFFICE_PROCESSING_RUNTIME_PLUGIN_ID,
+  PDF_DOCUMENTS_RUNTIME_PLUGIN_ID,
+} from "../document-processing/runtime-client.js";
 
 export type ManagedPluginRoute =
   | {
@@ -114,9 +131,15 @@ export async function handlePluginsCollection(
     const store = storeRegistry.getStore(cwd);
     if (request.method === "GET") {
       const now = new Date().toISOString();
-      await Promise.all(OFFICIAL_NATIVE_PLUGIN_IDS
-        .filter((pluginId) => pluginId !== CUA_DRIVER_PLUGIN_ID || config.cuaDriver.catalogManaged)
-        .map((pluginId) => syncOfficialNativePluginPackage(store, pluginId, LING_PRODUCT_VERSION, now)));
+      const nativePluginIds = OFFICIAL_NATIVE_PLUGIN_IDS
+        .filter((pluginId) => pluginId !== CUA_DRIVER_PLUGIN_ID || config.cuaDriver.catalogManaged);
+      const syncedNativePlugins = await Promise.all(nativePluginIds
+        .map((pluginId) => withRemotePluginMutation(pluginId, () => syncOfficialNativePluginPackage(
+          store, pluginId, LING_PRODUCT_VERSION, now,
+        ))));
+      nativePluginIds.forEach((pluginId, index) => {
+        if (syncedNativePlugins[index] === true) invalidateDocumentProcessingRuntime(pluginId);
+      });
       writeJson(response, 200, {
         cwd,
         plugins: listManagedPluginViews({
@@ -339,7 +362,10 @@ export async function handlePluginItem(
     }
     const store = storeRegistry.getStore(cwd);
     if (route.pluginId !== CUA_DRIVER_PLUGIN_ID || config.cuaDriver.catalogManaged) {
-      await syncOfficialNativePluginPackage(store, route.pluginId, LING_PRODUCT_VERSION, new Date().toISOString());
+      const syncedNativePlugin = await withRemotePluginMutation(route.pluginId, () => syncOfficialNativePluginPackage(
+        store, route.pluginId, LING_PRODUCT_VERSION, new Date().toISOString(),
+      ));
+      if (syncedNativePlugin) invalidateDocumentProcessingRuntime(route.pluginId);
     }
     if (route.pluginId === DESKTOP_BROWSER_PLUGIN_ID && request.method === "POST" && route.action) {
       if (!desktopBrowserPlugin) throw new HttpError(503, "browser_desktop_required", "Ling Desktop browser is unavailable.");
@@ -488,52 +514,96 @@ export async function handlePluginItem(
         throw new HttpError(409, "cua_driver_catalog_authority_required",
           "A catalog-managed Desktop package and signed Cua Driver runtime are required.");
       }
-      const installed = await installRemotePluginArtifact({
-        paths: store.paths,
-        artifact,
-        catalogVersion: catalogResult.catalog.generatedAt,
-        lingVersion: LING_PRODUCT_VERSION,
-        requireArtifactSignature: catalogResult.signatureVerified,
-        now,
-      });
-      const descriptor = installed.plugin.validation.compiledDescriptor;
-      if (!descriptor) throw new HttpError(400, "plugin_package_invalid", "Remote plugin package did not produce a valid descriptor.");
-      const packageRecord = store.upsertManagedPluginPackage({
-        pluginId: descriptor.id,
-        sourceKind: "official-remote",
-        version: descriptor.version,
-        status: "installed",
-        cacheRef: installed.cacheRef,
-        packageHash: installed.packageHash,
-        manifestJson: JSON.stringify(installed.plugin.manifest),
-        artifactId: artifact.artifactId,
-        platform: artifact.platform,
-        arch: artifact.arch,
-        sourceUrl: installed.sourceUrl,
-        catalogVersion: catalogResult.catalog.generatedAt,
-        previousVersion: installed.previousVersion,
-      }, now);
-      if (usesHostPluginCache(installed.cacheRef)) {
-        ensureNativePluginEventOwner(store, extensionRegistry, descriptor.id, now);
-      } else {
-        ensureManagedPluginRecord({ store, descriptor, enabled: store.getManagedPlugin(descriptor.id)?.enabled ?? false, now });
-        await linkVerifiedPluginContributions({
-          store,
-          pluginPackage: installed.plugin,
-          enabled: store.getManagedPlugin(descriptor.id)?.enabled === true,
+      const installedResult = await withRemotePluginMutation(route.pluginId, async () => {
+        const installed = await installRemotePluginArtifact({
+          paths: store.paths,
+          artifact,
+          catalogVersion: catalogResult.catalog.generatedAt,
+          lingVersion: LING_PRODUCT_VERSION,
+          requireArtifactSignature: catalogResult.signatureVerified,
           now,
         });
-      }
-      store.appendManagedPluginEvent({
-        pluginId: descriptor.id,
-        type: "installed",
-        actor: "local-user",
-        message: `Official plugin ${descriptor.version} installed.`,
-        data: { artifactId: artifact.artifactId, packageHash: installed.packageHash, catalogVersion: catalogResult.catalog.generatedAt },
-      }, now);
+        const descriptor = installed.plugin.validation.compiledDescriptor;
+        if (!descriptor) throw new HttpError(400, "plugin_package_invalid", "Remote plugin package did not produce a valid descriptor.");
+        invalidateDocumentProcessingRuntime(descriptor.id);
+        const packageRecord = store.upsertManagedPluginPackage({
+          pluginId: descriptor.id,
+          sourceKind: "official-remote",
+          version: descriptor.version,
+          status: "installed",
+          cacheRef: installed.cacheRef,
+          packageHash: installed.packageHash,
+          manifestJson: JSON.stringify(installed.plugin.manifest),
+          artifactId: artifact.artifactId,
+          platform: artifact.platform,
+          arch: artifact.arch,
+          sourceUrl: installed.sourceUrl,
+          catalogVersion: catalogResult.catalog.generatedAt,
+          previousVersion: installed.previousVersion,
+        }, now);
+        if (usesHostPluginCache(installed.cacheRef)) {
+          ensureNativePluginEventOwner(store, extensionRegistry, descriptor.id, now);
+        } else {
+          ensureManagedPluginRecord({ store, descriptor, enabled: store.getManagedPlugin(descriptor.id)?.enabled ?? false, now });
+          await linkVerifiedPluginContributions({
+            store,
+            pluginPackage: installed.plugin,
+            enabled: store.getManagedPlugin(descriptor.id)?.enabled === true,
+            now,
+          });
+        }
+        store.appendManagedPluginEvent({
+          pluginId: descriptor.id,
+          type: "installed",
+          actor: "local-user",
+          message: `Official plugin ${descriptor.version} installed.`,
+          data: { artifactId: artifact.artifactId, packageHash: installed.packageHash, catalogVersion: catalogResult.catalog.generatedAt },
+        }, now);
+        try {
+          await verifyDocumentProcessingPackageAfterChange({
+            descriptor,
+            store,
+            mcpBroker,
+            secretResolver,
+            now,
+          });
+        } catch (error) {
+          if (installed.previousVersion !== undefined) {
+            const rolledBack = await rollbackRemotePluginSelection({
+              store,
+              extensionRegistry,
+              pluginId: descriptor.id,
+              cacheRef: packageRecord.cacheRef,
+              now,
+            });
+            try {
+              await verifyDocumentProcessingPackageAfterChange({
+                descriptor: rolledBack.descriptor,
+                store,
+                mcpBroker,
+                secretResolver,
+                now,
+              });
+            } catch {
+              // Keep the original failed update result when the previous runtime cannot be verified.
+            }
+            store.appendManagedPluginEvent({
+              pluginId: descriptor.id,
+              type: "package_refreshed",
+              actor: "system",
+              message: `Plugin update failed; rolled back to ${rolledBack.descriptor.version}.`,
+              data: { version: rolledBack.descriptor.version },
+            }, now);
+          }
+          throw error;
+        } finally {
+          syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, descriptor.id, cwd);
+        }
+        return { descriptor, packageRecord };
+      });
       writeJson(response, 200, {
-        plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
-        package: publicPluginPackage(packageRecord),
+        plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: installedResult.descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
+        package: publicPluginPackage(installedResult.packageRecord),
       });
       return;
     }
@@ -565,51 +635,39 @@ export async function handlePluginItem(
 
     if (request.method === "POST" && route.action === "rollback") {
       const now = new Date().toISOString();
-      const rolledBack = await rollbackRemotePluginArtifact({
-        paths: store.paths,
-        pluginId: route.pluginId,
-        now,
-        cacheRef: store.getManagedPluginPackage(route.pluginId)?.cacheRef,
-        lingVersion: LING_PRODUCT_VERSION,
-      });
-      const descriptor = rolledBack.plugin.validation.compiledDescriptor;
-      if (!descriptor) throw new HttpError(400, "plugin_package_invalid", "Previous plugin package did not produce a valid descriptor.");
-      const packageRecord = store.upsertManagedPluginPackage({
-        pluginId: descriptor.id,
-        sourceKind: "official-remote",
-        version: descriptor.version,
-        status: "installed",
-        cacheRef: rolledBack.pointer.cacheRef ?? "",
-        packageHash: rolledBack.pointer.packageHash,
-        manifestJson: JSON.stringify(rolledBack.plugin.manifest),
-        artifactId: rolledBack.pointer.artifactId,
-        platform: rolledBack.pointer.platform,
-        arch: rolledBack.pointer.arch,
-        sourceUrl: rolledBack.pointer.sourceUrl,
-        catalogVersion: rolledBack.pointer.catalogVersion,
-        previousVersion: store.getManagedPluginPackage(descriptor.id)?.version,
-      }, now);
-      if (usesHostPluginCache(rolledBack.pointer.cacheRef)) {
-        ensureNativePluginEventOwner(store, extensionRegistry, descriptor.id, now);
-      } else {
-        ensureManagedPluginRecord({ store, descriptor, enabled: store.getManagedPlugin(descriptor.id)?.enabled ?? false, now });
-        await linkVerifiedPluginContributions({
+      const rollbackResult = await withRemotePluginMutation(route.pluginId, async () => {
+        const rolledBack = await rollbackRemotePluginSelection({
           store,
-          pluginPackage: rolledBack.plugin,
-          enabled: store.getManagedPlugin(descriptor.id)?.enabled === true,
+          extensionRegistry,
+          pluginId: route.pluginId,
+          cacheRef: store.getManagedPluginPackage(route.pluginId)?.cacheRef,
           now,
         });
-      }
-      store.appendManagedPluginEvent({
-        pluginId: descriptor.id,
-        type: "package_refreshed",
-        actor: "local-user",
-        message: `Official plugin rolled back to ${descriptor.version}.`,
-        data: { cacheRef: rolledBack.pointer.cacheRef, packageHash: rolledBack.pointer.packageHash },
-      }, now);
+        const descriptor = rolledBack.descriptor;
+        const packageRecord = rolledBack.packageRecord;
+        store.appendManagedPluginEvent({
+          pluginId: descriptor.id,
+          type: "package_refreshed",
+          actor: "local-user",
+          message: `Official plugin rolled back to ${descriptor.version}.`,
+          data: { cacheRef: packageRecord.cacheRef, packageHash: packageRecord.packageHash },
+        }, now);
+        try {
+          await verifyDocumentProcessingPackageAfterChange({
+            descriptor,
+            store,
+            mcpBroker,
+            secretResolver,
+            now,
+          });
+        } finally {
+          syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, descriptor.id, cwd);
+        }
+        return { descriptor, packageRecord };
+      });
       writeJson(response, 200, {
-        plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
-        package: publicPluginPackage(packageRecord),
+        plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: rollbackResult.descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
+        package: publicPluginPackage(rollbackResult.packageRecord),
       });
       return;
     }
@@ -751,6 +809,7 @@ export async function handlePluginItem(
         actor: "local-user",
         message: "Plugin enabled.",
       }, now);
+      syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: route.pluginId, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
       });
@@ -800,6 +859,7 @@ export async function handlePluginItem(
         actor: "local-user",
         message: input.reason ? `Plugin disabled: ${input.reason}` : "Plugin disabled.",
       }, now);
+      syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: route.pluginId, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
       });
@@ -839,6 +899,7 @@ export async function handlePluginItem(
         secretResolver,
         cuaDriverFeatureFlags: config.cuaDriver,
       });
+      syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       return;
     }
 
@@ -853,6 +914,18 @@ export async function handlePluginItem(
         options: input.options,
         now,
       });
+      invalidateDocumentProcessingRuntime(result.descriptor.id);
+      try {
+        await verifyDocumentProcessingPackageAfterChange({
+          descriptor: result.descriptor,
+          store,
+          mcpBroker,
+          secretResolver,
+          now,
+        });
+      } finally {
+        syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, result.descriptor.id, cwd);
+      }
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: result.descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
         package: publicPluginPackage(result.packageRecord),
@@ -870,6 +943,7 @@ export async function handlePluginItem(
         reason: input.reason,
         now,
       });
+      syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: route.pluginId, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
         ...(packageRecord ? { package: publicPluginPackage(packageRecord) } : {}),
@@ -888,6 +962,18 @@ export async function handlePluginItem(
         options: input.options,
         now,
       });
+      invalidateDocumentProcessingRuntime(result.descriptor.id);
+      try {
+        await verifyDocumentProcessingPackageAfterChange({
+          descriptor: result.descriptor,
+          store,
+          mcpBroker,
+          secretResolver,
+          now,
+        });
+      } finally {
+        syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, result.descriptor.id, cwd);
+      }
       writeJson(response, 200, {
         plugin: getRequiredPluginView({ cwd, extensionRegistry, store, pluginId: result.descriptor.id, includeEvents: true, cuaDriverRuntimeAuthority: mcpBroker.cuaDriverRuntimeAuthority, cuaDriverFeatureFlags: config.cuaDriver }),
         package: publicPluginPackage(result.packageRecord),
@@ -914,6 +1000,7 @@ export async function handlePluginItem(
         secretResolver,
         cuaDriverFeatureFlags: config.cuaDriver,
       });
+      syncOfficeDocumentProcessingConsumer(officeDocumentsPlugin, route.pluginId, cwd);
       return;
     }
 
@@ -937,6 +1024,44 @@ export function assertBundledCuaDriverRuntimeAvailable(
       "Bundled Cua Driver runtime is not available until Desktop publishes a validated lease.",
     );
   }
+}
+
+function invalidateDocumentProcessingRuntime(pluginId: string): void {
+  if (pluginId === PDF_DOCUMENTS_PLUGIN_ID || pluginId === OFFICE_PROCESSING_PLUGIN_ID) {
+    closeDocumentProcessingRuntime(pluginId);
+  }
+}
+
+function syncOfficeDocumentProcessingConsumer(
+  officeDocumentsPlugin: OfficeDocumentsPluginService | undefined,
+  pluginId: string,
+  cwd: string,
+): void {
+  if (pluginId === OFFICE_PROCESSING_PLUGIN_ID) {
+    officeDocumentsPlugin?.sync(cwd);
+  }
+}
+
+async function verifyDocumentProcessingPackageAfterChange(input: {
+  readonly descriptor: ManagedPluginDescriptor;
+  readonly store: ReturnType<RunStoreRegistry["getStore"]>;
+  readonly mcpBroker: McpBroker;
+  readonly secretResolver: SecretResolver;
+  readonly now: string;
+}): Promise<void> {
+  if (
+    process.env.LING_DOCUMENT_PROCESSING_MODE !== "plugin"
+    || (input.descriptor.id !== PDF_DOCUMENTS_PLUGIN_ID && input.descriptor.id !== OFFICE_PROCESSING_PLUGIN_ID)
+  ) {
+    return;
+  }
+  await checkInstalledPluginRuntimeDependencies({
+    descriptor: input.descriptor,
+    store: input.store,
+    mcpBroker: input.mcpBroker,
+    secretResolver: input.secretResolver,
+    now: input.now,
+  });
 }
 
 function assertBundledCuaDriverWorkspace(config: ResolvedDaemonConfig, cwd: string): void {
@@ -1004,88 +1129,66 @@ async function handlePluginCheck(input: {
     readonly packagedProvider: { readonly darwin: boolean; readonly win32: boolean };
   };
 }): Promise<void> {
-  const now = new Date().toISOString();
-  const record = ensureManagedPluginRecord({
+  return withRemotePluginMutation(input.pluginId, async () => {
+    const now = new Date().toISOString();
+    const record = ensureManagedPluginRecord({
     store: input.store,
     descriptor: input.descriptor,
     enabled: input.store.getManagedPlugin(input.pluginId)?.enabled ?? input.descriptor.defaultEnabled === true,
     now,
-  });
-  const health = await checkPluginHealth({
+    });
+    const health = await checkPluginHealth({
     descriptor: input.descriptor,
     store: input.store,
     mcpBroker: input.mcpBroker,
     secretResolver: input.secretResolver,
     now,
-  });
-  let storedHealth = input.store.upsertManagedPluginHealthSnapshot(health, now);
-  let automaticRollback: { readonly version: string } | undefined;
-  const remoteHealthFailed = storedHealth.status === "failed" && input.descriptor.sourceKind === "official-remote";
-  const previousPackage = remoteHealthFailed ? input.store.getManagedPluginPackage(input.pluginId) : undefined;
-  // Host-cache selection changes through explicit rollback and takes effect on Desktop restart.
-  if (remoteHealthFailed && !usesHostPluginCache(previousPackage?.cacheRef)) {
-    try {
-      const rolledBack = await rollbackRemotePluginArtifact({
-        paths: input.store.paths,
+    });
+    let storedHealth = input.store.upsertManagedPluginHealthSnapshot(health, now);
+    let automaticRollback: { readonly version: string } | undefined;
+    const currentPackage = input.store.getManagedPluginPackage(input.pluginId);
+    const remoteHealthFailed = storedHealth.status === "failed"
+    && (input.descriptor.sourceKind === "official-remote" || currentPackage?.sourceKind === "official-remote");
+    const previousPackage = remoteHealthFailed ? currentPackage : undefined;
+    // Host-cache selection changes through explicit rollback and takes effect on Desktop restart.
+    if (remoteHealthFailed && !usesHostPluginCache(previousPackage?.cacheRef)) {
+      try {
+        const rolledBack = await rollbackRemotePluginSelection({
+        store: input.store,
+        extensionRegistry: input.extensionRegistry,
         pluginId: input.pluginId,
         now,
         cacheRef: previousPackage?.cacheRef,
-        lingVersion: LING_PRODUCT_VERSION,
-      });
-      const rolledBackDescriptor = rolledBack.plugin.validation.compiledDescriptor;
-      if (rolledBackDescriptor) {
-        const enabled = input.store.getManagedPlugin(input.pluginId)?.enabled === true;
-        input.store.upsertManagedPluginPackage({
-          pluginId: rolledBackDescriptor.id,
-          sourceKind: "official-remote",
-          version: rolledBackDescriptor.version,
-          status: "installed",
-          cacheRef: rolledBack.pointer.cacheRef ?? "",
-          packageHash: rolledBack.pointer.packageHash ?? "",
-          manifestJson: JSON.stringify(rolledBack.plugin.manifest),
-          artifactId: rolledBack.pointer.artifactId,
-          platform: rolledBack.pointer.platform,
-          arch: rolledBack.pointer.arch,
-          sourceUrl: rolledBack.pointer.sourceUrl,
-          catalogVersion: rolledBack.pointer.catalogVersion,
-          previousVersion: previousPackage?.version,
-        }, now);
-        ensureManagedPluginRecord({ store: input.store, descriptor: rolledBackDescriptor, enabled, now });
-        await linkVerifiedPluginContributions({
-          store: input.store,
-          pluginPackage: rolledBack.plugin,
-          enabled,
-          now,
         });
+        const rolledBackDescriptor = rolledBack.descriptor;
         automaticRollback = { version: rolledBackDescriptor.version };
         const recoveredHealth = await checkPluginHealth({
-          descriptor: rolledBackDescriptor,
-          store: input.store,
-          mcpBroker: input.mcpBroker,
-          secretResolver: input.secretResolver,
-          now,
+        descriptor: rolledBackDescriptor,
+        store: input.store,
+        mcpBroker: input.mcpBroker,
+        secretResolver: input.secretResolver,
+        now,
         });
         storedHealth = input.store.upsertManagedPluginHealthSnapshot(recoveredHealth, now);
         input.store.appendManagedPluginEvent({
-          pluginId: input.pluginId,
-          type: "package_refreshed",
-          actor: "system",
-          message: `Plugin health check failed; rolled back to ${rolledBackDescriptor.version}.`,
-          data: { version: rolledBackDescriptor.version },
+        pluginId: input.pluginId,
+        type: "package_refreshed",
+        actor: "system",
+        message: `Plugin health check failed; rolled back to ${rolledBackDescriptor.version}.`,
+        data: { version: rolledBackDescriptor.version },
         }, now);
+      } catch {
+        // Keep the original failed health result when no valid rollback exists.
       }
-    } catch {
-      // Keep the original failed health result when no valid rollback exists.
     }
-  }
-  input.store.appendManagedPluginEvent({
+    input.store.appendManagedPluginEvent({
     pluginId: input.pluginId,
     type: "checked",
     actor: "local-user",
     message: storedHealth.message,
     data: { status: storedHealth.status, ...(automaticRollback ? { automaticRollback } : {}) },
-  }, now);
-  const plugin = getRequiredPluginView({
+    }, now);
+    const plugin = getRequiredPluginView({
     cwd: input.cwd,
     extensionRegistry: input.extensionRegistry,
     store: input.store,
@@ -1093,9 +1196,9 @@ async function handlePluginCheck(input: {
     includeEvents: true,
     cuaDriverRuntimeAuthority: input.mcpBroker.cuaDriverRuntimeAuthority,
     cuaDriverFeatureFlags: input.cuaDriverFeatureFlags,
-  });
-  const status = storedHealth.status === "failed" ? 400 : 200;
-  writeJson(input.response, status, status === 200
+    });
+    const status = storedHealth.status === "failed" ? 400 : 200;
+    writeJson(input.response, status, status === 200
     ? { plugin, health: storedHealth }
     : {
         error: storedHealth.details && isRecord(storedHealth.details) && typeof storedHealth.details.errorCode === "string"
@@ -1105,6 +1208,55 @@ async function handlePluginCheck(input: {
         plugin,
         health: storedHealth,
       });
+  });
+}
+
+async function rollbackRemotePluginSelection(input: {
+  readonly store: ReturnType<RunStoreRegistry["getStore"]>;
+  readonly extensionRegistry: LingExtensionRegistry;
+  readonly pluginId: string;
+  readonly now: string;
+  readonly cacheRef?: string;
+}): Promise<{ readonly descriptor: ManagedPluginDescriptor; readonly packageRecord: ManagedPluginPackageRecord }> {
+  const previousPackage = input.store.getManagedPluginPackage(input.pluginId);
+  const rolledBack = await rollbackRemotePluginArtifact({
+    paths: input.store.paths,
+    pluginId: input.pluginId,
+    now: input.now,
+    cacheRef: input.cacheRef,
+    lingVersion: LING_PRODUCT_VERSION,
+  });
+  const descriptor = rolledBack.plugin.validation.compiledDescriptor;
+  if (!descriptor) throw new HttpError(400, "plugin_package_invalid", "Previous plugin package did not produce a valid descriptor.");
+  invalidateDocumentProcessingRuntime(descriptor.id);
+  const packageRecord = input.store.upsertManagedPluginPackage({
+    pluginId: descriptor.id,
+    sourceKind: "official-remote",
+    version: descriptor.version,
+    status: "installed",
+    cacheRef: rolledBack.pointer.cacheRef ?? "",
+    packageHash: rolledBack.pointer.packageHash ?? "",
+    manifestJson: JSON.stringify(rolledBack.plugin.manifest),
+    artifactId: rolledBack.pointer.artifactId,
+    platform: rolledBack.pointer.platform,
+    arch: rolledBack.pointer.arch,
+    sourceUrl: rolledBack.pointer.sourceUrl,
+    catalogVersion: rolledBack.pointer.catalogVersion,
+    previousVersion: previousPackage?.version,
+  }, input.now);
+  if (usesHostPluginCache(rolledBack.pointer.cacheRef)) {
+    ensureNativePluginEventOwner(input.store, input.extensionRegistry, descriptor.id, input.now);
+  } else {
+    const enabled = input.store.getManagedPlugin(descriptor.id)?.enabled ?? false;
+    ensureManagedPluginRecord({ store: input.store, descriptor, enabled, now: input.now });
+    await linkVerifiedPluginContributions({
+      store: input.store,
+      pluginPackage: rolledBack.plugin,
+      enabled,
+      now: input.now,
+    });
+  }
+  return { descriptor, packageRecord };
 }
 
 async function handlePluginApplyPreset(input: {
@@ -1164,6 +1316,32 @@ async function checkPluginHealth(input: {
   readonly secretResolver: SecretResolver;
   readonly now: string;
 }): Promise<ManagedPluginHealthSnapshot> {
+  if (input.descriptor.id === PDF_DOCUMENTS_PLUGIN_ID || input.descriptor.id === OFFICE_PROCESSING_PLUGIN_ID) {
+    const runtimePluginId = input.descriptor.id === PDF_DOCUMENTS_PLUGIN_ID
+      ? PDF_DOCUMENTS_RUNTIME_PLUGIN_ID
+      : OFFICE_PROCESSING_RUNTIME_PLUGIN_ID;
+    try {
+      const runtime = await checkDocumentProcessingRuntime(runtimePluginId);
+      return createPluginHealthSnapshot({
+        pluginId: input.descriptor.id,
+        now: input.now,
+        status: "ready",
+        message: "Document processing runtime is ready.",
+        details: runtime,
+      });
+    } catch (error) {
+      return createPluginHealthSnapshot({
+        pluginId: input.descriptor.id,
+        now: input.now,
+        status: "failed",
+        message: error instanceof Error ? error.message : String(error),
+        details: {
+          errorCode: error && typeof error === "object" && "code" in error
+            && typeof error.code === "string" ? error.code : "document_processing_runtime_unavailable",
+        },
+      });
+    }
+  }
   if (input.descriptor.id === CUA_DRIVER_PLUGIN_ID || input.descriptor.id === "official:cua-driver") {
     if (!isCuaDriverPlatformSupported()) {
       return createPluginHealthSnapshot({

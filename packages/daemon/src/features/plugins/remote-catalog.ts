@@ -1,6 +1,5 @@
 import { verify } from "node:crypto";
 import { comparePluginVersions } from "@ling-stack/contracts";
-import { OFFICIAL_PLUGIN_CATALOG_PUBLIC_KEY } from "@ling-stack/core/official-plugin-runtime";
 import { readFile } from "node:fs/promises";
 import type {
   LingPluginArtifactDescriptor,
@@ -12,6 +11,7 @@ import type {
 } from "@ling-stack/plugin-sdk";
 import { validateLingPluginCatalog } from "@ling-stack/plugin-sdk";
 import { downloadPluginBytes } from "./plugin-download.js";
+import { assertPackagedPluginTrustBoundary, isPackagedDesktopProcess, officialCatalogPublicKey } from "./trust-policy.js";
 
 export { comparePluginVersions };
 
@@ -31,6 +31,11 @@ export async function fetchOfficialPluginCatalog(options: PluginCatalogFetchOpti
   readonly url: string;
   readonly signatureVerified: boolean;
 }> {
+  assertPackagedPluginTrustBoundary({
+    catalogUrl: options.url,
+    catalogSignatureUrl: options.signatureUrl,
+    catalogPublicKey: options.publicKey,
+  });
   const catalogFile = process.env.LING_PLUGIN_CATALOG_FILE;
   if (catalogFile) {
     const text = await readFile(catalogFile, "utf8");
@@ -43,10 +48,11 @@ export async function fetchOfficialPluginCatalog(options: PluginCatalogFetchOpti
     validateLingPluginCatalog(catalog);
     return { catalog, url: `file://${catalogFile}`, signatureVerified: false };
   }
-  const url = options.url ?? process.env.LING_PLUGIN_CATALOG_URL ?? DEFAULT_PLUGIN_CATALOG_URL;
+  const url = isPackagedDesktopProcess() ? DEFAULT_PLUGIN_CATALOG_URL
+    : options.url ?? process.env.LING_PLUGIN_CATALOG_URL ?? DEFAULT_PLUGIN_CATALOG_URL;
   const publicKey = options.publicKey
     ?? process.env.LING_PLUGIN_CATALOG_PUBLIC_KEY
-    ?? (url === DEFAULT_PLUGIN_CATALOG_URL ? OFFICIAL_PLUGIN_CATALOG_PUBLIC_KEY : undefined);
+    ?? (url === DEFAULT_PLUGIN_CATALOG_URL ? officialCatalogPublicKey() : undefined);
   if (!publicKey) throw new Error("Plugin catalog signature key is not configured.");
   const signatureUrl = options.signatureUrl ?? `${url.slice(0, url.lastIndexOf("/") + 1)}catalog.sig`;
   const [bytes, signatureBytes] = await Promise.all([

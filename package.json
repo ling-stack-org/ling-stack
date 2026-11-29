@@ -25,6 +25,7 @@
     "check:licenses": "node scripts/check-license-policy.mjs",
     "check:public": "node scripts/check-public-repo-safety.mjs",
     "plugins:package": "node scripts/plugins/package-plugin.mjs",
+    "plugins:package:document-processing": "node scripts/plugins/package-document-processing.mjs",
     "plugins:catalog": "node scripts/plugins/generate-catalog.mjs",
     "plugins:catalog:sign": "node scripts/plugins/sign-catalog.mjs",
     "plugins:catalog:verify": "node scripts/plugins/verify-catalog-assets.mjs",

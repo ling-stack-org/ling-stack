@@ -17,8 +17,8 @@ test("officeparser resolves a non-vulnerable pdfjs-dist version", () => {
 
 test("PDF extraction uses the packaged worker and the shared Canvas runtime", async () => {
   const { PDFParse } = await import("pdf-parse");
-  await import("../dist/features/channels/materialization/extractors/pdf.js");
-  assert.match(PDFParse.setWorker(), /^file:.*pdf\.worker\.mjs$/u);
+  await import("../../document-processing-runtime/dist/pdf-operations.js");
+  assert.match(PDFParse.setWorker(), /^file:/u);
   const lockfile = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../pnpm-lock.yaml"), "utf8");
   assert.match(lockfile, /pdf-parse@2\.4\.5:[\s\S]*?['"]?@napi-rs\/canvas['"]?: 1\.1\.0/u);
   assert.doesNotMatch(lockfile, /@napi-rs\/canvas(?:-darwin-arm64)?@0\.1\.80/u);

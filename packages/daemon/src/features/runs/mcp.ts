@@ -29,6 +29,7 @@ import { assertHostOfficeLocalMcpAdmission, assertHostOfficeLocalMcpResultCurren
   finishHostOfficeLocalMcpOperation, isOfficeLocalArtifactToolName, reserveHostOfficeLocalMcpOperation } from "../mcp/office-local-mcp-operation.js";
 import type { RunRequest } from "./schemas.js";
 import { assertWorkflowSafetyEffectByRunId } from "./workflow-safety.js";
+import { isOfficeDocumentToolAvailable } from "../document-processing/plugin-state.js";
 
 export function resolveMcpToolAccessForRun(
   store: RunStore,
@@ -54,6 +55,7 @@ export function resolveMcpToolAccessForRun(
     }
     const tools = store
       .listMcpTools({ serverId: server.id, enabled: true, limit: 500 })
+      .filter((tool) => isOfficeDocumentToolAvailable(store, server.id, tool.rawName))
       .filter((tool) => isMcpToolAuthorizedForRun(server, binding, tool))
       .map((tool) => {
         const configuredApproval = binding.approvalOverrides[tool.rawName] ?? tool.defaultApproval;

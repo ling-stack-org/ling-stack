@@ -165,9 +165,18 @@ export function materializationHasPromptContent(row: ChannelInputMaterialization
 export function isRetryableMaterializationFailure(
   value: Pick<ChannelInputMaterialization | LingMaterializationResult, "status" | "errorCode" | "errorMessage">,
 ): boolean {
-  if (value.status !== "blocked" || value.errorCode !== "summarizer_failed") {
+  if (value.status !== "blocked") {
     return false;
   }
+  if (value.errorCode === "document_processing_plugin_not_installed"
+    || value.errorCode === "document_processing_plugin_disabled"
+    || value.errorCode === "document_processing_plugin_dependency_missing"
+    || value.errorCode === "document_processing_plugin_incompatible"
+    || value.errorCode === "document_processing_plugin_failed"
+    || value.errorCode === "document_processing_plugin_health_unknown") {
+    return true;
+  }
+  if (value.errorCode !== "summarizer_failed") return false;
   return /(aborted|aborterror|timeout|timed out|fetch failed|network|econnreset|etimedout|eai_again|http 408|http 429|http 5\d\d)/iu
     .test(value.errorMessage ?? "");
 }

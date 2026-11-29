@@ -112,9 +112,6 @@ importers:
       lucide-react:
         specifier: 1.73.0
         version: 1.73.0(@types/react@19.3.0)(react@19.3.1)
-      pdf-parse:
-        specifier: 2.4.5
-        version: 2.4.5
       react:
         specifier: ^19.2.8
         version: 19.3.1
@@ -467,36 +464,18 @@ importers:
       '@napi-rs/keyring':
         specifier: 2.1.2
         version: 2.1.2
-      '@xmldom/xmldom':
-        specifier: 0.9.12
-        version: 0.9.12
       acorn:
         specifier: 8.19.0
         version: 8.19.0
       diff:
         specifier: 9.0.0
         version: 9.0.0
-      docx:
-        specifier: 9.15.4
-        version: 9.15.4
-      exceljs:
-        specifier: ^4.4.0
-        version: 4.4.0
       fflate:
         specifier: ^0.8.2
         version: 0.8.3
       jszip:
         specifier: 3.10.2
         version: 3.10.2
-      officeparser:
-        specifier: 8.4.1
-        version: 8.4.1
-      pdf-parse:
-        specifier: 2.4.5
-        version: 2.4.5
-      pptxgenjs:
-        specifier: 4.0.1
-        version: 4.0.1
       proper-lockfile:
         specifier: 4.1.2
         version: 4.1.2
@@ -515,9 +494,6 @@ importers:
       ws:
         specifier: ^8.21.0
         version: 8.23.0
-      xlsx-populate:
-        specifier: 1.21.0
-        version: 1.21.0
       yaml:
         specifier: ^2.9.0
         version: 2.9.1
@@ -528,6 +504,9 @@ importers:
       '@babel/parser':
         specifier: 8.1.2
         version: 8.1.2
+      '@ling-stack/document-processing-runtime':
+        specifier: workspace:*
+        version: link:../document-processing-runtime
       '@types/pdf-parse':
         specifier: 1.1.5
         version: 1.1.5
@@ -537,9 +516,64 @@ importers:
       '@types/ws':
         specifier: ^8.5.13
         version: 8.18.2
+      docx:
+        specifier: 9.15.4
+        version: 9.15.4
+      exceljs:
+        specifier: ^4.4.0
+        version: 4.4.0
+      officeparser:
+        specifier: 8.4.1
+        version: 8.4.1
+      pdf-parse:
+        specifier: 2.4.5
+        version: 2.4.5
       pngjs:
         specifier: 7.0.0
         version: 7.0.0
+      pptxgenjs:
+        specifier: 4.0.1
+        version: 4.0.1
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      xlsx-populate:
+        specifier: 1.21.0
+        version: 1.21.0
+
+  packages/document-processing-runtime:
+    dependencies:
+      '@napi-rs/canvas':
+        specifier: 1.1.0
+        version: 1.1.0
+      '@xmldom/xmldom':
+        specifier: 0.9.12
+        version: 0.9.12
+      docx:
+        specifier: 9.15.4
+        version: 9.15.4
+      exceljs:
+        specifier: 4.4.0
+        version: 4.4.0
+      jszip:
+        specifier: 3.10.2
+        version: 3.10.2
+      officeparser:
+        specifier: 8.4.1
+        version: 8.4.1
+      pdf-parse:
+        specifier: 2.4.5
+        version: 2.4.5
+      pptxgenjs:
+        specifier: 4.0.1
+        version: 4.0.1
+      xlsx-populate:
+        specifier: 1.21.0
+        version: 1.21.0
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.1
+        version: 24.19.2
       typescript:
         specifier: 7.0.2
         version: 7.0.2

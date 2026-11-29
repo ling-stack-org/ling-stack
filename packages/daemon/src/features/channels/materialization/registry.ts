@@ -49,6 +49,12 @@ export interface LingMaterializationRequest {
   readonly imageVisionSummarizer?: LingImageVisionSummarizer;
   readonly timeoutMs?: number;
   readonly redirectLimit?: number;
+  /** Optional runtime gate supplied by callers that own workspace plugin state. */
+  readonly documentProcessingAvailability?: {
+    readonly enabled: boolean;
+    readonly errorCode?: string;
+    readonly errorMessage?: string;
+  };
 }
 
 export interface LingMaterializationResult {

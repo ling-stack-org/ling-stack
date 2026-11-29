@@ -2,16 +2,9 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants as fsConstants } from "node:fs";
 import { copyFile, link, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
-import JSZip from "jszip";
-import { Packer } from "docx";
-import { OfficeParser } from "officeparser";
-import {
-  MAX_EXTRACTED_TEXT, MAX_OFFICE_FILE_BYTES, MAX_PREVIEW_HTML, SUPPORTED_EXTENSIONS,
-  applyOfficeDocumentEdits, applyOfficePresentationEdits, applyOfficeWorkbookEdits,
-  createOfficeDocument, createOfficePresentation, createOfficeWorkbook, loadSafeOfficePackage,
-  officeParserConfig, openOfficeWorkbook, readArray, readOfficeDocumentEdits, readRecord, readString,
-  readTextReplacements, type OfficeWorkbook,
-} from "./office-artifact-content.js";
+import { MAX_EXTRACTED_TEXT, MAX_OFFICE_FILE_BYTES, MAX_PREVIEW_HTML, SUPPORTED_EXTENSIONS,
+  extractOfficeText, prepareOfficeArtifact, validateOfficePath } from "../document-processing/runtime-client.js";
+import { readRecord, readString } from "./office-artifact-content.js";
 
 export class OfficeArtifactService {
   async prepareWorkbookSaveAs(workspaceCwd: string, input: unknown): Promise<Record<string, unknown>> {
@@ -38,77 +31,63 @@ export class OfficeArtifactService {
     const record = readRecord(input, "Workbook create input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "write", ".xlsx");
     const overwrite = record.overwrite === true;
-    const { workbook, sheetCount } = await createOfficeWorkbook(record);
     await ensureWritableTarget(path, overwrite);
+    const artifact = await prepareOfficeArtifact("office_create_workbook", { ...record, path });
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    await writeWorkbookAtomic(workbook, path, overwrite);
-    return { path, format: "xlsx", sheetCount, ...(recoveryPath ? { recoveryPath } : {}) };
+    await writeBytesAtomic(path, artifact.bytes, overwrite);
+    return { path, ...artifact.resultDetails, ...(recoveryPath ? { recoveryPath } : {}) };
   }
 
   async editWorkbook(workspaceCwd: string, input: unknown): Promise<unknown> {
     const record = readRecord(input, "Workbook edit input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "read", ".xlsx");
-    const edits = readArray(record.edits, "edits", 1, 2_000);
     await validateResolvedOfficePath(path);
-    const workbook = await openOfficeWorkbook(await readFile(path));
+    const artifact = await prepareOfficeArtifact("office_edit_workbook", { ...record, path }, { format: "xlsx", bytes: await readFile(path) });
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    applyOfficeWorkbookEdits(workbook, edits);
-    await writeWorkbookAtomic(workbook, path, true);
-    return { path, format: "xlsx", editCount: edits.length, recoveryPath };
+    await writeBytesAtomic(path, artifact.bytes, true);
+    return { path, ...artifact.resultDetails, recoveryPath };
   }
 
   async createDocument(workspaceCwd: string, input: unknown): Promise<unknown> {
     const record = readRecord(input, "Document create input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "write", ".docx");
     const overwrite = record.overwrite === true;
-    const { document, blockCount } = createOfficeDocument(record);
     await ensureWritableTarget(path, overwrite);
+    const artifact = await prepareOfficeArtifact("office_create_document", { ...record, path });
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    await writeBytesAtomic(path, Buffer.from(await Packer.toBuffer(document)), overwrite);
-    return { path, format: "docx", blockCount, ...(recoveryPath ? { recoveryPath } : {}) };
+    await writeBytesAtomic(path, artifact.bytes, overwrite);
+    return { path, ...artifact.resultDetails, ...(recoveryPath ? { recoveryPath } : {}) };
   }
 
   async editDocument(workspaceCwd: string, input: unknown, signal?: AbortSignal): Promise<unknown> {
     const record = readRecord(input, "Document edit input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "read", ".docx");
     await validateResolvedOfficePath(path, signal);
-    const edits = readOfficeDocumentEdits(record);
-    const zip = await loadSafeOoxmlPackage(path, signal);
-    const details = await applyOfficeDocumentEdits(zip, edits, signal);
+    const artifact = await prepareOfficeArtifact("office_edit_document", { ...record, path }, { format: "docx", bytes: await readFile(path) }, signal);
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    await writePackageAtomic(zip, path, signal);
-    return { path, format: "docx", ...details, recoveryPath };
+    await writeBytesAtomic(path, artifact.bytes, true);
+    return { path, ...artifact.resultDetails, recoveryPath };
   }
 
   async createPresentation(workspaceCwd: string, input: unknown): Promise<unknown> {
     const record = readRecord(input, "Presentation create input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "write", ".pptx");
     const overwrite = record.overwrite === true;
-    const { pptx, slideCount } = createOfficePresentation(record);
     await ensureWritableTarget(path, overwrite);
+    const artifact = await prepareOfficeArtifact("office_create_presentation", { ...record, path });
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    const tempPath = `${path}.ling-${randomUUID()}.tmp.pptx`;
-    await pptx.writeFile({ fileName: tempPath, compression: true });
-    await publishTemp(tempPath, path, overwrite);
-    return { path, format: "pptx", slideCount, ...(recoveryPath ? { recoveryPath } : {}) };
+    await writeBytesAtomic(path, artifact.bytes, overwrite);
+    return { path, ...artifact.resultDetails, ...(recoveryPath ? { recoveryPath } : {}) };
   }
 
   async editPresentation(workspaceCwd: string, input: unknown, signal?: AbortSignal): Promise<unknown> {
     const record = readRecord(input, "Presentation edit input");
     const path = await resolveOfficePath(workspaceCwd, readString(record.path, "path", 4096), "read", ".pptx");
-    const replacements = readTextReplacements(record.replacements, true);
-    if (replacements.length === 0) throw new Error("office_presentation_edit_required");
     await validateResolvedOfficePath(path, signal);
-    const zip = await loadSafeOoxmlPackage(path, signal);
-    const details = await applyOfficePresentationEdits(zip, replacements, signal);
+    const artifact = await prepareOfficeArtifact("office_edit_presentation", { ...record, path }, { format: "pptx", bytes: await readFile(path) }, signal);
     const recoveryPath = await backupExisting(workspaceCwd, path);
-    await writePackageAtomic(zip, path, signal);
-    return {
-      path,
-      format: "pptx",
-      ...details,
-      recoveryPath,
-    };
+    await writeBytesAtomic(path, artifact.bytes, true);
+    return { path, ...artifact.resultDetails, recoveryPath };
   }
 
   async renderDocument(workspaceCwd: string, input: unknown, signal?: AbortSignal): Promise<unknown> {
@@ -134,42 +113,28 @@ export class OfficeArtifactService {
 async function inspectResolvedOfficePath(path: string, signal?: AbortSignal): Promise<unknown> {
   const fileStat = await stat(path);
   if (!fileStat.isFile() || fileStat.size > MAX_OFFICE_FILE_BYTES) throw new Error("office_document_too_large");
-  const ast = await OfficeParser.parseOffice(path, officeParserConfig(signal));
+  const result = await extractOfficeText(path, MAX_OFFICE_FILE_BYTES, MAX_EXTRACTED_TEXT);
   signal?.throwIfAborted();
-  const extractedText = (await ast.to("text")).value;
-  signal?.throwIfAborted();
-  const text = extractedText.slice(0, MAX_EXTRACTED_TEXT);
+  const text = result.text;
   return {
     format: extensionKind(path),
     sizeBytes: fileStat.size,
     text,
-    truncated: extractedText.length > text.length,
-    metadata: sanitizeMetadata(ast.metadata),
-    warnings: (ast.warnings ?? []).slice(0, 20).map((warning) => String(warning).slice(0, 512)),
+    truncated: result.truncated,
+    metadata: result.metadata ?? {},
+    warnings: result.warnings,
   };
 }
 
 async function validateResolvedOfficePath(path: string, signal?: AbortSignal): Promise<unknown> {
   const inspected = await inspectResolvedOfficePath(path, signal) as Record<string, unknown>;
-  await loadSafeOoxmlPackage(path, signal);
+  const validated = await validateOfficePath(path, MAX_OFFICE_FILE_BYTES);
   return {
     valid: true,
     format: inspected.format,
-    sizeBytes: inspected.sizeBytes,
-    warnings: inspected.warnings,
+    sizeBytes: validated.sizeBytes,
+    warnings: validated.warnings,
   };
-}
-
-async function loadSafeOoxmlPackage(path: string, signal?: AbortSignal): Promise<JSZip> {
-  signal?.throwIfAborted();
-  return loadSafeOfficePackage(await readFile(path), extensionKind(path), signal);
-}
-
-async function writePackageAtomic(zip: JSZip, path: string, signal?: AbortSignal): Promise<void> {
-  const bytes = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 6 } });
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_OFFICE_FILE_BYTES) throw new Error("office_document_too_large");
-  signal?.throwIfAborted();
-  await writeBytesAtomic(path, bytes, true);
 }
 
 function escapeHtmlBounded(value: string, maxBytes: number): { readonly html: string; readonly truncated: boolean } {
@@ -266,16 +231,6 @@ async function backupExisting(workspaceCwd: string, path: string): Promise<strin
   return recoveryPath;
 }
 
-async function writeWorkbookAtomic(workbook: OfficeWorkbook, path: string, overwrite: boolean): Promise<void> {
-  const output = await workbook.outputAsync({ type: "nodebuffer" });
-  const bytes = Buffer.isBuffer(output)
-    ? output
-    : output instanceof ArrayBuffer
-      ? Buffer.from(output)
-      : Buffer.from(output.buffer, output.byteOffset, output.byteLength);
-  await writeBytesAtomic(path, bytes, overwrite);
-}
-
 async function writeBytesAtomic(path: string, bytes: Buffer, overwrite: boolean): Promise<void> {
   const tempPath = `${path}.ling-${randomUUID()}.tmp${extname(path)}`;
   await writeFile(tempPath, bytes, { flag: "wx" });
@@ -302,15 +257,4 @@ async function publishTemp(tempPath: string, path: string, overwrite: boolean): 
 
 function extensionKind(path: string): "xlsx" | "docx" | "pptx" {
   return extname(path).slice(1).toLowerCase() as "xlsx" | "docx" | "pptx";
-}
-
-function sanitizeMetadata(value: unknown): Record<string, string | number | boolean | null> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const output: Record<string, string | number | boolean | null> = {};
-  for (const [key, item] of Object.entries(value as Record<string, unknown>).slice(0, 50)) {
-    if (typeof item === "string") output[key] = item.slice(0, 1_000);
-    else if (typeof item === "number" || typeof item === "boolean" || item === null) output[key] = item;
-    else if (item instanceof Date) output[key] = item.toISOString();
-  }
-  return output;
 }

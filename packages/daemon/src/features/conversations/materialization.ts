@@ -1,10 +1,11 @@
-import type { ChannelAttachment, ConversationAttachment, RunStorePathsFacet } from "@ling-stack/core";
+import type { ChannelAttachment, ConversationAttachment, ManagedPluginStoreFacet, RunStorePathsFacet } from "@ling-stack/core";
 import { defaultLingMaterializationBudgets } from "../channels/materialization/budgets.js";
 import { imageVisionExtractorV1 } from "../channels/materialization/extractors/image.js";
 import { officeExtractorV1 } from "../channels/materialization/extractors/office.js";
 import { pdfExtractorV1 } from "../channels/materialization/extractors/pdf.js";
 import { textAttachmentExtractorV1 } from "../channels/materialization/extractors/text-attachment.js";
 import type { LingImageVisionSummarizer, LingInputExtractor } from "../channels/materialization/registry.js";
+import { resolveDocumentProcessingPluginAvailability } from "../document-processing/plugin-state.js";
 
 export interface ConversationAttachmentMaterialization {
   readonly attachmentId: string;
@@ -14,10 +15,12 @@ export interface ConversationAttachmentMaterialization {
   readonly status: "available" | "metadata_only" | "unsupported" | "blocked";
   readonly contentText?: string;
   readonly truncated?: boolean;
+  readonly errorCode?: string;
+  readonly errorMessage?: string;
 }
 
 export async function materializeInlineConversationAttachments(input: {
-  readonly store: RunStorePathsFacet;
+  readonly store: RunStorePathsFacet & Partial<Pick<ManagedPluginStoreFacet, "getManagedPlugin">>;
   readonly attachments: readonly ConversationAttachment[];
   readonly now: string;
   readonly imageVisionSummarizer?: LingImageVisionSummarizer;
@@ -48,6 +51,11 @@ export async function materializeInlineConversationAttachments(input: {
       attachment: conversationAttachmentAsChannelAttachment(attachment),
       attachmentsDir: input.store.paths.attachmentsDir,
       imageVisionSummarizer: input.imageVisionSummarizer,
+      documentProcessingAvailability: attachment.kind === "pdf"
+        ? resolveDocumentProcessingPluginAvailability(input.store, "pdf")
+        : attachment.kind === "office"
+          ? resolveDocumentProcessingPluginAvailability(input.store, "office")
+          : undefined,
     });
     materializations.set(attachment.id, {
       attachmentId: attachment.id,
@@ -57,6 +65,8 @@ export async function materializeInlineConversationAttachments(input: {
       status: result.status === "not_loaded" ? "metadata_only" : result.status,
       contentText: result.status === "available" ? result.contentText : undefined,
       truncated: result.truncated,
+      errorCode: result.errorCode,
+      errorMessage: result.errorMessage,
     });
   }
   return materializations;

@@ -2,14 +2,15 @@
 
 ## 状态
 
-三个独立仓库维护各自的源码、构建流程和发布文档，均提供 macOS arm64 和 Windows x64 的公开开发预发布。Desktop 也提供两平台瘦包供手动试用。官方插件目录待发布，所需的 macOS Developer ID 签名和公证、Windows Authenticode 签名及 Cua Driver 完整性目录签名尚未就绪。Desktop 默认使用兼容打包，待正式签名资产和官方目录通过安装版验收后切换。
+插件包按运行时职责独立维护。当前主仓已提供 PDF Documents 与 Office Processing 的双平台开发候选归档，Office Documents、Chrome 和 Cua Driver 仍分别维护其 native/扩展源码与发布流程。Desktop 也提供两平台瘦包供手动试用。官方插件目录待发布，所需的 macOS Developer ID 签名和公证、Windows Authenticode 签名及 Cua Driver 完整性目录签名尚未就绪。Desktop 默认使用兼容打包，待正式签名资产和官方目录通过安装版验收后切换。
 
 gstack 的上游安装、运行时接入和内置版迁移由 [gstack 可选插件设计](gstack-optional-plugin.md) 记录，状态为提案。
 
 | 插件 | 独立仓库职责 | Ling 主仓职责 |
 | --- | --- | --- |
-| [Office Documents](https://github.com/ling-stack-org/ling-plugin-office-documents) | Office 解析、生成、Apple Events 与 Excel COM helper、原生构建和发布文档 | 文件级 Office 工具、审批、`ling.office.driver.v1` 宿主、恢复和界面 |
-| PDF Documents（规划中） | PDF.js、页面渲染、OCR 和 PDF worker | 附件入口、`document-processing.v1` 宿主、权限和状态 |
+| Office Documents (`official:office-documents`) | Apple Events 与 Excel COM helper、原生构建和发布文档 | 文件级 Office 工具、审批、`ling.office.driver.v1` 宿主、恢复和界面 |
+| Office Processing (`official:office-processing`) | OfficeParser、DOCX/XLSX/PPTX 解析、生成和编辑 runtime 归档 | 附件入口、`ling.document-processing.v1` 宿主、权限和状态 |
+| PDF Documents (`official:pdf-documents`) | PDF.js、页面渲染、OCR、PDF worker 和 macOS/Windows runtime 归档 | 附件入口、`ling.document-processing.v1` 宿主、权限和状态 |
 | [Ling for Chrome](https://github.com/ling-stack-org/ling-plugin-chrome-browser) | Manifest V3 扩展、Rust Native Host、Chrome Web Store 文档和资产 | Native Messaging 注册、受信任主机路径、配对、工具授权和会话 |
 | [Cua Driver](https://github.com/ling-stack-org/ling-plugin-cua-driver) | 上游版本和补丁、provider 构建、复现与提升证据、第三方许可 | Desktop 进程监督、平台信任、审批、租约和系统权限 |
 
@@ -19,7 +20,7 @@ gstack 的上游安装、运行时接入和内置版迁移由 [gstack 可选插�
 
 Desktop 通过 daemon 从 `official-plugin-catalog` 分支读取 `catalog.json` 与 `catalog.sig`，使用内置 Ed25519 目录公钥验签。daemon 按 Ling 版本、系统、架构和渠道选择包。下载使用 HTTPS，GitHub Release 跳转限定在其资产服务。daemon 校验归档大小、SHA-256 和独立的包签名。原生包另有运行文件清单签名，Desktop 可离线复验。
 
-`LING_PLUGIN_CATALOG_FILE` 支持使用本地开发目录测试市场展示和安装流程。正式 Desktop 使用内置发行公钥验证原生缓存。
+`LING_PLUGIN_CATALOG_FILE`、自定义 catalog URL、公钥和本地 artifact 目录仅用于源码开发与测试。packaged Desktop 会清除这些环境覆盖并拒绝进程内传入覆盖，固定使用官方 catalog URL、内置 catalog 公钥和内置 artifact 公钥验证原生缓存。
 
 ## 原生运行时
 
@@ -49,6 +50,8 @@ Desktop 保留最多两代已验证的 GStack 运行时。两代占满缓存时�
 
 ```json
 {
+  "official:pdf-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
+  "official:office-processing": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:office-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:chrome-browser": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:cua-driver": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } }

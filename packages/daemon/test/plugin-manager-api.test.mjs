@@ -12,6 +12,7 @@ import { getBundledPluginPackage } from "../dist/features/plugins/source-index.j
 
 const cuaPluginId = "official:cua-driver";
 const officePluginId = "official:office-documents";
+const officeProcessingPluginId = "official:office-processing";
 const officeServerId = "mcp_office_documents";
 const supportedDesktop = process.platform === "darwin" || process.platform === "win32";
 const coreToolIds = [
@@ -115,6 +116,57 @@ test("Office Documents enables local file tools without an Office-side add-in", 
   } finally {
     await daemon.close();
     await rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test("packaged document processing previews require the optional runtime package", async () => {
+  const cwd = await mkdtemp(resolve(tmpdir(), "ling-stack-packaged-document-plugin-"));
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "plugin";
+  const daemon = await startDaemonForTest();
+  try {
+    for (const pluginId of ["official:pdf-documents", officeProcessingPluginId]) {
+      const result = await getJson(`${daemon.url}/plugins/${encodeURIComponent(pluginId)}?cwd=${encodeURIComponent(cwd)}`);
+      assert.equal(result.plugin.actions.canRuntimePreview, true);
+      assert.equal(result.plugin.actions.canInstallRemote, true);
+      assert.equal(result.plugin.runtimePreview.blockers.includes("Plugin package is not installed."), true);
+      const checked = await requestJson(`${daemon.url}/plugins/${encodeURIComponent(pluginId)}/check?cwd=${encodeURIComponent(cwd)}`, {
+        method: "POST",
+        body: {},
+      });
+      assert.equal(checked.status, 400, JSON.stringify(checked.json));
+      assert.equal(checked.json.health.status, "failed");
+      assert.equal(checked.json.health.details.errorCode, "document_processing_plugin_not_installed");
+    }
+  } finally {
+    await daemon.close();
+    await rm(cwd, { recursive: true, force: true });
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+  }
+});
+
+test("packaged document descriptors hide remote actions until a signed catalog record exists", async () => {
+  const cwd = await mkdtemp(resolve(tmpdir(), "ling-stack-packaged-document-catalog-"));
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  const previousPackaged = process.env.LING_STACK_PACKAGED_DESKTOP;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "plugin";
+  process.env.LING_STACK_PACKAGED_DESKTOP = "1";
+  const daemon = await startDaemonForTest();
+  try {
+    for (const pluginId of ["official:pdf-documents", officeProcessingPluginId]) {
+      const result = await getJson(`${daemon.url}/plugins/${encodeURIComponent(pluginId)}?cwd=${encodeURIComponent(cwd)}`);
+      assert.equal(result.plugin.actions.canInstallRemote, false);
+      assert.equal(result.plugin.actions.canCheckUpdate, false);
+      assert.equal(result.plugin.actions.canRuntimePreview, true);
+    }
+  } finally {
+    await daemon.close();
+    await rm(cwd, { recursive: true, force: true });
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+    if (previousPackaged === undefined) delete process.env.LING_STACK_PACKAGED_DESKTOP;
+    else process.env.LING_STACK_PACKAGED_DESKTOP = previousPackaged;
   }
 });
 

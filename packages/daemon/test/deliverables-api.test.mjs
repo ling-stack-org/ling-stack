@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, stat, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import test from "node:test";
@@ -51,6 +51,67 @@ test("deliverable build route rejects invalid specs and methods", async () => {
     const get = await fetch(`${baseUrl}/deliverables/build?cwd=${encodeURIComponent(cwd)}`);
     assert.equal(get.status, 405);
   });
+});
+
+test("packaged deliverable routes expose a missing processing runtime as a dependency error", async () => {
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "plugin";
+  try {
+    await withDaemon(async (baseUrl, cwd) => {
+      const response = await fetch(`${baseUrl}/deliverables/build?cwd=${encodeURIComponent(cwd)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          specVersion: 1,
+          kind: "doc",
+          title: "Needs plugin",
+          blocks: [{ type: "paragraph", text: "runtime" }],
+        }),
+      });
+      const body = await response.json();
+      assert.equal(response.status, 424);
+      assert.equal(body.error, "document_processing_plugin_not_installed");
+      assert.notEqual(body.error, "deliverable_build_failed");
+
+      const preview = await fetch(`${baseUrl}/previews/spreadsheet?cwd=${encodeURIComponent(cwd)}&path=${encodeURIComponent("sample.xlsx")}`);
+      const previewBody = await preview.json();
+      assert.equal(preview.status, 424);
+      assert.equal(previewBody.error, "document_processing_plugin_not_installed");
+    });
+  } finally {
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+  }
+});
+
+test("deliverable build route rejects a symlinked output directory", async () => {
+  const previousMode = process.env.LING_DOCUMENT_PROCESSING_MODE;
+  process.env.LING_DOCUMENT_PROCESSING_MODE = "compatibility";
+  const outside = await mkdtemp(join(tmpdir(), "ling-deliverables-outside-"));
+  try {
+    await withDaemon(async (baseUrl, cwd) => {
+      await mkdir(join(cwd, ".ling-stack"), { recursive: true });
+      await symlink(outside, join(cwd, ".ling-stack", "deliverables"), "dir");
+      const response = await fetch(`${baseUrl}/deliverables/build?cwd=${encodeURIComponent(cwd)}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          specVersion: 1,
+          kind: "doc",
+          title: "No escape",
+          blocks: [{ type: "paragraph", text: "must stay in workspace" }],
+        }),
+      });
+      const body = await response.json();
+      assert.equal(response.status, 403);
+      assert.equal(body.error, "deliverables_symlink_forbidden");
+      assert.deepEqual(await readdir(outside), []);
+    });
+  } finally {
+    await rm(outside, { recursive: true, force: true });
+    if (previousMode === undefined) delete process.env.LING_DOCUMENT_PROCESSING_MODE;
+    else process.env.LING_DOCUMENT_PROCESSING_MODE = previousMode;
+  }
 });
 
 test("spreadsheet preview is workspace-bound and serves windows", async () => {

@@ -99,15 +99,18 @@ export function createHostOfficeLocalGenerationFacade(input: {
   readonly baseBroker: McpBroker;
   readonly workspaceCwd: string;
   readonly facade: McpBroker;
+  /** Admission fence for optional runtimes used by the fixed local route. */
+  readonly beforeOfficeLocalCall?: (server: McpServer, options: McpBrokerOptions, toolName: string) => void;
 }): McpBroker {
-  return createGenerationFacade({ ...input, route: { kind: "office" } }, true, input.workspaceCwd);
+  return createGenerationFacade({ ...input, route: { kind: "office" } }, true, input.workspaceCwd, input.beforeOfficeLocalCall);
 }
 
 function createGenerationFacade(input: {
   readonly baseBroker: McpBroker;
   readonly route: GenerationRoute;
   readonly facade: McpBroker;
-}, officeLocal: boolean, workspaceCwd?: string): McpBroker {
+}, officeLocal: boolean, workspaceCwd?: string,
+  beforeOfficeLocalCall?: (server: McpServer, options: McpBrokerOptions, toolName: string) => void): McpBroker {
   const baseBroker = input.baseBroker;
   const route = Object.freeze({ ...input.route });
   const facade = input.facade;
@@ -127,6 +130,7 @@ function createGenerationFacade(input: {
         assertHostOfficeLocalMcpAdmission(options.officeLocalOperation, broker, server.id, toolName);
         if (officeLocal && server.id === OFFICE_DOCUMENTS_MCP_SERVER_ID) {
           if (workspaceCwd !== options.workspaceCwd) throw new McpHostAdmissionError("mcp_host_admission_unsupported", "Office factory workspace does not match its original scope.");
+          beforeOfficeLocalCall?.(server, options, toolName);
           return executeHostOfficeLocalMcpOperation(options.officeLocalOperation, broker, options, toolName, toolInput);
         }
         return Reflect.apply(captureRegisteredMcpBrokerCallTool(baseBroker), baseBroker, [server, options, toolName, toolInput]);

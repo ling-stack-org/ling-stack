@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { pathToFileURL } from "node:url";
 import JSZip from "jszip";
-import { LING_PRODUCT_VERSION } from "@ling-stack/contracts";
+import { LING_PRODUCT_VERSION, OFFICE_PROCESSING_PLUGIN_ID } from "@ling-stack/contracts";
 import { createSqliteRunStore, resolveStoragePaths } from "@ling-stack/core";
 import {
   OFFICIAL_PLUGIN_RUNTIME_SIGNATURE_CONTEXT,
@@ -21,6 +21,7 @@ import { startDaemon } from "../dist/index.js";
 import { createCuaDriverDescriptor, CUA_DRIVER_MCP_SERVER_ID, CUA_DRIVER_PLUGIN_ID,
   isCuaDriverPlatformSupported } from "../dist/features/plugins/presets.js";
 import { installRemotePluginArtifact, readCurrentPluginPointer } from "../dist/features/plugins/remote-package.js";
+import { closeDocumentProcessingRuntimes } from "../dist/features/document-processing/runtime-client.js";
 
 const pluginId = "official:office-documents";
 const executable = "runtime/ling-office-driver";
@@ -158,6 +159,28 @@ test("native plugin installs from a clean workspace and can roll back offline fr
   await assert.rejects(readRuntime, /signature is invalid/u);
 });
 
+test("packaged native installation rejects a caller-selected artifact key", async (t) => {
+  const previous = process.env.LING_STACK_PACKAGED_DESKTOP;
+  process.env.LING_STACK_PACKAGED_DESKTOP = "1";
+  t.after(() => {
+    if (previous === undefined) delete process.env.LING_STACK_PACKAGED_DESKTOP;
+    else process.env.LING_STACK_PACKAGED_DESKTOP = previous;
+  });
+  const root = await mkdtemp(join(tmpdir(), "ling-packaged-plugin-trust-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const workspace = join(root, "workspace");
+  await mkdir(workspace);
+  const paths = resolveStoragePaths(workspace, { workspaceStateLocation: "repo-local" }).workspace;
+  await assert.rejects(installRemotePluginArtifact({
+    paths,
+    artifact: {} as LingPluginArtifactDescriptor,
+    artifactPublicKey: "development-key",
+    catalogVersion: "2026-11-22T00:00:00.000Z",
+    lingVersion: LING_PRODUCT_VERSION,
+    now: "2026-11-22T00:00:00.000Z",
+  }), /packaged_plugin_trust_override_forbidden/u);
+});
+
 test("a failed plugin health check keeps the current selection when rollback cannot support Ling", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "ling-plugin-rollback-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -206,6 +229,156 @@ test("a failed plugin health check keeps the current selection when rollback can
     assert.equal(result.error, "plugin_linked_resource_missing");
     assert.equal(result.plugin.package.version, second.artifact.version);
     assert.equal((await readCurrentPluginPointer(paths, id))?.cacheRef, current.cacheRef);
+  } finally {
+    await daemon.stop();
+  }
+});
+
+test("a failed document-processing health check rolls back a remote package behind a built-in descriptor", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ling-document-processing-rollback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  setFixtureEnvironment(t, {
+    LING_STACK_HOME: join(root, "config"),
+    LING_PLUGIN_ARTIFACT_PUBLIC_KEY: publicKey.export({ format: "pem", type: "spki" }).toString(),
+    LING_DOCUMENT_PROCESSING_MODE: "test",
+  });
+  const runtime = join(root, "failing-runtime.mjs");
+  await writeFile(runtime, `import { createInterface } from "node:readline";
+const input = createInterface({ input: process.stdin, crlfDelay: Infinity });
+for await (const line of input) {
+  const request = JSON.parse(line);
+  process.stdout.write(JSON.stringify({ protocol: "ling.document-processing.v1", id: request.id, ok: true, result: {} }) + "\\n");
+}
+`);
+  setFixtureEnvironment(t, { LING_DOCUMENT_PROCESSING_RUNTIME: runtime });
+  t.after(() => closeDocumentProcessingRuntimes());
+
+  const workspace = join(root, "workspace");
+  await mkdir(workspace);
+  const paths = resolveStoragePaths(workspace, { workspaceStateLocation: "repo-local" }).workspace;
+  const now = "2026-11-22T00:00:00.000Z";
+  const id = OFFICE_PROCESSING_PLUGIN_ID;
+  const first = await createArtifact(privateKey, "1.0.0", "previous", { id, includeRuntimeChecksumSignature: false });
+  const second = await createArtifact(privateKey, "1.1.0", "current", { id, includeRuntimeChecksumSignature: false });
+  const artifactPublicKey = publicKey.export({ format: "pem", type: "spki" }).toString();
+  const install = (asset: Awaited<ReturnType<typeof createArtifact>>) => installRemotePluginArtifact({
+    paths, now, artifact: asset.artifact, lingVersion: LING_PRODUCT_VERSION, catalogVersion: now, artifactPublicKey,
+    fetchImpl: async () => new Response(new Uint8Array(asset.bytes)),
+  });
+  await install(first);
+  const current = await install(second);
+  assert.equal(current.previousVersion, first.artifact.version);
+
+  const daemon = await startDaemon({ host: "127.0.0.1", port: 0, defaultWorkspaceCwd: workspace }, {
+    storeFactory: (cwd) => {
+      const store = createSqliteRunStore(cwd, paths);
+      store.upsertManagedPlugin({
+        id, sourceKind: "built-in", version: "0.1.0", enabled: true, descriptor: {
+          id, displayName: "Office Processing", version: "0.1.0", sourceKind: "built-in",
+          description: "Optional Office processing runtime.", trustSummary: "Test descriptor.",
+          contributions: [{ kind: "runner", id: "document-processing:office-processing", label: "Office processing", capabilities: ["document:office:read", "document:office:write"], sideEffectLevel: "write", defaultApproval: "ask" }],
+          healthChecks: [{ id: "document-processing-runtime", label: "Office processing runtime", kind: "binary" }], defaultEnabled: false,
+        },
+      }, now);
+      store.upsertManagedPluginPackage({
+        pluginId: id, sourceKind: "official-remote", version: "1.1.0", status: "installed",
+        cacheRef: current.cacheRef, packageHash: current.packageHash,
+        manifestJson: JSON.stringify(current.plugin.manifest), previousVersion: current.previousVersion,
+      }, now);
+      return store;
+    },
+  });
+  try {
+    const address = daemon.server.address();
+    assert.ok(address && typeof address === "object");
+    const response = await fetch(`http://127.0.0.1:${address.port}/plugins/${encodeURIComponent(id)}/check?cwd=${encodeURIComponent(workspace)}`, { method: "POST" });
+    const result = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(result.health.status, "failed");
+    const checkedEvent = result.plugin.events.find((event: { type: string; data?: { automaticRollback?: { version?: string } } }) =>
+      event.type === "checked" && event.data?.automaticRollback?.version === "1.0.0");
+    assert.ok(checkedEvent);
+    assert.equal(result.plugin.package.version, "1.0.0");
+    assert.equal((await readCurrentPluginPointer(paths, id))?.version, "1.0.0");
+  } finally {
+    await daemon.stop();
+  }
+});
+
+test("a document-processing update that fails health verification restores the previous package", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ling-document-processing-update-rollback-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const artifactPublicKey = publicKey.export({ format: "pem", type: "spki" }).toString();
+  const catalogFile = join(root, "catalog.json");
+  const artifactDir = join(root, "dist");
+  setFixtureEnvironment(t, {
+    LING_STACK_HOME: join(root, "config"),
+    LING_PLUGIN_ARTIFACT_PUBLIC_KEY: artifactPublicKey,
+    LING_PLUGIN_CATALOG_FILE: catalogFile,
+    LING_PLUGIN_ARTIFACT_DIR: artifactDir,
+    LING_DOCUMENT_PROCESSING_MODE: "test",
+  });
+  await mkdir(artifactDir);
+  const workspace = join(root, "workspace");
+  await mkdir(workspace);
+  const paths = resolveStoragePaths(workspace, { workspaceStateLocation: "repo-local" }).workspace;
+  const now = "2026-11-22T00:00:00.000Z";
+  const first = await createArtifact(privateKey, "1.0.0", "previous", {
+    id: OFFICE_PROCESSING_PLUGIN_ID,
+    includeRuntimeChecksumSignature: false,
+  });
+  const second = await createArtifact(privateKey, "1.1.0", "current", {
+    id: OFFICE_PROCESSING_PLUGIN_ID,
+    includeRuntimeChecksumSignature: false,
+  });
+  const localArtifact = (asset: Awaited<ReturnType<typeof createArtifact>>) => ({
+    ...asset.artifact,
+    url: asset.artifact.url.replace(/\/v[^/]+\//u, "/local-dev/"),
+  });
+  await writeFile(catalogFile, JSON.stringify({
+    schemaVersion: 1,
+    generatedAt: now,
+    source: { repository: "ling-stack-org/ling-stack", releaseTag: "local-dev" },
+    plugins: [{
+      pluginId: OFFICE_PROCESSING_PLUGIN_ID,
+      displayName: "Office Processing",
+      trustSummary: "Test plugin.",
+      latestStableVersion: second.artifact.version,
+      manifest: { contributions: [] },
+      artifacts: [localArtifact(first), localArtifact(second)],
+    }],
+  } satisfies LingPluginCatalog));
+  await writeFile(join(artifactDir, "plugin.zip"), first.bytes);
+
+  const daemon = await startDaemon({ host: "127.0.0.1", port: 0, defaultWorkspaceCwd: workspace });
+  try {
+    const address = daemon.server.address();
+    assert.ok(address && typeof address === "object");
+    const route = `http://127.0.0.1:${address.port}/plugins/${encodeURIComponent(OFFICE_PROCESSING_PLUGIN_ID)}`;
+    const query = `?cwd=${encodeURIComponent(workspace)}`;
+    const initial = await fetch(`${route}/install-remote${query}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ version: "1.0.0" }),
+    });
+    assert.equal(initial.status, 200, await initial.text());
+    assert.equal((await fetch(`${route}${query}`).then((response) => response.json())).plugin.package.version, "1.0.0");
+
+    await writeFile(join(artifactDir, "plugin.zip"), second.bytes);
+    process.env.LING_DOCUMENT_PROCESSING_MODE = "plugin";
+    const update = await fetch(`${route}/install-remote${query}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ version: "1.1.0" }),
+    });
+    const updateResult = await update.json();
+    assert.equal(update.status, 400);
+    assert.equal(updateResult.error, "document_processing_runtime_unavailable");
+    const restored = await fetch(`${route}${query}`).then((response) => response.json());
+    assert.equal(restored.plugin.package.version, "1.0.0");
+    assert.equal((await readCurrentPluginPointer(paths, OFFICE_PROCESSING_PLUGIN_ID))?.version, "1.0.0");
   } finally {
     await daemon.stop();
   }
@@ -288,7 +461,7 @@ function setFixtureEnvironment(t: TestContext, entries: Record<string, string>) 
   }
 }
 
-async function createArtifact(key: KeyObject, version: string, payload: string, options?: { id: string; maxLingVersion?: string }) {
+async function createArtifact(key: KeyObject, version: string, payload: string, options?: { id: string; maxLingVersion?: string; includeRuntimeChecksumSignature?: boolean }) {
   const id = options?.id ?? pluginId;
   const native = isOfficialNativePluginId(id);
   const artifactId = `${id}-${version}-${platform}-${arch}`;
@@ -321,7 +494,7 @@ async function createArtifact(key: KeyObject, version: string, payload: string, 
       : `https://example.test/${version}/plugin.zip`,
     sizeBytes: bytes.length, sha256: sha256(bytes),
     signature: `ed25519:${sign(null, bytes, key).toString("base64")}`,
-    ...(native ? { runtimeChecksumSignature: `ed25519:${sign(null, Buffer.concat([
+    ...((options?.includeRuntimeChecksumSignature ?? native) ? { runtimeChecksumSignature: `ed25519:${sign(null, Buffer.concat([
       Buffer.from(OFFICIAL_PLUGIN_RUNTIME_SIGNATURE_CONTEXT), checksums,
     ]), key).toString("base64")}` } : {}),
   };
