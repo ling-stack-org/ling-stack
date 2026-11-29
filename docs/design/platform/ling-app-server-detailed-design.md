@@ -95,12 +95,16 @@ ling-stack --cwd /srv/ling/workspace --daemon-url wss://ling.example.test:7443 \
 
 已建立订阅的客户端可能先看到状态通知，再收到命令回执。通知通过持久实体 ID 与版本合并，命令通过请求 ID 和受理收据确认。订阅建立的响应与回放有明确的顺序屏障。
 
+下表按能力组列出核心方法，便于阅读；完整的 143-method registry、参数、结果、权限和错误 schema 以 [`packages/contracts/src/app-server.ts`](../../../packages/contracts/src/app-server.ts) 与 [`packages/contracts/src/app-server-schema.ts`](../../../packages/contracts/src/app-server-schema.ts) 为准。表中未重复展开通知方法和服务端请求方法。
+
 | 方法组 | 方法 | 输入、输出与权限 |
 | --- | --- | --- |
 | 连接 | `initialize`、`initialized`、`server/capabilities`、`server/ping`、`$/cancelRequest` | 返回已协商版本、可用功能与限制。`server/ping` 只做协议保活，`$/cancelRequest` 只取消未完成请求的等待，不撤销已提交副作用。各方法仍检查所在工作区的有效能力。 |
+| 授权与恢复 | `server/grants/create`、`server/grants/list`、`server/grants/revoke`、`server/recovery/read`、`server/recovery/prepare`、`server/recovery/reconcile` | 管理连接、主体和目标范围的授权，以及服务重启后对未确认效果、发布和恢复游标的读取、准备和对账。写入使用授权代次、目标版本和幂等键；恢复不会凭猜测重放未知副作用。 |
 | 工作区 | `workspace/list`、`workspace/read`、`worktree/list`、`worktree/create`、`worktree/refresh`、`worktree/cleanup/preview`、`worktree/cleanup` | 使用 opaque workspace/worktree ID 和预期版本。清理路线沿用当前确认、归属和恢复校验。 |
 | Thread | `thread/start`、`thread/resume`、`thread/read`、`thread/list`、`thread/name/set`、`thread/archive`、`thread/unarchive`、`thread/delete/preview`、`thread/delete` | 返回标识、状态、版本、绑定、最新可见 Turn、有效规则来源和历史游标。永久删除使用现有管理权限与用户确认，并在预览和提交时核对当前 Work Item、Plan、Goal、审批、证据和 Delivery 依赖。 |
 | 历史和订阅 | `thread/turns/list`、`thread/items/list`、`item/read`、`thread/subscribe`、`thread/unsubscribe`、`thread/snapshot`、`submission/read` | 游标持久化，订阅 ID 只在连接有效。重连与历史读取没有执行副作用。 |
+| 事件与交互请求 | `thread/events/read`、`approval/respond`、`input/respond` | 按授权读取有界事件范围，并响应由服务端发出的审批或用户输入请求。响应绑定原请求、运行主体、版本和幂等键；过期或已解决的请求只返回原收据。 |
 | 计划和目标 | `thread/mode/get`、`thread/mode/set`、`plan/read`、`plan/refine`、`plan/accept`、`thread/goal/get`、`thread/goal/set`、`thread/goal/pause`、`thread/goal/resume`、`thread/goal/clear`、`thread/goal/complete` | 复用现有模式、计划、Goal 版本和完成证据。`plan/refine` 以源版本生成后继草案。`plan/accept` 的 `workflow` 模式按草案版本和阶段预览创建 Workflow。 |
 | Turn | `turn/start`、`turn/steer`、`turn/queue`、`turn/interrupt`、`turn/retry`、`turn/resume` | 返回持久受理回执与状态。实际 Run、Attempt 和证据通过订阅或快照查询。 |
 | 分支和上下文 | `thread/fork`、`thread/compact/start`、`thread/revert`、`context/inspect`、`handoff/create`、`handoff/read`、`handoff/resume` | 从指定可恢复边界分支、压缩或交接。历史变更与实际文件回退各用自己的权限、预览和预期版本。 |
@@ -109,12 +113,18 @@ ling-stack --cwd /srv/ling/workspace --daemon-url wss://ling.example.test:7443 \
 | 工作项快照与订阅 | `workItem/list`、`workItem/read`、`workItem/subscribe`、`workItem/unsubscribe` | 按工作区和 Work Item 授权分页发现、读取快照及订阅。订阅接收同一范围的恢复游标，取消使用此连接上的订阅 ID。 [工作项方法](../agents/ling-agent-operating-model-detailed-design.md#9-events-and-app-server-methods) |
 | 工作项控制 | `workItem/pause`、`workItem/resume`、`workItem/cancel` | 协商可选能力 `workItem.control`。暂停、恢复或取消当前 Work Item lineage，使用控制代次和原所有者的收尾回执。独立 effort 不受影响。 [控制合同](../agents/ling-agent-operating-model-detailed-design.md#51-work-item-control) |
 | 工作项接入与受理 | `workItem/create`、`workItem/accept`、`workItem/clarify` | 可携带明确 Work Item 或可核验的 GitHub 目标，按授权返回来源回执和可见的默认工作项。接受独立执行时绑定其单独的客体与范围。澄清沿用来源、目标和授权回执。 [目标身份与受理](../agents/ling-agent-operating-model-detailed-design.md#32-work-item-target-identity) |
+| 工作项 Workflow 与计划变更 | `workItem/workflow/bind`、`workItem/plan/change/request`、`workItem/plan/change/withdraw` | 将已接受的 Plan 绑定到 Workflow，或登记、撤回带版本和证据的计划变更请求。绑定和变更都重新检查 Goal、预算、当前控制代次、未确认效果及独立依赖。 |
 | 原生接单回执 | `workItem/intake/list`、`workItem/intake/accept`、`workItem/intake/retry` | Daemon operator 按来源读取频道 Task 或 Automation 的最近 50 条策略回执、确认建议，或按幂等键复核被暂缓的事件。原执行所有者处理派发和恢复。 |
 | 工作项投递与反馈 | `workItem/delivery/read`、`workItem/feedback/add`、`delivery/read` | 按当前授权读取投递状态和来源反馈。反馈追加到原 Work Item 事件链，未知投递仍由原所有者对账。 |
+| 工作项设备 | `workItem/device/read`、`workItem/device/bind`、`workItem/device/receipt` | 读取设备节点、绑定 owner-host/目标节点并记录设备执行回执。绑定受图谱修订、授权、租约和 Work Item 版本约束；回执只证明明确的设备观察，不替代现场验收。 |
+| GitHub 接入与队列 | `github/intake/policy/list`、`github/intake/poll`、`github/intake/read`、`github/delivery/enqueue`、`github/delivery/queue/read` | 读取适用的 intake policy，轮询并读取去重后的来源事件，将满足准入的交付加入队列并查询队列收据。入队和出队均绑定 repository、PR/head/base 修订、检查证据、容量和幂等键。 |
 | External Agent Federation | `externalAgent/register`、`externalAgent/capabilities/read`、`externalAgent/task/start`、`externalAgent/task/reconnect`、`externalAgent/task/cancel` | 使用 `externalAgent.federation` 能力。注册、能力握手、任务接入、重连和取消均按请求绑定的工作区读取同一 federation ledger，返回外部任务回执，副作用仍由受理的 WorkUnit/Attempt 所有者控制。 |
 | GitHub 证据与对账 | `github/subject/read`、`github/delivery/reconcile` | 按当前授权读取 PR 修订、检查适用性、交付状态和证据引用。对账读取提供方原记录并更新已有交付意图及其回执。 [CI 证据与合并保护](../agents/ling-agent-operating-model-detailed-design.md#74-ci-evidence-and-merge-guard) |
 | 工作项证据与审议 | `workItem/evidence/read`、`workItem/evidence/append`、`workItem/deliberation/evaluate`、`workItem/deliberation/start`、`workItem/deliberation/open`、`workItem/deliberation/read`、`workItem/deliberation/cancel`、`workItem/deliberation/decide` | 协商可选能力 `workItem.evidence`、`workItem.deliberation`。读取工作项证据、触发评估和审议回执。接受阶段审议时可选 `execution: "read_only_workflow"`。Operator 通过订阅接收执行进展，读取已完成阶段数量、截止时间和阻塞。 [整合协议](../agents/ling-agent-operating-model-detailed-design.md#9-events-and-app-server-methods) |
+| 协作记录 | `workItem/collaboration/read`、`workItem/collaboration/append` | 分页读取或追加阶段、交接、消息和决策所引用的统一协作记录。追加必须带当前 Work Item/阶段修订、来源实体和幂等键，不能绕过各实体的专用状态机。 |
 | 工作项阶段与轮次 | `workItem/stage/read`、`workItem/stage/brief/read`、`workItem/coordination/start`、`workItem/coordination/read`、`workItem/coordination/close` | 协商可选能力 `workItem.coordination`。读取阶段、角色简报和 `CoordinationRound`。协调者关闭轮次时原子发布简报或记录取消。 [轮次合同](../agents/ling-agent-operating-model-detailed-design.md#510-coordination-rounds-and-agent-messages) |
+| 阶段恢复 | `workItem/stage/recover` | 在当前 Workflow、Attempt 和控制代次下读取并准备阶段恢复；只对可核验的 owner、候选和未确认效果生成恢复收据，不能把阶段报告直接当成完成证据。 |
+| 协调决策与调度 | `workItem/coordination/decision/submit`、`workItem/coordination/decisions/read`、`workItem/coordination/schedule/read`、`workItem/coordination/schedule/set` | 提交或读取独立决策、投票和审议结论，读取或设置有版本的协调检查点计划。决策以当前轮次、证据修订和决策键为边界；调度变更不追溯改写已关闭轮次。 |
 | Agent 消息与问答 | `workItem/message/send`、`workItem/message/read`、`workItem/message/list`、`workItem/question/ask`、`workItem/question/read`、`workItem/question/reply` | 使用 `workItem.coordination`。按工作项、阶段和收件范围发送及读取消息，轮次 ID 可作为消息来源或查询条件。问答使用独立期限与修订。 |
 | Agent 交接 | `workItem/handoff/read`、`workItem/handoff/accept`、`workItem/handoff/return` | 使用 `workItem.coordination`。按源材料、目标阶段、候选和授权接手人核对，接受或退回均返回当前交接回执。原 Workflow 核对派发条件。 |
 | 可用能力 | `provider/list`、`model/list`、`skill/list`、`skill/read`、`permissionProfile/list` | 返回可选能力、限制及缺失原因。Provider 凭据绑定在 Daemon 的配置上。 |
