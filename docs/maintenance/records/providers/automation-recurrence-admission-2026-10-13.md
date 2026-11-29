@@ -52,7 +52,7 @@ Definition 的 GET RRULE 可以由 trigger 派生，但 update 保留值必须�
 | 第一次 finally 重构的 due revocation 回归 | 182 tests 中 181 pass、1 fail，原已撤销 due 被自动重新准入 | executionEntered 守卫后原断言通过；preexecution SQL 故障新增只记 GREEN，不补造 RED |
 | Office authored inventory | 新 recurrence 缺清单 1 fail；后继正例另暴露此前 A21 八个漏列源码 | 显式补清单，不生成 approved；最终 full suite 296/296 |
 
-最终：八个完整 Core/Daemon 文件 **184/184**，fail/cancel/skip 0、actual exit 0；packaged-source input full suite **296/296**，fail/skip 0、actual exit 0；Core/Daemon build 与最终 typecheck actual exit 0。54 个纯计算用例包含于 184，不累计重复运行次数。
+最终：八个完整 Core/Daemon 文件 **184/184**，fail/cancel/skip 0、actual exit 0；packaged-source input full suite**296/296**，fail/skip 0、actual exit 0；Core/Daemon build 与最终 typecheck actual exit 0。54 个纯计算用例包含于 184，不累计重复运行次数。
 
 最终日志：`a09-final-matrix-green-20261013.log`、`a09-final-inventory-green-20261013.log`；16 个源码/测试冻结：`a09-final-source-freeze-20261013.txt`。中间 134/132/2、182/181/1 和所有原 RED/fixture 故障保留，不改写成首次即通过。
 

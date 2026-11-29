@@ -8,20 +8,20 @@ Current browser slice:
 
 - Composer workspace file refs are sent as native `fileRefs` and rendered as chips.
 - Unsupported screenshot content-dependent requests currently show a Ling clarify reply
-  instead of route/proposal internals.
+ instead of route/proposal internals.
 - Screenshot and local/private link clarifications use natural Ling copy and assert that
-  implementation/debug vocabulary stays out of the default transcript.
+ implementation/debug vocabulary stays out of the default transcript.
 - Active-run guidance rows can render structured file refs from intervention payloads.
 - C11 context acceptance adds short-follow-up, materialized PDF/DOCX visible behavior,
-  and explicit workflow context inspect coverage.
+ and explicit workflow context inspect coverage.
 
 Target browser behavior:
 
 - Supported attachments are automatically understood after send or before Ling answers.
 - Image/PDF/DOCX questions should show Ling's answer from extracted content, not a prompt
-  asking the user to inspect the file first.
+ asking the user to inspect the file first.
 - The default transcript still shows simple chips only; read/unread/materialization status
-  stays out of the ordinary conversation.
+ stays out of the ordinary conversation.
 
 ## C11 Context Processing Acceptance Slice
 
@@ -31,24 +31,24 @@ Processing, streaming, and automatic materialization landed.
 Implemented browser coverage:
 
 1. **Short contextual follow-up**
-   - send a terse follow-up such as `继续` after a prior same-channel topic;
-   - assert Ling replies from the current channel context;
-   - assert route/context/debug/token implementation details stay out of the default
-     transcript.
+ - send a terse follow-up such as `继续` after a prior same-channel topic;
+ - assert Ling replies from the current channel context;
+ - assert route/context/debug/token implementation details stay out of the default
+ transcript.
 
 2. **Materialized PDF/DOCX happy path**
-   - attach PDF and DOCX files, then ask a natural attachment question;
-   - assert the transcript shows simple file links/chips and Ling's natural answer;
-   - assert materialization status vocabulary such as `metadata_only`, `not_loaded`,
-     `unsupported`, `blocked`, `extractor`, and `fingerprint` is absent from the
-     default transcript.
+ - attach PDF and DOCX files, then ask a natural attachment question;
+ - assert the transcript shows simple file links/chips and Ling's natural answer;
+ - assert materialization status vocabulary such as `metadata_only`, `not_loaded`,
+ `unsupported`, `blocked`, `extractor`, and `fingerprint` is absent from the
+ default transcript.
 
 3. **Explicit workflow context inspect**
-   - render a completed workflow with context-inspect metadata available;
-   - assert the default work cell hides section ids, dropped ids, compaction ids, and
-     safety rows;
-   - after the user expands details, assert the prompt-safe inspect summary appears and
-     raw prompt/log/artifact-body content remains excluded.
+ - render a completed workflow with context-inspect metadata available;
+ - assert the default work cell hides section ids, dropped ids, compaction ids, and
+ safety rows;
+ - after the user expands details, assert the prompt-safe inspect summary appears and
+ raw prompt/log/artifact-body content remains excluded.
 
 Non-goals for this browser slice:
 
@@ -78,13 +78,13 @@ Default transcript behavior:
 
 - attachments, links, and file refs render as simple chips or normal message assets;
 - no permanent `available`, `metadata_only`, `blocked`, `unsupported`, or `truncated`
-  labels appear in ordinary messages;
+ labels appear in ordinary messages;
 - Ling automatically prepares and uses safe materialized content for current-turn
-  attachments;
+ attachments;
 - if required content is genuinely unavailable, unsupported, or blocked, Ling gives one
-  concise natural-language response with the next safe action;
+ concise natural-language response with the next safe action;
 - detailed extractor status, policy reason, truncation, and source fingerprint belong in
-  opt-in evidence/details surfaces.
+ opt-in evidence/details surfaces.
 
 Browser tests should therefore assert both sides: the needed limitation is visible when it
 changes the outcome, and internal status vocabulary is absent from the default transcript.
@@ -98,33 +98,33 @@ to the runtime, but the user sees simple assets and natural Ling responses.
 Implemented test updates:
 
 1. Screenshot fallback clarification
-   - keep the current screenshot fallback test only for disabled/failed image extraction;
-   - the positive assertion should be natural copy such as `I can't read this image`
-     rather than route/proposal/status internals;
-   - add negative assertions for `image content is not available`, `metadata_only`,
-     `unsupported`, `extractor`, and `SSRF` in the default transcript.
+ - keep the current screenshot fallback test only for disabled/failed image extraction;
+ - the positive assertion should be natural copy such as `I can't read this image`
+ rather than route/proposal/status internals;
+ - add negative assertions for `image content is not available`, `metadata_only`,
+ `unsupported`, `extractor`, and `SSRF` in the default transcript.
 
 2. Screenshot automatic understanding
-   - add a happy-path case with image materialization row `available`;
-   - assert Ling answers from the vision/OCR summary without asking the user to inspect
-     the image first;
-   - assert the file chip stays simple and no read/unread/status badge appears.
+ - add a happy-path case with image materialization row `available`;
+ - assert Ling answers from the vision/OCR summary without asking the user to inspect
+ the image first;
+ - assert the file chip stays simple and no read/unread/status badge appears.
 
 3. Local/private link clarification
-   - add or update a Web mock-daemon case for a local/private URL;
-   - assert the transcript says Ling will not open local/private links automatically;
-   - assert `SSRF`, raw policy codes, redirect details, and internal status names are not
-     visible unless a details surface is opened.
+ - add or update a Web mock-daemon case for a local/private URL;
+ - assert the transcript says Ling will not open local/private links automatically;
+ - assert `SSRF`, raw policy codes, redirect details, and internal status names are not
+ visible unless a details surface is opened.
 
 4. Blocked proposal primary copy
-   - when an unavailable attachment blocks auto-start, the visible card should explain the
-     next safe action;
-   - the test should not require byte limits, extractor ids, or raw status names in the
-     card body.
+ - when an unavailable attachment blocks auto-start, the visible card should explain the
+ next safe action;
+ - the test should not require byte limits, extractor ids, or raw status names in the
+ card body.
 
 5. Evidence/details
-   - if a details drawer exists for the scenario, tests may assert technical status there;
-   - if no details drawer exists yet, do not force one only for this slice.
+ - if a details drawer exists for the scenario, tests may assert technical status there;
+ - if no details drawer exists yet, do not force one only for this slice.
 
 Mock daemon rules:
 
@@ -170,12 +170,12 @@ from leaking into browser assertions.
 - Use deterministic attachment ids, link ids, file paths, and timestamps.
 - Prefer visible labels and aria labels over brittle DOM depth.
 - Assert that internal terms such as `selector`, `auto_route`, `routeDecision`,
-  `workflow_proposal`, and raw ids are absent from the default transcript.
+ `workflow_proposal`, and raw ids are absent from the default transcript.
 - Assert that materialization implementation terms such as `metadata_only`, `not_loaded`,
-  `unsupported`, `blocked`, `extractor`, `fingerprint`, and `SSRF` are absent from the
-  default transcript unless the user has opened a details/debug surface.
+ `unsupported`, `blocked`, `extractor`, `fingerprint`, and `SSRF` are absent from the
+ default transcript unless the user has opened a details/debug surface.
 - If a scenario needs materialization rows, mock them explicitly instead of making the
-  browser test run a real extractor.
+ browser test run a real extractor.
 
 ## Priority Levels
 
@@ -263,18 +263,18 @@ interface MockInputMaterialization {
 Recommended locations:
 
 - `apps/web/e2e/channel.spec.ts`
-  - composer file refs;
-  - channel transcript chips;
-  - active-run guidance surface;
-  - natural clarification transcript copy;
-  - absence of internal materialization vocabulary in default transcript.
+ - composer file refs;
+ - channel transcript chips;
+ - active-run guidance surface;
+ - natural clarification transcript copy;
+ - absence of internal materialization vocabulary in default transcript.
 - `apps/web/e2e/runtime.spec.ts`
-  - final run result transcript;
-  - active run intervention detail panels.
+ - final run result transcript;
+ - active run intervention detail panels.
 - `apps/web/e2e/support/mock-daemon.ts`
-  - message `fileRefs`;
-  - materialization fixture support;
-  - materialization responses that affect the requested outcome.
+ - message `fileRefs`;
+ - materialization fixture support;
+ - materialization responses that affect the requested outcome.
 
 Do not split spec files just to satisfy this matrix. Follow `web-modularization.md`:
 split when support boundaries are stable or merge conflicts become a real cost.
@@ -316,40 +316,36 @@ For larger extractor slices, add:
 - truncation and token-budget tests;
 - evidence drawer tests if materialization ids become visible.
 - negative transcript assertions that keep implementation/status vocabulary out of the
-  default UI.
+ default UI.
 
 ## Rollout Map
 
 1. **Current fileRefs slice**
-   - P0-1, P0-3, P0-4 are required.
-   - P0-2 depends on composer UX allowing chip-only input.
+ - P0-1, P0-3, P0-4 are required.
+ - P0-2 depends on composer UX allowing chip-only input.
 
 2. **Materialization cache skeleton**
-   - Status: landed at core/daemon level.
-   - No browser case is required while the default transcript is unchanged.
-   - Add mock materialization fixtures and P1 evidence/detail tests only when UI renders
-     materialization rows or details.
+ - Status: landed at core/daemon level.
+ - No browser case is required while the default transcript is unchanged.
+ - Add mock materialization fixtures and P1 evidence/detail tests only when UI renders
+ materialization rows or details.
 
 3. **Text/PDF/link extraction**
-   - Status: text attachment, public link body, PDF text, and DOCX raw text landed at
-     core/daemon level; M5a added automatic current-turn PDF/DOCX attachment triggers.
-   - Add P0-8, P0-9, P1-1, P1-2, P1-6, P1-7.
-
-4. **Image/automatic Office extraction**
-   - Status: image materialization contract and automatic enqueue landed; provider or
-     worker-backed image summarizer remains.
-   - Add P0-6, P1-3, P1-4, P1-5.
-
-5. **Polish and visual hardening**
-   - Add P2 mobile and visual checks.
+ - Status: text attachment, public link body, PDF text, and DOCX raw text landed at
+ core/daemon level; M5a added automatic current-turn PDF/DOCX attachment triggers.
+ - Add P0-8, P0-9, P1-1, P1-2, P1-6, P1-7.4. **Image/automatic Office extraction**
+ - Status: image materialization contract and automatic enqueue landed; provider or
+ worker-backed image summarizer remains.
+ - Add P0-6, P1-3, P1-4, P1-5.5. **Polish and visual hardening**
+ - Add P2 mobile and visual checks.
 
 ## Open Decisions
 
 - Whether chip-only composer sends should be supported by explicit UI action or only by
-  parsed path text in v1.
+ parsed path text in v1.
 - Whether topic replies should support file refs in the same release as root channel
-  messages.
+ messages.
 - Whether blocked materialization details belong in the right drawer, inline proposal
-  card, or both.
+ card, or both.
 - Which tests should run in default `test:e2e` versus targeted CI jobs when the suite
-  grows.
+ grows.

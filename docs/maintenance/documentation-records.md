@@ -29,11 +29,12 @@ identifiers when they are required to trace the original snapshot.
 
 ## Language Migration Signals
 
-The maintained portal, indexes, and new canonical contracts use English. The dated tree still
-contains Chinese in historical explanations, user quotations, fixtures, product copy, and
-evidence transcripts. The CJK count is a review signal rather than an automatic translation
-list. Translate normative text when a retained record is revised, while preserving paths,
-identifiers, and evidence required to reproduce its snapshot.
+All authored prose, headings, tables, navigation labels, and link labels in the dated tree use
+English. Remaining CJK matches are intentional literals only: fenced code, commands, paths,
+identifiers, hashes, structured fixture values, captured logs, or user quotations preserved to
+reproduce the recorded snapshot. Each retained literal must have an English explanation in its
+surrounding text. A CJK scan is an exception audit, not permission to leave authored prose
+untranslated.
 
 ## Reading Order
 

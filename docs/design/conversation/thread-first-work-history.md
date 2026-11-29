@@ -204,11 +204,11 @@ Chinese localization can use:
 
 | English | Chinese |
 | --- | --- |
-| Work History | 工作记录 |
-| Work detail | 工作详情 |
-| Attempt detail | 执行尝试 |
-| Evidence | 证据 |
-| Diagnostics | 诊断 |
+| Work History | Work Record |
+| Work detail | Work details |
+| Attempt detail | Execution attempt |
+| Evidence | Evidence |
+| Diagnostics |
 
 ### V1 Layout
 

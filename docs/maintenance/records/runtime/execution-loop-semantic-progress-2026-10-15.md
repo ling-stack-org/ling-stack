@@ -61,7 +61,7 @@ Root 已实际复现：同一 command 连续三次输出 9450 bytes、共同的 
 
 因此，metadata 归一化必须同时拥有完整已观测输出的身份：
 
-- producer 在 UTF-8 decoder 和 redaction **之后**、preview/artifact 截断 **之前**，按顺序对全部 redacted text 的 UTF-8 bytes 做增量 SHA256。不能 hash raw secret，不能只 hash 8 KiB preview 或 2 MiB artifact。stdout/stderr 各自有独立 hash 状态，内存为常量。
+- producer 在 UTF-8 decoder 和 redaction **之后**、preview/artifact 截断**之前**，按顺序对全部 redacted text 的 UTF-8 bytes 做增量 SHA256。不能 hash raw secret，不能只 hash 8 KiB preview 或 2 MiB artifact。stdout/stderr 各自有独立 hash 状态，内存为常量。
 - `snapshot()` 使用 `hash.copy().digest("hex")`，不会 finalize 原 hash，重复 snapshot 和后续 ingest/flush 均合法。snapshot 不暴露内部 Hash 对象。
 - 新 producer 的 `UnifiedExecStreamSummary.contentSha256` 是全部**已观测 redacted bytes** 的 digest，空流也有标准空 SHA。它不证明未知 descendant 已终止，也不把未完整收集的输出升级为成功。摘要只进入既有 Host details/artifact，renderer 不主动展示或把 digest 当用户叙述。
 - synthetic stream 使用相同的 redaction→完整 digest→bounded preview/artifact 顺序。contracts/core 字段可选，以便读取历史记录，但新 producer 总是写入。

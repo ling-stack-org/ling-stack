@@ -20,12 +20,12 @@ Related docs:
 
 ## 2026-08-30 Supersession Notice
 
-本文保留早期 OperationCell、协作摘要和 Codex 对照的背景，但不再是新实现的渲染
-契约。`OperationCell` 在 typed transcript 中只对应 `TimelineFactRow`；
-`ConversationTimeline` 是普通会话、队友私聊、频道和子 Agent 的唯一 feed renderer。
-本文中“再追加 coordinator summary”“父 WorkCell 拥有完成状态”或“route-local
-activity row”的段落均视为历史方案，不能据此新增 UI owner。事实完成、fan-in、审批
-和恢复必须以 typed transcript 设计及其 atomic evidence 规则为准。
+This article retains the context of earlier OperationCell, collaboration summaries, and Codex comparisons, but is no longer a rendering of the new implementation
+contract. `OperationCell` only corresponds to `TimelineFactRow` in typed transcript;
+`ConversationTimeline` is the only feed renderer for normal conversations, teammate private chats, channels and sub-Agents.
+In this article, "Append coordinator summary" "Parent WorkCell has completion status" or "route-local"
+Activity row" paragraphs are considered historical solutions, and new UI owners cannot be added based on them. Fact completion, fan-in, approval
+and recovery must be subject to typed transcript design and its atomic evidence rules.
 
 ## Summary
 

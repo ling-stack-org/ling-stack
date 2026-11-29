@@ -3,9 +3,9 @@
 ## Related Docs
 
 - [Ling UI 2.0](ui/README.md)
-- [UI 2.0 Iconography](ui/foundations/07-Iconography与图标色系.md)
-- [UI 2.0 CSS Architecture](ui/architecture/03-CSS所有权与迁移规则.md)
-- [UI 2.0 Motion](ui/foundations/04-交互动效与无障碍.md)
+- [UI 2.0 Iconography](ui/foundations/07-iconography-and-icon-color-system.md)
+- [UI 2.0 CSS Architecture](ui/architecture/03-css-ownership-and-migration-rules.md)
+- [UI 2.0 Motion](ui/foundations/04-motion-and-accessibility.md)
 - [UI 2.0 Theme Packs](ui/themes/README.md)
 - [Shared Component Theme And New Module Contract](component-theme-presentation.md)
 - [Model Workbench UI 2.0](ui/modules/09-Model-Workbench.md)
@@ -113,8 +113,8 @@ Product states are not raw storage states.
 Use [Global Feedback Toast System](../platform/global-feedback-toast-system.md) for transient
 action feedback.
 
-UI 2.0 实施以 [Toast 与 InlineFeedback](ui/components/02-浮层与反馈.md)
-和 [全局反馈消息迁移矩阵](ui/migration/README.md) 为准。
+UI 2.0 implementation with [Toast and InlineFeedback](ui/components/02-overlays-and-feedback.md)
+and [Global Feedback Message Migration Matrix](ui/migration/README.md) shall prevail.
 
 - Lightweight save, copy, apply, created, and queued confirmations use the
   shared top-center `Ling Toast`.
@@ -144,7 +144,7 @@ UI 2.0 实施以 [Toast 与 InlineFeedback](ui/components/02-浮层与反馈.md)
 - Remote icon fonts, PNG action icons, emoji controls, and character icons are
   not allowed. Brand/language/file-type icons require a documented local exception.
 - `LingStackLogo.tsx` and favicon use the approved precision brand masters in
-  [Iconography](ui/foundations/07-Iconography与图标色系.md). Ordinary UI or
+  [Iconography](ui/foundations/07-iconography-and-icon-color-system.md). Ordinary UI or
   theme changes must not redraw, recolor, distort, or substitute these assets.
 - Menus use fixed icon cells and a consistent row height.
 - Menu descriptions are opt-in; they should not be used for routine actions.

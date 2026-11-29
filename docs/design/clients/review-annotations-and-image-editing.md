@@ -1,18 +1,18 @@
-# 代码批注与图片评论、编辑
+# Code comments and image comments and editing
 
-## 目标与交互
+## Goals and interactions
 
-在会话内审阅工作区或历史回合的代码修改，点击行号建立批注，Shift 点击同侧另一行选择范围。批注显示原始/修改侧、行范围及审阅版本；历史 diff 变化时保留原来的定位证据，不自动映射到新版本。可编辑、删除多条批注后通过同一条会话消息发送给 AI。
+To review code modifications in the workspace or historical rounds within a session, click on a line number to create a comment, and Shift-click on another line on the same side to select a range. Annotations display the original/modified side, line range and review version; when historical diff changes, the original positioning evidence is retained and is not automatically mapped to the new version. You can edit and delete multiple comments and send them to AI through the same conversation message.
 
-图片预览提供位置评论、画笔、直线、箭头、矩形、椭圆、文字、透明擦除、调整尺寸及模型移除背景。评论以图片实际显示区域计算归一化坐标。图片标注和尺寸变换在本地 canvas 处理；移除背景及按 mask 内容修复使用已配置的 live image_edit provider。结果生成新图，原资源保留，可下载或作为会话附件使用。
+Image preview provides positional comments, brushes, lines, arrows, rectangles, ellipses, text, transparent erasure, resizing and model removal of background. Comments calculate normalized coordinates based on the actual display area of the image. Image annotation and resizing are handled locally in the canvas; background removal and content repair by mask use the configured live image_edit provider. A new image is generated as a result, and the original resources are retained and can be downloaded or used as a session attachment.
 
-交互参考用户提供的 Codex 截图和静态逆向资料中的功能描述。实现由 Ling 的现有契约、预览和发送模块承担，不引入或分发逆向包中的代码。
+Cross-reference the function descriptions in Codex screenshots and static reverse engineering materials provided by users. Implementation is undertaken by Ling's existing contract, preview, and send modules, and no code in the reverse package is introduced or distributed.
 
-## 架构选择
+## Architecture choice
 
-方案 A：每个面板维护评论，发送时拼接文本。接口少，但关闭面板后无法统一恢复、去重或确认发送边界。
+Option A: Each panel maintains comments and concatenates the text when sent. There are few interfaces, but after closing the panel, there is no unified recovery, deduplication or confirmation of sending boundaries.
 
-方案 B：会话拥有一个 review draft controller，通过 React context 供 diff 与图片预览使用；扩展现有 ChannelMessageFileRef 的 annotation 字段，由既有消息持久化链路保存。采用方案 B：草稿、发送确认和隔离策略有单一 owner，daemon 复用统一解析及 prompt 渲染契约。不添加数据库表、独立服务或依赖。
+Option B: The session has a review draft controller, which is used for diff and image preview through React context; the annotation field of the existing ChannelMessageFileRef is extended and saved by the existing message persistence link. Adopt plan B: Draft, send confirmation and isolation strategies have a single owner, and the daemon reuses the unified parsing and prompt rendering contracts. No database tables, standalone services or dependencies are added.
 
 ```text
 DiffViewer / ImageReviewEditor
@@ -20,10 +20,10 @@ DiffViewer / ImageReviewEditor
            v
 ReviewDraftController -- localStorage (cwd + conversation owner)
            |
-           +--> Composer feedback shelf
+           + --> Composer feedback shelf
            |       |
            |       v
-           +--> fileRefs[].annotation + existing attachments
+           + --> fileRefs[].annotation + existing attachments
                        |
                        v
              stream / queued follow-up
@@ -33,58 +33,58 @@ ReviewDraftController -- localStorage (cwd + conversation owner)
              model prompt + transcript
 ```
 
-## 数据与边界
+## Data and boundaries
 
-`ReviewAnnotation` 使用 code/image 判别联合。共同字段为稳定 id 和评论正文。代码使用 fileRef.path / line，annotation 保存 side、startLine、revision 及有界 diffHunk。图片保存 source、sourceId、x、y，坐标范围为 [0, 1]。图片评论不触发工作区文件读取；用户选择把图片加入消息后，原图副本通过现有上传链路成为附件。
+`ReviewAnnotation` uses code/image to identify unions. Common fields are stable id and comment text. The code uses fileRef.path/line, annotation to save side, startLine, revision and bounded diffHunk. The image saves source, sourceId, x, y, and the coordinate range is [0, 1]. Image comments do not trigger workspace file reading; after the user chooses to add the image to the message, a copy of the original image becomes an attachment through the existing upload link.
 
-API 边界验证类型、长度、坐标有限性及行号。现有文件访问策略继续控制代码引用。所有评论作为用户数据渲染，不作为系统指令。草稿只在本机存储，按 workspace 与 conversation owner 隔离；存储失败时显示反馈，当前内存草稿仍可发送。批注数量遵循现有单条消息 12 个引用的限制。
+API boundary validation type, length, coordinate finiteness, and line number. Existing file access policies continue to control code references. All comments are rendered as user data, not as system commands. Drafts are only stored locally and are isolated from the conversation owner by workspace; feedback is displayed when storage fails, and the current memory draft can still be sent. The number of annotations follows the existing limit of 12 citations per message.
 
-## 发送与恢复
+## Send and restore
 
-评论进入待发送区后可与普通文本、附件一同发送。发送失败保留评论；只有服务器接受或恢复查询证明相同批注已绑定到消息时才清除该批快照。输入接受通知独立于当前界面是否仍选中，普通会话与频道的延迟回执均按原 owner 清理。发送期间新增或编辑的评论不属于已确认快照，不清除。切换会话不会提交前一会话的草稿。
+After the comment enters the to-be-sent area, it can be sent together with ordinary text and attachments. Comments are retained on failure to send; the batch of snapshots is cleared only if the server accepts or resumes a query proving that the same annotation was bound to the message. Input acceptance notification is independent of whether the current interface is still selected. Delayed receipts for ordinary sessions and channels are cleared according to the original owner. Comments added or edited during sending do not belong to the confirmed snapshot and will not be cleared. Switching sessions does not commit drafts from the previous session.
 
-未添加的代码评论按 owner、路径、审阅 revision 和 diff 内容指纹恢复选区与正文。图片草稿按 owner、workspace、资源来源和 id 保存工具、文字、位置、绘图历史及撤销位置、应用尺寸和尺寸输入；模型结果保存 artifact id，经既有内容路由重新加载。待发送区允许临时清空正文，所有发送入口在补齐正文后才接受发送。图片附件遵循现有 Composer 生命周期，草稿中的 sourceId 不等于已上传附件。
+Unadded code comments restore selections and text by owner, path, revision, and diff content fingerprints. The image draft saves the tool, text, position, drawing history and undo position, application size and size input by owner, workspace, resource source and id; the model result saves the artifact id and is reloaded through the existing content routing. The area to be sent allows temporary clearing of the text, and all sending entries will only accept sending after filling in the text. Image attachments follow the existing Composer life cycle, and the sourceId in the draft is not equal to the uploaded attachment.
 
-## 图片编辑
+## Picture editing
 
-绘制对象使用归一化点、颜色及笔宽；canvas 按当前应用尺寸导出 PNG，透明擦除使用 destination-out。预览层与导出层使用相同绘制函数。撤销/重做按对象记录；关闭再打开恢复绘制草稿。绘制达到 200 个对象时阻止继续添加并显示反馈，已有绘制仍保留。尺寸输入限制边长及总像素数，防止超大 canvas 分配；保持比例为默认选项。超限原图仍可预览，编辑画布按比例初始化到允许尺寸并显示缩放提示。图片评论可把当前 canvas 副本加入消息，同一待发送批次和画面复用已添加的副本，后续批次重新添加。
+Draw objects using normalized points, colors and pen widths; canvas exports PNG according to the current application size, and transparent erasure uses destination-out. The preview layer uses the same drawing function as the exported layer. Undo/redo recording by object; close and reopen to resume drawing draft. When 200 objects are drawn, further additions are prevented and feedback is displayed, and existing drawings are retained. Size input limits side length and total number of pixels to prevent oversized canvas allocations; keep proportions as the default option. The original image that exceeds the limit can still be previewed, and the editing canvas is proportionally initialized to the allowed size and a zoom prompt is displayed. Image comments can add the current canvas copy to the message, reuse the added copy in the same batch and picture to be sent, and add it again in subsequent batches.
 
-模型编辑使用 source data URL 和可选 mask data URL，经现有 media jobs API 创建并运行。只展示支持 image_edit 且配置为 live 的已启用 provider。无能力时显示配置提示；不会退回生成一张无关图片。失败保留当前本地编辑，运行状态与错误可见。外部 provider 的能力与透明通道质量由真实服务决定，代码验收与真实 provider 验收分别记录。
+Model editing uses a source data URL and optional mask data URL, created and run via the existing media jobs API. Only enabled providers that support image_edit and are configured as live are displayed. Display configuration prompt when incapable; will not return to generate an irrelevant picture. On failure, the current local editing is retained, and the running status and errors are visible. The external provider's capabilities and transparent channel quality are determined by the real service, and code acceptance and real provider acceptance are recorded separately.
 
-结果图片通过 fetch/decode 和像素限制后才替换当前 base image 并清空绘图历史；任务失败、下载失败或解码失败保留当前画面。恢复原图是独立的显式操作。移除背景与 mask 修复会调用外部模型，沿用 Media Jobs 的任务记录、执行和 provider 错误语义。
+The resulting image will replace the current base image and clear the drawing history after passing fetch/decode and pixel limits; the current image will be retained if the task fails, the download fails, or the decoding fails. Restoring the original image is a separate explicit operation. The background removal and mask fix will call the external model, inheriting the task recording, execution and provider error semantics of Media Jobs.
 
-## 组件、主题与表面
+## Components, Themes and Surfaces
 
-复用共享 Button、Input、Textarea、Select、Checkbox、InlineFeedback 和 ImageCompareViewer。批注与编辑器属于共享会话模块，外观读取已有 card、control、text、accent、border 和 focus 语义参数；Feature 只负责布局，不按主题 id 分支或覆盖共享控件的外观。批注待发送区提供独立阅读底面，媒体画布及编辑区域使用实底保护，透明棋盘格只表达图像 alpha。六套内置主题均使用相同结构与操作。
+Reuse shared Button, Input, Textarea, Select, Checkbox, InlineFeedback and ImageCompareViewer. Annotations and editors belong to shared session modules, and the appearance reads the existing semantic parameters of card, control, text, accent, border, and focus; Feature is only responsible for layout and does not branch by theme id or override the appearance of shared controls. The annotation to-be-sent area provides an independent reading bottom, the media canvas and editing area use solid bottom protection, and the transparent checkerboard only expresses the image alpha. The six sets of built-in themes all use the same structure and operations.
 
-验收覆盖默认、选中、键盘焦点、禁用、加载、错误、恢复与窄窗；在同一内容下切换 Light、Dark、Breeze、Night、Ocean、Journey，检查草稿、画布和滚动边界。Web 验证与原生包及主题美术确认分开记录。
+Acceptance covers Default, Selected, Keyboard Focus, Disabled, Loading, Error, Recovery, and Narrow Window; switches between Light, Dark, Breeze, Night, Ocean, and Journey within the same content, and checks Draft, Canvas, and Scroll Boundaries. Web validation is documented separately from native package and theme art validation.
 
-## 实施与验收顺序
+## Implementation and acceptance sequence
 
-1. 共享 annotation 契约、API 校验、SQLite/投影与 prompt 链路；以存储关闭重开验证持久化和 follow-up。
-2. 会话 owner 草稿与确认快照、diff 行/范围选区、统一待发送区；验证失败、延迟回执和切换隔离。
-3. 图片坐标评论、本地绘制/擦除/尺寸/PNG、模型编辑；验证像素、mask、撤销恢复及错误保留。
-4. 普通与频道真实组件发送、现有图片比较/变更审阅回归、六主题和窄窗检查；同步 API 与产品说明。
+1. Share annotation contracts, API validation, SQLite/projection and prompt links; close and reopen validation persistence and follow-up with storage.
+2. Session owner draft and confirmation snapshot, diff line/range selection, unified to-be-sent area; verification failure, delayed receipt and switch isolation.
+3. Image coordinate comments, local drawing/erasing/size/PNG, model editing; pixel verification, mask, undo recovery and error retention.
+4. Normal and channel real component sending, existing image comparison/change review regression, six themes and narrow window inspection; synchronized API and product description.
 
-## 质量、测试与性能
+## Quality, testing and performance
 
-- 契约测试：code/image 解析、边界、范围、prompt 输出及无效输入拒绝。
-- 草稿测试：owner 隔离、损坏存储恢复、稳定 id 更新、快照确认、发送失败保留。
-- 绘图测试：归一化坐标、尺寸限制、撤销/重做、导出及 mask 语义。
-- daemon 测试：普通发送与 queued follow-up 的批注保留和 prompt 渲染。
-- 浏览器交互：代码 Shift 范围、评论增删改、刷新恢复、批量反馈；图片位置、绘制、擦除、调整尺寸、下载及加入消息；provider 缺失、运行失败状态。
-- 运行拥有者包的类型检查、相关测试、Web lint/i18n 及文档检查。
+- Contract testing: code/image parsing, bounds, scope, prompt output and invalid input rejection.
+- Draft test: owner isolation, damaged storage recovery, stable ID update, snapshot confirmation, retention of failed delivery.
+- Drawing tests: normalized coordinates, size constraints, undo/redo, export and mask semantics.
+- Daemon test: ordinary sending and queued follow-up annotation retention and prompt rendering.
+- Browser interaction: code shift range, comment addition, deletion and modification, refresh recovery, batch feedback; image position, drawing, erasing, resizing, downloading and adding messages; provider missing, operation failure status.
+- Runs type checking, related tests, web lint/i18n and documentation checks for the owner package.
 
-草稿限制 12 条批注，每条正文 8,000 字符，diff 片段 24,000 字符。绘制轨迹限制点数和历史对象数量，导出限制总像素。绘制、撤销和尺寸变化在本机完成，无逐点网络请求；图片加载、模型发现、附件上传和模型任务沿用已有 API。模型任务在组件内显示结果，关闭后任务记录仍归现有 Media Jobs 管理。
+Draft limit is 12 comments, 8,000 characters per text, and 24,000 characters for diff snippets. Draw the trajectory to limit the number of points and historical objects, and export to limit the total pixels. Drawing, undoing and size changes are completed locally, without point-by-point network requests; image loading, model discovery, attachment uploading and model tasks continue to use existing APIs. Model tasks display results within the component, and task records are still managed by existing Media Jobs after closing.
 
-## 实现状态与验收记录
+## Implementation status and acceptance records
 
-本次实现已覆盖 Web 普通会话和频道会话的代码行/范围批注、图片位置评论、画笔、直线、箭头、矩形、椭圆、文字、透明擦除、撤销/重做、PNG 下载、加入消息、调整尺寸、移除背景及按 mask 修复。批注草稿按 workspace 与会话 owner 隔离并支持恢复；批量反馈支持失败保留和接受回执后的精确清理。结构化批注已接入普通消息、频道消息和 queued follow-up 的持久化与模型 prompt。
+This implementation has covered code line/range annotations, picture position comments, brushes, lines, arrows, rectangles, ellipses, text, transparent erasure, undo/redo, PNG download, adding messages, resizing, background removal and repair by mask for ordinary web sessions and channel sessions. Comment drafts are isolated from session owners by workspace and support recovery; batch feedback supports failed retention and precise cleanup after accepting receipts. Structured annotations have been integrated into the persistence and model prompts of ordinary messages, channel messages, and queued follow-up.
 
-已完成的代码验收包括 contracts、core、daemon 和 Web 的 TypeScript 检查，Web lint、i18n、文档、许可证和公开 API 检查，contracts/core/daemon 相关单测，图片预览/比较模式/变更审阅回归，以及批注、图片编辑、恢复、模型编辑和频道发送的新增测试。新增浏览器检查覆盖六套主题、窄窗口、forced colors 和 reduced motion；受控 provider mock 已验证 image_edit payload、黑底白区 mask、失败/下载失败保留本地草稿，以及成功结果 artifact 的持久化与恢复。
+Completed code acceptance includes TypeScript checks for contracts, core, daemon, and Web, Web lint, i18n, documentation, license, and public API checks, contracts/core/daemon related single tests, image preview/compare mode/change review regression, and new tests for annotations, image editing, recovery, model editing, and channel sending. New browser checks cover six sets of themes, narrow windows, forced colors and reduced motion; controlled provider mock verified image_edit payload, black and white area mask, failure/download failure to retain local draft, and persistence and recovery of successful result artifacts.
 
-未验证真实外部图片 provider、原生桌面打包、生产部署和现场验收；这些边界仍按交付范围单独确认。
+Real external image providers, native desktop packaging, production deployments, and on-site acceptance are not verified; these boundaries are still confirmed separately by scope of delivery.
 
-## 交付边界
+## delivery boundary
 
-本设计覆盖 Web 中普通会话和频道会话的共享批注面板与图片预览。原生桌面打包、生产部署、云端草稿同步、代码自动重定位、多人实时协作和图层文件格式不在本次范围。
+This design covers the shared annotation panel and image preview of ordinary sessions and channel sessions in the Web. Native desktop packaging, production deployment, cloud draft synchronization, automatic code relocation, multi-person real-time collaboration and layer file formats are outside the scope of this article.

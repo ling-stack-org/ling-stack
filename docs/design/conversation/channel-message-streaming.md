@@ -162,7 +162,7 @@ event seq=N received
 ```
 
 When bounded replay cannot prove completeness, snapshot handoff uses a barrier rather
-than “refresh, then subscribe”:
+than "refresh, then subscribe":
 
 ```text
 read snapshot sequence S

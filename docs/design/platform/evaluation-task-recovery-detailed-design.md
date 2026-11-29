@@ -1,36 +1,36 @@
-# H09 独立评估任务与恢复：内部基础合同
+# H09 Independent Assessment Task and Recovery: Internal Base Contract
 
-日期：2026-10-10。基线 `fcc47e26`；唯一实施树为 `ling-e6-continuation/ling-stack`。
-此文档补充既有 evaluation T9/H09，**不是 H09 完成声明**。
+Date: 2026-10-10. Baseline `fcc47e26`; the only implementation tree is `ling-e6-continuation/ling-stack`.
+This document supplements the existing evaluation T9/H09, which is not an H09 completion statement.
 
-## 已接受边界
+## Boundaries accepted
 
-用户已授权连续完成内部链路、必要回归和设计，允许新增表。
-保留现有 rule scheduler、137 grade 唯一约束、append-only grade、完成的 Run、
-promotion report 数学和未认证来源的 `not_assessed`。不触碰独立 writer 设计 WIP。
-本切片不启用真实 Provider/人工、默认 all-Run enrollment、普通 Run quota 或 enforcement。
-Provider D1 A 不回答 H09 人工身份/模型/预算，也不回答 H10 根预算。
+The user has been authorized to continuously complete internal links, necessary regressions and designs, and new tables are allowed.
+Preserve existing rule scheduler, 137 grade only constraint, append-only grade, completed Run,
+promotion report `not_assessed` for math and unauthenticated sources. Untouched independent writer design WIP.
+This slice does not enable real provider/manual, default all-Run enrollment, normal run quota or enforcement.
+Provider D1 A does not answer H09 Artificial Identity/Model/Budget, nor H10 Root Budget.
 
-## 模块边界与身份
+## Module boundaries and identity
 
-- Contracts：只读 task/attempt/result DTO，不含 secret、prompt 正文或人类认证旗标。
-- Core domain：窄输入/结果/端口、canonical identity 与状态合同。
-- SQLite：独立158 sidecar migration 和 focused store；不修改历史137。
-- Daemon：独立 task-worker adapter，不替换 deterministic rule callback。
-- UI/报告：本步不接新 renderer、不改变样本计数或 promotion authority。
+- Contracts: Read-only task/attempt/result DTO, without secret, prompt body or human authentication flag.
+- Core domain: narrow input/result/ports, canonical identity and state contracts.
+- SQLite: independent158 sidecar migration and focused store; does not modify history137.
+- Daemon: independent task-worker adapter, does not replace deterministic rule callback.
+- UI/Reporting: This step does not accept new renderers, does not change sample counts or promotion authority.
 
-本基础切片只接收 `model` task；human 不进入自动 dispatch queue，rule 保持原 worker。
-Task 精确绑定 evaluation idempotency identity、graderType、冻结 grader config、
-config artifact byte SHA、repeatOrdinal。同身份重放不增加任务；retry 不改变 ordinal。
-冻结七字段与现报告一致：`graderId/graderVersion/promptDigest/modelId/modelVersion/
-samplingDigest/rubricDigest`。canonical config digest 与 sealed artifact byte SHA 分开。
-本步不向旧报告身份偷偷添加 Provider，也不改 graderVersion 冒充独立 repeat。
-语义 unique 另锁住 `(evaluationId, frozenGraderDigest, repeatOrdinal)`。
-同七字段配置复制成不同 artifactId，或 JSON 键顺序变化而 canonical digest 相同，
-都不能获得同 ordinal 的第二个 task。完整物理 pins 保留历史；不同 pins 的请求拒绝
-identity conflict，不替换原 pin，不把复制配置计成新独立调用。
+This basic slice only receives `model` task; human does not enter the automatic dispatch queue, and the rule remains the original worker.
+Task precise binding evaluation idempotency identity, graderType, frozen grader config,
+config artifact byte SHA, repeatOrdinal. Replaying with the same identity does not add tasks; retry does not change the ordinal.
+The seven frozen fields are consistent with the current report: `graderId/graderVersion/promptDigest/modelId/modelVersion/
+samplingDigest/rubricDigest`. canonical config digest separated from sealed artifact byte SHA.
+This step does not secretly add a Provider to the old reporting identity, nor does it change the graderVersion to pretend to be an independent repeat.
+Semantic unique locks `(evaluationId, frozenGraderDigest, repeatOrdinal)`.
+The same seven-field configuration is copied to a different artifactId, or the JSON key sequence changes but the canonical digest is the same.
+Neither can obtain the second task of the same ordinal. Full physical pins history preserved; requests for different pins rejected
+identity conflict, the original pin is not replaced, and the copied configuration is not counted as a new independent call.
 
-## 状态与调用事实分层
+## State and call fact layering
 
 ```text
 explicit enqueue -> queued -> claim(new Attempt, token, lease, revision)
@@ -49,129 +49,129 @@ explicit enqueue -> queued -> claim(new Attempt, token, lease, revision)
           settlement
 ```
 
-Admission 是 Host 获准开始的 durable 记录，不证明 HTTP 已发送。
-记录后发送前崩溃也保守 unknown。普通 Runtime `runner_started`、调用者声明的
-invocationId/authenticated、sealed digest 都不是实际模型/人工 producer 认证。
+Admission is a durable record that the Host is allowed to start and does not prove that HTTP has been sent.
+Crash before sending after recording is also conservative unknown. Ordinary Runtime `runner_started`, declared by the caller
+Neither invocationId/authenticated nor sealed digest is actual model/artificial producer authentication.
 
-所有准入/完成 SQL 同时校验 exact task/attempt、revision、owner/token、未过期 lease、
-冻结身份与允许状态。旧 worker 不可凭同 owner 恢复权限。独立 task Attempt 不借
-terminal source Run/Attempt/semaphore。未知请求不计成功/失败独立样本，也不计零费用。
-首次 durable admission 返回 `mayDispatch=true`；exact replay 只返回历史记录和
-`mayDispatch=false`，不能因为重放成功再次调用。invocationId 由 Core 首次 mint。
-enqueue 本切片接收既有 completed evaluation，先按原 H08 rule 合同完成后再创建
-独立 repeats；这不延长原 Run，也不占用其额度。
+All admission/completion SQLs also verify exact task/attempt, revision, owner/token, unexpired lease,
+Freeze identity and permission status. Old workers cannot restore permissions with the same owner. Independent task Attempt does not borrow
+terminal source Run/Attempt/semaphore. Unknown requests do not count as independent samples of success/failure and do not count as zero fees.
+The first durable admission returns `mayDispatch=true`; exact replay only returns the history and
+`mayDispatch=false` cannot be called again due to successful replay. invocationId mint for the first time by Core.
+enqueue This slice receives the existing completed evaluation, and then creates it after completing the original H08 rule contract.
+Independent repeats; this does not extend the original Run or take up its credit.
 
-## 原子持久化
+## Atomic persistence
 
-158 新 task、attempt、result sidecars 独立于旧 grade。结果只保存 bounded sealed
-artifact refs 和可选成本/耗时声明；缺值仍 unknown。result、Attempt 和 task 终态在
-同一 own `BEGIN IMMEDIATE` transaction 提交，任何失败完整 rollback。
-事务 BEGIN 失败不得 rollback 调用者事务。exact result replay no-op，冲突 replay 拒绝。
-每个 task result 绑定当前 Attempt/admission/config；不增加旧 grade 或 qualifying observation。
+158 New task, attempt, and result sidecars are independent of the old grade. The result is only saved bounded sealed
+artifact refs and optional cost/time declarations; missing values remain unknown. The final states of result, Attempt and task are in
+Same own `BEGIN IMMEDIATE` transaction commits, any failure complete rollback.
+Transaction BEGIN failure must not rollback the caller transaction. exact result replay no-op, conflict replay rejected.
+Each task result is bound to the current Attempt/admission/config; no old grade or qualifying observations are added.
 
-公开输入仅接收 bounded own-data/plain records；禁止 getter/custom prototype。
-artifact 存储当前会先 parse JSON，本步不宣称具有 preparse 内存上界。
-list/recovery 均 bounded，索引覆盖状态/到期扫描；不读取全历史后固定 overfetch。
-claimable 的 expression index 与 `COALESCE(next_attempt_at,created_at),created_at,id`
-实际排序相匹配，并用精确 schema/index metadata 与 EXPLAIN 回归确认不做临时全队列排序。
-这不等于承诺 SQLite 对任意数据分布都只 examine `limit` 条；返回行上界与内部扫描成本分别说明。
+Public input only accepts bounded own-data/plain records; getter/custom prototypes are prohibited.
+Artifact storage currently parses JSON first, and this step does not claim to have a preparse memory upper limit.
+list/recovery are all bounded, index coverage status/expiration scan; fixed overfetch after not reading the full history.
+claimable expression index with `COALESCE(next_attempt_at,created_at),created_at,id`
+The actual sorting matches and the exact schema/index metadata is used with the EXPLAIN regression to confirm that no temporary full queue sorting is done.
+This does not amount to a promise that SQLite will only examine `limit` items for any data distribution; the upper bound of the returned rows and the internal scan cost are explained separately.
 
-## Worker 与 shutdown
+## Worker and shutdown
 
-Executor 默认为 absent：不 claim、不派发。生产暂不注入 executor或注册此 worker。
-适配器只获得冻结 task/Attempt/artifact refs 和 AbortSignal，不获得广义 mutation Store、
-secret resolver、普通 Runtime或Provider额度。
-worker 独立低优先级本地并发不冒充 batch/day/Provider 预算。
-generic error after admission -> unknown，不自动 retry。
-shutdown 同步关闭后续 admission，再 abort owned active adapter；真实 drain 完成才允许
-关闭 Store。挂起 callback 不可通过 timeout 伪造 idle；取消不证明未发生请求。
-在调用任何 clock/Store callback 之前，Registry 必须先登记 lifetime 和 AbortController，
-避免同步重入 shutdown 漏掉正在准入的任务。configured worker 每次 wake 先处理一页最多100条
-过期 Attempt；缺 executor 或已中止时零读取、零 claim、零 recovery mutation。
-只读 DTO 复制使用私有全树计数：最多2048 nodes、65536字符（含key）、depth12、
-每record64 own enumerable data fields、每字符串2048字符、每key100字符。
-不能通过对外 depth 参数重置预算；getters、toJSON 和自定义 prototype 不执行。
-预算约束复制遍历和输出，不冒充对调用者已构造的巨对象、descriptor 枚举或已有 JSON parse
-提供前置内存硬界；相应更强隔离不是本内部 DTO 切片的已验证能力。
+Executor defaults to absent: no claim or dispatch. Production does not inject executors or register this worker yet.
+The adapter only obtains the frozen task/Attempt/artifact refs and AbortSignal, but does not obtain the generalized mutation Store,
+secret resolver, normal runtime or provider quota.
+Worker independent low priority local concurrency does not compromise batch/day/Provider budget.
+generic error after admission -> unknown, no automatic retry.
+Shutdown synchronously closes subsequent admissions, and then abort owned active adapter; it is allowed only after the real drain is completed
+Close the Store. Suspending callback cannot fake idle through timeout; cancellation does not prove that the request did not occur.
+Before calling any clock/Store callback, the Registry must first register the lifetime and AbortController.
+Prevent synchronous reentry shutdown from missing incoming tasks. Each configured worker wakes up to process one page of up to 100 items.
+Expired Attempt; zero reads, zero claims, zero recovery mutations if executor is missing or aborted.
+Read-only DTO replication uses private full tree count: up to 2048 nodes, 65536 characters (including key), depth12,
+Each record has 64 own enumerable data fields, each string has 2048 characters, and each key has 100 characters.
+The budget cannot be reset via the external depth parameter; getters, toJSON, and custom prototypes are not implemented.
+Budget-constrained copy traversal and output, without impersonating caller-constructed giant objects, descriptor enumerations, or existing JSON parse
+Providing front-of-memory hard bounds; correspondingly stronger isolation is not a proven capability of this internal DTO slice.
 
-首次准入和 active completion 要求 exact task/Attempt revision。只有已经存在的
-matching admission 的 `mayDispatch=false` no-op，或完成结果的 matching historical no-op，
-可以接受紧邻的历史 revision；续租的旧 fence 不得借 replay 获得新 mutation 权限。
+First admission and active completion require exact task/Attempt revision. only existing
+matching admission's `mayDispatch=false` no-op, or matching historical no-op to complete the result,
+Immediate historical revisions can be accepted; old fences that are renewed may not obtain new mutation permissions through replay.
 
-## 验收与保护现有行为
+## Accept and protect existing behavior
 
-临时真实 SQLite/reopen、两连接竞争、同owner ABA、replay/conflict、config/artifact drift、
-四个 crash cuts、unknown 不复活、旧worker晚到、原子 settlement故障 rollback。
-worker验证 absent executor零claim、准入失败零调用、shutdown-before零调用、during signal+
-unknown、hanging drain不冒完成；source terminal Run/Attempt、rule grades、normal quota不变。
-历史 latest->153/latest->136 fixtures先精确移除158overlay，再保留旧SQL/rows/marker严格断言。
-新增 Office reachable leaves需进入 fixed authored required inventory，不伪造正式approvedrow。
-focused Node22/24 -> Core/Daemon full -> workspace types -> 独审 -> source manifest/local save。
-这些都不替代真实模型、macOS新包或正式Office native approval。
+Temporary real SQLite/reopen, two connection competition, same owner ABA, replay/conflict, config/artifact drift,
+Four crash cuts, unknown not resurrected, old workers arriving late, atomic settlement failure rollback.
+Worker verification absent executor zero claim, admission failure zero call, shutdown-before zero call, during signal+
+unknown and hanging drain are not completed; source terminal Run/Attempt, rule grades and normal quota remain unchanged.
+History latest->153/latest->136 fixtures first remove 158overlay accurately, and then retain the old SQL/rows/marker strict assertion.
+Newly added Office reachable leaves need to enter the fixed authored required inventory and do not forge an official approved row.
+focused Node22/24 -> Core/Daemon full -> workspace types -> independent review -> source manifest/local save.
+None of this replaces real mockups, new macOS packages, or official Office native approval.
 
-## 本切片开始时的四项生产启用门槛
+## Four production enablement thresholds at the start of this slice
 
-1. 可信 adjudicator source/identity/scope与纠正撤回政策。
-2. Provider/model/prompt/sampling/rubric及允许数据。
-3. batch/day预算与独立Provider quota。
-4. explicit suite/case/corpus enrollment和terminal原子enqueue来源。
+1. Trusted adjudicator source/identity/scope with corrective withdrawal policy.
+2. Provider/model/prompt/sampling/rubric and allowed data.
+3. Batch/day budget and independent Provider quota.
+4. Explicit suite/case/corpus enrollment and terminal atom enqueue sources.
 
-本步内部 task/claim/recovery 无新增未决选择。开始时上述选择未答；以下后续决定覆盖政策输入，
-不把政策授权误记为 producer 已接通或可以省掉验收。
+There are no new pending options for task/claim/recovery in this step. The above selection is not answered at the beginning; the following subsequent decisions override the policy input,
+Do not mistakenly record the policy authorization as the producer has been connected or the acceptance can be omitted.
 
-### 2026-10-10 用户后续决定与下一切片
+### 2026-10-10 User's subsequent decision and next slice
 
-用户实际答复（不是推荐自动提交）：仅专用 QA 案例与脱敏产物；人工来源为 Host 验证的
-本地用户显式提交，保留纠正/撤回历史；Provider/模型和每批/每日预算委托实施者决定。
-这覆盖了数据与人工政策选择，不等于 producer、quota、enrollment 已实现或已验收。
+Actual user response (not recommended automatic submission): only dedicated QA cases and desensitization products; manual sources are Host verified
+Explicit submission by local users, keeping correction/retraction history; Provider/model and per-batch/daily budgets are delegated to implementers.
+This covers data and manual policy selection, and does not mean that producer, quota, and enrollment have been implemented or accepted.
 
-初始小批量政策：一批最多3个真实 transport request attempt，任意连续24小时最多12个。
-使用滚动窗口而非自然日，避免跨午夜短时连续派发两倍额度；Host clock回退不能提前释放消耗。
-初版限一个固定隔离 QA workspace 的稳定 budget namespace，不宣称 machine-global 多库配额；
-配置、Provider、密钥 rotation 与重启不能重置同一 namespace/day 的额度。初版 SDK/Host/transport
-隐式 retry 全关；未来重试每个真实请求都必须另领 slot，不能按 logical invocation 幂等复用。
-现有 Pi invocation receipt 只观察 logical stream，不证明 HTTP dispatch，也不作为新配额准入。
-须在 dispatch 前原子预留，独立于普通 Run 配额；retry/SDK自动请求不能绕过调用预算。
-每次 input 先按包含 system/rubric/schema/artifact 的完整 prepared/wire body 估算不超过8k，
-另设最终 JSON UTF-8 serialized bytes 最大32768的硬界；没有可信 tokenizer 时必须标 estimated，
-不宣称 token 硬上限，不仅限制 rubric/candidate 某一段而遗漏协议开销。
-output1k要真实 wire `max_tokens/max_output_tokens` 固定且验证 Provider 支持，不能被SDK override。
-Pi sampling params 在最后阶段能覆盖上限，所以校验必须发生于最终 onPayload/wire body，
-包括所用 Provider 对 reasoning/output 的参数语义。当前 SDK 缺 usage 时默认0；只有原始
-Provider usage 字段确实存在且有效才能记为测得用量，不能把 SDK 默认0当真实零耗费。
-admission 后 crash/abort 的未知调用不得作为未调用返还额度；费用缺可信计价保留 unknown，
-不能把 token/call 上界冒充金额上界。后续实现先验证 Provider 真实价源与模型能力；
-不虚构费用数字，不静默切 Provider 或把 secret 写进 task/config/report。
-独立 lane 初版仅本地 Host-managed inflight=1；真实 callback drain 前不释放。admitted crash/
-unknown 先 quarantine 该 QA lane，由 Host 显式核销；TTL不能证明远端请求已经结束。
-人工纠正/撤回不返还已发生请求消耗，quota与taskadmission必须同一own事务，结果/用量/terminal
-结算同样原子；多个worker的余额读取不是权限。初版不支持多workspace分散额度或跨库伪原子。
+Initial small batch policy: a maximum of 3 real transport request attempts in one batch, and a maximum of 12 in any consecutive 24 hours.
+Use a rolling window instead of a natural day to avoid the short-term continuous distribution of twice the quota across midnight; the Host clock rollback cannot release consumption in advance.
+The first version is limited to a stable budget namespace with a fixed isolation QA workspace, and does not declare machine-global multi-repository quotas;
+Configuration, provider, key rotation and restart cannot reset the quota of the same namespace/day. First version SDK/Host/transport
+Implicit retry is all turned off; each real request to be retried in the future must obtain a new slot, and cannot be reused idempotently according to logical invocation.
+The existing Pi invocation receipt only observes the logical stream, does not prove HTTP dispatch, and does not serve as a new quota admission.
+Must be reserved atomically before dispatch, independent of ordinary Run quota; retry/SDK automatic requests cannot bypass the calling budget.
+Each input is first estimated to be no more than 8k based on the complete prepared/wire body containing system/rubric/schema/artifact.
+In addition, the final JSON UTF-8 serialized bytes is set to a maximum hard limit of 32768; when there is no trusted tokenizer, it must be marked estimated.
+Not declaring a token hard cap not only limits rubric/candidate to a certain section but also misses protocol overhead.
+output1k must be real wire `max_tokens/max_output_tokens` fixed and verified to be supported by Provider and cannot be overridden by SDK.
+Pi sampling params can cover the upper limit in the final stage, so verification must occur in the final onPayload/wire body,
+Includes argument semantics for reasoning/output using the Provider. When the current SDK lacks usage, it defaults to 0; only the original
+Only when the Provider usage field exists and is valid can it be recorded as measured usage. The SDK default of 0 cannot be regarded as real zero consumption.
+Unknown calls of crash/abort after admission shall not be returned as uncalled credits; fees are retained as unknown if there is no trusted pricing.
+You cannot pretend that the token/call upper bound is an amount upper bound. Subsequent implementation will first verify the Provider's real price source and model capabilities;
+Do not make up cost figures, do not silently cut providers or write secrets into task/config/report.
+The first version of independent lane only has local Host-managed inflight=1; it is not released before the real callback drain. admitted crash/
+unknown quarantines the QA lane first and explicitly cancels it by the Host; TTL cannot prove that the remote request has ended.
+Manual correction/withdrawal does not refund the request consumption that has occurred. Quota and taskadmission must be the same own transaction, result/usage/terminal
+Settlement is also atomic; balance reading across multiple workers is not a permission. The first version does not support distributed quotas across multiple workspaces or cross-database pseudo-atoms.
 
-Provider/model 先核对现有专用 QA 的有效配置，再冻结一次批次快照；变化必须新 config/revision，
-旧任务不能借新密钥/模型的观察或额度。新手工/模型 producer 仍需真实调用来源、取消与恢复、
-已冻结报告身份，以及将当前 unverified 声明与可信 producer facts 分开。
-仅管理 capability/CSRF、teammate ID、用户名或请求 `authenticated=true` 都不是人类身份。
-Host 要验证本地用户的显式提交来源、作用域、请求绑定与时效，纠正/撤回追加而非覆盖旧事实。
+Provider/model first checks the valid configuration of the existing dedicated QA, and then freezes the batch snapshot; changes must create a new config/revision,
+Old tasks cannot borrow observations or credits for new keys/models. New manual/model producers still need to actually call the source, cancel and restore,
+Reporting identities have been frozen, and current unverified claims separated from trusted producer facts.
+Merely managing capability/CSRF, teammate ID, username, or request `authenticated=true` is not a human identity.
+The Host should verify the local user's explicit submission origin, scope, request binding and aging, and correct/undo appends instead of overwriting old facts.
 
-只读核实：现有 IPC sender、management token/CSRF/Origin、remote P256 都不能证明自然人；
-macOS `deviceOwnerAuthentication` helper 有源码，但当前 composition 未注入 native bridge，
-而且旧 locked-control intent 绑定 active Run/CU，不适用于 terminal evaluation。不可当现成能力。
-完整新链路须包含 human 专用 Main ingress、一次性 payload-bound Host intent、OS 用户确认及
-append-only adjudication/correction/revoke；OS不可用/取消/超时不能 fallback成令牌认证。
-intent 消费、head revision CAS、事件与持久 audit 同一事务；SSE只commit后通知。
-仅单个显式登记 QA case、脱敏 pins 和当前 desktop/daemon epoch；不开放 Agent/MCP/Mobile/
-通用HTTP/跨workspace/批量人工提交。锁屏、重启、用户/epoch变更使未消费意图失效。
-只读反馈可保存为 `local_owner_explicit_submission`，但不能冒 `humanEvidenceAuthenticated=true`；
-已认证人工样本必须真实 OS确认与同一最终 payload 绑定，不能只实现表面提交按钮。
+Read-only verification: The existing IPC sender, management token/CSRF/Origin, and remote P256 cannot prove natural persons;
+macOS `deviceOwnerAuthentication` helper has source code, but the current composition is not injected into the native bridge.
+Moreover, the old locked-control intent is bound to active Run/CU and is not suitable for terminal evaluation. It cannot be regarded as a ready-made ability.
+The complete new link must include human-specific Main ingress, one-time payload-bound Host intent, OS user confirmation and
+append-only adjudication/correction/revoke; OS unavailability/cancellation/timeout cannot fallback to token authentication.
+Intent consumption, head revision CAS, event and persistent audit are the same transaction; SSE only notifies after commit.
+Only a single explicit registration of QA case, desensitization pins and current desktop/daemon epoch; Agent/MCP/Mobile/ is not open
+Universal HTTP/cross-workspace/batch manual submission. Locking the screen, restarting, and user/epoch changes invalidate unconsumed intentions.
+Read-only feedback can be saved as `local_owner_explicit_submission`, but not `humanEvidenceAuthenticated=true`;
+The authenticated artificial sample must be confirmed by the real OS and bound to the same final payload, and cannot only implement a superficial submit button.
 
-QA enrollment 必须明确 suite/case/artifact scope 且原子准入，不默认 all-Run、不读取日常私有
-workspace/channel 内容；完成事件与显式 enrollment 需共同满足才创建独立任务。
-模型与人工 producer 还未启用，四项旧 pending 以本后续决定为政策输入继续实现，不重复问已答项。
+QA enrollment must specify the suite/case/artifact scope and provide atomic access. It does not default to all-Run and does not read daily private information.
+workspace/channel content; completion events and explicit enrollment need to be satisfied together to create independent tasks.
+The model and manual producer have not yet been activated, and the four old pending decisions will continue to be implemented with this follow-up decision as the policy input, without repeating the questions and answers.
 
-### 160 内部接线后的当前边界
+### 160 Current boundary after internal wiring
 
-人工Main/native/privateDaemon/原子Core审计已经实现，读回与失响应恢复也已接通。
-详见[160实施检查点](../../maintenance/records/evaluation/evaluation-human-evaluation-checkpoint-2026-10-10.md)；它不等于可见QA表单、
-真实OS认证或整个H09完成。只对明确enrollment和脱敏pins开放，H10根预算仍独立未答。
-已COMMIT事实不因Main锁屏/owner失效回滚；失效回复不给成功或快照，只读exact intent核对，
-不借HTTP abort宣称服务端未提交、不自动再次请求认证或提交。
+Manual Main/native/privateDaemon/atomic Core auditing has been implemented, and readback and unresponsive recovery have also been enabled.
+See [160 Implementation Checkpoint](../../maintenance/records/evaluation/evaluation-human-evaluation-checkpoint-2026-10-10.md) for details; it is not equal to the visible QA form,
+Real OS certification or complete H09. Only open to clear enrollment and desensitization pins, H10 root budget is still independent and unanswered.
+The COMMIT fact will not be rolled back due to Main lock screen/owner failure; failure reply will not be given with success or snapshot, and only read exact intent verification.
+Do not use HTTP abort to declare that the server has not submitted, and do not automatically request authentication or submission again.

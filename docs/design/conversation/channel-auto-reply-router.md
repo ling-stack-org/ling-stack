@@ -227,9 +227,9 @@ render the value, describe it through the Ling Agent model:
 
 | Storage value | User-facing copy |
 | --- | --- |
-| `mentions_only` | Only when mentioned / 仅 @ 时交给 Ling |
-| `default_teammate` | Preferred specialist context / 首选专业队友参考 |
-| `auto_route` | Ling Agent decides / Ling Agent 自动判断 |
+| `mentions_only` | Only when mentioned / handed to Ling only when @ |
+| `default_teammate` | Preferred specialist context / Preferred professional teammate reference |
+| `auto_route` | Ling Agent decides / Ling Agent automatic judgment |
 
 Do not show "auto route", "selector", "router", "not auto-replied", "why no reply",
 "direct workflow proposal", or "why this handling" as ordinary user-facing configuration

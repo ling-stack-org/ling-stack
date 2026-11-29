@@ -1,45 +1,45 @@
-# Ling UI 2.0 官方主题系统
+# Ling UI 2.0 official theme system
 
 ## Product Model
 
-Ling 的最小外观单元是官方内置 Theme Pack。当前共 6 套：`ling-light`、`ling-dark` 是经典工作区主题；`ling-breeze`、`ling-ocean`、`ling-night`、`ling-journey` 是场景主题。远行问剑使用整合静态母图；新 Core IP 和启动动画暂停，项目保留原 Logo。System 是选择策略，不是第三个主题。
+Ling's smallest appearance unit is the official built-in Theme Pack. There are currently 6 sets in total: `ling-light`, `ling-dark` are classic workspace themes; `ling-breeze`, `ling-ocean`, `ling-night`, `ling-journey` are scene themes. Journey to the Sword uses integrated static master images; the new Core IP and startup animation are paused, and the project retains the original logo. System is the selection strategy, not the third theme.
 
-主题可以改变语义 token、已批准的组件圆角/边界/局部阴影/材质、官方 scene metadata 和表现强度；控件高度、命中区域、布局、组件结构、Logo、图标、业务文案、键盘行为和业务状态机保持稳定。
+Theme can change semantic tokens, approved component fillets/borders/local shadows/materials, official scene metadata and performance intensity; control height, hit area, layout, component structure, logo, icon, business copy, keyboard behavior and business state machine remain stable.
 
 ## Authoritative Contracts
 
-1. [官方主题产品模型](01-独立主题包产品模型.md)
-2. [主题 Schema 与 Token](02-主题包Schema与Token合同.md)
-3. [官方主题资源与安全](05-主题资源导入与安全.md)
-4. [主题注册表与运行时切换](../architecture/07-主题注册表与运行时切换.md)
-5. [图标与主题控件](../components/05-图标与主题控件.md)
-6. [官方场景主题、背景与交互动效统一设计](../../theme-background-motion-contract.md)
-7. [Ling 远行问剑 UI 视觉适配实施方案](../../../platform/plans/ling-journey-ui-adaptation-implementation-plan.md)
-8. [阅读保护、播放与构图偏好](../../plans/theme-background-hardening-plan.md)
-9. [共享组件外观、主题制作与新模块接入](../../component-theme-presentation.md)
+1. [Official theme product model](01-standalone-theme-package-product-model.md)
+2. [Theme Schema and Token](02-theme-package-schema-and-token-contract.md)
+3. [Official Theme Resources and Security](05-theme-asset-import-and-security.md)
+4. [Theme Registry and Runtime Switching](../architecture/07-theme-registry-and-runtime-switching.md)
+5. [Icons and Theme Controls](../components/05-icons-and-theme-controls.md)
+6. [Unified design of official scene theme, background and interactive effects](../../theme-background-motion-contract.md)
+7. [Ling Yuanxingwenjian UI visual adaptation implementation plan](../../../platform/plans/ling-journey-ui-adaptation-implementation-plan.md)
+8. [Reading protection, playback and composition preferences](../../plans/theme-background-hardening-plan.md)
+9. [Shared component appearance, theme production and new module access](../../component-theme-presentation.md)
 
-## 新主题与新模块的开发入口
+## Development entrance for new themes and new modules
 
-- 制作新主题：先提交背景与组件外观矩阵，再更新 typed manifest、registry、受管资源与共享主题 CSS 参数；完整语义 token 不能缺省，组件参数可沿用通用默认值。
-- 开发新组件：优先复用共享库；新增外观能力必须有组件参数、完整默认值、唯一消费入口和状态/可访问性验证，不能让主题反过来修改组件内部结构。
-- 开发新模块：模块设计必须说明共享组件复用、参数所有权、背景表面策略和全部内置主题的验收方式；Feature 只消费参数，不按具体主题写分支或覆盖共享外观。
-- 精确参数和步骤集中维护在[共享组件合同](../../component-theme-presentation.md)。组件外观参数目前是应用内 CSS 合同，不能任意追加到 manifest/JSON，也不开放用户自定义 CSS。
+- Make a new theme: Submit the background and component appearance matrix first, then update the typed manifest, registry, managed resources and shared theme CSS parameters; the complete semantic token cannot be defaulted, and the component parameters can use the common default values.
+- Develop new components: Prioritize reuse of shared libraries; new appearance capabilities must have component parameters, complete default values, unique consumption entrances and status/accessibility verification, and the theme cannot be used to modify the internal structure of the component.
+- Develop new modules: The module design must explain the reuse of shared components, parameter ownership, background surface strategies, and acceptance methods for all built-in themes; Feature only consumes parameters and does not write branches according to specific themes or cover shared appearances.
+- The precise parameters and steps are maintained centrally in [Shared Component Contract](../../component-theme-presentation.md). Component appearance parameters are currently in-app CSS contracts and cannot be appended to manifest/JSON arbitrarily, and user-defined CSS is not allowed.
 
 ## Current Boundary
 
-- 主题来源只有应用内置；产品不提供主题包导入、重新导入、修复、删除或 Theme Studio 生成入口。
-- 历史 local-import / local-generated 数据保留但不作为可继续扩展的产品能力；历史选择按颜色模式回退到官方浅色或深色主题。
-- 官方场景主题由 tokens、scene metadata、Presentation Profile 和应用内场景资源组成。
-- 所有主题与模块的组件外观由[共享组件合同](../../component-theme-presentation.md)拥有；Night/Ocean/Journey 的具体矩阵在该合同维护，Journey 原方案保留历史与背景适配边界。不允许业务组件读取主题 ID。
-- 自定义背景是独立用户偏好：支持本地静态图片、MP4/WebM 动态壁纸；可见度、横纵焦点与暂停按主题保存。首页与工作页共用连续背景，工作页可见度上限 45%；正文实底、布局透明。播放与构图读取[本轮合同](../../plans/theme-background-hardening-plan.md)，导入与发布读取[实施方案](../../../platform/plans/full-window-theme-background-implementation-plan.md)和[验收矩阵](../../../platform/plans/full-window-theme-background-acceptance-matrix.md)。
-- Desktop `appData` 存储、原子发布、typed IPC、packaged restart 和跨平台证据仍由 Desktop 发布与背景验收管理。
+- The theme source is only built-in within the application; the product does not provide theme package import, re-import, repair, deletion or Theme Studio generation entrance.
+- Historical local-import / local-generated data is preserved but is not available as a continuously extensible product capability; historical selection falls back to the official light or dark theme by color mode.
+- The official scene theme consists of tokens, scene metadata, Presentation Profile and in-app scene resources.
+- The component appearance of all themes and modules is owned by the [Shared Component Contract](../../component-theme-presentation.md); the specific matrix of Night/Ocean/Journey is maintained in this contract, and the original Journey scheme retains the history and background adaptation boundaries. Business components are not allowed to read the topic ID.
+- Customized backgrounds are independent of user preferences: support local static images, MP4/WebM dynamic wallpapers; visibility, horizontal and vertical focus and pause are saved by theme. The homepage and work pages share a continuous background, and the maximum visibility of the work pages is 45%; the main text is solid and the layout is transparent. Playback and composition reading [Current Contract](../../plans/theme-background-hardening-plan.md), import and release reading [Implementation Plan](../../../platform/plans/full-window-theme-background-implementation-plan.md) and [Acceptance Matrix](../../../platform/plans/full-window-theme-background-acceptance-matrix.md).
+- Desktop `appData` storage, atomic releases, typed IPC, packaged restart, and cross-platform evidence are still managed by Desktop releases and background acceptance.
 
 ## Ownership
 
-- `@ling-stack/ui-react`：types、validator、built-ins、scene renderer、registry、token mapping、Profile registry。
-- Web/Desktop adapter：持久化、首帧 bootstrap、系统外观和受管用户背景资源。
-- Feature：只消费 semantic/component variables 与共享视图模型，负责业务布局，不读取 manifest 或主题 ID，不遮蔽共享组件外观参数。
+- `@ling-stack/ui-react`: types, validator, built-ins, scene renderer, registry, token mapping, Profile registry.
+- Web/Desktop adapter: persistence, first-frame bootstrap, system appearance and managed user background resources.
+- Feature: Only consumes semantic/component variables and shared view models, is responsible for business layout, does not read manifest or theme ID, and does not obscure shared component appearance parameters.
 
 ## Evidence
 
-主题行为按 [UI2 验收规范](../03-UI2.0验收总规范.md)、[官方场景主题与背景验收矩阵](../../../platform/plans/full-window-theme-background-acceptance-matrix.md)和 [Desktop 发布清单](../release/01-Desktop跨平台发布验收清单.md)验证。截图、hash 和逐次测试数字不在本目录维护。
+Theme behavior is verified against the [UI2 Acceptance Specifications](../03-ui-acceptance-standard.md), [Official Scenario Theme and Background Acceptance Matrix](../../../platform/plans/full-window-theme-background-acceptance-matrix.md), and [Desktop Release Checklist](../release/01-desktop-cross-platform-release-acceptance-checklist.md). Screenshots, hashes and test-by-test numbers are not maintained in this directory.

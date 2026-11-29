@@ -1,14 +1,14 @@
-# 会话授权入口简化
+# Simplified session authorization entry
 
-## 产品契约
+## product contract
 
-普通对话、频道和队友私聊的输入区只提供一个审批入口，选择请求审批、帮我审批或完全访问；不展示独立的“工作区写入”按钮或权限预设菜单。选择完全访问须经当前会话确认，取消不改变授权；离开完全访问恢复此前受限访问范围。运行期间权限控制锁定。
+The input areas for ordinary conversations, channels, and teammate private chats only provide one approval entrance, with options to request approval, help me approve, or full access; no independent "workspace write" button or permission preset menu is displayed. Selecting full access must be confirmed by the current session, canceling does not change the authorization; leaving full access restores the previously restricted access range. Access control is locked during runtime.
 
-设置中的高级沙箱配置负责文件访问边界，审批入口不改变受限沙箱的范围。设置可选择只读或完全访问，并可重置为默认受限沙箱；默认沙箱的说明须明确项目目录内可修改、命令仍需审批。完全访问不得绕过系统权限、Host 拒绝规则或独立审批。当前项目目录内的受限写入是执行策略，不作为独立预设选项。已保存数据不要求迁移兼容，但运行时仍须维持现行安全边界和明确的完全访问确认。
+The advanced sandbox configuration in settings is responsible for file access boundaries, and approval entries do not change the scope of the restricted sandbox. The settings can be selected as read-only or full access, and can be reset to the default restricted sandbox; the description of the default sandbox must make it clear that modifications can be made in the project directory, and commands still need to be approved. Full access must not bypass system permissions, host deny rules, or independent approvals. Restricted writing within the current project directory is an enforcement policy and not a standalone default option. Saved data does not require migration compatibility, but must still maintain current security boundaries and explicit full access confirmation at runtime.
 
-## 实施与验收
+## Implementation and acceptance
 
-1. 统一三种输入区的授权入口，移除多余预设菜单及相关无效回调。
-2. 复核设置、权限摘要、无障碍名称与提示，确保不向用户显示“工作区写入”选项；高级设置继续提供必要的文件访问控制。
-3. 覆盖三种会话的入口数量、审批切换、取消和确认完全访问、退出完全访问后的权限范围及请求内容；检查设置和权限摘要。
-4. 在内置浏览器实测普通对话与设置，验证无多余入口并检查控制台；执行 Web 类型、lint 和针对性回归。
+1. Unify the authorization entrances for the three input areas, and remove redundant default menus and related invalid callbacks.
+2. Review settings, permission summaries, accessibility names, and prompts to ensure the Workspace Write option is not presented to users; advanced settings continue to provide necessary file access control.
+3. Covers the number of entrances, approval switching, cancellation and confirmation of full access, permission scope and request content after exiting full access for three types of sessions; check settings and permission summary.
+4. Test common conversations and settings in the built-in browser to verify there are no redundant entries and check the console; perform web typing, lint, and targeted regressions.

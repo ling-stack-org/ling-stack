@@ -482,9 +482,9 @@ Plugin Manager.
   uninstall cleanup, and compatibility checks.
 - Consider marketplace only after the security model has production evidence.
 
-## 2026-11-17 P0 表格与壳层视觉收口
+## 2026-11-17 P0 Table and shell visual closing
 
-Plugin Manager 继续使用紧凑 Header、筛选和内部滚动表格。无滚动内容时，表格正文不预留固定滚动条宽度，右侧铺满可用空间；只有实际溢出时才出现原生滚动条。左侧导航底部操作区不增加额外横线，避免用重复边界制造视觉噪声。
+Plugin Manager continues to use compact headers, filters, and internal scrolling tables. When there is no scrolling content, the table body does not reserve a fixed scroll bar width, and the right side is filled with available space; the native scroll bar only appears when it actually overflows. No additional horizontal lines are added to the bottom operation area of the left navigation to avoid creating visual noise with repeated borders.
 
 ## Test Plan
 

@@ -19,13 +19,13 @@ v3.9.1 note: this document defines only the pure, display-only batch projection.
 canonical owner is `ConversationTimeline`; `ConversationWorkCell` is a pre-v3.7
 migration input and must not remain as a production renderer or summary owner.
 
-实现映射固定为：durable action → canonical atomic item →
-`commandBatch`/`explorationBatch` display wrapper。任何 batch header、membership 或
-disclosure 都不能写回 `conversation_items`，也不能被 TerminalReport、fan-in 或
-`contextSegmentId` 读取。
+The implementation mapping is fixed as: durable action → canonical atomic item →
+`commandBatch`/`explorationBatch` display wrapper. any batch header, membership or
+disclosure cannot be written back to `conversation_items`, nor can it be used by TerminalReport, fan-in or
+`contextSegmentId` Read.
 
-batching 只接收 `TimelineSnapshot` 的 atomic items；`TimelineSourceSnapshot` 仍由
-evidence fold/projector 负责，不能被 UI 直接读取或按可见行数重新分组。
+batching only receives atomic items of `TimelineSnapshot`; `TimelineSourceSnapshot` is still used by
+The evidence fold/projector is responsible and cannot be read directly by the UI or regrouped by the number of visible rows.
 
 ## 1. Purpose
 

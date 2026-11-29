@@ -4,7 +4,7 @@
 
 - [Ling Design System](../clients/ling-design-system.md)
 - [AI Teammate Private Workspace](ai-teammate-private-workspace.md)
-- [Ling UI 2.0 整体升级方案](../clients/ui/00-UI2.0整体升级方案.md)
+- [Ling UI 2.0 overall upgrade plan](../clients/ui/00-ui-overall-upgrade-plan.md)
 - [Global Feedback Toast System](../platform/global-feedback-toast-system.md)
 
 ## Summary

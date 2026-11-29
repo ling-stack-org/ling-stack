@@ -214,8 +214,8 @@ paths.
 
 ## Assumptions
 
-- "归档会话" means archive conversation threads, not channel work threads.
-- "归档队友" means hide from the sidebar while preserving teammate data and chat
+- "Archive conversation" means archive conversation threads, not channel work threads.
+- "Archive teammate" means hide from the sidebar while preserving teammate data and chat
   history.
 - Settings is the correct restore surface.
 - Desktop Web is the acceptance target for this slice.

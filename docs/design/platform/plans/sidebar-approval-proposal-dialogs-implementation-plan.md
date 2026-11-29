@@ -5,7 +5,7 @@ Owner: Web AppShell, conversation surfaces, and approval presentation
 
 ## Owning Contracts
 
-- [AppShell, Sidebar, and Global Navigation](../../clients/ui/modules/01-AppShell与全局导航.md)
+- [AppShell, Sidebar, and Global Navigation](../../clients/ui/modules/01-app-shell-and-global-navigation.md)
 - [Runtime Approval Dialog Detailed Design](../inline-runtime-approval-detailed-design.md)
 - [Conversation Surface Contract](../../conversation/conversation-surface-contract.md)
 - [Ling Agent Operation Cell UI](../../agents/ling-agent-operation-cell-ui.md)

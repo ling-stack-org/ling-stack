@@ -30,34 +30,34 @@ boundary and security review is complete.
 ## Locked Decisions
 
 - Mobile is a React Native app under `apps/mobile`, using an Expo development build unless
-  the native secure-key spike proves Expo cannot meet the release security requirements.
+ the native secure-key spike proves Expo cannot meet the release security requirements.
 - D12 provides Ling Server enrollment and signaling, direct WebRTC paths and
-  encrypted TURN fallback. The Gateway receives typed traffic through a private
-  transport adapter. [D12 connectivity](../ling-server-connectivity.md)
+ encrypted TURN fallback. The Gateway receives typed traffic through a private
+ transport adapter. [D12 connectivity](../ling-server-connectivity.md)
 - Remote Gateway runs in the daemon process on a separate listener and receives a narrow
-  service facade; it never mounts the general daemon router.
+ service facade; it never mounts the general daemon router.
 - V1 permits synchronized list/open/read and plain-text send for channels, normal
-  conversations, and teammate-direct conversations.
+ conversations, and teammate-direct conversations.
 - Mobile text is tagged `sourceSurface=mobile` and capped at `conversation_comment`: a
-  tool-disabled conversational reply is allowed, but workflow/proposal auto-start is not.
+ tool-disabled conversational reply is allowed, but workflow/proposal auto-start is not.
 - V1 includes a redacted, conversation-scoped approval surface using `allow_once`/`deny`
-  over the existing durable approval; critical/sensitive approval and policy changes stay
-  PC-only.
+ over the existing durable approval; critical/sensitive approval and policy changes stay
+ PC-only.
 - V1 includes local-draft normal/direct start, server-default basic channel creation, and
-  additive existing-teammate membership. Creating/configuring an AI teammate remains
-  PC-only.
+ additive existing-teammate membership. Creating/configuring an AI teammate remains
+ PC-only.
 - V1 excludes run control, attachments, files, terminal, broad settings, providers,
-  tools, secrets, persistent grants, and Computer Use.
+ tools, secrets, persistent grants, and Computer Use.
 - V1 includes a minimal `My` page for synced user identity, device-local appearance,
-  paired-PC status, and confirmed unpair; it does not expose the PC settings center.
+ paired-PC status, and confirmed unpair; it does not expose the PC settings center.
 - One PC has one active phone and one authenticated session.
 - Production authentication uses a hardware/OS-keystore P-256 device key and fresh
-  challenge-response; there is no long-lived bearer token.
+ challenge-response; there is no long-lived bearer token.
 - Message retry safety is backed by a durable daemon receipt transaction, not Gateway
-  memory.
+ memory.
 - Mobile imports no `apps/web` or `conversation-ui-react` code.
 - Final visual convergence follows
-  [Mobile Conversation UI 2.0 Detailed Design](../mobile-conversation-ui2-detailed-design.md).
+ [Mobile Conversation UI 2.0 Detailed Design](../mobile-conversation-ui2-detailed-design.md).
 
 ## Mobile V1 Development Cut
 
@@ -84,42 +84,42 @@ claiming that the Android release-security gate is complete.
 ### V1 Definition of Done
 
 - An unpaired phone scans the PC QR, verifies the pinned Gateway identity, waits for the
-  PC owner to accept, and stores a non-exportable device key.
+ PC owner to accept, and stores a non-exportable device key.
 - A paired launch enters one activity-sorted conversation index covering `channel`,
-  `conversation`, and `teammate_direct`.
+ `conversation`, and `teammate_direct`.
 - The phone reads bounded history, receives ordered live changes, reconnects after PC
-  sleep/network change, and performs a full resync after a stale or missing event range.
+ sleep/network change, and performs a full resync after a stale or missing event range.
 - Plain-text send works for all three conversation kinds under a server-owned
-  `conversation_comment` authority ceiling. Mobile cannot select a path, provider, model,
-  teammate route, tool, permission, attachment, approval, or workflow action.
+ `conversation_comment` authority ceiling. Mobile cannot select a path, provider, model,
+ teammate route, tool, permission, attachment, approval, or workflow action.
 - Retry reuses the same durable `commandId`; a network failure after commit cannot create
-  a second visible message or a second AI work unit.
+ a second visible message or a second AI work unit.
 - When the target already owns an active reply/run, V1 returns `conversation_busy` and
-  keeps the draft/retry action visible. It does not queue, interrupt, or start parallel
-  hidden work.
+ keeps the draft/retry action visible. It does not queue, interrupt, or start parallel
+ hidden work.
 - Unread state is not a phone-only approximation. The daemon owns one read cursor per
-  local user and conversation; PC and Mobile update it through narrow application
-  services and converge through the normal projection stream.
+ local user and conversation; PC and Mobile update it through narrow application
+ services and converge through the normal projection stream.
 - `My` supports profile read, display-name update, bounded avatar update, device-local
-  Light/Dark/System appearance, paired-PC status, and confirmed unpair.
+ Light/Dark/System appearance, paired-PC status, and confirmed unpair.
 - PC `Settings -> Device -> Mobile Access` can enable/disable, generate/rotate the QR,
-  confirm/reject, inspect reachability, and revoke the single paired phone.
+ confirm/reject, inspect reachability, and revoke the single paired phone.
 - Native screens match the Mobile UI 2.0 design at 320 pt and 390 pt widths, support
-  200% text scaling, and import no DOM/Web component or CSS.
+ 200% text scaling, and import no DOM/Web component or CSS.
 - Mobile renders message bodies through the shared `conversation-ui-core` semantic parser
-  with native components, preserving author, structure, status, ordering, and streaming.
+ with native components, preserving author, structure, status, ordering, and streaming.
 - Pending approvals tied to allowed conversations are projected through bounded redacted
-  summaries; eligible decisions use the same shared durable resolver as PC.
+ summaries; eligible decisions use the same shared durable resolver as PC.
 - Atomic first-decision-wins prevents PC/Mobile approval races from overwriting a result.
 - A normal/direct conversation begins with its first message; basic channel creation and
-  additive existing-teammate membership use server-owned defaults and durable idempotency.
+ additive existing-teammate membership use server-owned defaults and durable idempotency.
 
 ### Explicit V1 Boundary
 
 Included through independently removable capabilities:
 
 - synchronized conversation list/detail/send/read/profile plus shared native message
-  semantics;
+ semantics;
 - redacted pending approvals and eligible `allow_once`/`deny` decisions;
 - local-draft normal/direct start with atomic first-message creation;
 - basic channel creation from server defaults and additive existing-teammate membership.
@@ -127,14 +127,14 @@ Included through independently removable capabilities:
 Deferred even when matching PC components already exist:
 
 - search, rename/archive/delete, attachments, files, terminal, run control, Computer Use,
-  settings center, theme packages, language/response settings, and rich notification
-  content;
+ settings center, theme packages, language/response settings, and rich notification
+ content;
 - creating/configuring AI teammates, channel member removal/default/replace-all,
-  provider/model/runner/tool/skill/MCP/memory/permission settings;
+ provider/model/runner/tool/skill/MCP/memory/permission settings;
 - `Always allow`, approval policy/preset edits, persistent grants, critical/sensitive
-  Mobile approval, arbitrary path grants, and broad execution control;
+ Mobile approval, arbitrary path grants, and broad execution control;
 - reliable background push without an APNs-capable service, multiple phones/PCs, cloud
-  relay, public port forwarding, and offline mutations.
+ relay, public port forwarding, and offline mutations.
 
 ## Executable Milestones
 
@@ -160,13 +160,13 @@ Modules:
 Work:
 
 1. Upgrade React Native from `0.86.0` to Expo 57's required `0.86.2` and regenerate the
-   lockfile once.
+ lockfile once.
 2. Preserve the secure-device-key spike as a developer diagnostics screen or test harness;
-   do not leave it as the production app root.
+ do not leave it as the production app root.
 3. Record the required contract/protocol/core/Mobile suites and acceptance semantics; keep
-   individual run counts in CI artifacts.
+ individual run counts in CI artifacts.
 4. Add only the native dependencies required by the locked screens: navigation, QR/camera,
-   safe local preferences/drafts, and virtualized list support. Do not add a Web renderer.
+ safe local preferences/drafts, and virtualized list support. Do not add a Web renderer.
 
 Verification:
 
@@ -192,23 +192,22 @@ Modules:
 Work:
 
 1. Replace the unshipped `channel.list/open/send_text` surface with
-   `conversation.list/open/send_text/mark_read`; do not carry branch-local compatibility
-   aliases into protocol version 1.
-2. Add `RemoteConversationKindV1`, summary, identity, message, snapshot, delta, read-state,
-   and pagination contracts for all three kinds.
+ `conversation.list/open/send_text/mark_read`; do not carry branch-local compatibility
+ aliases into protocol version 1.2. Add `RemoteConversationKindV1`, summary, identity, message, snapshot, delta, read-state,
+ and pagination contracts for all three kinds.
 3. Add `profile.read` and `profile.update`. The update accepts only an 80-character
-   `displayName` and a bounded PNG/JPEG/WebP avatar data URL with decoded-byte and pixel
-   limits; `handle` is returned read-only and paths are never accepted.
+ `displayName` and a bounded PNG/JPEG/WebP avatar data URL with decoded-byte and pixel
+ limits; `handle` is returned read-only and paths are never accepted.
 4. Remove the old generic run/approval summary capabilities from the conversation-base
-   allowlist. P7 later adds a remote-specific approval projection; raw run summaries and
-   raw approval payloads remain excluded.
+ allowlist. P7 later adds a remote-specific approval projection; raw run summaries and
+ raw approval payloads remain excluded.
 5. Rename the policy ceiling from `channel_comment` to `conversation_comment` and require
-   the same ceiling for every conversation kind.
+ the same ceiling for every conversation kind.
 6. Keep strict unknown-field rejection, fixed protocol version/algorithm, canonical signed
-   bytes, time/size limits, and shared mutation fixtures.
+ bytes, time/size limits, and shared mutation fixtures.
 7. Bind the original command time and server-validated `retryUntil` into the command hash.
-   Automatic retry is allowed for at most 24 hours; after that the client keeps the failed
-   row and requires an explicit new send with a new command id.
+ Automatic retry is allowed for at most 24 hours; after that the client keeps the failed
+ row and requires an explicit new send with a new command id.
 
 Output:
 
@@ -245,34 +244,34 @@ Modules:
 Work:
 
 1. Create one narrow `RemoteConversationFacade` with three internal source adapters. It
-   may read existing stores, but it does not expose `RunStore` or the general daemon router.
+ may read existing stores, but it does not expose `RunStore` or the general daemon router.
 2. Normalize the three existing message models only at the remote projection boundary;
-   do not rewrite local conversation storage.
+ do not rewrite local conversation storage.
 3. Add installation-global device/policy state and workspace-local durable command receipt,
-   dispatch intent, and audit storage.
+ dispatch intent, and audit storage.
 4. Add a daemon-owned conversation read cursor and narrow `markRead` service. The cursor
-   is a monotonic conversation activity sequence, not only a message id: a later edit or
-   revision can remain unread, and channel mention state is derived from activities after
-   the cursor. Update the PC channel unread selector to consume this state instead of its
-   current in-memory `seenAt` ref; extend normal/direct surfaces only where they display
-   unread state.
+ is a monotonic conversation activity sequence, not only a message id: a later edit or
+ revision can remain unread, and channel mention state is derived from activities after
+ the cursor. Update the PC channel unread selector to consume this state instead of its
+ current in-memory `seenAt` ref; extend normal/direct surfaces only where they display
+ unread state.
 5. Implement one transaction for command receipt + user message + dispatch intent, with
-   deterministic reply/work-unit ids and startup reconciliation.
+ deterministic reply/work-unit ids and startup reconciliation.
 6. Add a durable remote-projection outbox/change log in the same transaction as every
-   remote-visible message, revision, profile, and read-state mutation. A projection worker
-   assigns stream sequence and publishes only committed rows; startup drains unprocessed
-   rows. Do not rely on route handlers remembering to emit an in-memory event.
+ remote-visible message, revision, profile, and read-state mutation. A projection worker
+ assigns stream sequence and publishes only committed rows; startup drains unprocessed
+ rows. Do not rely on route handlers remembering to emit an in-memory event.
 7. Reject send with `conversation_busy` while that conversation has an active bounded
-   reply/run. V1 has no queued follow-up, interrupt, or parallel-send semantics.
+ reply/run. V1 has no queued follow-up, interrupt, or parallel-send semantics.
 8. Route every kind through a server-owned `RemoteConversationAuthorityContext`. If any
-   existing reply path cannot guarantee `allowToolCalls=false`,
-   `allowWorkflowAutoStart=false`, and `allowExecutionProposal=false`, that kind remains
-   read-only until the enforcement exists.
+ existing reply path cannot guarantee `allowToolCalls=false`,
+ `allowWorkflowAutoStart=false`, and `allowExecutionProposal=false`, that kind remains
+ read-only until the enforcement exists.
 9. Extract the existing profile validation into a reusable local application service, then
-   wrap it with the stricter Mobile allowlist. Do not call the cwd-based HTTP route.
+ wrap it with the stricter Mobile allowlist. Do not call the cwd-based HTTP route.
 10. Retain full command receipts/results beyond the 24-hour retry window and keep a compact
-    `(commandId, bodyHash, terminalResult)` tombstone for at least 7 days. A command past
-    `retryUntil` is rejected even if its full receipt has been compacted.
+ `(commandId, bodyHash, terminalResult)` tombstone for at least 7 days. A command past
+ `retryUntil` is rejected even if its full receipt has been compacted.
 
 The send transaction is the load-bearing data flow:
 
@@ -318,21 +317,21 @@ Modules:
 Work:
 
 1. Keep the Gateway isolated from the general daemon router. For D12, enroll the PC
-   transport with Ling Server and pass authenticated peer traffic to the Gateway.
+ transport with Ling Server and pass authenticated peer traffic to the Gateway.
 2. Implement pairing reservation, QR rotation/expiry, PC confirmation, challenge-response,
-   Gateway pin verification, replay protection, one-device compare-and-swap, session
-   replacement, revoke, and disable.
+ Gateway pin verification, replay protection, one-device compare-and-swap, session
+ replacement, revoke, and disable.
 3. Drain the durable projection outbox into sanitized conversation/profile events, then
-   apply subscribe-before-read buffering, bounded snapshots/pages, monotonic sequence,
-   acknowledgement, backpressure, and forced resync on overflow or generation change.
+ apply subscribe-before-read buffering, bounded snapshots/pages, monotonic sequence,
+ acknowledgement, backpressure, and forced resync on overflow or generation change.
 4. Add local management endpoints for the Settings UI. These endpoints can operate the
-   Gateway but are never mounted on the remote listener. Mutations require a short-lived
-   management capability plus strict allowlisted Origin and CSRF validation; reject a
-   missing Origin and never inherit wildcard CORS from the generic JSON helper. A future
-   Desktop-only IPC bridge may replace the HTTP capability without changing Gateway code.
+ Gateway but are never mounted on the remote listener. Mutations require a short-lived
+ management capability plus strict allowlisted Origin and CSRF validation; reject a
+ missing Origin and never inherit wildcard CORS from the generic JSON helper. A future
+ Desktop-only IPC bridge may replace the HTTP capability without changing Gateway code.
 5. Add the `Mobile Access` item next to `Computer Control` in the existing Device settings
-   group and implement disabled, unpaired, pairing, confirmation, paired, unreachable,
-   revoked, and error states.
+ group and implement disabled, unpaired, pairing, confirmation, paired, unreachable,
+ revoked, and error states.
 
 Verification:
 
@@ -358,18 +357,18 @@ Modules:
 Work:
 
 1. Implement pairing, pin verification, auth, command correlation, snapshot/delta reducer,
-   read cursor, and profile state without React Native imports.
+ read cursor, and profile state without React Native imports.
 2. Implement explicit offline/connecting/authenticating/syncing/online/reconnecting/
-   revoked/incompatible states.
+ revoked/incompatible states.
 3. Retry only an already-created mutation with the same `commandId`; never create an
-   offline send queue.
+ offline send queue.
 4. A gap, stale cursor, daemon restart, or overflow discards the invalid baseline and
-   requests a fresh bounded snapshot.
+ requests a fresh bounded snapshot.
 5. Revoke/unpair clears secure metadata, in-memory transcript, drafts, and persisted
-   non-secret indexes in a defined order.
+ non-secret indexes in a defined order.
 6. Namespace every cache/draft/cursor by server-issued `workspaceBindingId`. A rebind or
-   binding mismatch clears all old workspace content before reauthentication/snapshot,
-   while preserving the hardware device key only when the device itself remains paired.
+ binding mismatch clears all old workspace content before reauthentication/snapshot,
+ while preserving the hardware device key only when the device itself remains paired.
 
 Verification:
 
@@ -398,10 +397,10 @@ Work order:
 2. pairing welcome, scanner, PC-confirmation wait, expiry/reject, accepted, and sync states;
 3. unified conversation index, kind filters, unread badges, partial/offline states;
 4. shared detail page, virtualized/paged transcript, streaming row, per-conversation draft,
-   and plain-text composer with pending/sent/failed/same-command retry;
+ and plain-text composer with pending/sent/failed/same-command retry;
 5. `My`: synced profile, local appearance, paired-PC state, confirmed unpair;
 6. accessibility, keyboard, safe-area, Dynamic Type, VoiceOver/TalkBack, and reduced-motion
-   behavior.
+ behavior.
 
 Screens consume typed feature state and dispatch intents. They do not parse wire frames,
 own reconnection, access secure keys directly, or call daemon routes.
@@ -446,9 +445,9 @@ Required evidence:
 - second-device rejection, QR expiry/rotation, auth replay, unsafe binding failure;
 - large transcript pagination, bounded slow-client queue, and memory/scroll stability;
 - Mobile conversational-reply eval proving useful text replies while tools, proposals, and
-  workflows stay blocked;
+ workflows stay blocked;
 - Android compile/emulator UI evidence, with the physical Android keystore check recorded
-  as the remaining cross-platform release gate;
+ as the remaining cross-platform release gate;
 - signed internal iOS artifact and a rollback drill using local disable/revoke.
 
 Final verification:
@@ -478,20 +477,20 @@ Modules:
 Work:
 
 1. Replace approval read-then-unconditional-update with one atomic
-   `UPDATE ... WHERE status='pending'` compare-and-set. Return the winning terminal state
-   to a losing PC/Mobile resolver.
+ `UPDATE ... WHERE status='pending'` compare-and-set. Return the winning terminal state
+ to a losing PC/Mobile resolver.
 2. Extract one decision service used by both the local PC route and Remote Gateway. It
-   owns checkpoint sync, control-plane events, workflow/media hooks, runtime waiter/
-   continuation behavior, audit, and projection outbox.
+ owns checkpoint sync, control-plane events, workflow/media hooks, runtime waiter/
+ continuation behavior, audit, and projection outbox.
 3. Add `approval.read`/`approval.resolve`, bounded remote summary/snapshot/delta DTOs,
-   strict validators, durable command result, and negative capability fixtures.
+ strict validators, durable command result, and negative capability fixtures.
 4. Resolve every approval through exactly one allowed conversation. Withhold ambiguous or
-   disallowed provenance.
+ disallowed provenance.
 5. Build a remote-specific redactor and server eligibility classifier. Never serialize
-   `ApprovalRequest.payload`; critical/sensitive approval remains PC-only and all Mobile
-   grants are `allow_once`.
+ `ApprovalRequest.payload`; critical/sensitive approval remains PC-only and all Mobile
+ grants are `allow_once`.
 6. Bound pending snapshots, batch provenance resolution, index pending status/ownership,
-   and converge terminal state after expiry/reconnect/race.
+ and converge terminal state after expiry/reconnect/race.
 
 Done when PC/Mobile simultaneous decisions have exactly one winner and one complete set of
 side effects; payload/path/secret fuzz fixtures cannot escape; and runtime permission
@@ -509,17 +508,17 @@ Modules:
 Work:
 
 1. Add `conversation.start` for normal/direct first-message creation. Atomically persist
-   thread, user message, bounded dispatch intent, receipt, and outbox; retry returns the
-   same ids.
+ thread, user message, bounded dispatch intent, receipt, and outbox; retry returns the
+ same ids.
 2. Add `channel.create` accepting only name and up to 20 existing active teammate ids.
-   The daemon supplies workspace binding/runtime/provider/tool/permission defaults and
-   Ling Agent membership.
+ The daemon supplies workspace binding/runtime/provider/tool/permission defaults and
+ Ling Agent membership.
 3. Add a sanitized active `teammate.list` catalog containing no system prompt, provider,
-   runner, tool, skill, MCP, memory, approval-profile, or hidden/disabled data.
+ runner, tool, skill, MCP, memory, approval-profile, or hidden/disabled data.
 4. Add idempotent `channel.member.add`; do not call the existing broad replace-all
-   membership route and do not expose remove/default/configure operations.
+ membership route and do not expose remove/default/configure operations.
 5. Fence every transaction with the current device epoch/policy version and publish new
-   objects only after commit.
+ objects only after commit.
 
 Done when crash/retry tests prove one object/result, invalid/stale teammate ids leave no
 partial channel, and capability-negative tests reject every broad PC field/action.
@@ -537,16 +536,16 @@ Modules:
 Work:
 
 1. Add index approval badge, pending list, inline card, redacted detail sheet, expiry/
-   race/terminal states, and one-time non-blocking foreground attention.
+ race/terminal states, and one-time non-blocking foreground attention.
 2. Gate high-risk `Allow once` behind local Face ID/Touch ID/passcode and a required
-   reason. Authentication cancellation sends no command. Critical/sensitive items show
-   `Handle on PC`.
+ reason. Authentication cancellation sends no command. Critical/sensitive items show
+ `Handle on PC`.
 3. Add index `+` action sheet, local normal/direct drafts, first-send authoritative id
-   binding, new-channel form, and existing-teammate picker/add flow.
+ binding, new-channel form, and existing-teammate picker/add flow.
 4. Disable mutations offline/reconnecting while preserving local drafts/forms. Do not add
-   an offline queue or claim reliable background push.
+ an offline queue or claim reliable background push.
 5. Verify 320/390 pt, 200% text, VoiceOver, Light/Dark, reconnect, response loss,
-   PC/Mobile decision race, background/foreground, revoke race, and Release installation.
+ PC/Mobile decision race, background/foreground, revoke race, and Release installation.
 
 Done when the real iPhone unblocks an eligible waiting Agent, cannot approve a
 critical/sensitive request, creates/starts each allowed object without duplicates, and
@@ -582,90 +581,90 @@ lockfile.
 ## Implementation Tasks
 
 - [ ] **T1 (P1, human: ~1 day / Codex-assisted: ~0.5 day)** — Mobile baseline — align
-  Expo dependencies and preserve the secure-key evidence harness outside the production
-  app root.
-  - Surfaced by: P0 baseline and Expo Doctor's React Native mismatch.
-  - Files: `apps/mobile/`, `pnpm-lock.yaml`.
-  - Verify: Mobile doctor, typecheck, tests, iPhone key fixture.
+ Expo dependencies and preserve the secure-key evidence harness outside the production
+ app root.
+ - Surfaced by: P0 baseline and Expo Doctor's React Native mismatch.
+ - Files: `apps/mobile/`, `pnpm-lock.yaml`.
+ - Verify: Mobile doctor, typecheck, tests, iPhone key fixture.
 - [ ] **T2 (P1, human: ~2.5 days / Codex-assisted: ~1.5 days)** — Wire contract — replace
-  channel-only DTOs with generic conversation/read/profile contracts and strict shared
-  fixtures.
-  - Surfaced by: implemented protocol does not represent normal or teammate-direct chat.
-  - Files: `packages/contracts/`, `packages/remote-protocol/`, protocol design sections.
-  - Verify: contract/protocol/typecheck/native fixture suites.
+ channel-only DTOs with generic conversation/read/profile contracts and strict shared
+ fixtures.
+ - Surfaced by: implemented protocol does not represent normal or teammate-direct chat.
+ - Files: `packages/contracts/`, `packages/remote-protocol/`, protocol design sections.
+ - Verify: contract/protocol/typecheck/native fixture suites.
 - [ ] **T3 (P1, human: ~5 days / Codex-assisted: ~3 days)** — Daemon state — implement
-  the narrow three-kind facade, durable send receipt/dispatch, read cursor, profile
-  allowlist, projection outbox, retry tombstone, busy policy, recovery, and authority
-  ceiling.
-  - Surfaced by: PC stores are authoritative but currently expose three different message
-    paths and in-memory channel unread state.
-  - Files: `packages/core/`, `packages/daemon/src/features/remote-access/`, bounded local
-    conversation/profile services.
-  - Verify: store crash/race tests, daemon integration tests, authority eval.
+ the narrow three-kind facade, durable send receipt/dispatch, read cursor, profile
+ allowlist, projection outbox, retry tombstone, busy policy, recovery, and authority
+ ceiling.
+ - Surfaced by: PC stores are authoritative but currently expose three different message
+ paths and in-memory channel unread state.
+ - Files: `packages/core/`, `packages/daemon/src/features/remote-access/`, bounded local
+ conversation/profile services.
+ - Verify: store crash/race tests, daemon integration tests, authority eval.
 - [ ] **T4 (P1, human: ~3.5 days / Codex-assisted: ~2 days)** — Gateway and PC surface —
-  add loopback listener, pairing/auth/session/projection, Ling Server path checks, local management
-  capability/Origin/CSRF guards, and Device settings UI.
-  - Surfaced by: no live Gateway or PC pairing surface exists yet.
-  - Files: daemon remote access, `apps/web/src/features/settings/mobile-access/`, settings
-    shell, CLI.
-  - Verify: listener isolation, auth/replay/revoke/redaction tests, Web build.
+ add loopback listener, pairing/auth/session/projection, Ling Server path checks, local management
+ capability/Origin/CSRF guards, and Device settings UI.
+ - Surfaced by: no live Gateway or PC pairing surface exists yet.
+ - Files: daemon remote access, `apps/web/src/features/settings/mobile-access/`, settings
+ shell, CLI.
+ - Verify: listener isolation, auth/replay/revoke/redaction tests, Web build.
 - [ ] **T5 (P1, human: ~2.5 days / Codex-assisted: ~1.5 days)** — Remote client — build
-  the UI-independent auth/sync/reconnect/command state machine with injected platform
-  adapters and workspace-binding-scoped cache clearing.
-  - Surfaced by: screens must not own signed protocol or reconnect behavior.
-  - Files: `packages/remote-client/`.
-  - Verify: deterministic fake-transport transition suite.
+ the UI-independent auth/sync/reconnect/command state machine with injected platform
+ adapters and workspace-binding-scoped cache clearing.
+ - Surfaced by: screens must not own signed protocol or reconnect behavior.
+ - Files: `packages/remote-client/`.
+ - Verify: deterministic fake-transport transition suite.
 - [ ] **T6 (P1, human: ~4 days / Codex-assisted: ~2.5 days)** — Native UI — ship pairing,
-  unified index/detail, drafts/send states, My/profile/unpair, UI 2.0 tokens, and
-  accessibility.
-  - Surfaced by: `apps/mobile/App.tsx` is currently only the secure-key spike.
-  - Files: `apps/mobile/src/features/`, `apps/mobile/src/theme/`, app navigation/platform
-    adapters.
-  - Verify: fixture/component tests, 320/390 pt visual evidence, 200% text scale, import
-    guard.
+ unified index/detail, drafts/send states, My/profile/unpair, UI 2.0 tokens, and
+ accessibility.
+ - Surfaced by: `apps/mobile/App.tsx` is currently only the secure-key spike.
+ - Files: `apps/mobile/src/features/`, `apps/mobile/src/theme/`, app navigation/platform
+ adapters.
+ - Verify: fixture/component tests, 320/390 pt visual evidence, 200% text scale, import
+ guard.
 - [ ] **T7 (P1, human: ~4 days / Codex-assisted: ~2.5 days)** — Live acceptance — connect
-  the real iPhone to the real PC and close security, retry, reconnect, performance,
-  rollback, and internal signing evidence.
-  - Surfaced by: simulator/unit evidence cannot prove direct/relay behavior or hardware-key behavior.
-  - Files: cross-module integration tests, Mobile E2E evidence, isolated CI/package jobs.
-  - Verify: the complete P6 acceptance path and final repository-wide gates.
+ the real iPhone to the real PC and close security, retry, reconnect, performance,
+ rollback, and internal signing evidence.
+ - Surfaced by: simulator/unit evidence cannot prove direct/relay behavior or hardware-key behavior.
+ - Files: cross-module integration tests, Mobile E2E evidence, isolated CI/package jobs.
+ - Verify: the complete P6 acceptance path and final repository-wide gates.
 - [ ] **T8 (P1, human: ~2 days / Codex-assisted: ~1 day)** — Shared message semantics —
-  connect Mobile to `conversation-ui-core` through a native adapter/renderer before adding
-  more control cards.
-  - Status on 2026-08-01: implementation, typecheck, Core/Mobile/Remote Client tests, iOS
-    production bundle, and signed Release install are complete. Keep this item open until
-    the installed phone visually proves real PC Markdown/code/list/quote and multi-Agent
-    author presentation.
-  - Previously surfaced by: `NativeMessageRow` rendered `message.body` as one plain `Text`,
-    so PC/Mobile Markdown/code/list/quote semantics and multi-Agent presentation could
-    diverge.
-  - Files: Mobile conversation data/components/tests, package manifest/lockfile.
-  - Verify: author/id/order/status/streaming and supported body-block parity tests, Mobile
-    typecheck/tests, Release visual evidence.
+ connect Mobile to `conversation-ui-core` through a native adapter/renderer before adding
+ more control cards.
+ - Status on 2026-08-01: implementation, typecheck, Core/Mobile/Remote Client tests, iOS
+ production bundle, and signed Release install are complete. Keep this item open until
+ the installed phone visually proves real PC Markdown/code/list/quote and multi-Agent
+ author presentation.
+ - Previously surfaced by: `NativeMessageRow` rendered `message.body` as one plain `Text`,
+ so PC/Mobile Markdown/code/list/quote semantics and multi-Agent presentation could
+ diverge.
+ - Files: Mobile conversation data/components/tests, package manifest/lockfile.
+ - Verify: author/id/order/status/streaming and supported body-block parity tests, Mobile
+ typecheck/tests, Release visual evidence.
 - [ ] **T9 (P1, human: ~3 days / Codex-assisted: ~1.5 days)** — Durable approval bridge —
-  implement atomic first-decision-wins resolution, one shared decision service, sanitized
-  conversation provenance, eligibility, remote DTOs, and durable resolve commands.
-  - Surfaced by: P7 and the existing approval store's read-then-unconditional-update race.
-  - Files: `packages/core/`, daemon approvals/remote-access, contracts/protocol/client.
-  - Verify: PC/Mobile CAS race, redaction fuzz, critical/sensitive negative tests,
-    checkpoint/continuation side-effect parity, retry after response loss.
+ implement atomic first-decision-wins resolution, one shared decision service, sanitized
+ conversation provenance, eligibility, remote DTOs, and durable resolve commands.
+ - Surfaced by: P7 and the existing approval store's read-then-unconditional-update race.
+ - Files: `packages/core/`, daemon approvals/remote-access, contracts/protocol/client.
+ - Verify: PC/Mobile CAS race, redaction fuzz, critical/sensitive negative tests,
+ checkpoint/continuation side-effect parity, retry after response loss.
 - [ ] **T10 (P1, human: ~2.5 days / Codex-assisted: ~1.5 days)** — Narrow creation
-  services — implement atomic normal/direct start, basic server-default channel create,
-  sanitized teammate catalog, and additive channel membership.
-  - Surfaced by: P8; existing PC routes accept broad cwd/path/runtime/replace-all inputs and
-    cannot be exposed remotely.
-  - Files: core remote action storage, daemon bounded services/remote-access,
-    contracts/protocol/client.
-  - Verify: crash/replay idempotency, no partial object, stale teammate, capability-
-    negative fields/actions, revoke/policy race.
+ services — implement atomic normal/direct start, basic server-default channel create,
+ sanitized teammate catalog, and additive channel membership.
+ - Surfaced by: P8; existing PC routes accept broad cwd/path/runtime/replace-all inputs and
+ cannot be exposed remotely.
+ - Files: core remote action storage, daemon bounded services/remote-access,
+ contracts/protocol/client.
+ - Verify: crash/replay idempotency, no partial object, stale teammate, capability-
+ negative fields/actions, revoke/policy race.
 - [ ] **T11 (P1, human: ~3 days / Codex-assisted: ~1.5 days)** — Native approval and
-  creation UX — add badge/cards/detail/local-auth, `+` menu, local drafts, channel form,
-  teammate pickers, and real-device acceptance.
-  - Surfaced by: P9 and the 2026-08-01 Mobile UX amendment.
-  - Files: `apps/mobile/src/features/approvals/`, Mobile conversations/navigation/state,
-    remote-client reducers, native tests/evidence.
-  - Verify: Light/Dark, 320/390 pt, 200% text, VoiceOver, local-auth cancel, PC-wins race,
-    offline/reconnect/background/revoke, signed iPhone Release run.
+ creation UX — add badge/cards/detail/local-auth, `+` menu, local drafts, channel form,
+ teammate pickers, and real-device acceptance.
+ - Surfaced by: P9 and the 2026-08-01 Mobile UX amendment.
+ - Files: `apps/mobile/src/features/approvals/`, Mobile conversations/navigation/state,
+ remote-client reducers, native tests/evidence.
+ - Verify: Light/Dark, 320/390 pt, 200% text, VoiceOver, local-auth cancel, PC-wins race,
+ offline/reconnect/background/revoke, signed iPhone Release run.
 
 ## What Already Exists
 
@@ -804,14 +803,14 @@ responsibilities must stay separate:
 
 - protocol parsing/canonicalization is pure and shared;
 - `packages/remote-protocol` imports the DTO types from `packages/contracts`; it must not
-  redeclare a second wire model. Validators return the contract types and shared fixtures
-  compile against both sides;
+ redeclare a second wire model. Validators return the contract types and shared fixtures
+ compile against both sides;
 - secure key access is a mobile platform adapter;
 - reconnect/sync state is UI-independent;
 - Gateway routing/auth is not mixed into conversation business logic;
 - message idempotency is durable store behavior;
 - approval classification/redaction is daemon-owned and Mobile never receives raw
-  `ApprovalRequest.payload`;
+ `ApprovalRequest.payload`;
 - PC and Remote Gateway share one approval decision service and atomic store transition;
 - creation uses bounded application services, not broad cwd-based HTTP route reuse;
 - native rendering remains app-local until there are two native consumers.
@@ -873,7 +872,7 @@ Scope:
 
 - add the three Mobile Remote Access design documents;
 - update platform/framework/streaming docs so Mobile is shown behind the Gateway rather
-  than as a broad daemon client;
+ than as a broad daemon client;
 - record V1 capability exclusions and the UI 2.0 merge checkpoint.
 
 Validation:
@@ -893,41 +892,41 @@ networking, security, and message-resume behavior.
 Scope:
 
 - add remote pairing, identity, policy, capability, envelope, snapshot, delta, command,
-  result, and error DTOs to `packages/contracts/src/remote-access.ts`;
+ result, and error DTOs to `packages/contracts/src/remote-access.ts`;
 - add `packages/remote-protocol` with strict runtime validators and canonical signing
-  bytes;
+ bytes;
 - lock the V1 encoding profile to RFC 8785 JCS, SHA-256/HMAC-SHA-256, unpadded base64url,
-  NUL-separated domain bytes, and fixed 64-byte IEEE-P1363 ES256 wire signatures;
+ NUL-separated domain bytes, and fixed 64-byte IEEE-P1363 ES256 wire signatures;
 - fix the first shipped protocol to version 1 and ES256; no downgrade/algorithm
-  negotiation;
+ negotiation;
 - replace the implemented branch-local channel command/projection DTOs with the reviewed
-  generic conversation, read-state, and profile DTOs before live integration;
+ generic conversation, read-state, and profile DTOs before live integration;
 - build a minimal iOS/Android native-key spike that generates, signs, and verifies a
-  P-256 key without exporting the release private key;
+ P-256 key without exporting the release private key;
 - verify that Gateway application-key pinning and Ling Server TLS work on both mobile
-  platforms;
+ platforms;
 - add import guards proving protocol code has no Node-only or React dependency unless a
-  platform adapter explicitly supplies it.
+ platform adapter explicitly supplies it.
 
 Security gate:
 
 - If an Expo development build cannot provide non-exportable platform signing and Gateway
-  identity verification, stop Mobile release work and move `apps/mobile` to a React Native
-  native project. Do not substitute a persistent bearer token or JS-exportable production
-  key.
+ identity verification, stop Mobile release work and move `apps/mobile` to a React Native
+ native project. Do not substitute a persistent bearer token or JS-exportable production
+ key.
 
 Tests:
 
 - canonical bytes match shared fixtures across Node/iOS/Android;
 - all five pairing/auth signing domains and the pairing HMAC match in the Mobile/Hermes
-  fixture, with Node-generated Gateway/device signatures verified by native crypto;
+ fixture, with Node-generated Gateway/device signatures verified by native crypto;
 - validators reject extra fields, unknown types, wrong version, invalid time, and
-  oversized values;
+ oversized values;
 - frame fixtures keep stream id/event id/server sequence and client sequence/expiry in one
-  direction-specific location; duplicate envelope/payload fields are rejected;
+ direction-specific location; duplicate envelope/payload fields are rejected;
 - every signed field mutation fails verification;
 - deterministic property/fuzz cases cover canonical object ordering and strict frame
-  boundary mutations;
+ boundary mutations;
 - private-key export is unavailable in the real-device release adapter.
 
 Validation:
@@ -962,33 +961,33 @@ existing shared conversation type requires joint review; remote-only DTOs do not
 Scope:
 
 - add installation-global state for Gateway identity metadata, active device, device epoch,
-  canonical workspace binding, remote policy, and pairing/auth audit;
+ canonical workspace binding, remote policy, and pairing/auth audit;
 - add workspace SQLite schema/migration for command receipts, dispatch intents, leases,
-  deterministic reply/work-unit refs, projection outbox rows, conversation activity/read
-  cursors, and entity-linked audit;
+ deterministic reply/work-unit refs, projection outbox rows, conversation activity/read
+ cursors, and entity-linked audit;
 - enforce one active device per Gateway at the database layer;
 - add an in-process authorization read/exclusive barrier: commands hold an epoch/binding/
-  policy lease through the workspace commit, while revoke/replace/disable/rebind excludes
-  new work and invalidates sessions;
+ policy lease through the workspace commit, while revoke/replace/disable/rebind excludes
+ new work and invalidates sessions;
 - expose a narrow store facet instead of the whole `RunStore` surface;
 - add a narrow remote conversation facade over the existing normal, channel, and
-  teammate-direct stores/services without exposing the general daemon router;
+ teammate-direct stores/services without exposing the general daemon router;
 - add one daemon-owned read cursor per local user/conversation and make PC/Mobile unread
-  projection converge through that cursor;
+ projection converge through that cursor;
 - record every remote-visible message/revision/profile/read mutation in a durable outbox
-  in the same local transaction, then publish committed rows with stable activity/event
-  sequence;
+ in the same local transaction, then publish committed rows with stable activity/event
+ sequence;
 - add an atomic `executeRemoteSendText` transaction that writes the command receipt,
-  kind-specific local-user message, and durable dispatch intent together;
+ kind-specific local-user message, and durable dispatch intent together;
 - reconcile the dispatch intent after commit and on daemon startup, using the source
-  message id as the idempotency boundary before entering bounded conversational routing;
+ message id as the idempotency boundary before entering bounded conversational routing;
 - implement dispatch leases, unique `(sourceMessageId, authorityCeiling, policyVersion)`
-  keys, deterministic pending-reply/work-unit ids, compare-and-set terminal publication,
-  and recovery that reuses those ids;
+ keys, deterministic pending-reply/work-unit ids, compare-and-set terminal publication,
+ and recovery that reuses those ids;
 - reject Mobile send as `conversation_busy` instead of queueing, interrupting, or starting
-  parallel hidden work;
+ parallel hidden work;
 - enforce a signed 24-hour maximum retry window and retain compact command tombstones for
-  at least 7 days after full receipt compaction;
+ at least 7 days after full receipt compaction;
 - add bounded receipt/outbox retention maintenance only after those replay windows.
 
 Failure cases to cover:
@@ -1006,11 +1005,11 @@ Failure cases to cover:
 - message edit or mention after the shared read cursor;
 - replace/revoke racing an in-flight command.
 - Mobile-originated text uses the lower `conversation_comment` ceiling and cannot auto-start a
-  workflow, execution proposal, or tool-backed run.
+ workflow, execution proposal, or tool-backed run.
 - canonical workspace realpath/storage-identity mismatch, symlink swap, and missing
-  database fail closed and require local rebind.
+ database fail closed and require local rebind.
 - switching workspace does not create a second installation device record, and a revoke
-  racing a workspace commit has one documented linearization outcome.
+ racing a workspace commit has one documented linearization outcome.
 
 Validation:
 
@@ -1029,29 +1028,29 @@ durable dispatch intent.
 Scope:
 
 - add `remoteAccess` daemon config with `enabled=false`, loopback host, separate port, and
-  explicit supported network mode;
+ explicit supported network mode;
 - retain the local Gateway listener and add the D12 peer transport through the
-  private Gateway interface. Reject wildcard Gateway bindings and external
-  plaintext configuration;
+ private Gateway interface. Reject wildcard Gateway bindings and external
+ plaintext configuration;
 - expose only minimal unauthenticated health and pairing/session WebSocket paths;
 - implement Gateway identity creation, pairing-window lifecycle, HMAC/device proof, local
-  confirmation, single-candidate reservation/QR rotation, active-device compare-and-swap,
-  challenge-response, device epoch, single-session replacement, and revocation;
+ confirmation, single-candidate reservation/QR rotation, active-device compare-and-swap,
+ challenge-response, device epoch, single-session replacement, and revocation;
 - enforce protocol subprotocol, pre-auth timeout, frame size, rate limits, disabled
-  compression, strict schemas, and generic remote auth errors;
+ compression, strict schemas, and generic remote auth errors;
 - add safe security audit events and redacted diagnostics;
 - add CLI `enable/status/pair/revoke/disable` commands;
 - add the UI 2.0 PC companion surface under `Settings -> Device -> Mobile Access` for
-  enable, QR generation, candidate confirmation/rejection, paired status, and revoke;
+ enable, QR generation, candidate confirmation/rejection, paired status, and revoke;
 - add a Ling Server setup/status check without automatically changing the user's
-  server configuration.
+ server configuration.
 
 Hard guards:
 
 - the Gateway module must not import or call the general daemon `routeRequest` function;
 - startup tests assert daemon and Gateway ports/listeners differ;
 - sensitive local management mutations require a short-lived management capability,
-  allowlisted Origin, and CSRF proof; missing Origin and wildcard CORS fail closed;
+ allowlisted Origin, and CSRF proof; missing Origin and wildcard CORS fail closed;
 - no endpoint accepts a path or `cwd`;
 - no business data is serialized before successful auth;
 - disabling Remote Access closes the listener and active session immediately.
@@ -1070,22 +1069,22 @@ git diff --check
 Scope:
 
 - define a sanitized remote conversation index spanning channel, normal-conversation, and
-  teammate-direct summaries;
+ teammate-direct summaries;
 - project a bounded conversation transcript snapshot from daemon-owned state;
 - project the shared read cursor and accept only `conversation.mark_read` updates through
-  the authorized conversation facade;
+ the authorized conversation facade;
 - drain the durable projection outbox as the single reliable source of live deltas across
-  all three existing message write paths;
+ all three existing message write paths;
 - implement a subscribe-before-read barrier: register/buffer a new stream generation,
-  capture its sequence watermark, build a consistent snapshot, then flush buffered events
-  above the watermark before live delivery;
+ capture its sequence watermark, build a consistent snapshot, then flush buffered events
+ above the watermark before live delivery;
 - add monotonic stream sequence, bounded replay, acknowledgement, queue limits, and
-  `resync_required` behavior;
+ `resync_required` behavior;
 - omit raw details, paths, stdout/stderr, tool payloads, and artifact bytes;
 - add subscription cleanup on socket close/session replacement/revoke;
 - prove a daemon restart or stale cursor converges via snapshot.
 - prove a conversation mutation committed between listener registration and snapshot completion
-  is present after sync (snapshot, buffered delta, or idempotently both) and never lost;
+ is present after sync (snapshot, buffered delta, or idempotently both) and never lost;
 - prove a mutation committed before process crash publishes from the outbox after restart;
 - force resync when stream generation changes after restart or buffer overflow.
 
@@ -1097,7 +1096,7 @@ Performance budgets to measure:
 - a large conversation is chunked or truncated with an explicit older-page cursor;
 - background mobile connections use heartbeat/idle values compatible with battery limits;
 - Mobile renders bounded/virtualized transcript pages and never materializes unbounded raw
-  event history.
+ event history.
 
 Validation:
 
@@ -1112,18 +1111,18 @@ git diff --check
 Scope:
 
 - implement a platform-neutral `RemoteLingClient` over injected WebSocket, clock, signer,
-  and secure-metadata adapters;
+ and secure-metadata adapters;
 - implement pairing, Gateway identity verification, challenge signing, auth, stream
-  subscription, acknowledgement, and request/result correlation;
+ subscription, acknowledgement, and request/result correlation;
 - implement explicit `offline`, `connecting`, `authenticating`, `syncing`, `online`,
-  `reconnecting`, `revoked`, and `incompatible` states;
+ `reconnecting`, `revoked`, and `incompatible` states;
 - implement exponential backoff with jitter and reachability hints;
 - preserve `commandId` across retry but never queue new offline mutations;
 - apply snapshot/delta ordering and request a resync on gap;
 - keep resume cursors only while the corresponding in-memory snapshot is materialized;
-  every cold app start sends no cursor and requires a fresh snapshot;
+ every cold app start sends no cursor and requires a fresh snapshot;
 - namespace local indexes, drafts, and cursors by `workspaceBindingId`; binding change
-  clears the old namespace before new content is shown;
+ clears the old namespace before new content is shown;
 - clear sensitive state on revoke/unpair.
 
 Tests use a fake transport and deterministic clock. They cover every transition, network
@@ -1146,21 +1145,21 @@ locked. Both sides consume the same fixture corpus from `remote-protocol`.
 Scope:
 
 - create `apps/mobile` with isolated React Native/Expo dependencies and native development
-  builds;
+ builds;
 - keep the existing pair/revoke security flow separate from the conversation shell;
 - implement unpaired welcome, QR scanner, PC-confirmation wait, rejection,
-  expiry, accepted, and initial-sync screens;
+ expiry, accepted, and initial-sync screens;
 - implement the two-page navigation stack: unified conversation index and shared
-  conversation detail;
+ conversation detail;
 - cover channel, normal-conversation, and teammate-direct fixtures in the same native
-  list/detail components;
+ list/detail components;
 - implement connection state as an inline status strip rather than a third primary page;
 - add a top-right user-avatar entry to one minimal `My` page containing personal identity,
-  Mobile appearance, paired-PC status, and confirmed unpair;
+ Mobile appearance, paired-PC status, and confirmed unpair;
 - implement the production secure-device-key adapter from Slice 1;
 - use `RemoteLingClient` through app state hooks; screens never own protocol logic;
 - create `MobileConversationAdapter` from remote semantic DTOs to
-  `conversation-ui-core` view models;
+ `conversation-ui-core` view models;
 - build native message/composer components locally with UI 2.0 semantic tokens;
 - use fixture snapshots/deltas until Slice 7 connects to a real Gateway;
 - keep notification previews content-free by default.
@@ -1177,18 +1176,18 @@ The command must return no source matches except an explicit negative-test fixtu
 UI 2.0 boundary:
 
 - follow `mobile-conversation-ui2-detailed-design.md` for hierarchy, states, tokens,
-  accessibility, and component boundaries;
+ accessibility, and component boundaries;
 - do not extract `conversation-ui-native` in this slice;
 - do not copy the current Web projector or CSS;
 - keep the adapter and semantic token mapping app-local until a second native consumer
-  exists;
+ exists;
 - Slice 6 does not add work cells, approval decisions, run control, attachments, files,
-  terminal, broad PC settings, or Computer Use. Slice 12 later adds only the reviewed
-  redacted approval cards/list/detail; the other exclusions remain.
+ terminal, broad PC settings, or Computer Use. Slice 12 later adds only the reviewed
+ redacted approval cards/list/detail; the other exclusions remain.
 - do not copy PC Token/activity analytics, language/response settings, theme studio,
-  theme import/create, or arbitrary theme packages into Mobile;
+ theme import/create, or arbitrary theme packages into Mobile;
 - profile updates are dedicated allowlisted commands; Mobile theme selection is local and
-  cannot change the PC theme.
+ cannot change the PC theme.
 
 ## Slice 7: Live End-to-End Integration
 
@@ -1200,15 +1199,15 @@ Scope:
 - send plain text with durable command receipts;
 - open/mark-read on PC and Mobile and prove the unread cursor converges;
 - attempt send while a reply/run is active and prove the server returns
-  `conversation_busy` without queueing or interrupting;
+ `conversation_busy` without queueing or interrupting;
 - retry before/after the signed deadline and after full-receipt compaction, proving the
-  tombstone prevents a duplicate and expired commands cannot restart work;
+ tombstone prevents a duplicate and expired commands cannot restart work;
 - test Wi-Fi/cellular changes, background/foreground, PC sleep/wake, daemon restart,
-  Ling Server direct/relay paths, revoke online/offline, and second-device rejection;
+ Ling Server direct/relay paths, revoke online/offline, and second-device rejection;
 - add safe diagnostics for user-visible connection errors.
 - run a conversational-reply eval/fixture suite proving normal questions still receive a
-  useful reply while tool calls, hidden proposals, and workflow auto-start remain blocked;
-  compare against the local Web/Desktop baseline for the same prompt set.
+ useful reply while tool calls, hidden proposals, and workflow auto-start remain blocked;
+ compare against the local Web/Desktop baseline for the same prompt set.
 
 Required regression:
 
@@ -1236,13 +1235,13 @@ Steps:
 
 1. fetch and synchronize with the latest `main` in this isolated worktree;
 2. review changed exports/types in `packages/contracts` and
-   `packages/conversation-ui-core` with both owners;
+ `packages/conversation-ui-core` with both owners;
 3. update `MobileConversationAdapter` only where semantic models changed;
 4. implement the typed native token map defined by the Mobile Conversation UI 2.0 design
-   without importing Web CSS;
+ without importing Web CSS;
 5. align the conversation index, message rows, status strip, and plain-text composer;
 6. regenerate `pnpm-lock.yaml` once from the integrated package graph; never hand-merge
-   two generated lockfile versions;
+ two generated lockfile versions;
 7. run Mobile plus Web/Desktop regression builds;
 8. inspect the final overlap diff before any PR is opened or merged.
 
@@ -1256,12 +1255,12 @@ Scope:
 
 - include Gateway code/config in daemon and Desktop package builds;
 - add user-facing CLI/Desktop diagnostics for enabled, reachable, paired, online, and
-  revoked states;
+ revoked states;
 - build signed iOS internal/TestFlight and Android internal/AAB artifacts;
 - document Ling Server deployment, DNS/TLS, direct-path, relay, and firewall
-  verification;
+ verification;
 - keep mobile CI jobs isolated from normal Web/daemon jobs so mobile signing/runners or
-  account billing limits cannot block unrelated checks;
+ account billing limits cannot block unrelated checks;
 - conduct focused security review and real-device acceptance;
 - ship behind `remoteAccess.enabled=false` and local opt-in.
 
@@ -1271,7 +1270,7 @@ Rollback:
 - revocation invalidates the phone before code rollback;
 - removing the mobile app does not change daemon/channel state;
 - database additions remain backward-tolerant and contain no required migration of
-  existing channel messages;
+ existing channel messages;
 - the general daemon listener and Web/Desktop local flows continue unchanged.
 
 ## Slice 10: Approval Correctness, Projection, and Resolution
@@ -1279,17 +1278,17 @@ Rollback:
 Scope:
 
 - change approval resolution to atomic first-decision-wins CAS and preserve the winning
-  terminal result for stale callers;
+ terminal result for stale callers;
 - extract one `ApprovalDecisionService` used by PC and Remote Gateway, including all
-  checkpoint, control-plane, workflow/media, runtime-continuation, audit, and outbox side
-  effects;
+ checkpoint, control-plane, workflow/media, runtime-continuation, audit, and outbox side
+ effects;
 - add capability-gated approval list/snapshot/delta/resolve contracts and validators;
 - batch-resolve each approval to one allowed conversation and project only bounded,
-  redacted, server-eligible summaries;
+ redacted, server-eligible summaries;
 - keep raw payloads, absolute paths, commands, MCP arguments/results, secrets, terminal,
-  artifacts, critical/sensitive approval, and persistent policy/grants off Mobile;
+ artifacts, critical/sensitive approval, and persistent policy/grants off Mobile;
 - add durable decision receipts and converge expiry, PC/Mobile race, response loss,
-  reconnect, and revoke.
+ reconnect, and revoke.
 
 Checkpoint: land shared PC approval regression tests before enabling the Remote Gateway
 command. A remote-only path that calls the store directly is a release blocker.
@@ -1299,15 +1298,15 @@ command. A remote-only path that calls the store directly is a release blocker.
 Scope:
 
 - add atomic `conversation.start` for normal/direct first-message creation with the same
-  `conversation_comment` ceiling and deterministic durable ids;
+ `conversation_comment` ceiling and deterministic durable ids;
 - add narrow `channel.create` with name plus existing teammate ids only; choose workspace
-  binding/runtime/provider/tool/permission defaults on the server;
+ binding/runtime/provider/tool/permission defaults on the server;
 - add sanitized active teammate catalog projection;
 - add idempotent additive `channel.member.add`, never replace/remove/default/configure;
 - write command receipt, domain objects, membership, dispatch intent where applicable,
-  policy update, and projection outbox in one fenced transaction;
+ policy update, and projection outbox in one fenced transaction;
 - test stale ids, duplicate names/ids, hidden/disabled teammates, response loss, crash,
-  policy/revoke race, and every forbidden broad PC field/action.
+ policy/revoke race, and every forbidden broad PC field/action.
 
 Checkpoint: no new remote command accepts `cwd`, path, provider, model, runner, tool,
 permission, system prompt, or arbitrary teammate configuration.
@@ -1317,17 +1316,17 @@ permission, system prompt, or arbitrary teammate configuration.
 Scope:
 
 - add index approval badge, pending list, inline card, detail sheet, eligibility, expiry,
-  stale-decision, and terminal states;
+ stale-decision, and terminal states;
 - invoke local Face ID/Touch ID/passcode before high-risk `allow_once`; cancellation sends
-  no command and critical/sensitive requests say `Handle on PC`;
+ no command and critical/sensitive requests say `Handle on PC`;
 - add index `+` action sheet, local normal/direct drafts, first-send binding, basic channel
-  form, and existing-teammate pickers;
+ form, and existing-teammate pickers;
 - disable remote mutations offline/reconnecting while preserving local drafts/forms;
 - make no reliable background-push claim; reauthenticate and refresh approval snapshot on
-  foreground;
+ foreground;
 - verify shared message semantics before layering approval cards into the transcript;
 - run fixture, accessibility, visual, protocol, race, reconnect, revoke, and real-iPhone
-  Release acceptance from the 2026-08-01 detailed design.
+ Release acceptance from the 2026-08-01 detailed design.
 
 Checkpoint: Mobile can unblock an eligible waiting Agent and create every allowed object
 without exposing a broad PC control, duplicate decision/object, or stale live label.
@@ -1534,24 +1533,24 @@ The implementation is eligible for a reviewed PR and user-approved merge behind
 `remoteAccess.enabled=false` when:
 
 - UI 2.0 has landed and the Mobile branch remains synchronized with its reviewed shared
-  boundary;
+ boundary;
 - this branch is synchronized with the latest `main`;
 - no remote code path mounts, proxies, or exposes the general daemon router;
 - daemon stays loopback-only and Gateway startup fails on unsafe binding;
 - hardware/OS-keystore device proof passes on the real iPhone and the Android native
-  module compiles, autolinks, and fails closed in emulator tests;
+ module compiles, autolinks, and fails closed in emulator tests;
 - unique device/session, pairing expiry, replay, revoke, route allowlist, path injection,
-  redaction, durable idempotency, and snapshot/delta recovery tests pass;
+ redaction, durable idempotency, and snapshot/delta recovery tests pass;
 - Mobile message author/body/status/order/streaming semantics consume the shared
-  `conversation-ui-core` adapter and native renderer;
+ `conversation-ui-core` adapter and native renderer;
 - approval resolution is atomic first-decision-wins and PC/Remote Gateway use one shared
-  application service with identical checkpoint/continuation/workflow/media side effects;
+ application service with identical checkpoint/continuation/workflow/media side effects;
 - approval provenance/redaction/eligibility tests prove raw payloads and disallowed
-  conversations never reach Mobile, and critical/sensitive approval cannot be upgraded;
+ conversations never reach Mobile, and critical/sensitive approval cannot be upgraded;
 - normal/direct first-message, basic channel creation, and additive teammate membership
-  pass crash/retry/revoke/policy-race and forbidden-field/action tests;
+ pass crash/retry/revoke/policy-race and forbidden-field/action tests;
 - installation-global device/epoch state and workspace-local command transactions pass
-  cross-workspace and revoke/rebind race tests;
+ cross-workspace and revoke/rebind race tests;
 - `apps/mobile` has no Web/DOM imports;
 - shared contract/core overlaps have joint review;
 - the lockfile was regenerated once from the integrated tree;
@@ -1568,11 +1567,11 @@ Android client as release-ready.
 ## NOT in Scope
 
 - Approval-policy/preset edits, `Always allow`, persistent grants, critical/sensitive
-  Mobile approval, or run cancellation/intervention.
+ Mobile approval, or run cancellation/intervention.
 - File/attachment/artifact transfer.
 - Terminal, shell, Computer Use, provider/tool/permission/settings control.
 - Creating/configuring AI teammates; channel rename/archive/delete; teammate removal,
-  default selection, or broad membership replacement.
+ default selection, or broad membership replacement.
 - PC theme creation/import, remote PC-theme mutation, or user activity/Token analytics.
 - Multiple phones, multiple PCs, hosted Ling accounts, or offline mutation queue.
 - A shared native component package before a second native consumer exists.

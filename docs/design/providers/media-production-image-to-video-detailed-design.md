@@ -1,36 +1,36 @@
-# 媒体生产图生视频详细设计
+# Media Production Image-to-Video Detailed Design
 
-状态：implemented and locally verified；真实 Provider 验收等待显式付费授权
+Status: implemented and locally verified; real Provider acceptance pending explicit payment authorization
 
-日期：2026-08-21
+Date: 2026-08-21
 
-范围：桌面 Web 媒体生产、项目图片素材、Seedance 直接生成、场景运行快照与恢复
+Scope: Desktop Web media production, project picture materials, Seedance direct generation, scene running snapshot and recovery
 
-相关文档：
+Related documents:
 
-- [模型工作台视频生产台](model-workbench-video-production-studio.md)
+- [Model workbench video production bench](model-workbench-video-production-studio.md)
 - [Provider Generation Runtime](provider-generation-runtime.md)
-- [媒体任务与媒体生产](../clients/ui/modules/12-媒体生产.md)
+- [Media tasks and media production](../clients/ui/modules/12-media-production.md)
 
-官方依据：[火山方舟创建视频生成任务](https://docs.volcengine.com/docs/82379/1520757)。
+Official basis: [Volcano Ark creation video generation task](https://docs.volcengine.com/docs/82379/1520757).
 
-## 1. 目标与用户语义
+## 1. Goals and user semantics
 
-媒体生产不增加独立的“文生视频 / 图生视频”总开关。系统根据场景是否绑定图片决定输入类型：
+Media production does not add an independent "Wen Sheng Video/Tu Sheng Video" master switch. The system determines the input type based on whether the scene is bound to a picture:
 
-| 场景输入 | 用户看到的模式 | Provider 输入 |
+| Scenario input | Patterns seen by the user | Provider input |
 | --- | --- | --- |
-| 只有提示词 | 文生视频 | text |
-| 提示词 + 一张起始画面 | 首帧图生视频 | text + first_frame |
-| 提示词 + 一张或多张参考图片 | 参考图生视频 | text + reference_image[] |
+| Prompt only | Text-to-video | text |
+| Prompt + one starting picture | First-frame image-to-video | text + first_frame |
+| Prompt + one or more reference pictures | Reference-image-to-video | text + reference_image[] |
 
-提示词在三种模式下都必填。它描述主体动作、镜头运动、环境变化与结果要求；上传图片本身不构成运行授权。
+The prompt word is required in all three modes. It describes subject movements, camera movements, environmental changes and result requirements; uploading pictures itself does not constitute operation authorization.
 
-## 2. 产品交互
+## 2. Product interaction
 
-### 2.1 场景检查器
+### 2.1 Scene Inspector
 
-场景检查器顺序调整为：
+Scene inspector order adjusted to:
 
 ```text
 场景名称
@@ -42,46 +42,46 @@
 历史记录
 ```
 
-图片素材区规则：
+Picture material area rules:
 
-- 没有图片时显示“上传图片”和“从项目素材选择”，不显示用途控件；
-- 上传完成后立即成为项目素材，再绑定到当前场景；
-- 当前模型同时支持两种用途时显示 `参考图片 | 起始画面` 分段控件；
-- 当前模型只支持一种用途时显示固定用途，不显示不可操作的二选一；
-- 同时支持两种用途时，新上传图片默认作为参考图片；只支持首帧时默认作为起始画面；
-- 参考图片允许多选并显示 `已选 N / 上限`；起始画面只能一张；
-- 多张参考图片切换为起始画面时打开图片选择对话框，用户明确保留一张后才提交修改；
-- 从起始画面切换为参考图片直接修改角色，不复制素材；
-- 缩略图保持单行、固定尺寸和内部横向滚动，删除按钮不改变布局；
-- 上传中、上传失败和角色不兼容使用素材区内反馈，不点亮整个场景检查器。
+- When there is no picture, "Upload Picture" and "Select from Project Materials" are displayed, and the usage control is not displayed;
+- After the upload is completed, it immediately becomes the project material and is then bound to the current scene;
+- The `参考图片 | 起始画面` segmented control is displayed when the current model supports both uses;
+- When the current model only supports one use, the fixed use is displayed and the inoperable alternative is not displayed;
+- When both uses are supported at the same time, the newly uploaded image will be used as the reference image by default; when only the first frame is supported, it will be used as the starting image by default;
+- Reference pictures allow multiple selections and display `已选 N / 上限`; there can only be one starting picture;
+- When multiple reference pictures are switched to the starting picture, the picture selection dialog box opens, and the user explicitly reserves one before submitting the modification;
+- Switch from the starting screen to the reference picture to directly modify the character without copying the material;
+- Thumbnails remain single row, fixed size and internal horizontal scrolling, and deleting the button does not change the layout;
+- When uploading, uploading fails, and characters are incompatible, feedback in the material area will not light up the entire scene inspector.
 
-上传队列不属于可随场景切换卸载的 Inspector。Web 工作区按 `sceneId` 持有待上传文件、对象 URL、上传状态和
-失败信息；切换场景或关闭右侧面板时继续显示该场景为不可运行，重新打开后恢复同一队列和重试入口。切换
-Media Project、工作区或删除场景时取消该 UI 队列并释放对象 URL；已经发出的旧请求仍由既有
-project/workspace lineage 丢弃，不能绑定到新选择。只有素材创建并成功写入原场景，或用户明确移除失败项后，
-该场景才可恢复运行。项目批量运行必须把仍有待上传项的场景列为跳过项，但其他已就绪场景可以继续运行。
-不同场景可各自上传图片，素材创建请求必须拥有独立并发身份；后发请求不得把先发请求误判为过期。
+The upload queue does not belong to the Inspector which can be unloaded with scene switching. The web workspace holds files to be uploaded, object URL, upload status and
+Failure message; when switching scenes or closing the right panel, it continues to display that the scene is inoperable. After reopening, the same queue will be restored and the entry will be retried. switch
+Cancels the UI queue and releases the object URL when deleting a Media Project, workspace, or scene; old requests that have been made are still served by the existing
+project/workspace lineage discarded and cannot be bound to new selections. Only when the material is created and successfully written to the original scene, or the user explicitly removes the failed item,
+Only in this scenario can the operation be resumed. The batch run of the project must list the scenes that still need to be uploaded as skip items, but other ready scenes can continue to run.
+Images can be uploaded in different scenarios respectively, and material creation requests must have independent concurrent identities; later requests must not misjudge the first request as expired.
 
-切换模型后不自动删除、改角色或更换模型。若现有输入不受新模型支持，场景保持原值并显示：
-“当前模型不支持参考图片，请改为起始画面或切换模型”。运行点击只聚焦该问题，不创建任务。
+After switching models, it will not automatically delete, change roles or replace models. If the existing input is not supported by the new model, the scene retains its original values and displays:
+"The current model does not support reference images, please change to the start screen or switch models." Clicking Run only focuses on the issue and does not create a task.
 
-默认模型缺失或仍在配置时，已有图片素材和用途仍必须可见；新增、素材选择和用途切换保持禁用，
-数量只显示实际已选值，不显示虚假的模型上限。
+When the default model is missing or still configured, existing image materials and usage must still be visible; new, material selection, and usage switching remain disabled.
+The quantity only displays the actual selected value and does not display the false upper limit of the model.
 
-### 2.2 项目素材库
+### 2.2 Project material library
 
-素材库通过场景内选择器打开，不增加一级导航。它包含：
+The material library is opened through the in-scene selector without adding a first-level navigation. It contains:
 
-- 当前项目已上传图片；
-- 用户明确从既有 image artifact 导入的图片副本；
-- 文件名、缩略图、尺寸和创建时间；
-- 未被场景使用的素材可删除；被使用时显示使用数量且删除返回冲突。
+- Pictures have been uploaded for the current project;
+- A copy of an image explicitly imported by the user from an existing image artifact;
+- File name, thumbnail, size and creation time;
+- Materials that are not used in the scene can be deleted; when used, the usage quantity is displayed and deletion returns a conflict.
 
-导入 artifact 必须复制字节到项目素材目录。场景不直接依赖原 artifact，避免来源 Media Job 或 Run 被清理后输入失效。
+Importing artifacts must copy the bytes into the project assets directory. The scene does not directly rely on the original artifact to avoid input invalidation after the source Media Job or Run is cleaned up.
 
-## 3. 合同与 API
+## 3. Contracts and APIs
 
-### 3.1 类型
+### 3.1 Type
 
 ```ts
 type VideoGenerationInputMode = "text" | "first_frame" | "reference_image";
@@ -113,11 +113,11 @@ interface MediaSceneVideoImageInput {
 }
 ```
 
-`MediaScene`、`CreateMediaSceneRequest` 和 `UpdateMediaSceneRequest` 增加
-`videoImageInputs`。`MediaProductionProjectResponse` 增加 `assets`。既有
-`referenceArtifactIds` 保留，继续服务第三方工作流，不作为直接 Seedance 输入。
+`MediaScene`, `CreateMediaSceneRequest` and `UpdateMediaSceneRequest` added
+`videoImageInputs`. `MediaProductionProjectResponse` Added `assets`. existing
+`referenceArtifactIds` is reserved and will continue to serve third-party workflows and will not be used as direct Seedance input.
 
-### 3.2 路由
+### 3.2 Routing
 
 ```text
 GET    /media-projects/:projectId/assets
@@ -126,7 +126,7 @@ GET    /media-project-assets/:assetId/content
 DELETE /media-project-assets/:assetId
 ```
 
-创建请求为判别联合：
+Create a request as a discriminant union:
 
 ```ts
 type CreateMediaProjectAssetRequest =
@@ -134,15 +134,15 @@ type CreateMediaProjectAssetRequest =
   | { kind: "artifact"; artifactId: string };
 ```
 
-上传和 artifact 导入都返回 `MediaProjectAssetMutationResponse`。内容路由只读取当前 `cwd` 对应 store，
-使用与 artifact/attachment 相同的 CORS 和路径边界；不接受外部 URL 或本地绝对路径。
-Web 发起创建时必须显式携带打开检查器时的 `projectId`，不能在文件读取完成后重新取“当前选中项目”；
-项目或工作区切换后的响应按既有 epoch/request lineage 丢弃，禁止把素材提交到新选择的项目。
-公开列表、详情和创建响应只投影合同字段；内部相对磁盘 `path` 仅留在 Core/Daemon，不进入 Web 响应。
+Both upload and artifact import return `MediaProjectAssetMutationResponse`. Content routing only reads the current `cwd` corresponding store,
+Uses the same CORS and path boundaries as artifact/attachment; does not accept external URLs or local absolute paths.
+When the Web initiates creation, it must explicitly carry the `projectId` when opening the inspector, and the "currently selected item" cannot be retrieved after the file reading is completed;
+Responses after project or workspace switching are discarded according to the existing epoch/request lineage, and submission of materials to the newly selected project is prohibited.
+Public list, details, and create responses only project contract fields; internal disk-relative `path` only remains in Core/Daemon and does not go into web responses.
 
-## 4. SQLite 与文件存储
+## 4. SQLite and file storage
 
-新增 `media_project_assets`：
+Added `media_project_assets`:
 
 ```sql
 id TEXT PRIMARY KEY,
@@ -159,57 +159,57 @@ path TEXT NOT NULL,
 created_at TEXT NOT NULL
 ```
 
-`media_scenes` 新增 `video_image_inputs_json TEXT NOT NULL DEFAULT '[]'`。迁移只增加表和字段，不改写
-`reference_artifact_ids_json`。旧场景自然读取为空图片输入。
+`media_scenes` Added `video_image_inputs_json TEXT NOT NULL DEFAULT '[]'`. Migration only adds tables and fields and does not rewrite them.
+`reference_artifact_ids_json`. Old scenes naturally read as empty image input.
 
-`video_image_inputs_json` 是付费任务输入的持久化边界，读取时必须严格验证。只有合法 JSON 数组可以进入
-`MediaScene`；数组项必须包含非空 `assetId` 和合法角色，同一数组不得重复素材或混用角色。JSON 损坏、根值
-不是数组或任一数组项无效时，场景详情、场景列表和运行入口都必须失败关闭并返回可诊断错误。读取层不得丢弃
-无效项，也不得把损坏值投影为 `[]`，否则原本的图生视频场景会被静默降级为文生视频。只有数据库中明确保存的
-合法空数组 `[]` 才表示纯文字输入。
+`video_image_inputs_json` is the persistence boundary of paid task input and must be strictly verified when reading. Only valid JSON arrays can be entered
+`MediaScene`; Array items must contain non-empty `assetId` and legal roles. The same array cannot duplicate materials or mix roles. JSON corruption, root value
+When it is not an array or any array item is invalid, the scene details, scene list and run entry must fail to close and return a diagnosable error. Read layers must not be discarded
+Invalid items, and the corrupted value must not be projected to `[]`, otherwise the original image-to-video scene will be silently downgraded to text-to-video. Only those explicitly saved in the database
+The legal empty array `[]` represents pure text input.
 
-上传内容存放在：
+Upload content is stored in:
 
 ```text
 .ling-stack/attachments/media-projects/<project-id>/<asset-id>.<ext>
 ```
 
-文件名仅作展示；磁盘名使用内部 id 和从实际 MIME 推导的扩展名。写入流程是：解码到内存、验证、写唯一临时文件、
-原子改名、创建数据库记录；数据库失败时删除新文件。项目/素材删除先把目标文件原子改名为同目录 tombstone，
-数据库删除失败时恢复原名，数据库提交后再清除 tombstone，避免接口报错但记录已经消失。所有路径都必须通过
-当前附件根目录的词法边界和真实路径边界校验。写入不存在的文件前必须解析最近存在父目录；读取、物化和删除
-已存在文件时必须拒绝符号链接，并确认真实路径仍位于当前附件根目录。数据库中的素材路径只能是
-`media-projects/<project-id>/...` 下的内部相对路径，不能接受绝对路径或跨项目路径。
+File names are for display only; disk names use the internal id and extension derived from the actual MIME. The writing process is: decode to memory, verify, write unique temporary file,
+Atomic rename, create database records; delete new files on database failure. To delete the project/material, first rename the target file atom to the same directory as tombstone.
+The original name is restored when the database deletion fails, and the tombstone is cleared after the database is submitted to avoid interface errors but the record has disappeared. All paths must pass
+Lexical boundary and real path boundary verification of the current attachment root directory. The most recently existing parent directory must be resolved before writing to a non-existent file; reading, materializing, and deleting
+Symbolic links must be rejected when the file already exists, and the real path must still be in the current attachment root directory. The material path in the database can only be
+Internal relative paths under `media-projects/<project-id>/...`, absolute paths or cross-project paths cannot be accepted.
 
-## 5. 验证规则
+## 5. Validation rules
 
-### 5.1 素材
+### 5.1 Materials
 
-- 允许 JPEG、PNG、WebP；不能只信请求 MIME、扩展名或文件头尺寸，必须校验完整容器结构并识别实际格式与尺寸；
-- Daemon 当前不承诺逐像素重编码校验；PNG 必须包含完整 `IHDR/IDAT/IEND`，JPEG 必须包含帧与扫描段并正常结束，WebP 必须具有完整 RIFF 分块；
-- 单张原始字节 `1..25 MiB`；请求体沿用 40 MiB 上传上限；
-- 宽高均为 `300..6000`，宽高比为 `0.4..2.5`；
-- 保存 SHA-256，项目内相同 checksum 可复用既有素材，避免重复文件；
-- 场景输入的 asset 必须存在且属于同一 project/workspace；
-- 一个 Provider 请求中图片原始字节合计不超过 45 MiB。
+- Allows JPEG, PNG, WebP; you cannot just request MIME, extension or file header size, you must verify the complete container structure and identify the actual format and size;
+- Daemon currently does not commit to per-pixel re-encoding verification; PNG must contain full `IHDR/IDAT/IEND`, JPEG must contain frame and scan segments and end normally, and WebP must have full RIFF chunking;
+- Single raw bytes `1..25 MiB`; the request body follows the 40 MiB upload limit;
+- Both width and height are `300..6000`, and the aspect ratio is `0.4..2.5`;
+- Save SHA-256 and use the same checksum in the project to reuse existing materials and avoid duplicating files;
+- The asset input into the scene must exist and belong to the same project/workspace;
+- The total raw bytes of the image in a Provider request shall not exceed 45 MiB.
 
-### 5.2 模型能力
+### 5.2 Model capabilities
 
-| 模型 | text | first_frame | reference_image |
+| model | text | first_frame | reference_image |
 | --- | --- | --- | --- |
-| Seedance 1.0 Pro / Fast | 是 | 1 张 | 否 |
-| Seedance 1.5 Pro | 是 | 1 张 | 否 |
-| Seedance 2.0 | 是 | 1 张 | 1-9 张 |
-| Seedance 2.5 | 是 | 1 张 | 1-30 张 |
-| 未知 Seedance 版本 | 是 | 否 | 否 |
+| Seedance 1.0 Pro / Fast | Yes | 1 photo | No |
+| Seedance 1.5 Pro | Yes | 1 photo | No |
+| Seedance 2.0 | Yes | 1 picture | 1-9 pictures |
+| Seedance 2.5 | Yes | 1 picture | 1-30 pictures |
+| Unknown Seedance version | Yes | No | No |
 
-Resolver 依据规范化 model id 匹配已验证版本。Provider kind、capability 或 `compat` 只能决定候选和传输，
-不能向未知版本授予图片模式。新增 2.0/2.5 内置候选不改变已有默认模型。
+Resolver matches verified versions based on normalized model id. Provider kind, capability or `compat` can only determine candidates and transports,
+Picture mode cannot be granted to an unknown version. Added 2.0/2.5 built-in candidates without changing the existing default model.
 
-同一场景的所有 `videoImageInputs` 必须使用同一角色。`first_frame` 数量必须为 1；
-`reference_image` 数量受模型上限约束。任何不兼容都在创建所有批量任务前失败，保持零副作用。
+All `videoImageInputs` for the same scene must use the same character. `first_frame` quantity must be 1;
+`reference_image` Quantity subject to model upper limit. Any incompatibilities fail before all batch tasks are created, keeping zero side effects.
 
-## 6. Daemon 与 Provider 数据流
+## 6. Daemon and Provider data flow
 
 ```text
 Scene draft
@@ -223,7 +223,7 @@ Scene draft
   -> poll and collect final video artifact
 ```
 
-Seedance `content`：
+Seedance `content`:
 
 ```json
 [
@@ -236,9 +236,9 @@ Seedance `content`：
 ]
 ```
 
-首帧使用相同结构，`role` 改为 `first_frame`。首帧和参考图不能混用。
+The first frame uses the same structure, `role` is changed to `first_frame`. The first frame and the reference picture cannot be mixed.
 
-Media Job `input` 和 Scene Run `inputSnapshot` 只保存：
+Media Job `input` and Scene Run `inputSnapshot` only save:
 
 ```json
 {
@@ -250,71 +250,71 @@ Media Job `input` 和 Scene Run `inputSnapshot` 只保存：
 }
 ```
 
-Adapter 请求对象中的 Data URL 只存在于提交调用栈。Seedance Execution Handle 不再保存完整 request payload，
-仅保存 external operation id、status endpoint、可选 final URL 和不含用户内容的安全摘要。日志、错误和测试快照禁止输出图片 Base64。
+The Data URL in the Adapter request object only exists in the submission call stack. Seedance Execution Handle no longer saves the complete request payload,
+Only the external operation id, status endpoint, optional final URL, and security digest without user content are saved. Log, error, and test snapshots disable output of image Base64.
 
-## 7. 状态与失败处理
+## 7. Status and failure handling
 
-- 上传中：允许继续编辑提示词；该场景不可运行，项目批量运行必须跳过该场景，但不阻止其他已就绪场景；
-- 上传中切换场景或关闭 Inspector：队列由工作区继续持有，原场景保持不可运行，不得短暂回退成纯文字任务；
-- 上传失败或上传成功但场景绑定失败：保留本地预览，提供重试和移除，并继续阻止运行，避免误发纯文字付费任务；
-- 素材删除冲突：保持素材和场景绑定，显示正在被几个场景使用；
-- 模型不兼容：保留输入，阻止单场景与项目运行；
-- 提交前文件丢失、变成符号链接、真实路径越界或 checksum 改变：标记 `invalid_media_asset`，不调用 Provider；
-- Provider 拒绝图片：保留 Scene Run 和 Media Job 失败记录，错误转为可处理中文，不自动回退文生视频；
-- daemon 在任务已提交后重启：按原 Handle 恢复轮询，不需要再次读取输入图片；
-- daemon 在提交前中断：未创建外部任务的工作单元可从稳定素材引用重新物化，幂等边界仍由现有 Media Job 执行状态控制。
+- Uploading: Allows you to continue editing prompt words; this scene cannot be run, and the project must skip this scene when running in batches, but other ready scenes will not be blocked;
+- Switching scenes or closing the Inspector during upload: the queue continues to be held by the workspace, the original scene remains inoperable, and it is not allowed to briefly fall back to a pure text task;
+- The upload fails or the upload is successful but the scene binding fails: retain the local preview, provide retry and removal, and continue to prevent running to avoid mistakenly sending pure text paid tasks;
+- Material deletion conflict: Keep the material and scene bound, showing that it is being used by several scenes;
+- Model incompatibility: inputs are retained, preventing single scenarios and projects from running;
+- Before submission, the file is lost, becomes a symbolic link, the real path is out of bounds, or the checksum changes: mark `invalid_media_asset`, do not call Provider;
+- Provider rejects images: keep the Scene Run and Media Job failure records, convert errors into actionable user-facing messages, and do not automatically roll back text-to-video jobs;
+- The daemon restarts after the task has been submitted: polling is resumed according to the original Handle, and there is no need to read the input image again;
+- daemon breaks before commit: Units of work that do not create external tasks can be rematerialized from stable material references, and idempotent boundaries are still controlled by the existing Media Job execution state.
 
-## 8. 实施顺序
+## 8. Implementation sequence
 
-1. 合同、SQLite、项目素材 store 和 API；
-2. Seedance 版本能力、场景校验、临时图片物化与请求构建；
-3. Web 上传、项目素材选择、图片用途和错误状态；
-4. 自动化、浏览器、packaged Desktop 和经确认的真实供应商验收。
+1. Contracts, SQLite, project material store and API;
+2. Seedance version capabilities, scene verification, temporary image materialization and request construction;
+3. Web upload, project material selection, image usage and error status;
+4. Automation, browser, packaged desktop and confirmed authentic supplier acceptance.
 
-每批完成后先运行该层测试再进入下一批。详细设计发生变化时先更新本文和 SDD 状态，不在实现中打补丁绕过。
+After each batch is completed, run this layer of tests before entering the next batch. When the detailed design changes, update this article and the SDD status first, and do not patch the implementation to bypass it.
 
-## 9. 验收矩阵
+## 9. Acceptance Matrix
 
-- 纯文字场景的 Provider payload 与当前实现一致；
-- 1.0/1.5 只出现起始画面，2.0/2.5 可选择参考图片；
-- 首帧一张、2.0 参考图九张、2.5 参考图三十张边界均有测试；
-- 多参考图切换首帧必须明确选择，不丢失项目素材；
-- 延迟上传期间切换场景或关闭 Inspector，原场景仍不可运行且在项目批量运行中列为跳过；重新打开后队列仍可重试或移除；
-- 模型切换、跨项目 id、坏图片、超限图片和批量半提交均失败关闭；
-- Daemon 单图字节、宽高、宽高比和 Provider 聚合字节守卫必须复用生产路径，并直接验证 `1/25 MiB`、
-  `300/6000`、`0.4/2.5`、`45 MiB` 的包含边界及越界一单位拒绝；HTTP 上传 `25 MiB + 1 byte`
-  必须在素材落盘前返回 `invalid_media_asset`；
-- 直接篡改 `video_image_inputs_json` 为损坏 JSON、非数组、无效项、重复素材或混合角色时，场景读取必须报错，
-  不得返回空图片输入或创建 Media Job；
-- 数据库、日志、Handle、控制面事件和 Web console 均无 Base64；
-- 1440x1000、1280x800 中英文、明暗模式无溢出、重叠和页面级滚动；
-- packaged Desktop 可上传、预览、运行并恢复；
-- 经用户确认后，以无真人肖像的自有图片执行一次 5 秒 Seedance 2.0 参考图真实任务并得到可播放 artifact。
+- The Provider payload of the pure text scene is consistent with the current implementation;
+- 1.0/1.5 only the starting screen appears, 2.0/2.5 allows you to select reference pictures;
+- The boundaries of one first frame, nine 2.0 reference pictures, and thirty 2.5 reference pictures are all tested;
+- The first frame to switch between multiple reference images must be explicitly selected to avoid losing project materials;
+- If you switch scenes or close the Inspector during delayed upload, the original scene will still not be runnable and will be listed as skipped in the project batch run; after reopening, the queue can still be retried or removed;
+- Model switching, cross-project IDs, bad images, over-limit images, and batch half-submissions all failed to close;
+- Daemon single image bytes, width and height, aspect ratio and Provider aggregate byte guard must reuse the production path and directly verify `1/25 MiB`,
+  `300/6000`, `0.4/2.5`, `45 MiB`'s inclusion boundary and out-of-boundary units are rejected; HTTP upload `25 MiB + 1 byte`
+  `invalid_media_asset` must be returned before the material is placed on disk;
+- When directly tampering with `video_image_inputs_json` to damage JSON, non-arrays, invalid items, duplicate materials or mixed characters, the scene reading must report an error.
+  MUST NOT return an empty image input or create a Media Job;
+- Database, log, Handle, control plane events and Web console do not have Base64;
+- 1440x1000, 1280x800 Chinese and English, light and dark modes without overflow, overlap and page-level scrolling;
+- packaged Desktop can be uploaded, previewed, run and restored;
+- After confirmation by the user, a 5-second Seedance 2.0 reference image real task is performed using a self-owned image without a real person portrait and a playable artifact is obtained.
 
-## 10. 实施与验证状态
+## 10. Implementation and verification status
 
-截至 2026-08-21，合同、SQLite、项目素材 API、Seedance 图片输入、Web 场景交互和 Desktop 打包接入均已实施。
-本地验证包括：
+As of 2026-08-21, contracts, SQLite, project material API, Seedance image input, Web scene interaction and Desktop packaging access have all been implemented.
+Local verification includes:
 
-- Contracts `38/38`、Core `368/368`、Providers `30/30`、API Client `49/49`、Daemon `929/929`；
-- Web `53/53`，并通过 typecheck、i18n、lint；
-- 图生视频定向 Playwright `3/3`，覆盖上传、项目素材复用、生成结果导入、用途切换、跨场景待上传阻断和双场景并发上传；
-- 媒体生产完整 Playwright `78/79`；唯一失败为 MP-11 的旧请求次数断言，已在未修改的 `main` 独立复现，
-  不属于本功能回归；
-- macOS arm64 Desktop 成功生成 `.app`、DMG 和 ZIP。使用临时用户目录、独立端口和本地 ad-hoc 重签副本完成
-  daemon 启动、素材上传、内容回读、场景绑定、重载和图片预览验收，console 与 `pageerror` 均为 0；本轮又以
-  本地 Seedance 模拟服务完成提交后关闭客户端、同一用户目录重启和任务恢复，确认只提交一次、重启后轮询原任务、
-  最终生成视频 artifact，未调用真实供应商；持久化失败关闭修复后重新生成最终 `.app`、DMG 和 ZIP，并验证 ZIP、
-  DMG 完整性以及安装包内置 daemon 已包含严格读取逻辑；边界测试加固后再次从最终源码重建 ZIP/DMG，完整性通过，
-  `app.asar` 已确认包含统一的 Provider 图片聚合字节守卫；
-- 直接损坏 `video_image_inputs_json` 的 Core 与 Daemon 回归均通过；运行接口在创建 Media Job 和调用 Provider 前
-  返回错误，未发生图生视频向文生视频的静默降级；
-- 单图大小、尺寸、宽高比和 Provider 聚合字节守卫的包含/越界测试均通过；真实 HTTP 超大上传在写文件前被拒绝；
-- 开发机没有 Developer ID，正式分发签名与公证不属于本功能验收，原始开发产物保持未签名状态。
+- Contracts `38/38`, Core `368/368`, Providers `30/30`, API Client `49/49`, Daemon `929/929`;
+- Web `53/53`, and pass typecheck, i18n, lint;
+- image-to-video Targeting Playwright `3/3`, covering upload, project material reuse, generated result import, usage switching, cross-scenario upload blocking and dual-scenario concurrent upload;
+- Media Production Complete Playwright `78/79`;The only failure was MP-11's old request count assertion, which was independently reproduced in unmodified `main`,
+  This function does not return;
+- macOS arm64 Desktop successfully generates `.app`, DMG and ZIP. Complete with temporary user directory, standalone port and local ad-hoc re-signing copy
+  daemon startup, material upload, content readback, scene binding, reloading and image preview acceptance, console and `pageerror` are both 0; this round starts with
+  After the local Seedance simulation service completes the submission, close the client, restart the same user directory and restore the task, confirm that it is only submitted once, and poll the original task after restarting.
+  The video artifact was finally generated, and the real supplier was not called; the persistence failed, closed and repaired, and the final `.app`, DMG and ZIP were regenerated, and the ZIP,
+  DMG integrity and the built-in daemon of the installation package already contain strict reading logic; after boundary testing and reinforcement, ZIP/DMG was rebuilt from the final source code and the integrity passed.
+  `app.asar` Confirmed to contain unified Provider image aggregate byte guard;
+- Core and Daemon regressions that directly damage `video_image_inputs_json` are passed; the running interface is before creating the Media Job and calling the Provider
+  An error was returned, and the silent downgrade from image-to-video to text-to-video did not occur;
+- Single image size, dimensions, aspect ratio, and Provider aggregate byte guard containment/out-of-bounds tests all pass; real HTTP oversized uploads are rejected before writing the file;
+- The development machine does not have a Developer ID. Official distribution signature and notarization do not belong to the acceptance of this function, and the original development product remains unsigned.
 
-用户已明确授权并执行一次真实 Seedance 2.0 五秒参考图任务。Ling 完成项目素材、场景、Media Job 和生产 Adapter
-提交后，Ark 以 `ModelNotOpen` 拒绝目标模型，因此没有生成视频，也没有自动改用其他模型或发起第二次付费请求。
-隔离测试工作区检查确认仅保存环境变量凭据引用，不含 Provider secret 记录、原始 API key 或图片 Base64，检查后已删除。
-本功能状态为“本地实现与自动化已验证，真实 Provider 验收因 Ark 账号尚未开通 Seedance 2.0 而阻塞”；账号开通后，
-仍需用户确认再重试付费任务。
+The user has been explicitly authorized to perform a real Seedance 2.0 five-second reference image task. Ling completes project materials, scenes, media jobs and production adapters
+After submission, Ark rejected the target model with `ModelNotOpen`, so no video was generated, nor was it automatically switched to a different model or initiated a second payment request.
+The isolation test workspace check confirmed that only environment variable credential references were saved, without Provider secret records, original API keys or image Base64, which were deleted after checking.
+The status of this function is "Local implementation and automation have been verified, and the real Provider acceptance is blocked because the Ark account has not yet opened Seedance 2.0"; after the account is opened,
+User confirmation is still required before retrying the paid task.

@@ -1,12 +1,12 @@
-# 会话内可视化设计
+# In-session visual design
 
-状态：Pi 发布、SQLite 会话历史、Web／Desktop 正文脚本启停和配对 Mobile 分块读回均已接入。验证范围见[实施计划](plans/conversation-inline-visualizations-implementation-plan.md#验证记录)。
+Status: Pi release, SQLite session history, Web/Desktop text script start and stop, and paired Mobile chunked readback are all accessed. For the verification scope, see [Implementation Plan](plans/conversation-inline-visualizations-implementation-plan.md#验证记录).
 
-## 用户体验
+## user experience
 
-用户让 Ling 做一份可点击的界面示意、图表或小工具时，助手可以把它放在回复的任意段落之间。正文里直接展示「当前会话 / 项目概览」的切换以及「查看变更」的折叠效果。示例原型用「示例数据」标注数据性质。「查看变更」只展开原型内的示意内容。
+When a user asks Ling to create a clickable interface diagram, chart, or widget, the assistant can place it between any paragraph of the reply. The switching of "Current Session/Project Overview" and the folding effect of "View Changes" are directly displayed in the text. The sample prototype uses "sample data" to mark the data properties. "View Changes" only expands the schematic content within the prototype.
 
-Web 和 Desktop 使用同一消息渲染组件。宽展示使用当前消息正文的可用宽度，较大的可视化可以展开到独立阅读面板。脚本型可视化在卡片上提供「运行交互预览」和停止入口，按钮和画布随 HTML 一起显示。作者可以用响应式布局适配窄窗口。关闭 Web／Desktop 展开视图后，焦点回到原位置。手机在同一位置显示标题和「打开可视化」，打开后按需读取摘要与内容。客户端将当前主题传给预览。
+Web and Desktop use the same message rendering component. Wide display uses the available width of the current message body, and larger visualizations can be expanded into independent reading panels. Scripted visualizations provide "run interactive preview" and stop entry on the card, and buttons and canvas are displayed along with the HTML. Authors can use responsive layouts to fit narrow windows. After closing the Web/Desktop expanded view, the focus returns to its original position. The mobile phone displays the title and "Open Visualization" in the same position, and after opening, the summary and content can be read on demand. The client passes the current theme to the preview.
 
 ```text
 普通助手回复
@@ -21,24 +21,24 @@ Web 和 Desktop 使用同一消息渲染组件。宽展示使用当前消息正�
   两个视图分别服务于会话操作和项目浏览。
 ```
 
-| 内容 | 正文 | 展开 |
+| Content | Text | Expand |
 | --- | --- | --- |
-| 原生 HTML 控件、CSS、静态图表 | 可直接操作单选切换、折叠等控件 | 同一份内容，按可用宽度重新排版 |
-| 脚本图表、计算器、模拟器 | 首屏静态显示。Web／Desktop 用户可以在原位启动或停止脚本。Mobile 在打开后展示静态首屏和电脑端操作提示 | Web／Desktop 在展开视图内单独启用脚本 |
-| 产物不可读、客户端不支持或连接中断 | 保留正文和引用位置，显示对应提示，有恢复路径时可重试 | 手机重连并重新校验会话权限后再取内容 |
+| Native HTML controls, CSS, static charts | Directly operate radio switching, folding and other controls | The same content can be rearranged according to the available width |
+| Script charts, calculators, simulators | Static display on the first screen. Web/Desktop users can start or stop scripts in place. Mobile displays a static first screen and computer operation prompts after opening | Web/Desktop enables scripts separately in the expanded view |
+| The product is unreadable, the client does not support it, or the connection is interrupted | Keep the text and reference position, display the corresponding prompt, and try again if there is a recovery path | Reconnect the mobile phone and re-verify the session permissions before retrieving the content |
 
-Pi 可以为 PC 上由用户发起的普通对话、队友私聊及频道回复生成可视化。Codex app-server 和其他执行引擎尚未接入发布工具。配对手机可读取 PC 已提交且当前有权访问的可视化，频道读取覆盖当前 Remote Gateway 投影的默认会话。手机远程发起的文字回复沿用当前的零工具执行权限。
+Pi can generate visualizations for general user-initiated conversations, teammate private messages, and channel replies on PC. Codex app-server and other execution engines are not yet plugged into publishing tools. The paired phone can read visualizations that the PC has submitted and currently has access to, and the channel read overrides the default session for the current Remote Gateway projection. Text replies initiated remotely by mobile phones continue to have the current zero tool execution permissions.
 
-## 现有基础与实现选择
+## Existing foundation and implementation options
 
-- Ling 的 `html_interactive` 已能在文件预览中默认禁用脚本，并对指定文档启用交互。复用 [HTML 预览组件](../../../apps/web/src/shared/conversation/preview/ArtifactPreview.tsx) 与 [隔离文档构造](../../../packages/contracts/src/artifacts.ts) 的权限模型。
-- [消息正文解析](../../../packages/conversation-ui-core/src/message-body.ts) 和 [共享消息渲染](../../../apps/web/src/shared/conversation/timeline/ConversationTimelineMessageRenderer.tsx) 已覆盖代码、Mermaid 和公式。可视化加入这一层，符合 [会话 Surface 契约](conversation-surface-contract.md)。普通会话的[内联视频](../../../apps/web/src/features/workspace/NormalConversationFeed.tsx)已有产物正文消费路径，可参照其加载与视图状态。
-- [普通会话正文提交](../../../packages/core/src/storage/sqlite/normal-run-narration-publication.ts) 会从耐久 Run 事件生成正式消息，并检查正文与同一份已提交 narration 的一致性。作者在回答中使用短引用，提交路径继续原样保存正文。
-- [Mobile Remote Access](../integrations/mobile-remote-access.md) 只同步受限投影，消息体有 32 KiB 限制，单帧上限 256 KiB。客户端在同一配对会话读取产物正文，历史快照只携带短引用。
+- Ling's `html_interactive` already disables scripts by default in file previews and enables interaction for specified documents. Reuse the permissions model of [HTML Preview Component](../../../apps/web/src/shared/conversation/preview/ArtifactPreview.tsx) and [Isolated Document Construction](../../../packages/contracts/src/artifacts.ts).
+- [Message body parsing](../../../packages/conversation-ui-core/src/message-body.ts) and [Shared message rendering](../../../apps/web/src/shared/conversation/timeline/ConversationTimelineMessageRenderer.tsx) have code, Mermaid, and formula coverage. Visualizations join this layer, conforming to the [Session Surface Contract](conversation-surface-contract.md). The [Inline Video](../../../apps/web/src/features/workspace/NormalConversationFeed.tsx) of a normal session already has a product text consumption path, and you can refer to its loading and view status.
+- [Normal session body submission](../../../packages/core/src/storage/sqlite/normal-run-narration-publication.ts) generates a formal message from a durable run event and checks the body for consistency with the same committed narration. Authors use short citations in their answers, and the submission path continues to save the text as is.
+- [Mobile Remote Access](../integrations/mobile-remote-access.md) only synchronizes restricted projections, the message body has a limit of 32 KiB, and the upper limit of a single frame is 256 KiB. The client reads the product text in the same pairing session, and the historical snapshot only carries short references.
 
-另一种做法是把 HTML 当 Markdown 代码块发送，在每个客户端直接渲染。这样省下一次读取，却会把大段文档带入流式消息、快照、复制和模型历史，还很难区分「介绍一个 HTML 写法」和「发布一个产物」。也可以给图表、页签和折叠控件定义统一 JSON 格式，在所有端原生渲染。它适合固定控件集，对自定义示意、计算器和图表会持续增加跨端组件。选用 **自包含 HTML 产物 + 正文引用 + 隔离预览**，先复用通用预览，再按用量考虑专用组件。
+Another approach is to send the HTML as Markdown code blocks and render them directly on each client. This saves a single read, but brings a large document into streaming messages, snapshots, replication, and model history. It is also difficult to distinguish between "introducing an HTML writing method" and "releasing a product." You can also define a unified JSON format for charts, tabs, and folding controls and render them natively on all terminals. It is suitable for fixed control sets, and will continue to add cross-end components for custom diagrams, calculators and charts. Choose **Self-contained HTML product + text quotation + isolated preview**, reuse general preview first, and then consider special components according to usage.
 
-## 生成、提交与读取
+## Generate, submit and read
 
 ```mermaid
 flowchart LR
@@ -53,9 +53,9 @@ flowchart LR
   H --> I["隔离预览"]
 ```
 
-### 作者接口
+### Author interface
 
-助手在支持的会话 Run 内调用 `conversation_visualization_create`。接入复用[会话媒体工具](../../../packages/daemon/src/features/media/conversation-tool-handler.ts)的 Run 内注册与授权模式。Daemon 从调用上下文取得工作区、实际线程、轮次、Run、Attempt 和参与者。工具只在 runner 支持且执行策略允许时注册，在权限撤销、Attempt 停止或回复权转移后停止写入。发布目标始终是当前回复。
+The helper calls `conversation_visualization_create` within a supported session Run. Access multiplexing [Session Media Tool](../../../packages/daemon/src/features/media/conversation-tool-handler.ts) in-Run registration and authorization mode. The Daemon gets the workspace, actual thread, turn, run, attempt, and participants from the calling context. The tool is only registered when supported by the runner and allowed by the execution policy, and stops writing after permission revocation, Attempt stop, or reply right transfer. The posting target is always the current reply.
 
 ```ts
 type CreateConversationVisualization = {
@@ -72,58 +72,58 @@ type CreatedConversationVisualization = {
 };
 ```
 
-标题和摘要是纯文本。上限为标题 240 UTF-8 字节、摘要 768 字节、HTML 5,000,000 UTF-8 字节（5 MB）、每个 Run 4 个产物。优先使用和正文同语言的摘要，描述图表结论或示意目的。`interaction` 默认 `native`，决定客户端是否提供运行脚本的入口。`preferredHeight` 对 Web / Desktop 可选，限定 160–640 CSS px，默认 360。超限、格式不合法与持久化失败返回可区分的错误，助手可以缩减内容重试，也可以继续用文字说明。HTML 在保存时做严格 UTF-8 与范围校验，并沿用现有自包含 HTML 资源检查。资源检查与运行时隔离各自独立。作者应提供有效的首屏内容，图形要有可读摘要，常用操作优先用语义化 HTML 控件。
+The title and abstract are plain text. Limits are 240 UTF-8 bytes for header, 768 bytes for summary, 5,000,000 UTF-8 bytes (5 MB) for HTML, and 4 artifacts per run. Prioritize using an abstract in the same language as the main text to describe the conclusion or purpose of the chart. `interaction` defaults to `native`, which determines whether the client provides an entry for running scripts. `preferredHeight` Optional for Web/Desktop, limited to 160–640 CSS px, default 360. Distinguishable errors are returned for over-limit, illegal format, and persistence failure. The assistant can reduce the content and try again, or it can continue to use text explanations. HTML is saved with strict UTF-8 and range validation, and checks for existing self-contained HTML resources are inherited. Resource checking and runtime isolation are independent of each other. Authors should provide effective above-the-fold content, graphics should have readable summaries, and semantic HTML controls should be preferred for common operations.
 
-发布较大的文件时，助手用现有文件工具或获准的生成命令，在执行工作区的 `.ling/artifacts/visualizations/<runId>/` 生成自包含 HTML，通过 `sourceFile` 提交文件名。写入沿用 Run 的文件授权。Daemon 只接受该目录直属的普通 `.html` 文件，校验路径、文件身份、大小并读取固定快照。源文件保留在执行工作区。消息和发布回执只保存引用或元数据。提交后从 SQLite 读取，即使源文件后来被修改或删除也可以回放。生成约定随发布工具提供。
+When publishing larger files, the assistant uses existing file tools or approved build commands to generate self-contained HTML at `.ling/artifacts/visualizations/<runId>/` in the execution workspace, submitting the file name via `sourceFile`. Writes inherit file permissions from Run. Daemon only accepts ordinary `.html` files directly belonging to the directory, verifies the path, file identity, size and reads the fixed snapshot. Source files remain in the execution workspace. Message and post receipts only save references or metadata. Read from SQLite after commit, allowing playback even if the source file is later modified or deleted. Build conventions are provided with publishing tools.
 
-返回的 Markdown 形态如下。复制到助手正文的独立段落即可定位。
+The returned Markdown form is as follows. Copy it to a separate paragraph in the body of the assistant to locate it.
 
 ```markdown
 [界面示意](#ling-visualization-v1-viz_268e8119548048369a4328011c8fe398)
 ```
 
-- 在 `conversation-ui-core` 的 Markdown AST 上识别顶层、单链接的专用段落，排除引用、列表、代码块和普通链接。提供一个共享的引用读取函数，供 Daemon 授权读取和客户端解析使用。解析默认关闭此能力，只有提供真实助手消息上下文的调用者才启用，用户与系统消息只显示链接标签。旧客户端同样显示标签。
-- 只有已提交、可见的助手正文才拥有可加载的引用。流式阶段可显示标签，但不读产物、不执行脚本。提交后客户端按正文顺序渲染，同一正文里同一 ID 只挂载一次。工具结果没有进入正文时，聊天里没有额外结果块。
-- 正式消息保存 Markdown 短引用，复制和导出沿用各客户端的 Markdown 或普通文本路径。引用、转发及分叉继承的上下文仍受原会话的读取权限约束。需要在另一条会话发布时，应为该会话生成自己的产物。
+- Identifies top-level, single-link dedicated paragraphs on the Markdown AST of `conversation-ui-core`, excluding quotes, lists, code blocks, and normal links. Provide a shared reference reading function for Daemon authorized reading and client parsing. Parsing turns off this capability by default, and is only enabled by callers that provide real assistant message context. User and system messages only display link labels. Old clients also display labels.
+- Only submitted, visible helper bodies have loadable references. The streaming stage can display labels, but does not read products or execute scripts. After submission, the client renders in text order, and the same ID in the same text is only mounted once. When the tool results do not enter the text, there are no additional results blocks in the chat.
+- Formal messages are saved as short Markdown quotes, and copy and export follow the Markdown or normal text path of each client. Reference, forward, and fork-inherited contexts are still subject to the read permissions of the original session. When publishing to another session, you should generate your own artifact for that session.
 
-### 耐久存储与所有权
+### Durable storage and ownership
 
-工作区 SQLite 的 `conversation_visualizations` 表以产物 ID 为主键，保存 HTML BLOB、SHA-256、标题、摘要、展示参数以及 Run、工作区、真实线程、轮次和消息 ID。独立的会话预览服务按需读取内容。普通 Run 产物、文件预览和附件列表使用各自的数据路径。
+The `conversation_visualizations` table of the workspace SQLite uses the product ID as the primary key and stores HTML BLOB, SHA-256, title, summary, display parameters, and Run, workspace, real thread, round, and message IDs. A separate session preview service reads content on demand. Normal Run products, file previews, and attachment lists use their own data paths.
 
-从 128 KiB 格式迁移时，在单次事务内重建表并复制不可变记录，保留记录 ID、持有关系、校验摘要、索引和外键清理。安装环境的原有回复和远程引用可继续读取。
+When migrating from the 128 KiB format, rebuild the table and copy immutable records within a single transaction, preserving record IDs, holding relationships, checksums, indexes, and foreign key cleanup. The original replies and remote references of the installation environment can continue to be read.
 
-- 在同一 SQLite 写事务内校验执行所有权并写入产物。Host 从 `runId + toolCallId` 派生稳定 ID。相同请求的重放返回同一 ID，同一个调用身份携带不同的规范化输入时返回冲突。事务提交后给助手引用。Pi 发布到 Run 工具事件的参数只包含标题和字节数。
-- 以已提交消息作为发布证据。读取同时校验工作区及可见性、真实线程及轮次、已提交助手消息拥有的 Run、正文里前四个去重引用与产物所有者。客户端使用相同的引用上限，额外引用仍显示标签。频道 topic/branch 解析真实子线程，队友私聊和嵌套 Agent 只按实际拥有该回复的参与者和 Run 绑定。仅匹配 `cwd` 或产物 ID 不构成授权。
-- 重新生成的回复拥有新的 Run 及产物 ID。提交、替换或归档后的可读性取决于实际消息版本和会话权限。未被引用的产物随拥有它的 Run 保留，Run、真实线程、轮次或工作区记录删除时由 SQLite 外键级联清理。
-- 崩溃后的恢复复用现有耐久消息提交。产物已存在、回复尚未提交时，重放可以继续引用同一内容；正文在而内容损坏时，显示「可视化不可用」，不影响同一条回复的文字。内容版本不可覆盖。校验和失败按产物不可用诊断。
+- Verify execution ownership and write products within the same SQLite write transaction. Host derives the stable ID from `runId + toolCallId`. Replays of the same request return the same ID, and conflicts are returned when the same calling identity carries different normalized inputs. Reference to the assistant after the transaction is committed. The parameters Pi posts to the Run tool event only contain the header and byte count.
+- Use committed messages as proof of publication. The read also verifies the workspace and visibility, the actual thread and round, the Run owned by the submitted helper message, the first four deduplicated references in the text, and the product owner. The client uses the same citation cap, and additional citations still show labels. Channel topic/branch parses the real sub-thread, teammate private chat and nested Agent are only bound by the participant who actually owns the reply and Run. Merely matching `cwd` or the product ID does not constitute authorization.
+- Regenerated replies have new Run and Product IDs. Readability after submission, replacement, or archiving depends on the actual message version and session permissions. Unreferenced artifacts remain with the Run that owns them, and are cleaned up by the SQLite foreign key cascade when Run, real thread, turn, or workspace records are deleted.
+- Post-crash recovery reuses existing durable message commits. When the product already exists and the reply has not yet been submitted, the replay can continue to reference the same content; when the text is damaged and the content is damaged, "Visualization Unavailable" is displayed, which does not affect the text of the same reply. Content versions cannot be overwritten. Checksum failure is diagnosed by product unavailable.
 
-### 读取与跨设备兼容
+### Read and cross-device compatible
 
-Web / Desktop 由受身份验证的 Daemon 客户端按 `workspace + threadId + messageId + messageRevision + artifactId` 请求预览。移动端通过现有 Gateway 发送只读命令，参数为配对工作区、`conversationId`、`messageId`、`messageRevision` 和 `artifactId`。版本不一致时刷新消息后再读取。由 Gateway 现有可见性策略解析真实会话和消息，再调用同一授权读取服务。命令结果通过当前认证会话内的 `command.completed` 返回并关联请求，与快照、增量和恢复游标分开。每次读取和分块都重新校验权限。
+Web/Desktop Preview requested by authenticated Daemon client by `workspace + threadId + messageId + messageRevision + artifactId`. The mobile client sends a read-only command through the existing Gateway with the parameters of the paired workspace, `conversationId`, `messageId`, `messageRevision` and `artifactId`. If the versions are inconsistent, refresh the message and then read it again. The actual session and message are parsed by the existing visibility policy of the Gateway and then the same authorized read service is called. Command results are returned via `command.completed` within the current authentication session and associated with the request, separate from snapshot, delta, and recovery cursors. Permissions are rechecked for every read and chunk.
 
-- 手机在 `/v1/auth/challenge` 先请求 `feature=conversation.visualization.v1`，支持分块的客户端再附加 `feature=conversation.visualization.chunks.v1`。Gateway 只授予客户端请求且双方支持的能力，并把有序的 `negotiatedFeatures` 纳入网关签名和设备 proof。旧 Gateway 仍识别第一个参数。没有可视化能力的组合继续显示标签。
-- `conversation.visualization.read` 继续读取 128 KiB 以内的文档，提供旧客户端支持的高度范围。超过旧上限时返回 `payload_too_large`。协商分块的客户端用 `conversation.visualization.read_chunk` 按原始字节偏移读取，SQLite 直接返回请求的 BLOB 切片。每块最多 128 KiB，最多 39 块。每个结果带文档元数据、偏移、文档总长度及 SHA-256，原始字节以无填充 base64url 编码，服务器保留 256 KiB 帧上限。客户端对分块受理和结果发送一次累计确认，校验文档身份、偏移、块长与摘要，收齐后验证并严格解码 UTF-8。分块读取使用独立的每分钟 156 块预算。Gateway 超限时返回可重试错误，其他会话命令继续使用各自限额。
-- 手机在卡片展开时请求内容，消息和离线快照只记录引用。当前开启的预览在内存中保有 HTML。连接中断、工作区解绑、离开消息或应用进入后台时关闭预览并放弃余下读回。
-- [授权会话门面](../../../packages/daemon/src/features/remote-access/conversation-facade.ts)、[远程协议类型](../../../packages/contracts/src/remote-access.ts) 和 [远程客户端](../../../packages/remote-client/src/client.ts) 负责各自的作用域、校验与兼容。跨网络走现有配对传输，HTML 不使用独立的临时外链，手机不接入通用 Daemon 端口。
+- The mobile phone first requests `feature=conversation.visualization.v1` in `/v1/auth/challenge`, and the client that supports chunking then appends `feature=conversation.visualization.chunks.v1`. Gateway only grants capabilities requested by the client and supported by both parties, and incorporates ordered `negotiatedFeatures` into gateway signatures and device proofs. The old Gateway still recognizes the first parameter. Combinations without visualization capabilities continue to display labels.
+- `conversation.visualization.read` Continues reading documents up to 128 KiB, providing the height range supported by older clients. Returns `payload_too_large` when the old limit is exceeded. Clients that negotiate chunking use `conversation.visualization.read_chunk` to read at the original byte offset, and SQLite directly returns the requested BLOB slice. Maximum 128 KiB per block, maximum 39 blocks. Each result comes with document metadata, offset, total document length and SHA-256, raw bytes are base64url encoded with no padding, and the server retains a 256 KiB frame limit. The client sends a cumulative confirmation for the block acceptance and result, verifies the document identity, offset, block length and summary, and then verifies and strictly decodes UTF-8 after receiving them all. Chunked reads use a separate budget of 156 blocks per minute. A retryable error is returned when the Gateway exceeds the limit, and other session commands continue to use their respective quotas.
+- The phone requests content when the card is expanded, and messages and offline snapshots only record references. The currently open preview holds HTML in memory. Close the preview and abandon the remaining readback when the connection is interrupted, the workspace is unbound, you leave the message, or the app enters the background.
+- [Authorization Session Facade](../../../packages/daemon/src/features/remote-access/conversation-facade.ts), [Remote Protocol Type](../../../packages/contracts/src/remote-access.ts) and [Remote Client](../../../packages/remote-client/src/client.ts) are responsible for their respective scopes, verification and compatibility. Existing paired transmissions are used across networks, HTML does not use independent temporary external links, and mobile phones do not access the general Daemon port.
 
-## 预览边界与性能
+## Preview boundaries and performance
 
-- Web / Desktop 复用现有 iframe 与 CSP 构造。脚本默认关闭。用户在当前正文卡片或展开视图点击「运行交互预览」后，文档脚本只在当前挂载的预览中运行。更换内容、离开当前视图或点击停止后，销毁正在运行的 iframe 并恢复静态预览。授权对应当前设备、消息版本和精确内容摘要。现有资源 CSP 约束资源与导航，脚本入口保留已有的信任提示。
-- iOS／Android 使用专用、无 JS 调用桥的 WebView。加载时在作者内容前声明资源策略。两端始终禁用脚本与文档内嵌框架，并拦截外部导航。iOS 使用非持久化数据存储及 WebKit 资源拦截规则。Android 禁用文件访问、Content Provider 访问和网络资源加载。
-- 用户内容不注入 Ling 主页面 DOM，预览不携带 token、工作区路径或设备密钥，不暴露工具、文件或网络代理接口。不接收作者页面发来的 Host 消息来调整尺寸或触发动作。内联按有界高度容纳，较长内容通过「展开」使用独立滚动区。客户端只提供主题令牌和本地样式。
-- Web／Desktop 在消息接近可视区域时获取文档。同一工作区、消息修订和产物 ID 的进行中请求会合并。组件卸载时释放 iframe、忽略后续异步响应。展开时只挂载一个预览。正文滚动锚点沿用共享 Timeline 的延迟内容测量。手机只为打开的可视化创建 WebView。
-- 用类型校验、写权限、读权限、渲染策略四个独立边界承接不同错误。界面区分连接断开、加载失败、缺失或无权访问、客户端版本不支持；缺失和无权访问使用相同对外响应。诊断只记录状态码、作用域内 ID、耗时和大小。
+- Web/Desktop reuses existing iframe and CSP constructs. Scripting is turned off by default. After the user clicks "Run Interactive Preview" on the current text card or expanded view, the document script will only run in the currently mounted preview. Destroy the running iframe and restore the static preview after changing content, leaving the current view, or clicking Stop. The authorization corresponds to the current device, message version, and precise content digest. Existing resource CSP constrains resources and navigation, and the script entry retains existing trust prompts.
+- iOS/Android uses a dedicated, JS call bridge-less WebView. Declare resource policies before author content when loading. Scripts and document iframes are always disabled on both ends, and external navigation is blocked. iOS uses non-persistent data storage and WebKit resource interception rules. Android disables file access, Content Provider access, and network resource loading.
+- User content is not injected into the Ling main page DOM, previews do not carry tokens, workspace paths or device keys, and tools, files or network proxy interfaces are not exposed. Does not receive Host messages from author pages to resize or trigger actions. Inline content is accommodated by a bounded height, and longer content is "expanded" to use a separate scroll area. The client only provides theme tokens and local styles.
+- Web/Desktop gets the document when the message is close to the visible area. In-flight requests for the same workspace, message revision, and artifact ID are merged. Release the iframe when the component is unloaded and ignore subsequent asynchronous responses. Only one preview is mounted when expanded. Body scroll anchors inherit the shared Timeline's deferred content measurement. The phone only creates a WebView for the open visualization.
+- Use four independent boundaries of type verification, write permission, read permission, and rendering strategy to handle different errors. The interface distinguishes between disconnection, loading failure, missing or unauthorized access, and client version unsupported; missing and unauthorized access use the same external response. Diagnostics only record status code, scoped ID, time taken, and size.
 
-## 验收标准
+## Acceptance criteria
 
-| 验收 | 必须证明的行为 |
+| Acceptance | Actions that must be demonstrated |
 | --- | --- |
-| 生成与回放 | 助手工具生成真实产物，两段文字之间准确显示；失败可继续回复；重复调用和提交重放没有重复产物，普通消息同步、工具回执和 Run 公共事件只带引用或元数据；刷新或重启 PC 后能读回 |
-| 现有边界 | 未提交、假引用、用户消息、引用块、代码块及超出作用域的请求都不会加载 HTML；重试后的新回复显示新产物；私聊和频道分支不可互读 |
-| 交互与隔离 | 默认禁脚本时页签可切换、差异可展开；允许相应文档后脚本计算器可用；关闭再打开重新确认；验证资源、导航、存储、Host API 和权限撤销边界 |
-| 大文档与原位脚本 | 通过 Pi 发布 5 MB 的自包含 WebGL 示例，在 Web 和 Desktop 助手正文里启动、操作、停止以及刷新重开。验证旧库升级、5,000,001 字节的拒绝、同版本分块读回、分块预算、取消和旧客户端降级 |
-| 窗口与滚动 | 浅色与深色、窄窗口、键盘、触摸、展开后焦点恢复；历史中多个可视化不会提前读取所有内容，回到锚点时布局稳定 |
-| 移动与兼容 | 真机分别验证 iOS、Android，各用 Wi-Fi 和另一个网络经已有配对路径打开同一回复；重启 PC、连接中断、配对撤销及新旧客户端混用均按设计降级 |
-| 回归与覆盖 | Markdown、文件预览、Mermaid、视频正常；新增 TypeScript 用例被所属 runner 发现并被类型检查及相应 CI 阶段覆盖 |
+| Generation and playback | The assistant tool generates real products and displays accurately between two paragraphs of text; you can continue to reply if you fail; there are no duplicate products for repeated calls and submission replays; ordinary message synchronization, tool receipts and Run public events only have references or metadata; you can read back after refreshing or restarting the PC |
+| Existing boundaries | Uncommitted, fake quotes, user messages, quote blocks, code blocks, and out-of-scope requests will not load HTML; new replies after retries display new products; private chats and channel branches are not mutually readable |
+| Interaction and isolation | When scripts are disabled by default, tabs can be switched and differences can be expanded; the script calculator is available after the corresponding document is allowed; close and open again to confirm; verify resources, navigation, storage, Host API and permission revocation boundaries |
+| Large Documents and In-Place Scripts | Publish a 5 MB self-contained WebGL example over Pi, start, operate, stop, and refresh within the context of the Web and Desktop assistants. Verify legacy library upgrades, 5,000,001 byte rejections, same-version chunked readbacks, chunk budgets, cancellations, and legacy client downgrades |
+| Window and scrolling | Light color and dark color, narrow window, keyboard, touch, focus recovery after expansion; multiple visualizations in the history will not read all the content in advance, and the layout is stable when returning to the anchor point |
+| Mobile and Compatible | Real devices have been verified separately for iOS and Android, and each uses Wi-Fi and another network to open the same reply with a pairing path; restarting the PC, disconnecting the connection, revoking the pairing, and mixing old and new clients are all downgraded as designed |
+| Regression and coverage | Markdown, file preview, Mermaid, and video are normal; the new TypeScript use case is discovered by the runner and covered by type checking and corresponding CI stages |
 
-优先复用 [现有 HTML 预览端到端用例](../../../apps/web/e2e/gen-ui-interactive-artifact.spec.ts) 和 [HTML 预览隔离用例](../../../packages/contracts/test/interactive-html-isolation.test.ts)。实现时新增能证明工具准入、所有权、协议兼容、正文位置与真机交互的测试，按《贡献指南》的 [验证要求](../../../CONTRIBUTING.md#validation) 运行受影响包与客户端验证。
+Prioritize reuse of [Existing HTML Preview End-to-End Use Case](../../../apps/web/e2e/gen-ui-interactive-artifact.spec.ts) and [HTML Preview Isolation Use Case](../../../packages/contracts/test/interactive-html-isolation.test.ts). During implementation, new tests are added that can prove tool access, ownership, protocol compatibility, text location, and real machine interaction. Run the affected package and client verification according to the [Verification Requirements](../../../CONTRIBUTING.md#validation) of the "Contribution Guide".

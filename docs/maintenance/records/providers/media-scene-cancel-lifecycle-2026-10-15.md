@@ -35,7 +35,7 @@ cancel 时持久化 handle 的 `nextPollAt=null`，没有可用远端 ID 的 ent
 
 这四例的 scripted runner 保持真实父 Run/Attempt active，直到原 Media owner 与 Host receipt tail 完成，再释放 runner 返回。它只控制测试源运行的寿命，不放宽 Core 的 active-parent/exact-fence 校验；不覆盖“父 Run 先自然结束后”的后台链行为。submit 对照必须读取 Core sealed submission receipt 和真实 externalOperationId；ACK-only 时整个 Host 操作必须仍为 unknown，不能因 child 已取消就变成 known-no-start/safe。
 
-2026-10-15 Root 实际执行：上述四例在测试 SHA256 `964b9eebcfac615d69d3926391b57390ad9632a3084681e8fa110aab1a58f003` 下 **4/4 通过，exit 0，零 skip/cancel，5766.337041 ms**。原始日志：`output/e6-20260928/a19-20261015/a19-internal-captured-parent-active.log`，SHA256 `7a5e2e98d136477cec9cd5eb89605f24db166805e49dad4a0509d6490893e96c`。随后同一 SHA 的完整运行 **22/22 通过，exit 0，零 fail/cancel/skip/todo，88507 ms**；原始日志：`output/e6-20260928/a19-20261015/a19-full-parent-active.log`，SHA256 `ee5150ef2a99378397d2921018b05e46656c14ea23d9bb078af6cf2ffbaaa281`。窄四例是完整 22 例的子集，不累计为 26 例。此结果不等于真实模型、GUI、发布或所有故障恢复验收；先前原六例、首次 22 例及父运行寿命修正前的 raw 均保留，fixture 失败不改记为产品 RED。
+2026-10-15 Root 实际执行：上述四例在测试 SHA256 `964b9eebcfac615d69d3926391b57390ad9632a3084681e8fa110aab1a58f003` 下 **4/4 通过，exit 0，零 skip/cancel，5766.337041 ms**。原始日志：`output/e6-20260928/a19-20261015/a19-internal-captured-parent-active.log`，SHA256 `7a5e2e98d136477cec9cd5eb89605f24db166805e49dad4a0509d6490893e96c`。随后同一 SHA 的完整运行**22/22 通过，exit 0，零 fail/cancel/skip/todo，88507 ms**；原始日志：`output/e6-20260928/a19-20261015/a19-full-parent-active.log`，SHA256 `ee5150ef2a99378397d2921018b05e46656c14ea23d9bb078af6cf2ffbaaa281`。窄四例是完整 22 例的子集，不累计为 26 例。此结果不等于真实模型、GUI、发布或所有故障恢复验收；先前原六例、首次 22 例及父运行寿命修正前的 raw 均保留，fixture 失败不改记为产品 RED。
 
 ## 取消收尾中断的故障门槛与修复合同
 

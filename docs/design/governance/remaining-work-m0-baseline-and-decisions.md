@@ -45,7 +45,7 @@ The following states were read from the GitHub pull request records on 2026-11-1
 | #714 | `codex/agent-capabilities` | open | — | Must not be described as merged; review/CI and the open findings remain external dependencies |
 | current execution branch | `codex/automations-p2-completion` | PR #732 | head read from GitHub at each gate | Current F5, External Work, context, automation and plan changes are reviewable; merge evidence and deployment evidence are tracked separately |
 
-The merge status above distinguishes “source merged” from “deployed,” “packaged,” and “field accepted.”
+The merge status above distinguishes "source merged" from "deployed," "packaged," and "field accepted."
 The PR records are evidence for the listed PRs only; they do not close the M0 owner, platform, or decision gates.
 
 ## 2. Active work owner, input, output, and platform matrix

@@ -67,7 +67,7 @@ Run one full daemon per workspace.
 Doctor diagnoses model readiness as well as service health. A fresh workspace without
 an enabled chat-capable model reports `providers.configured` as a failure and exits
 with code `4`. Check `/health` and the Web page for startup, then configure a model in
-**Settings → Model Workbench**, run **Check**, and run doctor again.
+**Settings → Model Workbench**, run**Check**, and run doctor again.
 
 A configured model can still fail because its API key is unavailable, its endpoint or
 API protocol is wrong, or the selected account cannot access the model. Use the failed

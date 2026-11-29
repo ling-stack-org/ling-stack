@@ -475,7 +475,7 @@ HTTP/2 framing error 和 GitHub 443 连接失败，未获取新的远端 SHA。
 - Daemon 默认跨文件并发的确切失败为多个测试进程对同一默认工作区争夺
   `.ling-stack/runtime.lock`，四文件复现 **234/335 失败**，首个错误
   `runtime_already_running`。生产锁不能放宽。仅将 Daemon `test`/`test:ci`
-  脚本设为跨文件串行；串行两文件 **98/98**，全套 **2016/2016** 通过，
+  脚本设为跨文件串行；串行两文件 **98/98**，全套**2016/2016** 通过，
   最终退出码 0（耗时约 489 秒）。未来若要恢复跨文件并行，须为每个测试进程
   分配独立默认工作区，而非禁用 Runtime Supervisor 锁。
 - 全套第一次串行运行还发现 Harness 成功恢复 fixture 将 provider 的 `lastCheck`
@@ -511,8 +511,7 @@ HTTP/2 framing error 和 GitHub 443 连接失败，未获取新的远端 SHA。
   结为 `failed`，保留旧 Attempt 为 `lost`。事务后写入 `run_error`、TerminalSummary、
   Thread 状态及控制面失效事件。Provider 修复后由用户显式 retry，不会每 5 秒
   静默重试；如果新的 Attempt 已接管，旧预检结果 CAS 拒绝，不能终结新执行。
-- `@ling-stack/daemon build` 退出码 0；恢复/审批专项 **28/28**，Daemon 全套
-  **2018/2018** 退出码 0，`git diff --check` 通过。这里的错误可见性仅由
+- `@ling-stack/daemon build` 退出码 0；恢复/审批专项 **28/28**，Daemon 全套**2018/2018** 退出码 0，`git diff --check` 通过。这里的错误可见性仅由
   SQLite Run/WorkUnit/Task、RunEvent、TerminalSummary 和 Thread 断言证明，
   尚未通过 packaged GUI 人工确认。
 - 尚需检查：其他非 provider 的恢复前失败仍可能走 detached sink；本次没有
@@ -813,7 +812,7 @@ media effect-unknown、SSE reconnect 与真实 packaged GUI。
 
 故障注入测试先证明重启后无待办，再在实现后验证关闭/重开仍有三条原子待办，
 且 ledger 插入失败会回滚审批决议；并发 token、错误 token、过期 lease 与
-旧 revision 均有定向断言。Core 全量 **995/995**、Daemon 全量 **2023/2023**
+旧 revision 均有定向断言。Core 全量 **995/995**、Daemon 全量**2023/2023**
 在本切片主要实现后通过；后续新增的 expired-claim 定向断言亦通过。
 旧版 schema fixture 已显式移除迁移 139，不把旧版快照冒充最新 schema。
 
@@ -1016,7 +1015,7 @@ SQLite `conversation_items` 的原始 `body` 正确，未被改写；composer pa
 截出 `https://example.com`。根因在共享 `parseMessageBody`：GFM 对裸 URL 的
 `link.url` 包含后续中文，渲染层直接信任其目标。只在共享 UI-core 的裸 GFM 链接
 和 plain-text linkification 入口按自然语言边界拆分；显式 Markdown 国际化 URL 保留。
-新增测试先红后绿，UI-core **184/184**、Web unit **353/353** 通过；源码直接
+新增测试先红后绿，UI-core **184/184**、Web unit**353/353** 通过；源码直接
 复现现只产生 `https://example.com` 链接、独立中文正文和 workspace 文件 token。
 
 **N-01 仍是 fail / 待复测，不是 pass。** `package:mac` 的源码构建阶段通过，
@@ -1612,8 +1611,7 @@ prepared-input budget gate 决定能否创建回复 Run；失败不授权丢弃�
 显示成功。新增测试修复前失败（应保留的 section 实际为 `[]`）；现预算不足时
 保留该 section 并标记 `overBudget`，上层显式阻断，不能静默缩短当前要求。
 成功摘要、失败后预算内回复、无可压缩前缀且超预算阻断三项集成/定向回归 **3/3**；
-Daemon `build:ci` 与频道相关完整测试 **364/364** 通过。Daemon 全量随后
-**2044/2044** 通过；该全量启动后又补了一个只影响事件归属的细节：在摘要异步等待
+Daemon `build:ci` 与频道相关完整测试 **364/364** 通过。Daemon 全量随后**2044/2044** 通过；该全量启动后又补了一个只影响事件归属的细节：在摘要异步等待
 之前捕获派发 attempt fence，防止旧结果错误记到新 attempt。最终源码的 `build:ci`
 及摘要/预算定向 **3/3** 再次通过，全量测试尚未对这个最后细节重新运行。
 没有提交、推送、合并。
@@ -1714,8 +1712,7 @@ version 139（`create_delegation_tree`），新表也错误复用 139；数据�
 不存在，导致迁移被误判为已完成。现将 post-commit ledger 正式迁移改为 version 144，
 并增加“版本已记录但表缺失”自修复检查；新增冲突回归覆盖删除表、伪造旧 139 记录后重开
 store 的场景。Core approval-policy 定向回归 **76/76** 通过，随后包含 checkpoint、
-approval recovery、compaction 和 continuation 的聚焦回归为 Core **83/83**、Runner
-**43/43**、Daemon **160/160**。
+approval recovery、compaction 和 continuation 的聚焦回归为 Core **83/83**、Runner**43/43**、Daemon**160/160**。
 
 从当前未提交 WIP 重新打包 `package:mac` 成功，arm64 ZIP SHA-256 为
 `5f64cb03c6c2c451149933e1d7935613362cd01705c23d25e85c35f99979c80e`，DMG SHA-256 为
@@ -2052,8 +2049,8 @@ macOS 当前虽列出专用窗口在本 Space，但桌面捕获为黑屏，窗�
 packaged acceptance 最新包的真实 GUI 证据。再次读取专用 QA 窗口仍为无有效帧、无 AX 控件，
 桌面截图纯黑；本轮没有重启或替换客户端，也没有操作待审批 Run。
 
-同一源码的包级回归另有 Core **1003/1003**、Runner Pi **210/210**、
-Web 单测 **356/356** 通过；Desktop 单测 **1148 项中 1145 通过、3 跳过、
+同一源码的包级回归另有 Core **1003/1003**、Runner Pi**210/210**、
+Web 单测 **356/356** 通过；Desktop 单测**1148 项中 1145 通过、3 跳过、
 0 失败**。这四组结果由当前工作树重新运行取得，未借用此前旧包统计。
 Web Playwright 首轮全量 **1126/1127 通过**，唯一失败发生在 Quick Theme
 Studio 测试：宽泛的 `getByText` 同时匹配可见 Toast 与读屏器 live announcer。
@@ -2110,7 +2107,7 @@ unittest 明细及计数 stdout；但同一 Run 的 `tool_end` 和上方 Agent �
 
 前述 `unknown` 报告缺口已在源码层补足：Daemon 把 `python3 -m unittest`
 真实命令结果折成 Host check，Core 不再允许模型把该 check 降级或漏报。
-相关 Core 全量 **1004/1004**、Daemon 全量 **2077/2077** 通过，
+相关 Core 全量 **1004/1004**、Daemon 全量**2077/2077** 通过，
 `git diff --check` 通过；这些是源码回归，不代替客户端验收。新 macOS ZIP
 SHA-256 为 `47114a303d2cce241962f03189dd29e4c7e50531f58a514f73b79c246a3f25f5`，
 安装 `app.asar` 为 `6ed93ad1b5b27344102819d0b57ad37d60dec521682235118409a5ed2858574c`，

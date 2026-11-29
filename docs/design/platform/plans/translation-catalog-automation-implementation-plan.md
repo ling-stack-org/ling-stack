@@ -1,32 +1,32 @@
-# 翻译目录自动化实施计划
+# Translation catalog automation implementation plan
 
-日期：2026-10-28。状态：实施计划。
-契约：[翻译目录自动化方案](../translation-catalog-automation.md)
+Date: 2026-10-28. Status: Implementing plan.
+Contract: [Translation Directory Automation Solution](../translation-catalog-automation.md)
 
-## 切片
+## slice
 
-1. **通用 PR 选择器**：新增 `scripts/ci/automation-pr.mjs` 与 `scripts/ci/automation-pr.test.mjs`，覆盖正常选择、无匹配、多匹配、跨仓库、非 App 作者、非法 JSON 等失败关闭路径。
-2. **PR 内补译工作流**：新增 `.github/workflows/translate-pr-catalogs.yml`（触发路径、同仓库守卫、App 校验与铸令牌、导入 + 翻译、条件提交推送、按 PR 并发组）。
-3. **每日兜底工作流**：新增 `.github/workflows/sync-translation-catalogs.yml`（定时 + 手动、仅 main、固定分支 `automation/translation-catalogs`、选择器定位唯一 PR、`--auto --squash --match-head-commit` 自动合并）。
-4. **工作流契约测试**：新增 `scripts/ci/translation-workflows.test.mjs`，用模拟 `gh`/`git` 可执行文件真实执行关键 shell 步骤：无 diff 时安全退出、有 diff 时按 App 身份提交、选择器拒绝异常 PR 列表、fork PR 守卫不执行、触发路径与提交路径不相交。
+1. **Universal PR selector**: Added `scripts/ci/automation-pr.mjs` and `scripts/ci/automation-pr.test.mjs`, covering normal selection, no matching, multiple matching, cross-repository, non-App author, illegal JSON and other failed closure paths.
+2. **PR in-complement translation workflow**: Added `.github/workflows/translate-pr-catalogs.yml` (trigger path, same repository guard, App verification and token casting, import + translation, conditional submission push, concurrency group by PR).
+3. **Daily back-up workflow**: Added `.github/workflows/sync-translation-catalogs.yml` (scheduled + manual, main only, fixed branch `automation/translation-catalogs`, selector positioning unique PR, `--auto --squash --match-head-commit` automatic merge).
+4. **Workflow Contract Test**: Add `scripts/ci/translation-workflows.test.mjs`, use simulated `gh`/`git` executable file to actually execute key shell steps: exit safely when there is no diff, submit as App identity when there is diff, selector rejects the exception PR list, fork PR guard does not execute, trigger path and submission path do not intersect.
 
-## 验证
+## verify
 
-- `node --test scripts/ci/automation-pr.test.mjs scripts/ci/translation-workflows.test.mjs` 全绿。
-- `git diff --check` 干净；PR CI 全绿。
-- 合并后实测：测试 PR 触发自动补译并转绿；`workflow_dispatch` 空跑兜底工作流成功。
+- `node --test scripts/ci/automation-pr.test.mjs scripts/ci/translation-workflows.test.mjs` All green.
+- `git diff --check` is clean; PR CI is all green.
+- Actual test after merging: The test PR triggers automatic supplementary translation and turns green; `workflow_dispatch` successfully ran the empty workflow.
 
-## 硬性边界
+## hard boundary
 
-- 不动其他分支与其他会话的未提交文件；只 `git add` 本文档列出的新增文件。
-- 不修改 `provider-model-catalog-pr.mjs`、`sync-provider-model-catalog.yml`、`ci.yml`。
-- 不新增 GitHub App 或 secret；复用 `MODEL_CATALOG_APP_CLIENT_ID` / `MODEL_CATALOG_APP_PRIVATE_KEY`。
-- 提交作者身份使用仓库约定（gansx）。
+- Uncommitted files from other branches and other sessions are untouched; only `git add` the new files listed in this document.
+- Do not modify `provider-model-catalog-pr.mjs`, `sync-provider-model-catalog.yml`, `ci.yml`.
+- No new GitHub App or secret; reuse `MODEL_CATALOG_APP_CLIENT_ID` / `MODEL_CATALOG_APP_PRIVATE_KEY`.
+- Commit authorship uses the repository convention (gansx).
 
-## 修订切片（2026-10-28，zh-CN 草稿自动补齐）
+## Revision of slices (2026-10-28, zh-CN draft automatically completed)
 
-1. 抽取 `google-translate.mjs`、`web-locale-sources.mjs` 共享模块，两个既有脚本复用。
-2. 新增 `draft-missing-chinese.mjs` + `test/draft-missing-chinese.test.mjs`（无网络桩、幂等、占位符/空值 fail-closed）。
-3. 两个工作流加草稿步骤并扩大提交范围；PR 工作流加草稿清单评论（失败降级警告）。
-4. `check-i18n.mjs` 缺口降级为信息输出。
-5. `translation-workflows.test.mjs` 增加草稿顺序、提交范围、评论降级断言。
+1. Extract the `google-translate.mjs`, `web-locale-sources.mjs` shared modules and reuse the two existing scripts.
+2. Added `draft-missing-chinese.mjs` + `test/draft-missing-chinese.test.mjs` (no network stub, idempotent, placeholder/null value fail-closed).
+3. Two workflows plus draft step and expanded commit scope; PR workflow plus draft checklist comments (failure downgrade warning).
+4. `check-i18n.mjs` Notch downgraded to informational output.
+5. `translation-workflows.test.mjs` Add draft order, submission scope, comment downgrade assertion.

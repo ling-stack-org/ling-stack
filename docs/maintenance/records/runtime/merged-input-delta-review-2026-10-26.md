@@ -88,7 +88,7 @@ recipe/compiler review.
 
 The installed Electron binary was absent after the frozen-lock install; the
 official package loader downloaded its fixed binary. Actual Node-mode readback:
-Electron **44.9.1**, embedded Node **24.22.0**, uv **1.52.1**, Darwin arm64.
+Electron **44.9.1**, embedded Node**24.22.0**, uv**1.52.1**, Darwin arm64.
 Executable SHA256:
 `ab18c7c9505311f76d8a34bac53a0bffa0e742f4673b002ad3c88314025ab841`.
 

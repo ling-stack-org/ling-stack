@@ -1,8 +1,6 @@
 # Post-Compaction Snapshot Restore P2
 
-**Status:** Implemented (P2), feature-flagged and validated
-**Date:** 2026-08-26
-**Scope:** P2 design and implementation contract. Runtime, contract, migration, API, and UI paths are implemented behind the workspace snapshot feature flags; automatic compaction-boundary capture remains explicitly armed rather than implicit.
+**Status:** Implemented (P2), feature-flagged and validated**Date:** 2026-08-26**Scope:** P2 design and implementation contract. Runtime, contract, migration, API, and UI paths are implemented behind the workspace snapshot feature flags; automatic compaction-boundary capture remains explicitly armed rather than implicit.
 
 ## 1. Decision summary
 
@@ -78,14 +76,14 @@ If a requested workspace contains unsupported entries, the snapshot records its 
 
 The most important semantic distinction is the direction of time:
 
-    baseline snapshot S (before target boundary)
-            |
-            +--> target Turn / Runs apply mutations
-            |
-    post-boundary workspace fingerprint Fpost
-            |
-            +--> explicit Restore snapshot(S)
-                  restores S's managed paths only
+ baseline snapshot S (before target boundary)
+ |
+ +--> target Turn / Runs apply mutations
+ |
+ post-boundary workspace fingerprint Fpost
+ |
+ +--> explicit Restore snapshot(S)
+ restores S's managed paths only
 
 A snapshot captured after a Turn is not a baseline for undoing that Turn. It can be used as an audit or future resume anchor, but it must not be offered as a Turn restore target.
 
@@ -108,13 +106,13 @@ A provider-only compaction response never arms capture. Capture is complete only
 
 ### 4.3 Restore choice rules
 
-    Turn undo requested
-      |
-      +-- selective inverse eligible? -- yes --> offer selective undo (default)
-      |
-      +-- matching pre-boundary snapshot anchor + exact CAS? -- yes --> offer explicit restore
-      |
-      +-- otherwise --> snapshot restore unavailable; explain why
+ Turn undo requested
+ |
+ +-- selective inverse eligible? -- yes --> offer selective undo (default)
+ |
+ +-- matching pre-boundary snapshot anchor + exact CAS? -- yes --> offer explicit restore
+ |
+ +-- otherwise --> snapshot restore unavailable; explain why
 
 If selective undo is blocked by a touched-path conflict, the UI may show that a snapshot restore exists, but the user must make a new explicit choice. The daemon must revalidate the snapshot anchor; it must not promote the broader operation automatically.
 
@@ -122,16 +120,16 @@ If selective undo is blocked by a touched-path conflict, the UI may show that a 
 
 The authority graph remains:
 
-    Ling timeline
-      LingThread -> LingTurn -> LingTurnRun -> RunSession
-                                          |
-                                          +--> RunEvent / Approval / Artifact
-                                          +--> WorkspaceMutationRecord
-                                          +--> RestoreAnchor -> SnapshotManifest -> SnapshotBlob
+ Ling timeline
+ LingThread -> LingTurn -> LingTurnRun -> RunSession
+ |
+ +--> RunEvent / Approval / Artifact
+ +--> WorkspaceMutationRecord
+ +--> RestoreAnchor -> SnapshotManifest -> SnapshotBlob
 
-    Condenser summary --------------------> reconstruction evidence only
-    evaluation transcript -------------------> execution evidence only
-    Git status/diff ----------------------> current-state diagnostic only
+ Condenser summary --------------------> reconstruction evidence only
+ evaluation transcript -------------------> execution evidence only
+ Git status/diff ----------------------> current-state diagnostic only
 
 Required invariants:
 
@@ -150,54 +148,54 @@ The following types are the implementation contract. All readonly collections ar
 
 ### 6.1 Snapshot manifest
 
-    type WorkspaceSnapshotCaptureKind = "user_restore_point" | "compaction_boundary";
-    type WorkspaceSnapshotEntryKind = "file" | "directory" | "symlink";
+ type WorkspaceSnapshotCaptureKind = "user_restore_point" | "compaction_boundary";
+ type WorkspaceSnapshotEntryKind = "file" | "directory" | "symlink";
 
-    interface WorkspaceSnapshotManifest {
-      readonly id: string;
-      readonly schemaVersion: 1;
-      readonly workspaceId: string;
-      readonly canonicalRoot: string;
-      readonly captureCwd: string;
-      readonly captureKind: WorkspaceSnapshotCaptureKind;
-      readonly sourceTurnId?: string;
-      readonly sourceRunId?: string;
-      readonly sourceCheckpointId?: string;
-      readonly provenanceWatermark: number;
-      readonly exclusionPolicySha256: string;
-      readonly managedEntryCount: number;
-      readonly excludedEntryCount: number;
-      readonly managedBytes: number;
-      readonly workspaceFingerprintSha256: string;
-      readonly manifestSha256: string;
-      readonly createdAt: string;
-      readonly expiresAt?: string;
-      readonly state: "committed" | "expired" | "corrupt";
-    }
+ interface WorkspaceSnapshotManifest {
+ readonly id: string;
+ readonly schemaVersion: 1;
+ readonly workspaceId: string;
+ readonly canonicalRoot: string;
+ readonly captureCwd: string;
+ readonly captureKind: WorkspaceSnapshotCaptureKind;
+ readonly sourceTurnId?: string;
+ readonly sourceRunId?: string;
+ readonly sourceCheckpointId?: string;
+ readonly provenanceWatermark: number;
+ readonly exclusionPolicySha256: string;
+ readonly managedEntryCount: number;
+ readonly excludedEntryCount: number;
+ readonly managedBytes: number;
+ readonly workspaceFingerprintSha256: string;
+ readonly manifestSha256: string;
+ readonly createdAt: string;
+ readonly expiresAt?: string;
+ readonly state: "committed" | "expired" | "corrupt";
+ }
 
 manifestSha256 hashes canonical JSON metadata plus the sorted entry digest list. It is not a hash of pretty-printed or insertion-order-dependent JSON.
 
 ### 6.2 Snapshot entries
 
-    interface WorkspaceSnapshotEntry {
-      readonly snapshotId: string;
-      readonly relativePath: string;
-      readonly kind: WorkspaceSnapshotEntryKind;
-      readonly modeBits: number;
-      readonly sizeBytes: number;
-      readonly contentSha256?: string;
-      readonly blobId?: string;
-      readonly symlinkTarget?: string;
-      readonly managed: boolean;
-      readonly exclusionReason?:
-        | "control_path"
-        | "vcs_metadata"
-        | "secret_like_path"
-        | "too_large"
-        | "unsupported_type"
-        | "external_symlink"
-        | "case_collision";
-    }
+ interface WorkspaceSnapshotEntry {
+ readonly snapshotId: string;
+ readonly relativePath: string;
+ readonly kind: WorkspaceSnapshotEntryKind;
+ readonly modeBits: number;
+ readonly sizeBytes: number;
+ readonly contentSha256?: string;
+ readonly blobId?: string;
+ readonly symlinkTarget?: string;
+ readonly managed: boolean;
+ readonly exclusionReason?:
+ | "control_path"
+ | "vcs_metadata"
+ | "secret_like_path"
+ | "too_large"
+ | "unsupported_type"
+ | "external_symlink"
+ | "case_collision";
+ }
 
 Rules:
 
@@ -209,84 +207,84 @@ Rules:
 
 ### 6.3 Content-addressed blob
 
-    interface WorkspaceSnapshotBlob {
-      readonly id: string;
-      readonly sha256: string;
-      readonly sizeBytes: number;
-      readonly contentType: "raw_bytes";
-      readonly storageKey: string;
-      readonly createdAt: string;
-      readonly lastReferencedAt: string;
-    }
+ interface WorkspaceSnapshotBlob {
+ readonly id: string;
+ readonly sha256: string;
+ readonly sizeBytes: number;
+ readonly contentType: "raw_bytes";
+ readonly storageKey: string;
+ readonly createdAt: string;
+ readonly lastReferencedAt: string;
+ }
 
 The blob path is derived from a validated digest and never from a user path. A blob is written to a temporary file, fsynced, atomically renamed into the daemon runtime object store, then referenced by a committed manifest. The SQLite row is not visible as committed until the object exists and hashes correctly. The manifest payload and entry rows are immutable; expiry/corruption is lifecycle metadata on the snapshot reference and does not rewrite the content-addressed payload.
 
 ### 6.4 Restore anchor
 
-    interface WorkspaceSnapshotRestoreAnchor {
-      readonly id: string;
-      readonly workspaceId: string;
-      readonly canonicalRoot: string;
-      readonly snapshotId: string;
-      readonly targetThreadId?: string;
-      readonly targetTurnId?: string;
-      readonly targetRunIds: readonly string[];
-      readonly baselineWatermark: number;
-      readonly postBoundaryWatermark: number;
-      readonly baselineFingerprintSha256: string;
-      readonly expectedPostBoundaryFingerprintSha256: string;
-      readonly managedPathCount: number;
-      readonly createdAt: string;
-      readonly state: "eligible" | "consumed" | "expired" | "invalid";
-    }
+ interface WorkspaceSnapshotRestoreAnchor {
+ readonly id: string;
+ readonly workspaceId: string;
+ readonly canonicalRoot: string;
+ readonly snapshotId: string;
+ readonly targetThreadId?: string;
+ readonly targetTurnId?: string;
+ readonly targetRunIds: readonly string[];
+ readonly baselineWatermark: number;
+ readonly postBoundaryWatermark: number;
+ readonly baselineFingerprintSha256: string;
+ readonly expectedPostBoundaryFingerprintSha256: string;
+ readonly managedPathCount: number;
+ readonly createdAt: string;
+ readonly state: "eligible" | "consumed" | "expired" | "invalid";
+ }
 
 An anchor tied to a Turn is created only after the target boundary is terminal and its current managed workspace fingerprint has been captured. `threadId`, `targetTurnId`, and `checkpointId` are required together for that path. A user-selected restore point uses the same durable anchor table with those lineage fields omitted; it is valid for explicit workspace restore but is never shown as Turn undo. `postBoundaryWatermark` must be greater than or equal to `baselineWatermark` whenever a Turn lineage exists.
 
 ### 6.5 Restore request and journal
 
-    type SnapshotRestoreState =
-      | "requested"
-      | "validating"
-      | "fenced"
-      | "staged"
-      | "committing"
-      | "verifying"
-      | "committed"
-      | "conflict"
-      | "recovery_required"
-      | "failed"
-      | "expired";
+ type SnapshotRestoreState =
+ | "requested"
+ | "validating"
+ | "fenced"
+ | "staged"
+ | "committing"
+ | "verifying"
+ | "committed"
+ | "conflict"
+ | "recovery_required"
+ | "failed"
+ | "expired";
 
-    interface SnapshotRestoreRequest {
-      readonly id: string;
-      readonly idempotencyKey: string;
-      readonly workspaceId: string;
-      readonly canonicalRoot: string;
-      readonly snapshotId: string;
-      readonly anchorId: string;
-      readonly targetTurnId?: string;
-      readonly confirmationId: string;
-      readonly expectedCurrentFingerprintSha256: string;
-      readonly expectedPostBoundaryWatermark: number;
-      readonly fencingEpoch: number;
-      readonly state: SnapshotRestoreState;
-      readonly rollbackManifestId: string;
-      readonly createdAt: string;
-      readonly updatedAt: string;
-      readonly failureCode?: string;
-      readonly failureMessage?: string;
-    }
+ interface SnapshotRestoreRequest {
+ readonly id: string;
+ readonly idempotencyKey: string;
+ readonly workspaceId: string;
+ readonly canonicalRoot: string;
+ readonly snapshotId: string;
+ readonly anchorId: string;
+ readonly targetTurnId?: string;
+ readonly confirmationId: string;
+ readonly expectedCurrentFingerprintSha256: string;
+ readonly expectedPostBoundaryWatermark: number;
+ readonly fencingEpoch: number;
+ readonly state: SnapshotRestoreState;
+ readonly rollbackManifestId: string;
+ readonly createdAt: string;
+ readonly updatedAt: string;
+ readonly failureCode?: string;
+ readonly failureMessage?: string;
+ }
 
-    interface SnapshotRestoreJournalEntry {
-      readonly requestId: string;
-      readonly relativePath: string;
-      readonly operation: "create" | "update" | "delete" | "mkdir" | "rmdir" | "symlink";
-      readonly expectedBeforeSha256: string;
-      readonly targetAfterSha256: string;
-      readonly stagedBlobId?: string;
-      readonly status: "planned" | "staged" | "applied" | "verified";
-      readonly appliedAt?: string;
-    }
+ interface SnapshotRestoreJournalEntry {
+ readonly requestId: string;
+ readonly relativePath: string;
+ readonly operation: "create" | "update" | "delete" | "mkdir" | "rmdir" | "symlink";
+ readonly expectedBeforeSha256: string;
+ readonly targetAfterSha256: string;
+ readonly stagedBlobId?: string;
+ readonly status: "planned" | "staged" | "applied" | "verified";
+ readonly appliedAt?: string;
+ }
 
 The rollback manifest is a content-addressed capture of every managed pre-restore entry. It is retained until the request reaches committed and the retention grace period has elapsed. This makes a controlled rollback possible after a write failure; the original snapshot alone is not a preimage of the current workspace.
 
@@ -312,14 +310,14 @@ The exclusion policy itself is hashed into the manifest. A later restore must us
 
 The managed workspace fingerprint is:
 
-    SHA256(
-      for entries sorted by UTF-8 byte order of normalized relativePath:
-        relativePath + NUL
-        kind + NUL
-        modeBits(decimal) + NUL
-        sizeBytes(decimal) + NUL
-        contentSha256-or-symlinkTarget + NUL
-    )
+ SHA256(
+ for entries sorted by UTF-8 byte order of normalized relativePath:
+ relativePath + NUL
+ kind + NUL
+ modeBits(decimal) + NUL
+ sizeBytes(decimal) + NUL
+ contentSha256-or-symlinkTarget + NUL
+ )
 
 Path normalization uses /, rejects .., preserves case, and applies the platform's canonical Unicode form before hashing. Case-insensitive collisions are captured as case_collision exclusions and make a full restore anchor ineligible until the collision is resolved. Mtime, owner, inode, directory enumeration order, and Git index state do not participate in the fingerprint. Journal hashes use the same canonical representation for a missing path, directory, file, and symlink, so a file-to-directory or directory-to-link replacement cannot accidentally pass a byte-only check.
 
@@ -332,14 +330,14 @@ Restore requires an exact match to the expected current fingerprint. It does not
 
 ## 8. Capture lifecycle
 
-    capture request
-      -> validate root, policy, quota, exclusion policy
-      -> acquire capture lease / boundary fence
-      -> walk and stream-hash entries
-      -> stage and verify blobs
-      -> write manifest + entries in one SQLite transaction
-      -> commit manifest and release capture lease
-      -> after target boundary: seal RestoreAnchor with Fpost
+ capture request
+ -> validate root, policy, quota, exclusion policy
+ -> acquire capture lease / boundary fence
+ -> walk and stream-hash entries
+ -> stage and verify blobs
+ -> write manifest + entries in one SQLite transaction
+ -> commit manifest and release capture lease
+ -> after target boundary: seal RestoreAnchor with Fpost
 
 Capture details:
 
@@ -357,19 +355,19 @@ The capture lease is not the restore fence. The restore request obtains a fresh 
 
 ### 9.1 Validation and fencing
 
-    requested
-      -> validating
-         - load manifest, entries, blobs, anchor, confirmation
-         - verify hashes, root, quota, watermark, expected Fpost
-      -> fenced
-         - acquire workspace resource lease
-         - increment durable fencing epoch
-         - reject new writing Runs and approval dispatch
-      -> staged
-         - capture rollback preimage
-         - build complete entry plan
-         - stage all file bytes
-      -> committing -> verifying -> committed
+ requested
+ -> validating
+ - load manifest, entries, blobs, anchor, confirmation
+ - verify hashes, root, quota, watermark, expected Fpost
+ -> fenced
+ - acquire workspace resource lease
+ - increment durable fencing epoch
+ - reject new writing Runs and approval dispatch
+ -> staged
+ - capture rollback preimage
+ - build complete entry plan
+ - stage all file bytes
+ -> committing -> verifying -> committed
 
 Validation must fail before any workspace write when:
 
@@ -412,12 +410,12 @@ Before each entry write, the daemon re-checks the current entry digest against e
 
 ### 9.4 Crash reconciliation
 
-    on daemon restart
-      -> find restore requests in fenced/staged/committing/verifying
-      -> reacquire no workspace lease yet; inspect journal and current fingerprint
-      -> all entries before + expected watermark unchanged  => retryable
-      -> all entries after + target fingerprint verified      => append committed
-      -> mixed entries, external digest change, or missing blob => recovery_required
+ on daemon restart
+ -> find restore requests in fenced/staged/committing/verifying
+ -> reacquire no workspace lease yet; inspect journal and current fingerprint
+ -> all entries before + expected watermark unchanged => retryable
+ -> all entries after + target fingerprint verified => append committed
+ -> mixed entries, external digest change, or missing blob => recovery_required
 
 recovery_required is a durable visible state. The reconciler may perform an explicit rollback to the captured rollback manifest only if every currently changed entry still matches this request's target digest and the rollback manifest verifies. If any external change is detected, it stops and asks the user to review. It never guesses which subset to restore.
 
@@ -476,26 +474,26 @@ Quota enforcement may run GC for expired unreferenced data before rejecting a ne
 
 ### 12.1 API
 
-    POST /workspace/snapshots
-    GET  /workspace/snapshots?cwd=...
-    GET  /workspace/snapshots/:snapshotId?cwd=...
-    POST /workspace/snapshots/:snapshotId/anchors?cwd=...
-    POST /workspace/snapshots/:snapshotId/confirmations?cwd=...
-    POST /workspace/snapshot-confirmations/:confirmationId/confirm?cwd=...
-    POST /workspace/snapshots/:snapshotId/restore?cwd=...
-    GET  /workspace/snapshot-restores/:requestId?cwd=...
+ POST /workspace/snapshots
+ GET /workspace/snapshots?cwd=...
+ GET /workspace/snapshots/:snapshotId?cwd=...
+ POST /workspace/snapshots/:snapshotId/anchors?cwd=...
+ POST /workspace/snapshots/:snapshotId/confirmations?cwd=...
+ POST /workspace/snapshot-confirmations/:confirmationId/confirm?cwd=...
+ POST /workspace/snapshots/:snapshotId/restore?cwd=...
+ GET /workspace/snapshot-restores/:requestId?cwd=...
 
-    GET  /turns/:turnId/workspace-changes?cwd=...
+ GET /turns/:turnId/workspace-changes?cwd=...
 
 The restore endpoint accepts:
 
-    interface CreateSnapshotRestoreRequest {
-      readonly idempotencyKey: string;
-      readonly anchorId: string;
-      readonly confirmationId: string;
-      readonly expectedCurrentFingerprintSha256: string;
-      readonly expectedPostBoundaryWatermark: number;
-    }
+ interface CreateSnapshotRestoreRequest {
+ readonly idempotencyKey: string;
+ readonly anchorId: string;
+ readonly confirmationId: string;
+ readonly expectedCurrentFingerprintSha256: string;
+ readonly expectedPostBoundaryWatermark: number;
+ }
 
 The daemon ignores client-supplied paths, blob IDs, hashes, or operation lists. It reloads the immutable manifest and computes the plan itself.
 

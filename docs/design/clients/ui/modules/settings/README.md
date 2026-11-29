@@ -1,4 +1,4 @@
-# Settings UI 2.0 合同
+# Settings UI 2.0 Contract
 
 Status: active UI2 product contract
 Owner: Settings shell and feature owners
@@ -8,77 +8,72 @@ Test anchors: `apps/web/e2e/ui2-settings-shell.spec.ts`, `apps/web/e2e/settings.
 
 ## Shell
 
-Settings 是全屏管理边界，隐藏主 Sidebar，保留自身导航、返回、标题和唯一内容滚动 owner。页面只展示
-用户可改变或必须处理的信息；正常健康状态、重复标题、刷新按钮和解释性灰色小字默认删除。
+Settings is a full-screen management boundary that hides the main Sidebar and retains its own navigation, return, title, and unique content scrolling owner. The page only displays
+Information that the user can change or must process; normal health status, repeated titles, refresh buttons, and explanatory small gray text are deleted by default.
 
-- 表单 header/footer 固定，body 超限后内部滚动；页面本身不产生横向滚动。
-- Light/Dark 使用同一信息层级。Dark 采用分层深灰，不在 panel、表格或输入区加入大面积纯黑补丁。
-- 失败靠近发起对象，成功短暂提示；raw ID、路径、checksum 和 provider metadata 仅在确有诊断价值时折叠。
+- The form header/footer is fixed, and the body scrolls internally after exceeding the limit; the page itself does not produce horizontal scrolling.
+- Light/Dark use the same information hierarchy. Dark uses layered dark gray and does not add large areas of pure black patches to panels, tables or input areas.
+- Failure is close to the initiating object, and success is briefly prompted; raw ID, path, checksum and provider metadata are only collapsed when they have diagnostic value.
 
 ## Current Sections
 
-### 默认权限
+### Default permissions
 
-设置工作区默认策略，不伪装成当前队友可编辑权限。正常状态不重复提供“打开默认权限设置”跳转；
-只有权限被限制且需要处理时出现行动。安全、审批和完全访问语义由权限合同和 daemon enforcement 管理。
+Set the default policy for the workspace and do not pretend to have editable permissions for current teammates. The normal state does not repeatedly provide the "Open default permission settings" jump;
+Action occurs only when permissions are restricted and processing is required. Security, approval, and full access semantics are governed by permission contracts and daemon enforcement.
 
-### 个性化与界面
+### Personalization and interface
 
-只保留真实可编辑的治理下拉、主题、语言和界面偏好。移除只读“高级治理”、来源/存储路径、刷新按钮和
-整块模式说明；候选发布和绑定仍需人工审核的安全说明可以保留一句。
+Keep only truly editable governance drop-downs, themes, languages, and interface preferences. Removed read-only "Advanced Governance", source/storage paths, refresh button and
+Monolithic mode description; security descriptions for release candidates and bindings that still require manual review can be left with one sentence.
 
-主题区只展示官方内置主题，场景主题提供完整氛围缩略图。Theme Studio / Quick Theme 生成入口已停用；自定义背景通过独立背景区上传本地图片或 MP4/WebM，不属于 Theme Pack。
+The theme area only displays official built-in themes, and scene themes provide complete atmosphere thumbnails. The Theme Studio/Quick Theme generation portal has been disabled; custom backgrounds can be uploaded through a separate background area to upload local images or MP4/WebM and are not part of the Theme Pack.
 
-界面偏好当前采用独立卡片：外观、背景、可用的 Desktop 偏好和语言共用 `settings-interface-preferences.css` 的唯一布局定义。卡片四周内边距为 `--ling-space-8`（24px），卡片间距为 `--ling-space-6`（16px），每张卡片保留完整边框。主题只改变材质、色彩和批准的组件参数，不能改变上述布局。连续分区的零间距、相邻区块内部补偿及末区删底边规则已废弃，必须在原定义处删除，不能用后置主题覆盖保留两套实现。
+Interface preferences currently take the form of separate cards: Appearance, Background, Available Desktop Preferences, and Languages share a unique layout definition of `settings-interface-preferences.css`. The padding around the card is `--ling-space-8` (24px), the card spacing is `--ling-space-6` (16px), and each card retains its full border. The theme only changes the material, color and approved component parameters, but cannot change the above layout. The zero spacing of consecutive partitions, the internal compensation of adjacent blocks, and the rules of deleting the bottom edge of the last area are obsolete and must be deleted at the original definition. Post-theme overrides cannot be used to retain two sets of implementations.
 
-背景保存/恢复默认成功由唯一全局 Toast 显示，使用稳定 scope 去重并沿用共享成功通知默认 3 秒的生命周期（悬停/焦点时按共享组件规则暂停）；不在背景编辑器另存成功布尔状态、常驻成功文案或增加独立反馈计时器。页面内保留媒体来源、处理/草稿状态以及需要处理的错误；失败不能误报成功。历史导入主题数据保留存储，但不得重新出现在选择器或恢复导入/管理入口。
+Background save/restore default success is displayed by the only global Toast, use stable scope to deduplicate and inherit the default 3-second life cycle of the shared success notification (paused according to shared component rules when hovering/focusing); do not save the success Boolean status, resident success copy, or add an independent feedback timer in the background editor. The media source, processing/draft status, and errors that need to be handled are retained on the page; failure cannot be falsely reported as success. Historical import theme data remains stored, but may not reappear in the selector or restore import/admin portal.
 
-### 外部工作与 MCP
+### Outside work and MCP
 
-External Work 和 MCP 只展示已配置能力、连接状态和必要修复。没有 MCP Server、授权或异常时不制造空的
-队友页面；服务器 ID、transport、raw health 和工具 schema 默认折叠。启停、检查、授权和删除各自拥有
-scoped busy/error。
+External Work and MCP only display configured capabilities, connection status, and necessary fixes. Do not create empty when there is no MCP Server, authorization or exception
+Teammate page; server ID, transport, raw health and tool schema are collapsed by default. Start, stop, check, authorize and delete their own
+scoped busy/error.
 
-### 技能库
+### Skill library
 
-- 分区为“我的技能 / AI 进化 / 内置技能”，来源归属按技能合同决定。
-- 列表默认展示技能、说明、绑定和必要动作；来源、ID、checksum、路径进入详情。
-- 无阶段概念；正常技能不显示健康标签。归档技能不出现在队友可用技能列表。
-- 我的技能与 AI 已生成技能可按来源边界编辑；内置、gstack、workspace 只读。
-- 三个分区使用内容自然高度和统一 `max-height`，溢出后显示透明轨道悬浮滚动条，不保留永久 gutter。
+- The partition is "My Skills/AI Evolution/Built-in Skills", and the source ownership is determined by the skill contract.
+- The list displays skills, instructions, bindings, and necessary actions by default; source, ID, checksum, and path entry details.
+- No concept of stages; normal skills do not display health labels. Archived skills do not appear in the list of available skills for teammates.
+- My skills and AI generated skills are editable by source boundary; built-in, gstack, workspace are read-only.
+- The three partitions use the natural content height and unified `max-height`. After overflow, a transparent orbital floating scroll bar is displayed, and the permanent gutter is not retained.
 
-### 已归档
+### Archived
 
-按真实可恢复对象分类展示。Restore/Delete 使用服务端能力和共享确认 Dialog；没有对应能力的类型不显示
-动作。刷新失败保留已有列表并标记 stale。
+Displayed by categories of real recoverable objects. Restore/Delete uses server-side capabilities and shared confirmation Dialog; types without corresponding capabilities are not displayed.
+action. If the refresh fails, the existing list will be retained and marked as stale.
 
-### 工作树、设备存储与浏览器
+### Work tree, device storage and browser
 
-工作树页的工作区切换使用全局所选工作区：从本机已登记目录选择，或通过系统目录选择器加入。
-切换前保护未保存的工作树设置；切换后工作树、浏览器和其他工作区级页面重新读取所选目录。
-缺失目录不可选，启动时重新验证上次选择。具体权限边界和验收见
-[Managed Worktree Lifecycle](../../../../platform/managed-worktree-lifecycle.md#app-wide-workspace-selection)。
+The workspace switching of the work tree page uses the globally selected workspace: selected from the local registered directory, or added through the system directory selector.
+Protect unsaved work-tree settings before switching; work-tree, browser, and other workspace-level pages re-read the selected directory after switching.
+Missing directories are not selectable and the last selection will be re-verified at startup. For specific permission boundaries and acceptance, see
+[Managed Worktree Lifecycle](../../../../platform/managed-worktree-lifecycle.md#app-wide-workspace-selection).
 
-- 工作树沿用现有工作区策略与恢复语义，紧凑行布局、工作区范围、草稿保存和托管列表按
-  [工作树合同](../../../../platform/managed-worktree-lifecycle.md#settings-consolidation-plan)实施。
-- 设备存储是 Desktop 专属的本机文件大小清单；只计已核实的 Ling 数据根，扫描不完整时
-  不展示猜测总量。分类操作导航到各自管理页，详见
-  [设备存储实施计划](../../../../platform/plans/device-storage-settings-implementation-plan.md)。
-- 浏览器设置只管理 Ling 内置浏览器。默认与逐站点规则、独立设置页的工作区级原生管理
-  接口及审批边界按[浏览器 M6](../../../plans/desktop-browser-implementation-plan.md#m6--独立浏览器设置页拟实施)实施。
-  外部 Chrome 插件保留独立入口。
+- The work tree inherits existing workspace policies and recovery semantics, including compact row layout, workspace scope, draft saving, and managed list buttons. Implement it according to the [Worktree Contract](../../../../platform/managed-worktree-lifecycle.md#settings-consolidation-plan).
+- Device storage is Desktop-specific native file size inventory; only verified Ling data roots are counted when the scan is incomplete
+The guess total is not shown. Navigate to the respective management page for classification operations. For details, see
+ [Device Storage Implementation Plan](../../../../platform/plans/device-storage-settings-implementation-plan.md).
+- Browser settings only manage the Ling built-in browser. Workspace-level native management of default and per-site rules and independent settings pages follow [Browser M6](../../../plans/desktop-browser-implementation-plan.md#m6-independent-browser-settings-page-source-implementation).
+External Chrome plug-ins retain separate entrances.
 
 ## Intentionally Hidden Or Pending
 
-- “启动与诊断”当前从主 Settings 导航隐藏，重新开放前按
-  [实施计划](08-Startup与Diagnostics-implementation-plan.md)完成产品化。
-- Workspace Tools 嵌入态尚未完成，按
-  [实施计划](09-Workspace-Tools嵌入态-implementation-plan.md)推进，不恢复旧 iframe/跳转体验。
-- 历史 Desktop Theme Pack 原生存储计划已停用；当前主题只使用官方内置主题，用户背景按
-  [官方场景主题与自定义媒体背景验收矩阵](../../../../platform/plans/full-window-theme-background-acceptance-matrix.md)验收。
-- 工作看板和 Inbox 不是 Settings 已发布入口，不通过 Settings 文案暗示已可用。
+- Startup & Diagnostics is currently hidden from the main Settings navigation until the [implementation plan](08-startup-and-diagnostics-implementation-plan.md) is productized.
+- The Workspace Tools embedded state is not yet complete; follow the [implementation plan](09-workspace-tools-embedded-mode-implementation-plan.md) without restoring the old iframe/redirect experience.
+- The former Desktop Theme Pack native-storage plan has been discontinued. The current theme uses only official built-in themes, and the user-background button is validated by the [official scene-theme and custom-media-background acceptance matrix](../../../../platform/plans/full-window-theme-background-acceptance-matrix.md).
+- The work board and Inbox are not Settings published entries and are not available through Settings copywriting.
 
 ## Acceptance
 
-Settings 回归覆盖导航恢复、dirty draft、保存冲突、Dialog/Drawer、内部滚动、空态、长列表、中文/英文、
-Light/Dark、`1440x960`、`1280x800`、键盘、Esc、焦点恢复和 console/pageerror。
+Settings return covers navigation recovery, dirty draft, save conflicts, Dialog/Drawer, internal scrolling, empty state, long list, Chinese/English,
+Light/Dark, `1440x960`, `1280x800`, keyboard, Esc, focus restoration, and console/pageerror.

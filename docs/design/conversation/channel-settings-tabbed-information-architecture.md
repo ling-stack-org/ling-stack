@@ -35,7 +35,7 @@ surface and the single refresh entry point.
 
 ## Section Ownership
 
-### 常规
+### conventional
 
 - channel name,
 - run provider,
@@ -43,20 +43,20 @@ surface and the single refresh entry point.
 - execution mode summary,
 - notification level.
 
-### 工作区
+### workspace
 
 - execution path,
 - write-lock scope,
 - local/worktree/external binding state,
 - create, refresh, open, and handoff actions.
 
-### 成员
+### member
 
 - direct channel teammate membership,
 - add and remove actions,
 - entry to the workspace teammate manager.
 
-### 智囊团
+### think tank
 
 - attached councils,
 - preferred council,
@@ -67,7 +67,7 @@ surface and the single refresh entry point.
 - Attached-count and preferred-state metadata must not collapse into unexplained compact
   dots. The checked `Preferred` action is the single visible preferred-state owner.
 
-### 健康
+### healthy
 
 - read-only team metrics,
 - evidence health,

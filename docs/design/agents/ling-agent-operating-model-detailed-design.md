@@ -1,9 +1,9 @@
-# Ling Agent Operating Model 详细设计
+# Ling Agent Operating Model Detailed Design
 
-- **Status** 主线已接入工作项接单、控制、证据与协作记录。 [实施计划](../platform/plans/ling-app-server-implementation-plan.md#尚待完成的发布条件)记录剩余发布条件。
-- **Owner** Conversation、Core、Daemon、External Agent、GitHub Automation 与开发工具维护者
+- **Status** The main line has been connected to work item order receiving, control, evidence and collaboration records. [Implementation Plan](../platform/plans/ling-app-server-implementation-plan.md#尚待完成的发布条件) records the remaining release conditions.
+- **Owner** Conversation, Core, Daemon, External Agent, GitHub Automation and Development Tools Maintainer
 - **Implementation status verified** 2026-11-22 against `origin/main@469a557ee`
-- **Document type** 跨域状态、授权、事件与恢复详细设计
+- **Document type** Cross-domain status, authorization, event and recovery detailed design
 - **Contract** [Ling Agent Operating Model](ling-agent-operating-model.md)
 - **Related contracts** [Ling Agent Session](ling-agent-session.md) · [Channel Team Operating System](../conversation/channel-team-operating-system.md) · [Ling App Server Detailed Design](../platform/ling-app-server-detailed-design.md) · [GitHub Automation](../providers/github-automation.md) · [Ling Device Fabric](../integrations/ling-device-fabric.md)
 
@@ -760,7 +760,7 @@ Promotion uses Memory, Skill or Channel review. No candidate may change the curr
 
 ## 9. Events and App Server Methods
 
-The canonical public method and notification registry is the table in [Ling App Server 详细设计](../platform/ling-app-server-detailed-design.md#2-协议标识方法与结果). The list below groups the Work Item-facing methods by domain. Methods marked by an optional capability remain public App Server methods, not private domain RPCs. The App Server table and generated schema must be updated together.
+The canonical public method and notification registry is the table in [Ling App Server Detailed Design](../platform/ling-app-server-detailed-design.md#2-协议标识方法与结果). The list below groups the Work Item-facing methods by domain. Methods marked by an optional capability remain public App Server methods, not private domain RPCs. The App Server table and generated schema must be updated together.
 
 The App Server adds these protocol projections to the existing Thread/Turn methods.
 

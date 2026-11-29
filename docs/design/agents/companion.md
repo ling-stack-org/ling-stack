@@ -55,7 +55,7 @@ The manifest describes capabilities, not renderer implementation. An action such
 `greet` or `think` is a semantic event. A UI may map it to an animation, sound, or text
 decoration, but the daemon does not execute arbitrary local commands from model output.
 
-The Ling web renderer uses a transparent, non-pixel full-body pose atlas for 澜星/Yui
+The Ling web renderer uses a transparent, non-pixel full-body pose atlas for Lanxing/Yui
 (`apps/web/public/companions/yui-poses.png`). Its three columns and two rows contain
 idle, thinking, greeting, celebrating, waiting, and attention poses. Phases and manifest
 actions select a registered pose; `tired` and `sad` emotions select the waiting and

@@ -1,21 +1,21 @@
 # Ling Agent Operating Model
 
-- **Status** 主线已接入工作项接单、控制、证据与协作记录。 [实施计划](../platform/plans/ling-app-server-implementation-plan.md#尚待完成的发布条件)记录剩余发布条件。
-- **Owner** Conversation、Teammate、Workflow、External Agent、GitHub Automation 与开发工具维护者
+- **Status** The main line has been connected to work item order receiving, control, evidence and collaboration records. [Implementation Plan](../platform/plans/ling-app-server-implementation-plan.md#尚待完成的发布条件) records the remaining release conditions.
+- **Owner** Conversation, Teammate, Workflow, External Agent, GitHub Automation and Development Tools Maintainer
 - **Implementation status verified** 2026-11-22 against `origin/main@469a557ee`
-- **Document type** 产品整合合同
+- **Document type** Product Integration Contract
 - **Detailed design** [Ling Agent Operating Model Detailed Design](ling-agent-operating-model-detailed-design.md)
-- **Related contracts** [Channel Team Operating System](../conversation/channel-team-operating-system.md) · [Ling Agent Session](ling-agent-session.md) · [Ling 多 Agent 完整目标设计](../platform/ling-multi-agent-complete-target.md) · [Automations](../providers/automations.md) · [GitHub Automation](../providers/github-automation.md) · [Ling App Server](../platform/ling-app-server.md)
+- **Related contracts** [Channel Team Operating System](../conversation/channel-team-operating-system.md) · [Ling Agent Session](ling-agent-session.md) · [Ling Multi-Agent Complete Target Design](../platform/ling-multi-agent-complete-target.md) · [Automations](../providers/automations.md) · [GitHub Automation](../providers/github-automation.md) · [Ling App Server](../platform/ling-app-server.md)
 
 ## 1. Purpose
 
-Ling 已有 Channel、Teammate、Task、Goal、Workflow、Run、Approval、Worktree、Review、Memory 和 Skill。Device Fabric 定义跨设备工作流的目标。本设计补足它们之间的整合边界，让用户可以从一条消息、一个 GitHub 事件或一个定时任务开始，得到一条可交接、可验证、可审计的 Agent 工作流。
+Ling already has Channel, Teammate, Task, Goal, Workflow, Run, Approval, Worktree, Review, Memory and Skill. Device Fabric defines the goals of cross-device workflows. This design complements the integration boundaries between them, allowing users to start from a message, a GitHub event, or a scheduled task to obtain a handover, verifiable, and auditable Agent workflow.
 
-本合同定义跨域工作项、派发归属、交付反馈和客户端投影。各领域负责自己的事务和执行事实。
+This contract defines cross-domain work items, dispatch attribution, delivery feedback, and client projections. Each area is responsible for its own affairs and execution of facts.
 
 ## 2. Product Decision
 
-**Agent Work Item** 用于跟踪来自用户对话、团队频道、GitHub Issue/PR、定时 Automation、外部 Agent 或设备任务的工作。Work Item 可关联 Goal、多个 Workflow Step、Run 与 Delivery，当前协调权来自其既有工作入口。
+**Agent Work Item** is used to track work from user conversations, team channels, GitHub Issues/PRs, scheduled automation, external agents, or device tasks. Work Item can be associated with Goal, multiple Workflow Steps, Runs and Deliveries, and the current coordination right comes from its existing work entrance.
 
 ```text
 Source event
@@ -31,16 +31,16 @@ Source event
   -> Feedback, Memory and Learning review
 ```
 
-Ling Agent 协调项目会话，Teammate 带自己的角色、技能、模型、工具和审批配置参与执行。Workflow 表达步骤依赖，Run 记录执行，WorkUnit 和 Attempt 管理实际派发与资源归属。Delivery 表示对外或对用户可确认的交付结果。
+Ling Agent coordinates project sessions, and Teammate participates in execution with its own roles, skills, models, tools, and approval configurations. Workflow expresses step dependencies, Run records execution, and WorkUnit and Attempt manage actual distribution and resource ownership. Delivery means delivery results that can be confirmed externally or to users.
 
 ## 3. Existing Contracts and Integration Boundary
 
 | Existing contract | Continues to own | This design adds |
 | --- | --- | --- |
-| Channel Team Operating System | observer mode、speaker lease、Risk Review、single narrator | Scoped team participation and shared evidence for the accepted work |
-| Ling Agent Session | active-session routing、clarification、assignment、follow-up、final report | Cross-source Work Item identity and delivery feedback |
-| Multi-Agent Orchestrator | workflow graph、step assignment、fan-out/fan-in、owner、capacity | Link the accepted Workflow, including optional deliberation stages and their evidence |
-| Automations | schedule、monitor、external event and AutomationRun | Task intake source and duplicate subject identity |
+| Channel Team Operating System | observer mode, speaker lease, Risk Review, single narrator | Scoped team participation and shared evidence for the accepted work |
+| Ling Agent Session | active-session routing, clarification, assignment, follow-up, final report | Cross-source Work Item identity and delivery feedback |
+| Multi-Agent Orchestrator | workflow graph, step assignment, fan-out/fan-in, owner, capacity | Link the accepted Workflow, including optional deliberation stages and their evidence |
+| Automations | schedule, monitor, external event and AutomationRun | Task intake source and duplicate subject identity |
 | GitHub Automation | webhook/poll normalization and GitHub action policy | PR delivery acceptance and feedback loop to the source Thread |
 | External Agent adapters | provider/runner-specific lifecycle | Federated Agent identity, capabilities and event mapping |
 | Skills and Memory | source, revision, review, provenance and scope | Work Item-level selection and learning candidates |

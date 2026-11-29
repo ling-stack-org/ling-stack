@@ -232,10 +232,10 @@ WorkCell。完成判定永远读取 atomic evidence，不读取 batch 数量、p
 #### 真实反例与当前证据
 
 1. 原保存点 writer 当前重跑 **3/5**，两个真实失败：外部 temp inode 被收编/删除、成员读回使用无界 `readFileSync(path)`；Tracker mode 已 GREEN。
-2. 加入只读 final/inode 同内容替换等反例后，旧实现实际 **4/8**，4 fail。第一批修复实际 **8/8**。
-3. FD 反例实际 **7/10**，3 fail：路径已替换阻止原 FD 关闭、open 后首次 fstat 失败丢 FD、close 失败后同 inode 复用的 FD 被再次关闭。对应修复后 **10/10**。
+2. 加入只读 final/inode 同内容替换等反例后，旧实现实际 **4/8**，4 fail。第一批修复实际**8/8**。
+3. FD 反例实际 **7/10**，3 fail：路径已替换阻止原 FD 关闭、open 后首次 fstat 失败丢 FD、close 失败后同 inode 复用的 FD 被再次关闭。对应修复后**10/10**。
 4. 目录首次观察收编反例真实失败；删除该不具权威的 rmdir 路径。另补 oversized residue 不读/不授予权威测试和预算固定错误码。
-5. 最新定向 writer **12/12** 加 snapshot **12/12**，合计 **24/24**，0 fail/cancel/skip，exit 0。Daemon build:ci 与 diff check exit 0。
+5. 最新定向 writer **12/12** 加 snapshot**12/12**，合计**24/24**，0 fail/cancel/skip，exit 0。Daemon build:ci 与 diff check exit 0。
 6. Tracker mode 独立执行 **1/1**，exit 0，执行前后指纹一致。三文件独立静态窄审查剩余确认 finding 0；它不是 combined review。
 
 Daemon 全套 session73621 已真实结束，**2,780/2,780**，0 fail/cancel/skip，exit 0。Node 内建 reporter 完整日志位于本地 `output/e6-20260928/U-office-writer-daemon-full-20261004.log`；3 个产品/测试文件的运行前后 SHA-256 完全一致。TAP 顶层 `1..2673` 含 nested cases，最终 tests/pass 均为 2780，不把顶层序号冒充测试总数。

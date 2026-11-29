@@ -211,14 +211,14 @@ candidate targets from:
 - uploaded or pasted assets in the TurnEnvelope;
 - the latest active proposal, workflow step, run, pending approval, or queued
   intervention;
-- active-segment projection items when the current turn is a follow-up such as "直接做好",
-  "落到工作区", "按刚才那个改", or "帮我保存";
+- active-segment projection items when the current turn is a follow-up such as "Just do it right",
+  "Drop to workspace", "Click on the change you just made", or "Help me save";
 - recent workflow/proposal evidence when the user gives a filename-only follow-up such
-  as "在 README.md 里加一句".
+  as "Add a sentence to README.md".
 
 When the source turn is inside a channel thread, explicit refs, the active segment, and
 the thread shared core are considered before any cross-segment candidate. This keeps
-follow-ups such as "写到里面" bound to the file target established in that discussion
+follow-ups such as "write inside" bound to the file target established in that discussion
 instead of drifting to unrelated recent channel work.
 
 The typed side-effect `TargetResolver` runs only after intent v2 returns `execute`, or a
@@ -639,10 +639,10 @@ message result. It means only "this message is not executable work or collaborat
 After that decision, Ling Agent still decides whether the message deserves an ordinary
 reply. For example:
 
-- "在 README.md 里添加一句测试语句" becomes proposal evidence and either an
+- "Add a test statement in README.md" becomes proposal evidence and either an
   auto-started run or a confirmation card before chat routing.
-- "晚上好" can receive a normal Ling reply when the channel reply mode allows it.
-- "好的", "。。", and repeated greetings receive concise visible Ling replies instead of
+- "Good evening" can receive a normal Ling reply when the channel reply mode allows it.
+- "Okay", "...", and repeated greetings receive concise visible Ling replies instead of
   being suppressed by reply-worthiness heuristics.
 - If Ling Agent cannot reply because no runnable provider is configured, the user should
   see a blocked Ling reply with the configuration reason, not a silent `no_reply`.

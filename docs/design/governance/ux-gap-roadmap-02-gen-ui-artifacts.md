@@ -43,7 +43,7 @@ gains `htmlInteractive?: PreviewHtmlInteractive`.
 - Opening a preview renders a static document with an empty `sandbox` and a
   trusted outer document enforcing `script-src 'none'`. The outer frame also
   restricts navigation of its inner document to `about:`.
-- “Run interactive preview” explicitly enables `allow-scripts` for that exact
+- "Run interactive preview" explicitly enables `allow-scripts` for that exact
   document. The UI explains that scripts can contact external services. Stop,
   closing or switching the preview, and any content change revoke this trust.
   Neither frame gains `allow-same-origin`, cookie/storage access to Ling,

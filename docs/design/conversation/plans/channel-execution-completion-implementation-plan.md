@@ -31,8 +31,8 @@ Code anchors: `packages/contracts/src/conversation-continuity.ts`,
 
 ## Goal
 
-Close the gap between “a runner returned success” and “the user's whole channel task is
-durably complete.” The delivered behavior must preserve every requested operation,
+Close the gap between "a runner returned success" and "the user's whole channel task is
+durably complete." The delivered behavior must preserve every requested operation,
 require action evidence for every required operation, publish one final result, and close
 the original user `LingTurn` exactly once. It must also close the earlier acceptance gap:
 once an Item and Turn are committed, durable dispatch rather than the HTTP/SSE request
@@ -345,10 +345,10 @@ failure must reopen the owning source lane rather than be hidden by a later merg
 Conflict flags:
 
 - A2 and B both touch Core SQLite store interfaces and migration registration; keep their
-  integration sequential or merge A2 before B.
+ integration sequential or merge A2 before B.
 - A1 and B both touch daemon finalizer types; resolve the contract first, then wire it once.
 - A3 and B both touch TerminalReport publication identity; the publication key must be
-  decided once and reused by Core and Web, never independently rebased.
+ decided once and reused by Core and Web, never independently rebased.
 
 ### What already exists and is reused
 
@@ -456,9 +456,9 @@ requiredCoverage[participantId] =
 ```
 
 The TerminalReport projection keeps this required-coverage set separate from the
-optional `participants` contribution summary. `participants` answers “who actually
-contributed evidence”; `requiredCoverage` answers “which accepted obligations were
-covered and which were not.” A required participant with no step/Run is therefore a
+optional `participants` contribution summary. `participants` answers "who actually
+contributed evidence"; `requiredCoverage` answers "which accepted obligations were
+covered and which were not." A required participant with no step/Run is therefore a
 visible `missing` blocker, while an optional never-started Agent is not fabricated as a
 failure. The UI renders missing/blocked/failed required rows in evidence/risk sections
 and does not count them as successful contributions.
@@ -508,10 +508,10 @@ true:
 
 1. the caller already proved the complete current `RuntimeAttemptFenceV1`;
 2. the caller performed the immediately preceding terminal transition in the same
-   owner-controlled transaction or in an idempotent handoff whose transition result is
-   retained;
+ owner-controlled transaction or in an idempotent handoff whose transition result is
+ retained;
 3. the audit event's `attemptId`, `runtimeInstanceId`, and `fencingToken` equal the
-   transition owner tuple; and
+ transition owner tuple; and
 4. the event type is one of the closed terminal-audit types for that transition.
 
 An old callback, a callback that only knows `attemptId`, or a caller that observes a
@@ -591,7 +591,7 @@ this plan records the conflict and updates the owning contract rather than addin
 caller-side exception. Phase labels outside the active S3.5/S4/S5/S6 DAG are historical audit
 references only.
 
-Therefore Ling should not parse “I will execute”, “done”, or localized equivalents. A
+Therefore Ling should not parse "I will execute", "done", or localized equivalents. A
 delegated runner either has host-validated evidence, returns a schema-valid blocker, or
 is terminalized by the host as `delegated_outcome_missing`. Likewise, resuming a runner
 session is an execution optimization; canonical Ling rows remain the recovery and audit
@@ -600,7 +600,7 @@ authority.
 The same separation applies before execution. Codex/Claude-style agent/session
 instructions are assembled into the concrete model request, while tool availability,
 permission mode, sandboxing, and tool results remain host-owned facts. Ling's equivalent
-is not “`teammateId` is enough.” The workflow adapter must bind the selected teammate's
+is not "`teammateId` is enough." The workflow adapter must bind the selected teammate's
 persona/profile into the actual Run request, then independently apply the operation-
 derived tool subset and strictest approval/session policy. Persona shapes behavior; it
 never grants authority or proves completion.
@@ -623,7 +623,7 @@ participant-profile adapter bug and the broad suite exposed its provenance follo
 | --- | --- | --- |
 | Correct Agent id but wrong Agent behavior | workflow proposal validation saw the teammate profile, but the workflow-step-to-Run adapter dropped `systemPrompt`, `appendSystemPrompt`, and `approvalProfile` | resolve the exact canonical teammate in the shared step-start adapter and freeze its effective profile in the Run request snapshot |
 | Workflow-defined participant falsely unavailable | the profile adapter treated Channel membership as universal participant authority and exempted only `teammateTemplateId` steps | persist `WorkflowParticipantAuthorityV1` with a trusted origin; `channel_selection` revalidates effective Channel membership, while `workflow_definition` requires only active/visible exact-participant checks |
-| Delegated execution stops at “I will execute” | assistant delivery `ready` was allowed to stand in for delegated-step outcome | require a host-authored `DelegatedOutcomeV1` backed by canonical actions/output packet, or a validated structured blocker |
+| Delegated execution stops at "I will execute" | assistant delivery `ready` was allowed to stand in for delegated-step outcome | require a host-authored `DelegatedOutcomeV1` backed by canonical actions/output packet, or a validated structured blocker |
 | Orchestrator accepts text/Run success | terminal callbacks and post-approval paths had separate completion shortcuts | make every callback a wake-up only; reload the immutable requirement and canonical evidence through one delegated finalizer |
 | Multi-Agent fan-in succeeds too early | the materialized step set could be mistaken for the accepted required branch set | preserve one immutable required-participant manifest and graph; run one Completion Gate over all required participants, operations, dependencies, and fan-in policy |
 | Restart/reconnect packaged behavior is unproven | daemon lifetime was collapsed into business cancellation, and transport tests alone cannot prove a packaged Desktop lifecycle | split Run from Attempt, resume only from durable checkpoints, make all observer events post-commit invalidations, then verify the real packaged daemon/PID/SSE/SQLite lineage |
@@ -647,7 +647,7 @@ one flag or one prompt. The design locks these responsibilities:
 | Workflow participant -> Run | immutable step participant id, current canonical teammate profile, graph binding, exact required-tool subset | one profile-complete Run request whose effective values are frozen in the Run snapshot | carrying only `teammateId`, auto-hydrating generic internal Runs, substituting a peer, or widening to all teammate tools |
 | Runner adapter -> delegated step | current linked Run, immutable requirement, approvals, actions or sealed packet | typed `DelegatedOutcomeV1` plus compatible step transition | treating assistant `ready` text or `Run.succeeded` as step completion |
 | Daemon process -> logical Run | typed stop intent, active attempt, approval checkpoint, current Run/work-unit state | explicit cancellation, typed failure, or recoverable attempt suspension | mapping daemon shutdown/timeout AbortError to `local-user` cancellation |
-| Delegated steps -> workflow | accepted participant manifest, immutable graph, all required step outcomes/evidence, termination policy | one `WorkflowCompletionEvaluationV1` committed with its workflow effect | succeeding from “all rows currently present are successful” |
+| Delegated steps -> workflow | accepted participant manifest, immutable graph, all required step outcomes/evidence, termination policy | one `WorkflowCompletionEvaluationV1` committed with its workflow effect | succeeding from "all rows currently present are successful" |
 | Workflow -> user result | committed report plus a fresh Completion Evaluation read-set | final Item, report marker, source Turn settlement/event, and invalidation in one transaction | sequential publication writes or trusting a cached verified gate |
 | Aggregate transaction -> nested store write | explicit caller-owned transaction capability | joined write with no `BEGIN`, `COMMIT`, or `ROLLBACK`; owner commits or rolls back the aggregate | probing `DatabaseSync.isTransaction`, silently joining through a standalone API, or allowing a nested writer to close the caller's transaction |
 | SQLite -> connected client | durable sequence replay or buffered snapshot handoff | canonical Channel/runtime projection and advanced last-applied cursor | using last-received cursor, fixed client pagination, or reconnecting by resubmitting work |
@@ -786,8 +786,8 @@ proposal schema cannot provide it. The daemon assigns `exact_command` only to a 
 bounded command span and `executable` only to an explicit allowlisted runtime plus an
 execution objective. `targetRef.label` remains display metadata.
 
-Objective-scoped workspace work remains separate: requests such as “run the project
-tests” or a Git publication workflow may carry an optional workspace marker with no
+Objective-scoped workspace work remains separate: requests such as "run the project
+tests" or a Git publication workflow may carry an optional workspace marker with no
 command policy. The delegated finalizer still requires a real successful action before
 completion, but neither the operation verifier nor TerminalReport may present that as
 exact-command evidence. This preserves the existing useful broad workflow without
@@ -1041,23 +1041,23 @@ payload. Given the same canonical rows, every cause produces the same semantic r
 For one step, the finalizer performs this sequence:
 
 1. Reload workflow, step, immutable requirement, currently linked Run, approval, action,
-   and output-packet rows.
+ and output-packet rows.
 2. Validate requirement ownership and manifest/graph fingerprint equality. A missing or
-   mismatched requirement yields a structured blocker.
+ mismatched requirement yields a structured blocker.
 3. Treat a non-terminal Run or pending post-step approval as waiting, without creating a
-   terminal outcome.
+ terminal outcome.
 4. For a succeeded Run, validate agent-context freshness, every required operation, or
-   the required synthesis output packet. Ordinary final text is audit narration only.
+ the required synthesis output packet. Ordinary final text is audit narration only.
 5. For a failed or cancelled Run, derive a typed negative delegated outcome before
-   applying retry/failure policy.
+ applying retry/failure policy.
 6. Compute a deterministic step-outcome basis from the step revision, linked Run id and
-   terminal event watermark, requirement fingerprint, approval revision, evidence action
-   ids/statuses, and output-packet id/fingerprint.
+ terminal event watermark, requirement fingerprint, approval revision, evidence action
+ ids/statuses, and output-packet id/fingerprint.
 7. In one SQLite transaction, compare that basis, persist the typed outcome, and apply
-   the compatible step transition. A stale compare returns `retry_reconciliation`; it
-   never commits a partially updated success.
+ the compatible step transition. A stale compare returns `retry_reconciliation`; it
+ never commits a partially updated success.
 8. Use deterministic state-event, blocker, and packet idempotency keys. Repeating the
-   same finalization is a no-op and does not duplicate artifacts or visible blockers.
+ same finalization is a no-op and does not duplicate artifacts or visible blockers.
 
 For synthesis/review, the finalizer derives the output-packet id and fingerprint from the
 workflow, step, current Run, terminal Run event watermark, delegated-requirement
@@ -1292,8 +1292,8 @@ manifest-backed workflow.
 
 ### Replay completeness protocol
 
-Control-plane replay must distinguish “no events” from “the requested range cannot be
-proved complete.” Extend the shared response/stream contract with:
+Control-plane replay must distinguish "no events" from "the requested range cannot be
+proved complete." Extend the shared response/stream contract with:
 
 ```ts
 type ControlPlaneReplayDisposition = "complete" | "snapshot_required";
@@ -1329,8 +1329,8 @@ type ControlPlaneSubscribeResult =
 `replayFloorSeq` and the workspace `upperBoundSeq` come from one durable
 `control_plane_replay_state(workspace_id, replay_floor_seq, latest_seq, updated_at)` row
 added by migration 117.
-The floor means “every workspace event with `seq <= replayFloorSeq` may already be gone;
-replay is guaranteed only strictly after it.” Migration initializes
+The floor means "every workspace event with `seq <= replayFloorSeq` may already be gone;
+replay is guaranteed only strictly after it." Migration initializes
 `replay_floor_seq=0` and `latest_seq=MAX(existing workspace seq)`. Every event append
 advances `latest_seq` in the same transaction; any future compaction advances the floor
 to at least the greatest removed sequence in the same transaction. An empty event table
@@ -1340,8 +1340,8 @@ authority.
 
 The initial implementation does not delete control-plane events, so its floor remains
 zero after migration. T5 still implements and tests the durable floor now because the
-protocol cannot add correct retention later if clients already interpret “empty table” as
-“complete history.” Direct event deletion without advancing this state is forbidden.
+protocol cannot add correct retention later if clients already interpret "empty table" as
+"complete history." Direct event deletion without advancing this state is forbidden.
 
 REST polling returns the window with its events. SSE sends
 `control_plane_snapshot_required` with that window and closes. Local RPC returns the same
@@ -1469,7 +1469,7 @@ licenses/public/dependency-security, recursive typecheck, Channel Playwright 116
 root build, and `git diff --check` are green. The earlier 14 Desktop Windows
 `provider_lock_input_fence_contract_missing` failures reproduce on clean `origin/main`
 and `apps/desktop` has no active diff, so they are recorded as an out-of-scope Windows
-fixture baseline rather than hidden under an “all tests pass” claim. The packaged
+fixture baseline rather than hidden under an "all tests pass" claim. The packaged
 ordinary-reply/recall scenario passed, but the file + Node scenario found the T8a
 command-binding gap; no complete packaged-client result is claimed.
 
@@ -1486,17 +1486,17 @@ the clean full Daemon rerun and is not classified as a product regression.
 The current correction checkpoint is:
 
 - official Node 22 control-plane storage passes 6/6, including standalone rollback,
-  post-fault reuse, forbidden ambient auto-join, and caller-owned rollback;
+ post-fault reuse, forbidden ambient auto-join, and caller-owned rollback;
 - the original five-file Daemon reproduction passes 290/290 with zero failures and zero
-  cancellations after explicit transaction ownership and owner rollback are applied;
+ cancellations after explicit transaction ownership and owner rollback are applied;
 - the focused transaction-owner/fault-recovery matrix passes 150/150, including
-  TerminalReport, legacy publication, approval-resume, delegated-step, and workflow
-  Completion Evaluation boundaries with a same-connection recovery write after faults;
+ TerminalReport, legacy publication, approval-resume, delegated-step, and workflow
+ Completion Evaluation boundaries with a same-connection recovery write after faults;
 - the full official Node 22 Core suite passes 429/429 and the Daemon suite passes
-  1052/1052 twice with zero failures and zero cancellations;
+ 1052/1052 twice with zero failures and zero cancellations;
 - Contracts 41/41, API Client 49/49, Web 47/47, Channel E2E 116/116, repository
-  typecheck/build/lint/i18n/docs/licenses/public/dependency-security checks, and the exact
-  CI package/Web test aggregation are green;
+ typecheck/build/lint/i18n/docs/licenses/public/dependency-security checks, and the exact
+ CI package/Web test aggregation are green;
 - all packaged ZIP/DMG hashes produced before this source correction are stale.
 
 The three Daemon cancellations had one root. The awaited segmentation deadline in
@@ -1516,37 +1516,37 @@ The reproduced pre-correction Node 22 checkpoint was:
 - full Core passed 428/428 and `git diff --check` passed;
 - full Daemon was red: 1041 total, 1014 passed, 24 failed, and 3 cancelled;
 - the primary failure was `cannot start a transaction within a transaction` from
-  TerminalReport/legacy publication event append, followed by connection contamination
-  when an owner catch skipped rollback.
+ TerminalReport/legacy publication event append, followed by connection contamination
+ when an owner catch skipped rollback.
 
 The prior semantic/source/package checkpoint was:
 
 - Contracts 41/41, Core 427/427, and Daemon 1041/1041 are green after the final
-  participant-binding, graph-coverage, operation-dependency, and accepted-Turn
-  idempotency review fixes;
+ participant-binding, graph-coverage, operation-dependency, and accepted-Turn
+ idempotency review fixes;
 - terminal dispatch replay now reconstructs every source-linked assistant Item, failed
-  delivery, reply dispatch, and auto-started workflow from durable state; migration 114
-  unions operation ownership across every step owned by the same participant;
+ delivery, reply dispatch, and auto-started workflow from durable state; migration 114
+ unions operation ownership across every step owned by the same participant;
 - API Client 49/49, Web 47/47, Channel E2E 116/116, typecheck, build, lint, i18n,
-  docs, licenses, public-safety, dependency-security, and `git diff --check` are green;
+ docs, licenses, public-safety, dependency-security, and `git diff --check` are green;
 - approval-resume recovery covers pre-`tool_start`, effect-unknown, durable `tool_end`,
-  second suspension, and same-Run replacement without at-most-once violations;
+ second suspension, and same-Run replacement without at-most-once violations;
 - explicit participants, immutable provider bindings, workflow-definition authority,
-  graph/step one-to-one coverage, dependency evidence, naked-ready blocking, JSON/SSE
-  replay, and atomic TerminalReport/source-Turn publication are deterministic-suite green;
+ graph/step one-to-one coverage, dependency evidence, naked-ready blocking, JSON/SSE
+ replay, and atomic TerminalReport/source-Turn publication are deterministic-suite green;
 - the final isolated packaged macOS lineage proves three-fact recall, real file and Node
-  actions, typed missing-provider blocking with zero Run/side effect, naked-ready blocking,
-  Engineer + QA fan-in across daemon restart, reconnect without resubmission, one final
-  report/Item/Turn settlement, and clean SQLite foreign-key/integrity checks;
+ actions, typed missing-provider blocking with zero Run/side effect, naked-ready blocking,
+ Engineer + QA fan-in across daemon restart, reconnect without resubmission, one final
+ report/Item/Turn settlement, and clean SQLite foreign-key/integrity checks;
 - the packaged ZIP and DMG are locally signed but not notarized. `codesign --verify
-  --deep --strict` passes; Gatekeeper distribution trust is explicitly outside this
-  local acceptance artifact;
+ --deep --strict` passes; Gatekeeper distribution trust is explicitly outside this
+ local acceptance artifact;
 - the typed missing-workspace-default blocker still renders its body in English in the
-  Chinese UI. Its code, owner, repair target, zero-workflow/Run/side-effect semantics,
-  and restore path are correct; localization is a separate presentation follow-up;
+ Chinese UI. Its code, owner, repair target, zero-workflow/Run/side-effect semantics,
+ and restore path are correct; localization is a separate presentation follow-up;
 - the repository-wide root test census retains one unchanged Windows-provider baseline
-  failure outside the requested macOS scope. No `apps/desktop` source is changed by this
-  slice, so the PR must report that exclusion instead of claiming every root test green.
+ failure outside the requested macOS scope. No `apps/desktop` source is changed by this
+ slice, so the PR must report that exclusion instead of claiming every root test green.
 
 These earlier results certify the semantic behavior of the artifact that produced them,
 but they do not certify the current source. The Node 22 aggregate Daemon run now reaches
@@ -1561,37 +1561,37 @@ sequential publisher has already been removed from manifest-backed workflow publ
 ## What Already Exists And Is Reused
 
 - Existing `RunSession`, runtime events, approvals, and `ExecutionAction` projection stay
-  the attempt/evidence authorities. No delegated result table is added.
+ the attempt/evidence authorities. No delegated result table is added.
 - Existing `ChannelWorkflow`, steps, workflow graph metadata, and termination policy stay
-  the orchestration authority. The Completion Gate is a pure evaluator plus an audit
-  snapshot, not another workflow engine.
+ the orchestration authority. The Completion Gate is a pure evaluator plus an audit
+ snapshot, not another workflow engine.
 - Existing WorkUnit CAS, leases, and startup recovery repair low-level process state.
-  Manifest-backed semantic finalization moves to the daemon kernel that can read intent,
-  graph, actions, packets, and reports.
+ Manifest-backed semantic finalization moves to the daemon kernel that can read intent,
+ graph, actions, packets, and reports.
 - Existing WorkUnit/Attempt rows are extended as the Runtime fence authority: the
-  `activeAttemptId` pointer, `runtimeInstanceId`, and `fencingToken` gate every mutable
-  callback. Restart recovery replaces only the process Attempt under the same Run; it
-  does not create a second workflow retry path.
+ `activeAttemptId` pointer, `runtimeInstanceId`, and `fencingToken` gate every mutable
+ callback. Restart recovery replaces only the process Attempt under the same Run; it
+ does not create a second workflow retry path.
 - Existing TerminalReport records and final-result Items remain the publication authority.
-  They consume completion truth and do not create it. Required-participant coverage is
-  persisted separately from actual contribution summaries so missing required work stays
-  visible without pretending an unstarted optional agent participated.
+ They consume completion truth and do not create it. Required-participant coverage is
+ persisted separately from actual contribution summaries so missing required work stays
+ visible without pretending an unstarted optional agent participated.
 - Existing control-plane sequence log, replay, snapshot, and Web invalidation flow remain
-  the reconnect mechanism. No polling service or SSE-owned state is introduced.
+ the reconnect mechanism. No polling service or SSE-owned state is introduced.
 - Existing `SqliteControlPlaneStore` remains the only event/replay-watermark writer. The
-  correction splits its transaction-owning and caller-joined capabilities; it does not
-  add a new event store, queue, or publication table.
+ correction splits its transaction-owning and caller-joined capabilities; it does not
+ add a new event store, queue, or publication table.
 - Existing canonical Item mentions remain the participant identity authority. The fix
-  changes selector precedence and proposal compilation; it does not add another roster,
-  mention table, or participant store.
+ changes selector precedence and proposal compilation; it does not add another roster,
+ mention table, or participant store.
 - Existing `RequiredParticipantManifestV1` remains the completion authority. It must be
-  built from the resolved explicit ids before proposal/graph compilation rather than used
-  to annotate whichever same-role teammate a later selector happened to choose.
+ built from the resolved explicit ids before proposal/graph compilation rather than used
+ to annotate whichever same-role teammate a later selector happened to choose.
 - Existing Run request snapshots remain the execution-profile freeze point. T8d.2c fills
-  their existing teammate prompt, approval, tool, provider, runner, workflow-step, and
-  delegated-requirement fields; it adds no participant-profile table or migration.
+ their existing teammate prompt, approval, tool, provider, runner, workflow-step, and
+ delegated-requirement fields; it adds no participant-profile table or migration.
 - Migration 116 is a narrow authority hardening, not a compatibility layer: it adds sealed
-  packet JSON/digests and publication-event idempotency needed for transactional verification.
+ packet JSON/digests and publication-event idempotency needed for transactional verification.
 
 ## Target Data Flow
 
@@ -1820,13 +1820,13 @@ development rows are not silently upgraded.
 Implementation must be test-first at the two reproduced boundaries:
 
 1. Add the failing selector regression proving `Node 调用...` persists
-   `{ kind: "executable", executable: "node" }` instead of exact `Node`.
+ `{ kind: "executable", executable: "node" }` instead of exact `Node`.
 2. Add the failing evidence regression proving that policy accepts the packaged
-   `node -e '...'` command and rejects `echo node ...` plus top-level chaining.
+ `node -e '...'` command and rejects `echo node ...` plus top-level chaining.
 3. Implement the contract and helper, then make selector and evidence consume them.
 4. Add the remaining negative matrix and update durable fixtures.
 5. Run focused tests, then the affected broad matrix, then build/package from the exact
-   verified source.
+ verified source.
 
 ### T8c file and responsibility map
 
@@ -1852,76 +1852,76 @@ it does not add a new Run status, workflow engine, approval table, or evidence s
 #### T8c.5c1-c2 exact implementation sequence
 
 1. Retain the completed Core composition in `packages/core/src/storage/sqlite-run-store.ts`:
-   - `commitApprovalResumeSuspension()` and `commitApprovalResumeTerminal()` remain exposed
-     through `RunStore`;
-   - Task transition, Run-resource lease, Attempt semaphore, runtime audit, and
-     control-plane ports stay inside the same database connection;
-   - callers publish only the committed events returned by these methods.
+ - `commitApprovalResumeSuspension()` and `commitApprovalResumeTerminal()` remain exposed
+ through `RunStore`;
+ - Task transition, Run-resource lease, Attempt semaphore, runtime audit, and
+ control-plane ports stay inside the same database connection;
+ - callers publish only the committed events returned by these methods.
 2. Tighten both lifecycle inputs as discriminated unions:
-   - suspension accepts only `approval_wait` with `pending/approved +
-     waiting_for_approval`, or `resume_pre_dispatch` with `resume_pending + running`;
-   - `verified_lineage` requires checkpoint revision/status, Run/work-unit expected
-     states, and the active Attempt fence;
-   - `checkpoint_quarantine` requires a typed lineage-integrity reason and cannot accept
-     Run/work-unit/Attempt target states;
-   - both return committed invalidations or a typed stale/lineage conflict.
+ - suspension accepts only `approval_wait` with `pending/approved +
+ waiting_for_approval`, or `resume_pre_dispatch` with `resume_pending + running`;
+ - `verified_lineage` requires checkpoint revision/status, Run/work-unit expected
+ states, and the active Attempt fence;
+ - `checkpoint_quarantine` requires a typed lineage-integrity reason and cannot accept
+ Run/work-unit/Attempt target states;
+ - both return committed invalidations or a typed stale/lineage conflict.
 3. Finish coordinator writer removal in
-   `packages/daemon/src/features/runs/approval-resume-coordinator.ts`:
-   - initial graceful shutdown calls `approval_wait` suspension;
-   - `suspendAttemptBeforeToolStart()` calls the atomic suspension method;
-   - `finishRun()` prepares the summary projection, calls the verified-lineage terminal
-     method, publishes returned events, then wakes semantic reconciliation;
-   - `failResume()` uses verified-lineage terminal blocking when ownership is valid and
-     checkpoint quarantine when it is not;
-   - replace `markPriorAttemptLost()` with ordered startup repair or the same atomic
-     suspension CAS; remove duplicate direct Attempt/resource writes.
+ `packages/daemon/src/features/runs/approval-resume-coordinator.ts`:
+ - initial graceful shutdown calls `approval_wait` suspension;
+ - `suspendAttemptBeforeToolStart()` calls the atomic suspension method;
+ - `finishRun()` prepares the summary projection, calls the verified-lineage terminal
+ method, publishes returned events, then wakes semantic reconciliation;
+ - `failResume()` uses verified-lineage terminal blocking when ownership is valid and
+ checkpoint quarantine when it is not;
+ - replace `markPriorAttemptLost()` with ordered startup repair or the same atomic
+ suspension CAS; remove duplicate direct Attempt/resource writes.
 4. Preserve ordinary concurrency enforcement after claim:
-   - call `prepareRunConcurrency()` and `acquireRunRuntimeSemaphores()` before
-     `tool_start`;
-   - a capacity failure is a typed pre-dispatch failure/suspension and cannot execute the
-     approved tool;
-   - startup and atomic suspension release any acquired Run leases/Attempt slots before a
-     replacement Attempt retries.
+ - call `prepareRunConcurrency()` and `acquireRunRuntimeSemaphores()` before
+ `tool_start`;
+ - a capacity failure is a typed pre-dispatch failure/suspension and cannot execute the
+ approved tool;
+ - startup and atomic suspension release any acquired Run leases/Attempt slots before a
+ replacement Attempt retries.
 5. Add Core fault-injection tests for every suspension and terminal write class:
-   checkpoint, Run, work unit, Attempt, Task, runtime audit, resource release, and each
-   control-plane domain. Assert the entire old snapshot survives every injected failure.
+ checkpoint, Run, work unit, Attempt, Task, runtime audit, resource release, and each
+ control-plane domain. Assert the entire old snapshot survives every injected failure.
 6. Extend daemon recovery tests for:
-   - initial pending approval graceful stop preserving checkpoint/Run/work unit while
-     losing the Attempt and releasing capacity;
-   - post-terminal-commit crash before delegated finalization;
-   - required QA evidence absent at resume claim/suspension and present only after valid
-     terminal evidence;
-   - effect-unknown and unsupported/corrupt-lineage blockers;
-   - duplicate callback/startup reconcile returning the same lineage.
+ - initial pending approval graceful stop preserving checkpoint/Run/work unit while
+ losing the Attempt and releasing capacity;
+ - post-terminal-commit crash before delegated finalization;
+ - required QA evidence absent at resume claim/suspension and present only after valid
+ terminal evidence;
+ - effect-unknown and unsupported/corrupt-lineage blockers;
+ - duplicate callback/startup reconcile returning the same lineage.
 7. Retain control-plane/Web coverage that disconnects across claim, suspension, success,
-   and blocker commits, then proves replay or snapshot reloads canonical state before the
-   applied cursor advances.
+ and blocker commits, then proves replay or snapshot reloads canonical state before the
+ applied cursor advances.
 8. Re-run Core and Daemon builds first, then the focused matrix, aggregate deterministic
-   matrix, and only then the isolated packaged macOS acceptance. The deterministic matrix
-   is now green; do not rerun it merely to compensate for missing packaged evidence.
+ matrix, and only then the isolated packaged macOS acceptance. The deterministic matrix
+ is now green; do not rerun it merely to compensate for missing packaged evidence.
 
 The implementation order is test-first:
 
 1. Reproduce `daemon stop -> abort -> ensureRunCancelled -> approval_cancelled` in a
-   daemon test and assert the desired preserved rows.
+ daemon test and assert the desired preserved rows.
 2. Split stop intent and make explicit cancellation/timeout/shutdown tests pass before
-   adding resume.
+ adding resume.
 3. Persist and reopen the approval checkpoint resume basis; prove mismatch and duplicate
-   decision paths fail closed.
+ decision paths fail closed.
 4. Start a replacement attempt under the same Run, fence the old attempt, and feed the
-   result through the existing delegated finalizer/gate. [focused green]
+ result through the existing delegated finalizer/gate. [focused green]
 5. Keep the focused-green atomic claim/suspension/terminal/quarantine transactions, make
-   suspension shapes discriminated, and replace the remaining initial-wait/direct-lost
-   coordinator writes.
+ suspension shapes discriminated, and replace the remaining initial-wait/direct-lost
+ coordinator writes.
 6. Retain transaction fault injection for suspension and terminal settlement; add the
-   initial pending-approval rollback matrix. After commit,
-   wake the existing semantic reconciler and prove a crash before that wake is recovered
-   without another tool execution.
+ initial pending-approval rollback matrix. After commit,
+ wake the existing semantic reconciler and prove a crash before that wake is recovered
+ without another tool execution.
 7. Keep typed runner capability, ordinary capacity acquisition, and real timeout behavior;
-   retain suspend/finalize/blocker reconnect coverage through SSE replay and snapshot
-   handoff.
+ retain suspend/finalize/blocker reconnect coverage through SSE replay and snapshot
+ handoff.
 8. Run the focused restart matrix, then the complete deterministic matrix, then T8d's
-   fresh packaged acceptance.
+ fresh packaged acceptance.
 
 ### T8d.1r single-participant convergence regression
 
@@ -1932,19 +1932,19 @@ paths. Touch `channel-turn-dispatch-executor.ts`, `orchestrator.ts`, or the repo
 coordinator only if the regression exposes a real missing wake-up.
 
 1. Submit a one-participant Channel `execute` request and assert the accepted decision has
-   one required participant, the workflow has one required step, and its Run persists the
-   same `workflowStepId`.
+ one required participant, the workflow has one required step, and its Run persists the
+ same `workflowStepId`.
 2. While the runner is active, assert the acknowledgement Item is committed with
-   renderable delivery status but the source Turn remains non-terminal and no
-   TerminalReport is published.
+ renderable delivery status but the source Turn remains non-terminal and no
+ TerminalReport is published.
 3. Finish the Run with canonical file/command evidence and await the real terminal
-   callback. Assert exactly one `DelegatedOutcomeV1`, verified Completion Evaluation,
-   TerminalReport, final Item, source-Turn settlement, and publication invalidation.
+ callback. Assert exactly one `DelegatedOutcomeV1`, verified Completion Evaluation,
+ TerminalReport, final Item, source-Turn settlement, and publication invalidation.
 4. Repeat with a crash checkpoint after Run/work-unit terminal persistence but before the
-   semantic callback. Reopen the store/start the daemon and assert startup reconciliation
-   produces the same final ids without another model/tool execution.
+ semantic callback. Reopen the store/start the daemon and assert startup reconciliation
+ produces the same final ids without another model/tool execution.
 5. Assert reconnect and an unrelated later user Turn are not completion triggers: the
-   first lineage must already be settled before either occurs.
+ first lineage must already be settled before either occurs.
 
 Exit: the short `Run=succeeded` / `Turn=running` observation window can exist only while
 the shared callback or startup reconciliation is actively converging; it can never become
@@ -1983,41 +1983,41 @@ workflow completion/fan-in
 Implementation order is test-first:
 
 1. Add a regression in `packages/daemon/test/channel-workspace.test.mjs` with a custom
-   active Engineer that has the same role and required tool scope as the built-in
-   Engineer. Submit a structured mention plus file + Node execute request. Assert the
-   accepted Item mention, decision `selectedTeammateIds`, manifest, proposal assignee and
-   collaboration step, workflow metadata/graph step, delegated requirement, and Run all
-   use the custom id. Assert the built-in Engineer appears nowhere in that lineage. Run
-   the test before editing and retain the failing result as reproduction evidence.
+ active Engineer that has the same role and required tool scope as the built-in
+ Engineer. Submit a structured mention plus file + Node execute request. Assert the
+ accepted Item mention, decision `selectedTeammateIds`, manifest, proposal assignee and
+ collaboration step, workflow metadata/graph step, delegated requirement, and Run all
+ use the custom id. Assert the built-in Engineer appears nowhere in that lineage. Run
+ the test before editing and retain the failing result as reproduction evidence.
 2. Extract one internal participant-resolution helper in
-   `channel-intent-selector.ts`. It reads only canonical `sourceMessage.mentions`; if one
-   or more teammate ids exist, it resolves that exact id-ordered, id-de-duplicated set.
-   Existing role/capability and Ling Agent fallback runs only when the explicit set is
-   empty. The model does not supply ids.
+ `channel-intent-selector.ts`. It reads only canonical `sourceMessage.mentions`; if one
+ or more teammate ids exist, it resolves that exact id-ordered, id-de-duplicated set.
+ Existing role/capability and Ling Agent fallback runs only when the explicit set is
+ empty. The model does not supply ids.
 3. Validate every explicitly selected teammate after identity resolution. Channel
-   unavailability produces `participant_unavailable_in_channel`; missing required tools
-   produces `participant_required_tools_unavailable`. Persist the named participant and
-   blocked proposal/decision; do not search for a replacement.
+ unavailability produces `participant_unavailable_in_channel`; missing required tools
+ produces `participant_required_tools_unavailable`. Persist the named participant and
+ blocked proposal/decision; do not search for a replacement.
 4. Keep the existing one-step proposal path only for one resolved participant. For two or
-   more explicit ids, invoke the existing multi-participant proposal/graph compiler with
-   the complete set. De-duplicate by id, never role. If the operation plan cannot be
-   partitioned safely, return
-   `participant_operation_assignment_incomplete` before any workflow Run or side effect.
+ more explicit ids, invoke the existing multi-participant proposal/graph compiler with
+ the complete set. De-duplicate by id, never role. If the operation plan cannot be
+ partitioned safely, return
+ `participant_operation_assignment_incomplete` before any workflow Run or side effect.
 5. Remove participant re-selection from the `existingProposal` idempotency path. Reuse
-   the original source decision/manifest/proposal lineage. Missing or inconsistent
-   lineage fails closed as `existing_proposal_participant_lineage_invalid`; roster order
-   or capability changes cannot rewrite an accepted retry.
+ the original source decision/manifest/proposal lineage. Missing or inconsistent
+ lineage fails closed as `existing_proposal_participant_lineage_invalid`; roster order
+ or capability changes cannot rewrite an accepted retry.
 6. Add deterministic cases for no-explicit fallback, explicit custom-versus-built-in,
-   explicit participant missing a tool, explicit unavailable participant, duplicate
-   mention ids, two distinct same-role mentions, and existing-proposal retry after roster
-   order changes. Each case asserts both positive identity equality and absence of silent
-   substitution/side effects.
+ explicit participant missing a tool, explicit unavailable participant, duplicate
+ mention ids, two distinct same-role mentions, and existing-proposal retry after roster
+ order changes. Each case asserts both positive identity equality and absence of silent
+ substitution/side effects.
 7. Run focused Channel tests, the complete Daemon suite, relevant Contracts/Core
-   manifest/compiler suites, typecheck/build, and `git diff --check`. Then rebuild the
-   isolated macOS artifact; the old artifact cannot verify the correction.
+ manifest/compiler suites, typecheck/build, and `git diff --check`. Then rebuild the
+ isolated macOS artifact; the old artifact cannot verify the correction.
 8. Recreate the naked-ready participant in the fresh QA database and rerun T8d.2. Only
-   after the decision, manifest, graph, and Run all name that participant may the
-   delegated-outcome blocker result count as valid T8d.2 evidence.
+ after the decision, manifest, graph, and Run all name that participant may the
+ delegated-outcome blocker result count as valid T8d.2 evidence.
 
 Exit: explicit participant identity is stable from accepted Item through Run; same-role
 fallback never replaces it; named capability failures are visible blockers; multi-mention
@@ -2044,21 +2044,21 @@ remains unsettled.
 Implementation order:
 
 1. Add a fixture that persists an accepted Item/Turn and proposal, omits or corrupts the
-   compatible decision/manifest, then re-enters both single-step and multi-participant
-   selector paths after simulated restart.
+ compatible decision/manifest, then re-enters both single-step and multi-participant
+ selector paths after simulated restart.
 2. Replace the throw with one typed selector result carrying
-   `existing_proposal_participant_lineage_invalid`; do not infer participant ids from the
-   proposal, current roster, roles, or capabilities.
+ `existing_proposal_participant_lineage_invalid`; do not infer participant ids from the
+ proposal, current roster, roles, or capabilities.
 3. Route the result through the existing durable blocker Item and source-Turn settlement
-   path. Derive its idempotency identity from the source Turn/proposal so duplicate retry
-   produces the same blocker.
+ path. Derive its idempotency identity from the source Turn/proposal so duplicate retry
+ produces the same blocker.
 4. Assert zero workflow, Run, approval, tool call, and external side effect; assert the
-   original proposal remains audit-visible and no replacement decision/manifest is
-   fabricated.
+ original proposal remains audit-visible and no replacement decision/manifest is
+ fabricated.
 5. Assert JSON and SSE return compatible structured blocked projections rather than an
-   unstructured 500, and startup retry returns the same Item/Turn ids.
+ unstructured 500, and startup retry returns the same Item/Turn ids.
 6. Run the focused Channel cases, full Daemon suite, then the remaining Web unit/lint/i18n,
-   root docs/security/typecheck/build checks, Channel E2E, and `git diff --check`.
+ root docs/security/typecheck/build checks, Channel E2E, and `git diff --check`.
 
 Exit: partial proposal lineage is visible, fail-closed, idempotent, and recoverable; no
 accepted Turn depends on a transport exception for terminalization.
@@ -2089,26 +2089,26 @@ without adding a second participant or completion authority.
 Implemented source sequence and remaining package gate:
 
 1. [done] Add migration 119 and strict mappers/store invariants for the explicit authority JSON;
-   reject invalid, unknown, mismatched, or authority-less new rows.
+ reject invalid, unknown, mismatched, or authority-less new rows.
 2. [done] Pass a trusted origin from every compiler path and create graph, steps, authority,
-   manifest, and source references atomically. Do not repair proposal provenance after
-   insertion.
+ manifest, and source references atomically. Do not repair proposal provenance after
+ insertion.
 3. [done] Remove public participant reassignment fields and add a Core CAS regression for
-   metadata PATCH, retry, stale callback, and concurrent update attempts.
+ metadata PATCH, retry, stale callback, and concurrent update attempts.
 4. [done] In `workflow-participant-run-profile.ts` plus the shared run-policy helper, apply
-   authority-specific membership, exact teammate/tool checks, `requiredTools ?? []`,
-   strictest approval merge, and one adapter for manual/automatic/retry/resume/direct
-   start. Preserve inactive, hidden, missing-profile, assignee-override, and tool-shrink
-   negative coverage.
+ authority-specific membership, exact teammate/tool checks, `requiredTools ?? []`,
+ strictest approval merge, and one adapter for manual/automatic/retry/resume/direct
+ start. Preserve inactive, hidden, missing-profile, assignee-override, and tool-shrink
+ negative coverage.
 5. [done] Add a table-driven authority-origin regression covering proposal, built-in/custom
-   template, handoff, custom graph, compaction, scheduling, fan-in, external work, plan,
-   manual, and legacy rows. Assert exact participant/profile continuity and no
-   substitution. Rebuild Daemon, rerun the eight failing Channel cases, then the complete
-   Channel suite with a 213/213 target, full Core/Daemon, and typecheck/build gates.
+ template, handoff, custom graph, compaction, scheduling, fan-in, external work, plan,
+ manual, and legacy rows. Assert exact participant/profile continuity and no
+ substitution. Rebuild Daemon, rerun the eight failing Channel cases, then the complete
+ Channel suite with a 213/213 target, full Core/Daemon, and typecheck/build gates.
 6. [done] Rebuilt a fresh signed macOS artifact after the T8d.2d regressions and broad
-   deterministic matrix were green. Packaged naked-ready produced zero tool actions and
-   approvals, then settled through one typed missing-evidence blocker and one blocked
-   source Turn. The same artifact completed restart/fan-in/reconnect and SQLite audit.
+ deterministic matrix were green. Packaged naked-ready produced zero tool actions and
+ approvals, then settled through one typed missing-evidence blocker and one blocked
+ source Turn. The same artifact completed restart/fan-in/reconnect and SQLite audit.
 
 During step 6, re-query the earlier denied setup lineage. If its Run is terminal but the
 workflow/source Turn remain non-terminal after recovery, treat that as a separate P1
@@ -2137,24 +2137,24 @@ authorized falling back to the Channel Ling Agent model.
 Implementation order:
 
 1. Keep the Core-owned typed `EffectiveConversationModelResolutionV1` and the ownership
-   matrix: Channel Ling Agent -> Channel model, built-in specialist -> workspace default,
-   fixed teammate -> fixed model, and private request override only on its private surface.
+ matrix: Channel Ling Agent -> Channel model, built-in specialist -> workspace default,
+ fixed teammate -> fixed model, and private request override only on its private surface.
 2. Keep the daemon preflight service as the sole readiness authority for existence,
-   enabled state, chat/required capabilities, secrets, and last successful check; UI checks
-   remain advisory.
+ enabled state, chat/required capabilities, secrets, and last successful check; UI checks
+ remain advisory.
 3. Keep proposal-time preflight over the complete accepted participant manifest before
-   graph, workflow, Task, Run, approval, or tool creation. Failures persist one structured
-   `workflow_participant_provider_unavailable` blocker with owner and repair target.
+ graph, workflow, Task, Run, approval, or tool creation. Failures persist one structured
+ `workflow_participant_provider_unavailable` blocker with owner and repair target.
 4. Keep provider id plus binding source in immutable graph/step metadata and the Run
-   request snapshot. Revalidate only at first Run creation; same-Run restart/resume reuses
-   the snapshot, while repaired retry creates a new snapshot.
+ request snapshot. Revalidate only at first Run creation; same-Run restart/resume reuses
+ the snapshot, while repaired retry creates a new snapshot.
 5. Finish the remaining deterministic cases: late provider unavailability before first
-   Run, frozen override rejection, same-Run restart after settings change, explicit repaired
-   retry, and idempotent JSON/SSE retry. First fix the test's undefined `projectionFor`
-   fixture helper; it currently fails before product preflight executes.
+ Run, frozen override rejection, same-Run restart after settings change, explicit repaired
+ retry, and idempotent JSON/SSE retry. First fix the test's undefined `projectionFor`
+ fixture helper; it currently fails before product preflight executes.
 6. Re-run the fresh packaged matrix only after the fixture and full source gates are green.
-   The QA harness must explicitly set `defaultProviderPresetId` when it creates a provider
-   through the daemon API because that bypasses the real first-provider product flow.
+ The QA harness must explicitly set `defaultProviderPresetId` when it creates a provider
+ through the daemon API because that bypasses the real first-provider product flow.
 
 Required deterministic cases:
 
@@ -2238,114 +2238,114 @@ aggregate `corepack pnpm -r test` is still useful as a repository census, but it
 binary gate when a platform-specific suite is red: classify every failure by platform,
 clean-main reproducibility, active diff ownership, and whether the failing contract is
 shared with macOS. A Windows-only baseline exclusion must appear in the PR verification
-section with its exact failing command and reason; it must never be rewritten as “all
-tests pass.”
+section with its exact failing command and reason; it must never be rewritten as "all
+tests pass."
 
 ### File-level execution checklist
 
 1. T3 focused checkpoint [complete]:
-   - define completion target/event mappings in the Core workflow store and connect its
-     new decision/Run/event/approval/artifact ports through `SqliteRunStore`;
-   - update `workflow-completion.ts` and `workflow-reconciliation.ts` to use the new
-     evaluation API; delete the negative side path;
-   - run Core and Daemon typechecks, then audit `orchestrator.ts`, `workflows.ts`, Core
-     recovery, and TerminalReport pre-publication for residual direct success shortcuts.
+ - define completion target/event mappings in the Core workflow store and connect its
+ new decision/Run/event/approval/artifact ports through `SqliteRunStore`;
+ - update `workflow-completion.ts` and `workflow-reconciliation.ts` to use the new
+ evaluation API; delete the negative side path;
+ - run Core and Daemon typechecks, then audit `orchestrator.ts`, `workflows.ts`, Core
+ recovery, and TerminalReport pre-publication for residual direct success shortcuts.
 2. T3 completion CAS and packet sealing [complete]:
-   - finish and test the started migration 116 for nullable sealed packet JSON/SHA-256
-     plus unique publication-event idempotency; seal legacy workflow packet rows only
-     after typed ownership validation;
-   - finish the started Core `WorkflowCompletionEvaluationV1` complete canonical read-set
-     and gate projection/backing-row collection;
-   - replace `commitVerifiedChannelWorkflowCompletion()` and
-     `reconcileNegativeWorkflowStatus()` with one transactional evaluation commit;
-   - add store race/tamper fixtures for every authority class and daemon fan-in recovery
-     fixtures for pending, verified, blocked, failed, and cancelled results.
+ - finish and test the started migration 116 for nullable sealed packet JSON/SHA-256
+ plus unique publication-event idempotency; seal legacy workflow packet rows only
+ after typed ownership validation;
+ - finish the started Core `WorkflowCompletionEvaluationV1` complete canonical read-set
+ and gate projection/backing-row collection;
+ - replace `commitVerifiedChannelWorkflowCompletion()` and
+ `reconcileNegativeWorkflowStatus()` with one transactional evaluation commit;
+ - add store race/tamper fixtures for every authority class and daemon fan-in recovery
+ fixtures for pending, verified, blocked, failed, and cancelled results.
 3. T4 publication [complete; focused green]:
-   - add a focused Core `SqliteTerminalReportPublicationStore` and
-     `commitTerminalReportPublication()` using within-transaction Item/Turn/state-event/
-     control-plane helpers;
-   - derive target Turn status from the Completion Evaluation and validate the report
-     outcome plus deterministic committed Item envelope inside Core;
-   - add the `settle_blocked` publication audit path without widening the normal
-     `LingTurnTransitionEvent` state machine or making blocked immutable;
-   - reduce `terminal-report-publisher.ts` to validation, one store call, and post-commit
-     hub notification;
-   - remove the separate durable event append/list-query dedupe path; make coordinator
-     startup/duplicate publication reuse the returned lineage;
-   - keep standalone Run/Turn reports explicitly outside the workflow Completion
-     Evaluation barrier, and give reporting-disabled manifest workflows an equivalent
-     source-Turn/invalidation barrier before deleting the legacy helper.
+ - add a focused Core `SqliteTerminalReportPublicationStore` and
+ `commitTerminalReportPublication()` using within-transaction Item/Turn/state-event/
+ control-plane helpers;
+ - derive target Turn status from the Completion Evaluation and validate the report
+ outcome plus deterministic committed Item envelope inside Core;
+ - add the `settle_blocked` publication audit path without widening the normal
+ `LingTurnTransitionEvent` state machine or making blocked immutable;
+ - reduce `terminal-report-publisher.ts` to validation, one store call, and post-commit
+ hub notification;
+ - remove the separate durable event append/list-query dedupe path; make coordinator
+ startup/duplicate publication reuse the returned lineage;
+ - keep standalone Run/Turn reports explicitly outside the workflow Completion
+ Evaluation barrier, and give reporting-disabled manifest workflows an equivalent
+ source-Turn/invalidation barrier before deleting the legacy helper.
 4. T5 replay [complete; focused green]:
-   - migration 117 and Contracts/Core types now define replay
-     disposition, durable workspace replay-state floor/latest watermark, upper bound,
-     and next cursor;
-   - replay state now initializes from existing rows, advances latest on every append,
-     preserves floor/latest across an empty event table, and requires future deletion or
-     compaction to advance the floor in the same transaction;
-   - make REST/SSE/RPC consume the Core bounded `limit + 1` evaluator; implement
-     explicit ready/snapshot results, provisional no-flush/activation, RPC subscribe
-     response ordering, and setup cleanup;
-   - update `use-control-plane-invalidation.ts` to separate received/applied cursors,
-     remove the unprovable 1000-row pagination loop, and buffer `> S` while snapshot
-     refresh applies;
-   - add daemon event-hub/RPC tests and Web E2E for refresh failure, ahead cursor,
-     overflow, retention floor, domain-filter gaps, and snapshot-to-live events.
+ - migration 117 and Contracts/Core types now define replay
+ disposition, durable workspace replay-state floor/latest watermark, upper bound,
+ and next cursor;
+ - replay state now initializes from existing rows, advances latest on every append,
+ preserves floor/latest across an empty event table, and requires future deletion or
+ compaction to advance the floor in the same transaction;
+ - make REST/SSE/RPC consume the Core bounded `limit + 1` evaluator; implement
+ explicit ready/snapshot results, provisional no-flush/activation, RPC subscribe
+ response ordering, and setup cleanup;
+ - update `use-control-plane-invalidation.ts` to separate received/applied cursors,
+ remove the unprovable 1000-row pagination loop, and buffer `> S` while snapshot
+ refresh applies;
+ - add daemon event-hub/RPC tests and Web E2E for refresh failure, ahead cursor,
+ overflow, retention floor, domain-filter gaps, and snapshot-to-live events.
 5. T6 migrations [complete; focused green]:
-   - verify migration 113 recorded-version repair plus migrations 114-117 on fresh,
-     upgraded, reopened, conflicting, foreign-key, and integrity fixtures.
+ - verify migration 113 recorded-version repair plus migrations 114-117 on fresh,
+ upgraded, reopened, conflicting, foreign-key, and integrity fixtures.
 6. T7 verification [complete]:
-   - classify the Windows Desktop fixture failure against clean `origin/main`, then run
-     required package typechecks/unit/integration/E2E/build and the full diff review.
+ - classify the Windows Desktop fixture failure against clean `origin/main`, then run
+ required package typechecks/unit/integration/E2E/build and the full diff review.
 7. T8a typed command binding [complete; aggregate recheck green]:
-   - the durable command-match union now keeps the model-facing proposal shape separate
-     from the host-materialized execution plan;
-   - discriminated exact/executable intent plus quote-aware canonicalization/matching
-     replaces string-only command extraction;
-   - operation evidence ignores display labels and dispatches only by the stored policy;
-     exact/executable/adversarial regressions and the aggregate matrix are green.
+ - the durable command-match union now keeps the model-facing proposal shape separate
+ from the host-materialized execution plan;
+ - discriminated exact/executable intent plus quote-aware canonicalization/matching
+ replaces string-only command extraction;
+ - operation evidence ignores display labels and dispatches only by the stored policy;
+ exact/executable/adversarial regressions and the aggregate matrix are green.
 8. T8b packaged verification [complete as discovery]:
-   - file + Node and single-Agent execution passed with canonical evidence;
-   - required Engineer + QA fan-in preserved Engineer evidence and refused false success;
-   - restart at QA's pending approval reproduced the untyped shutdown/cancellation bug.
+ - file + Node and single-Agent execution passed with canonical evidence;
+ - required Engineer + QA fan-in preserved Engineer evidence and refused false success;
+ - restart at QA's pending approval reproduced the untyped shutdown/cancellation bug.
 9. T8c.1-T8c.4 runtime suspension and first approval resume [focused green]:
-   - explicit cancellation, runtime suspension, and timeout/crash failure are typed;
-   - migration 118 persists/reopens the immutable approval resume basis;
-   - same-Run replacement Attempt, exact bash evidence, unsupported-operation blocker,
-     stale callback fencing, and shared Completion Gate fan-in are green.
+ - explicit cancellation, runtime suspension, and timeout/crash failure are typed;
+ - migration 118 persists/reopens the immutable approval resume basis;
+ - same-Run replacement Attempt, exact bash evidence, unsupported-operation blocker,
+ stale callback fencing, and shared Completion Gate fan-in are green.
 10. T8c.5a-b and T8c.6a crash/capability checkpoints [focused green]:
-   - atomic claim rollback passed 8/8;
-   - `resume_pending` recovery/second-stop classification passed 6/6 with at-most-once execution;
-   - typed runner capability, resumed Engineer + QA fan-in, and real hard timeout passed focused checks.
+ - atomic claim rollback passed 8/8;
+ - `resume_pending` recovery/second-stop classification passed 6/6 with at-most-once execution;
+ - typed runner capability, resumed Engineer + QA fan-in, and real hard timeout passed focused checks.
 11. T8c.5c1 and T8c.6b atomic settlement/projection [focused/targeted green]:
-   - atomic suspension, terminal/block, and checkpoint quarantine are composed through
-     `SqliteRunStore` and publish only committed returned events;
-   - fault injection covers claim/suspension/terminal/quarantine write boundaries;
-   - startup reconciliation proves post-terminal-commit fan-in recovery;
-   - targeted SSE replay reloads canonical resume result/blocker and quarantine state.
+ - atomic suspension, terminal/block, and checkpoint quarantine are composed through
+ `SqliteRunStore` and publish only committed returned events;
+ - fault injection covers claim/suspension/terminal/quarantine write boundaries;
+ - startup reconciliation proves post-terminal-commit fan-in recovery;
+ - targeted SSE replay reloads canonical resume result/blocker and quarantine state.
 12. T8c.5c2 initial approval-wait suspension [deterministic green]:
-   - loose expected-status fields are replaced by the discriminated suspension lifecycle;
-   - graceful shutdown of a pending/approved wait uses one atomic transaction;
-   - `markPriorAttemptLost()` direct Attempt/slot writes are removed;
-   - capacity reacquisition before `tool_start` and release on suspension, terminal, and
-     startup-repair paths are covered;
-   - focused Core 43/43, full Core 423/423, and full Daemon 1026/1026 pass.
+ - loose expected-status fields are replaced by the discriminated suspension lifecycle;
+ - graceful shutdown of a pending/approved wait uses one atomic transaction;
+ - `markPriorAttemptLost()` direct Attempt/slot writes are removed;
+ - capacity reacquisition before `tool_start` and release on suspension, terminal, and
+ startup-repair paths are covered;
+ - focused Core 43/43, full Core 423/423, and full Daemon 1026/1026 pass.
 13. T8d fresh packaged verification [complete]:
-   - exact artifact launch, isolated roots, signing, executable path, and resource-root
-     checks are complete;
-   - the Keychain-backed provider, ordinary conversation, long-context recall, and
-     one-step file + Node execution are complete;
-   - callback/startup convergence is covered by the focused 2/2 regression and the 50/50
-     workflow-operation suite;
-   - the first naked-ready setup reproduced explicit custom-Engineer substitution by the
-     same-role built-in Engineer before execution;
-   - T8d.2a is now affected-deterministic green with stable Item-to-Run identity, shared
-     operation ownership, same-role preservation, named-tool blockers, and proposal reuse;
-   - the next packaged T8d.2 attempt kept the correct participant id but proved the actual
-     Run request dropped the teammate base/append prompts and approval profile;
-   - T8d.2c/T8d.2d corrected profile and provider binding, the final 1041-test Daemon suite
-     passed, and the rebuilt artifact completed naked-ready, missing-default zero-side-effect,
-     restart/fan-in, reconnect, and final SQLite audit without touching the production Ling
-     process.
+ - exact artifact launch, isolated roots, signing, executable path, and resource-root
+ checks are complete;
+ - the Keychain-backed provider, ordinary conversation, long-context recall, and
+ one-step file + Node execution are complete;
+ - callback/startup convergence is covered by the focused 2/2 regression and the 50/50
+ workflow-operation suite;
+ - the first naked-ready setup reproduced explicit custom-Engineer substitution by the
+ same-role built-in Engineer before execution;
+ - T8d.2a is now affected-deterministic green with stable Item-to-Run identity, shared
+ operation ownership, same-role preservation, named-tool blockers, and proposal reuse;
+ - the next packaged T8d.2 attempt kept the correct participant id but proved the actual
+ Run request dropped the teammate base/append prompts and approval profile;
+ - T8d.2c/T8d.2d corrected profile and provider binding, the final 1041-test Daemon suite
+ passed, and the rebuilt artifact completed naked-ready, missing-default zero-side-effect,
+ restart/fan-in, reconnect, and final SQLite audit without touching the production Ling
+ process.
 
 ### Workstream ordering
 
@@ -2557,22 +2557,22 @@ S3.5/S4/S5 tasks remain in this plan rather than being deferred to `TODOS.md`.
 
 - Replace singular intent execution with `ChannelIntentExecutionPlanV1.operations`.
 - Define operation ids, dependency validation, daemon target materialization, and
-  centralized required-tool derivation.
+ centralized required-tool derivation.
 - Define `CommandMatchPolicyV1` as daemon-owned exact/executable authority, keep
-  `targetRef.label` display-only, and keep the model proposal schema separate from the
-  persisted plan schema.
+ `targetRef.label` display-only, and keep the model proposal schema separate from the
+ persisted plan schema.
 - Define workflow-step execution plan and verification metadata.
 - Define approval as a phase of one execution action lifecycle: correlate by
-  `(runId, toolCallId)`, preserve approval artifact ownership, and require tool terminal
-  evidence before success.
+ `(runId, toolCallId)`, preserve approval artifact ownership, and require tool terminal
+ evidence before success.
 - Define source-turn lifecycle, publication barrier, CAS transitions, and recovery.
 - Align selector, TerminalReport, and multi-Agent documents with the owning contract.
 - Define mention as participant input rather than intent authority, including structured
-  token precedence, Unicode-delimited fallback, and incomplete-materialization blocker.
+ token precedence, Unicode-delimited fallback, and incomplete-materialization blocker.
 - Define immutable required-participant manifest, typed delegated outcomes, and the
-  workflow completion gate. Keep assistant delivery status outside execution truth.
+ workflow completion gate. Keep assistant delivery status outside execution truth.
 - Define outcome-specific evidence classes, immutable graph branch authority, completion
-  basis fingerprinting, and atomic gate/terminal-transition storage semantics.
+ basis fingerprinting, and atomic gate/terminal-transition storage semantics.
 
 Exit: the architecture has no unresolved ownership decision.
 
@@ -2580,55 +2580,55 @@ Exit: the architecture has no unresolved ownership decision.
 
 - Add operation-plan and operation types plus reusable validation helpers.
 - Reject empty plans, duplicate ids, missing dependencies, cycles, invalid kind/target
-  pairs, unsupported fields, and old singular runtime objects.
+ pairs, unsupported fields, and old singular runtime objects.
 - Require a valid command-match policy on durable command-target operations, reject it on
-  other operation kinds, and reject model output that attempts to declare policy or
-  target refs. Do not add a policy default or runtime dual reader for pre-release rows.
+ other operation kinds, and reject model output that attempts to declare policy or
+ target refs. Do not add a policy default or runtime dual reader for pre-release rows.
 - Add workflow/step metadata for `sourceTurnId`, operation subsets, and verification.
 - Extend state transition entity typing with `turn`, propagate it through the public
-  Contracts and daemon query allowlist, and add a CAS turn transition API.
+ Contracts and daemon query allowlist, and add a CAS turn transition API.
 - Add migration 113 to convert existing schema-v2 singular `execution_json` rows into
-  one required `operation_1`; do not add a runtime dual reader. A recorded migration 113
-  is considered incomplete while any non-null `execution_json` fails the V1 operation-plan
-  validator, so startup re-enters repair instead of trusting the version stamp alone.
+ one required `operation_1`; do not add a runtime dual reader. A recorded migration 113
+ is considered incomplete while any non-null `execution_json` fails the V1 operation-plan
+ validator, so startup re-enters repair instead of trusting the version stamp alone.
 - Add shared validators for `RequiredParticipantManifestV1`, `DelegatedOutcomeV1`,
-  `WorkflowCompletionGateV1`, and `DelegatedStepRequirementV1` plus its deterministic
-  fingerprint. `DelegatedOutcomeV1.completed` uses typed evidence refs:
-  execution/verification require `ExecutionAction` refs, synthesis/review require a
-  validated workflow output-packet artifact, and discussion requires an attributed
-  assistant Item. Validate concrete participant ids, unique membership, required
-  operation ownership, stable fingerprints, and legal outcome/evidence pairs.
+ `WorkflowCompletionGateV1`, and `DelegatedStepRequirementV1` plus its deterministic
+ fingerprint. `DelegatedOutcomeV1.completed` uses typed evidence refs:
+ execution/verification require `ExecutionAction` refs, synthesis/review require a
+ validated workflow output-packet artifact, and discussion requires an attributed
+ assistant Item. Validate concrete participant ids, unique membership, required
+ operation ownership, stable fingerprints, and legal outcome/evidence pairs.
 - Add the next one-time migration for `participant_manifest_json` on decisions and the
-  copied manifest/completion snapshot in workflow metadata. Fresh schema declares
-  `participant_manifest_json TEXT NOT NULL` with the canonical empty-manifest default.
-  Migration 114 backfills each row in priority order: selected teammate ids, proposal
-  collaboration steps/assignee, existing workflow participant steps, `ai_teammates.role_key`,
-  and operation ownership. It validates that every recovered required operation has an
-  owner and that all sources agree. Empty manifest is valid only for actions that truly
-  requested no participant. If an execute/proposal row cannot be reconstructed without
-  guessing, the whole migration rolls back and reports the exact row and conflicting
-  sources; it never silently weakens that row to empty. Because this is unreleased
-  development data, the operator fixes/resets the local row and reruns migration instead
-  of carrying a permanent compatibility path. A previously recorded draft migration 114
-  is re-entered until all postconditions pass. Runtime code has no missing-manifest
-  fallback and no dual reader.
+ copied manifest/completion snapshot in workflow metadata. Fresh schema declares
+ `participant_manifest_json TEXT NOT NULL` with the canonical empty-manifest default.
+ Migration 114 backfills each row in priority order: selected teammate ids, proposal
+ collaboration steps/assignee, existing workflow participant steps, `ai_teammates.role_key`,
+ and operation ownership. It validates that every recovered required operation has an
+ owner and that all sources agree. Empty manifest is valid only for actions that truly
+ requested no participant. If an execute/proposal row cannot be reconstructed without
+ guessing, the whole migration rolls back and reports the exact row and conflicting
+ sources; it never silently weakens that row to empty. Because this is unreleased
+ development data, the operator fixes/resets the local row and reruns migration instead
+ of carrying a permanent compatibility path. A previously recorded draft migration 114
+ is re-entered until all postconditions pass. Runtime code has no missing-manifest
+ fallback and no dual reader.
 - Materialize the immutable delegated requirement for every non-terminal
-  manifest-backed workflow step through migration 115 from migration-114 canonical
-  sources. Copy the identical object into the current linked Run request snapshot and
-  verify source decision, manifest, graph fingerprint, graph node, operation ownership,
-  and dependency agreement. Re-enter repair when a recorded version row exists but the
-  postconditions are missing or corrupt. Terminal
-  historical steps lacking a reconstructable requirement remain immutable and are
-  rejected by pre-publication reconciliation rather than guessed. Runtime code has no
-  requirement fallback derived from summaries or callback payloads.
+ manifest-backed workflow step through migration 115 from migration-114 canonical
+ sources. Copy the identical object into the current linked Run request snapshot and
+ verify source decision, manifest, graph fingerprint, graph node, operation ownership,
+ and dependency agreement. Re-enter repair when a recorded version row exists but the
+ postconditions are missing or corrupt. Terminal
+ historical steps lacking a reconstructable requirement remain immutable and are
+ rejected by pre-publication reconciliation rather than guessed. Runtime code has no
+ requirement fallback derived from summaries or callback payloads.
 - Add migration 116 for nullable `artifacts.content_sha256`, nullable
-  `artifacts.sealed_payload_json`, and nullable `control_plane_events.idempotency_key`
-  with a workspace-scoped event idempotency partial unique index. Seal only workflow output packet rows
-  that can still participate in reconciliation, after their file bytes parse and match
-  artifact owner/path plus workflow/step/Run ids. A missing or invalid required file rolls
-  the migration back with exact artifact ids; it is never repaired from prose. Fully
-  published historical packets and non-workflow legacy artifacts may keep null sealed
-  fields.
+ `artifacts.sealed_payload_json`, and nullable `control_plane_events.idempotency_key`
+ with a workspace-scoped event idempotency partial unique index. Seal only workflow output packet rows
+ that can still participate in reconciliation, after their file bytes parse and match
+ artifact owner/path plus workflow/step/Run ids. A missing or invalid required file rolls
+ the migration back with exact artifact ids; it is never repaired from prose. Fully
+ published historical packets and non-workflow legacy artifacts may keep null sealed
+ fields.
 
 Tests: contracts validation including `StateEntityType="turn"`, real HTTP turn-transition
 querying, migration idempotency, old-shape rejection after migration, CAS
@@ -2639,8 +2639,8 @@ fresh-schema `NOT NULL` behavior, proposal/workflow-derived manifest backfill, s
 conflict rollback, recorded-version repair, non-terminal migration fail-closed behavior,
 packet digest sealing/tamper rejection, and publication-event idempotency uniqueness.
 - Add migration 117 with durable per-workspace `control_plane_replay_state`. Initialize
-  it from existing event rows; every later event append advances `latest_seq` in the same
-  transaction, and any future deletion must advance `replay_floor_seq` with the delete.
+ it from existing event rows; every later event append advances `latest_seq` in the same
+ transaction, and any future deletion must advance `replay_floor_seq` with the delete.
 
 Migration 117 tests cover fresh/upgrade initialization, append watermark advancement,
 recorded-version repair, and empty-table retention of a non-zero floor/latest watermark.
@@ -2648,29 +2648,29 @@ recorded-version repair, and empty-table retention of a non-zero floor/latest wa
 ### S1: Intent materialization and bounded commands
 
 - Add one mention materializer at accepted-turn ingest. Prefer structured composer
-  tokens; support deterministic Unicode punctuation fallback for paste/API text; validate
-  identity and de-duplicate before the user Item commits. Treat Channel availability as a
-  dispatch policy: a known inactive/out-of-Channel participant remains visible in the
-  accepted Item and yields `participant_unavailable_in_channel`, not HTTP 400 or silent
-  deletion. Plain-text fallback enumerates the complete known identity inventory before
-  checking active/hidden/Channel availability; a filtered first page cannot define
-  semantics. Reject only malformed/unknown structured identities before acceptance.
+ tokens; support deterministic Unicode punctuation fallback for paste/API text; validate
+ identity and de-duplicate before the user Item commits. Treat Channel availability as a
+ dispatch policy: a known inactive/out-of-Channel participant remains visible in the
+ accepted Item and yields `participant_unavailable_in_channel`, not HTTP 400 or silent
+ deletion. Plain-text fallback enumerates the complete known identity inventory before
+ checking active/hidden/Channel availability; a filtered first page cannot define
+ semantics. Reject only malformed/unknown structured identities before acceptance.
 - Remove the explicit-teammate ordinary-reply early return. Canonical mentioned and
-  unmentioned turns both enter the same intent/delegation selector before reply routing.
+ unmentioned turns both enter the same intent/delegation selector before reply routing.
 - Persist `RequiredParticipantManifestV1` with the accepted decision. Resolve explicit
-  mentions/roles to concrete ids; unknown/ambiguous identities return
-  `mention_materialization_incomplete`, while known but unavailable participants return
-  `participant_unavailable_in_channel` instead of silently disappearing.
+ mentions/roles to concrete ids; unknown/ambiguous identities return
+ `mention_materialization_incomplete`, while known but unavailable participants return
+ `participant_unavailable_in_channel` instead of silently disappearing.
 - Change the model prompt/schema to return an operation plan candidate.
 - Validate and materialize every operation independently through daemon-owned target and
-  command boundaries.
-- Replace “first backtick is a command” with a bounded command candidate validator.
+ command boundaries.
+- Replace "first backtick is a command" with a bounded command candidate validator.
 - Support explicit `node` execution while keeping quoted code/content non-executable.
 - Derive proposal/step tools from materialized operations only.
 - Attach all operations to one step for a single Agent, or partition them across graph
-  nodes for explicit multi-role work while preserving dependencies.
+ nodes for explicit multi-role work while preserving dependencies.
 - At proposal/workflow compilation, copy the manifest and fingerprint, map every required
-  participant to one or more steps and owned operations, and reject required-set loss.
+ participant to one or more steps and owned operations, and reject required-set loss.
 
 Tests: create-only gives `write`; create-and-run Node gives ordered `write + bash`;
 backticked prose does not become a command; invalid or ambiguous commands clarify or
@@ -2683,89 +2683,89 @@ Engineer + QA cannot compile as an Engineer-only workflow.
 ### S2: Evidence-gated workflow completion
 
 - Before Task/Run creation, resolve the exact graph participant through the shared
-  workflow participant-profile adapter. Populate `systemPrompt`, `appendSystemPrompt`,
-  and teammate `approvalProfile`; keep tools equal to the operation-derived subset and
-  merge later gates fail-closed. Persist the effective values in the existing Run request
-  snapshot. Same-Run restart/resume reuses that snapshot, while internal selector/report
-  Runs bypass this adapter.
+ workflow participant-profile adapter. Populate `systemPrompt`, `appendSystemPrompt`,
+ and teammate `approvalProfile`; keep tools equal to the operation-derived subset and
+ merge later gates fail-closed. Persist the effective values in the existing Run request
+ snapshot. Same-Run restart/resume reuses that snapshot, while internal selector/report
+ Runs bypass this adapter.
 - Persist one immutable `DelegatedStepRequirementV1` per delegated graph step and copy it
-  into the Run request snapshot. Validate its participant, manifest, graph, operation,
-  dependency, and accepted-evidence bindings before every terminalization.
+ into the Run request snapshot. Validate its participant, manifest, graph, operation,
+ dependency, and accepted-evidence bindings before every terminalization.
 - Move the terminal evidence/context/output-packet/approval decision cluster out of
-  `orchestrator.ts` into `workflow-step-finalizer.ts`. The finalizer accepts a step id and
-  reconciliation cause, then reloads the currently linked Run; no callback payload may
-  supply completion truth.
+ `orchestrator.ts` into `workflow-step-finalizer.ts`. The finalizer accepts a step id and
+ reconciliation cause, then reloads the currently linked Run; no callback payload may
+ supply completion truth.
 - Add `workflow-reconciliation.ts` as the only manifest-backed semantic completion entry.
-  Online Run terminal callbacks, post-step approval sync, daemon startup, explicit/late
-  callbacks, and TerminalReport pre-publication all call it. `orchestrator.ts` remains
-  scheduling/composition, while Core startup recovery stops at leases, lost Runs, and
-  low-level state-machine repair.
+ Online Run terminal callbacks, post-step approval sync, daemon startup, explicit/late
+ callbacks, and TerminalReport pre-publication all call it. `orchestrator.ts` remains
+ scheduling/composition, while Core startup recovery stops at leases, lost Runs, and
+ low-level state-machine repair.
 - Add a workflow-store transaction that compares the step revision, linked Run terminal
-  watermark, requirement fingerprint, approval revision, and evidence/output-packet
-  basis before persisting `DelegatedOutcomeV1` and the compatible step transition. A
-  stale basis causes full reconciliation retry, not an outcome-only or status-only write.
+ watermark, requirement fingerprint, approval revision, and evidence/output-packet
+ basis before persisting `DelegatedOutcomeV1` and the compatible step transition. A
+ stale basis causes full reconciliation retry, not an outcome-only or status-only write.
 - Model the finalization read-set as `linked_run | no_linked_run`. The no-Run branch
-  requires `step.run_id IS NULL`, carries no Run watermark or Run-owned artifacts, and
-  atomically commits `blocked(delegated_run_missing)`. A concurrently linked Run makes
-  the CAS stale and forces reconciliation; absence never means indefinite waiting.
+ requires `step.run_id IS NULL`, carries no Run watermark or Run-owned artifacts, and
+ atomically commits `blocked(delegated_run_missing)`. A concurrently linked Run makes
+ the CAS stale and forces reconciliation; absence never means indefinite waiting.
 - Add a deterministic operation-evidence validator over existing `ExecutionAction`
-  records.
+ records.
 - Normalize command evidence before operation verification. Structured unified-exec
-  remains authoritative and requires an explicit numeric exit code for success. Only a
-  terminal legacy Pi bash `tool_end(isError=false)` with no unified-exec envelope may be
-  normalized to `exitCode=0`; `isError=true` without a numeric code remains a failed
-  command with unknown exit code. Carry the normalized outcome separately from the
-  optional numeric code in the derived `ExecutionAction` so failure reasons remain
-  deterministic after replay.
+ remains authoritative and requires an explicit numeric exit code for success. Only a
+ terminal legacy Pi bash `tool_end(isError=false)` with no unified-exec envelope may be
+ normalized to `exitCode=0`; `isError=true` without a numeric code remains a failed
+ command with unknown exit code. Carry the normalized outcome separately from the
+ optional numeric code in the derived `ExecutionAction` so failure reasons remain
+ deterministic after replay.
 - Project legacy Pi terminal text into the same bounded command output tail used for
-  recovery and stdout checks. Treat intermediate Pi content updates as cumulative
-  snapshots and retain only the latest snapshot instead of duplicating every update.
+ recovery and stdout checks. Treat intermediate Pi content updates as cumulative
+ snapshots and retain only the latest snapshot instead of duplicating every update.
 - Fold an approval record and its tool events into one action by `(runId, toolCallId)`.
-  `approved` remains an authorization phase; only terminal tool/command evidence can
-  produce `succeeded` or `failed`. Preserve approval preview/result artifact semantics
-  while merging tool targets, timestamps, and command evidence.
+ `approved` remains an authorization phase; only terminal tool/command evidence can
+ produce `succeeded` or `failed`. Preserve approval preview/result artifact semantics
+ while merging tool targets, timestamps, and command evidence.
 - Match file create/edit actions by canonical target; preserve POSIX path case and fold
-  case only on Windows. Run/open operations require exact normalized
-  `commandEvidence.command` equality; summaries, target labels, and substring matches are
-  not evidence. Enforce dependency completion order.
+ case only on Windows. Run/open operations require exact normalized
+ `commandEvidence.command` equality; summaries, target labels, and substring matches are
+ not evidence. Enforce dependency completion order.
 - Persist verification results and evidence action ids in step metadata.
 - Run validation before a run-success transition can mark the step succeeded.
 - Emit one typed delegated outcome per participant-owned execution boundary. Accept
-  `completed` only after its referenced operations verify; accept `workflow_started` only
-  as ownership handoff; persist `blocked | failed | cancelled` with reason/evidence. For
-  synthesis/review work with no required operation, create and validate the existing
-  `ChannelWorkflowStepOutputPacket` artifact first, give it an identity/fingerprint
-  derived from the current attempt watermark plus immutable requirement and canonical
-  dependency/source refs, bind it to workflow/step/participant, require resolvable
-  source/output refs, and use that artifact as completion evidence. The step CAS validates
-  the prepared packet exactly, so a crash/restart reuses it instead of duplicating it.
-  Plain `resultSummary` or runner final text alone remains insufficient.
+ `completed` only after its referenced operations verify; accept `workflow_started` only
+ as ownership handoff; persist `blocked | failed | cancelled` with reason/evidence. For
+ synthesis/review work with no required operation, create and validate the existing
+ `ChannelWorkflowStepOutputPacket` artifact first, give it an identity/fingerprint
+ derived from the current attempt watermark plus immutable requirement and canonical
+ dependency/source refs, bind it to workflow/step/participant, require resolvable
+ source/output refs, and use that artifact as completion evidence. The step CAS validates
+ the prepared packet exactly, so a crash/restart reuses it instead of duplicating it.
+ Plain `resultSummary` or runner final text alone remains insufficient.
 - Convert agent-context rejection and stale/private fan-in context into a typed
-  `DelegatedOutcomeV1.blocked` through the same finalizer. The existing direct step-block
-  helper may remain for legacy workflows only; manifest-backed work cannot bypass the
-  outcome/basis transaction merely because the blocker is discovered before evidence
-  validation.
+ `DelegatedOutcomeV1.blocked` through the same finalizer. The existing direct step-block
+ helper may remain for legacy workflows only; manifest-backed work cannot bypass the
+ outcome/basis transaction merely because the blocker is discovered before evidence
+ validation.
 - Delete any completion path that treats ordinary assistant text or
-  `channel_ai_reply.status="ready"` as delegated success. Missing typed outcome keeps the
-  step/Turn non-terminal or produces a deterministic visible blocker.
+ `channel_ai_reply.status="ready"` as delegated success. Missing typed outcome keeps the
+ step/Turn non-terminal or produces a deterministic visible blocker.
 - Block missing required evidence, fail attempted negative evidence, and retain optional
-  gaps as TerminalReport risks.
+ gaps as TerminalReport risks.
 - Implement `WorkflowCompletionGateV1` as the sole workflow-success predicate. Compare
-  the accepted manifest to workflow/graph participant mappings, validate required
-  outcomes and operations, enforce dependencies, execute every join's `fanInPolicy`
-  including `requireAllBranchesTerminal`, then apply termination policy.
+ the accepted manifest to workflow/graph participant mappings, validate required
+ outcomes and operations, enforce dependencies, execute every join's `fanInPolicy`
+ including `requireAllBranchesTerminal`, then apply termination policy.
 - Require verified predecessor steps at fan-in and final workflow success. The gate reads
-  incoming edges from the immutable graph as the declared branch authority, never only
-  `dependsOnStepIds` or the steps currently stored. A missing materialized branch is
-  `fan_in_branch_missing`, not an empty successful join.
+ incoming edges from the immutable graph as the declared branch authority, never only
+ `dependsOnStepIds` or the steps currently stored. A missing materialized branch is
+ `fan_in_branch_missing`, not an empty successful join.
 - Add `sourceIntentDecisionId`, graph fingerprint, and deterministic basis fingerprint to
-  the gate snapshot. Gate evaluation returns `WorkflowCompletionEvaluationV1`, including
-  explicit decision execution-plan, manifest, graph, termination, step/outcome, derived
-  action projection, approval, Run/event, and packet fingerprints. The workflow store
-  commits the recomputed gate and its compatible pending/succeeded/blocked/failed/
-  cancelled effect in one SQLite transaction. It re-reads the canonical Run/event/
-  approval/artifact backing rows and recomputes packet SHA-256 from sealed SQLite JSON;
-  stale snapshots cannot settle a workflow. Delete the separate negative-step shortcut.
+ the gate snapshot. Gate evaluation returns `WorkflowCompletionEvaluationV1`, including
+ explicit decision execution-plan, manifest, graph, termination, step/outcome, derived
+ action projection, approval, Run/event, and packet fingerprints. The workflow store
+ commits the recomputed gate and its compatible pending/succeeded/blocked/failed/
+ cancelled effect in one SQLite transaction. It re-reads the canonical Run/event/
+ approval/artifact backing rows and recomputes packet SHA-256 from sealed SQLite JSON;
+ stale snapshots cannot settle a workflow. Delete the separate negative-step shortcut.
 
 Tests: approved-then-succeeded/failed action folding, pending/denied approval precedence,
 same tool-call id in different Runs, approval artifact stability, missing bash evidence,
@@ -2773,7 +2773,7 @@ legacy Pi success without an explicit exit code, legacy final stdout projection,
 cumulative-update de-duplication, legacy failure with unknown exit code, structured
 unified-exec success missing its exit code, explicit non-zero exit, timeout, cancellation,
 wrong target, out-of-order evidence, duplicate verification, retry replacement, and
-Engineer-write to QA-run fan-in; naked “I will execute” text, missing typed outcome,
+Engineer-write to QA-run fan-in; naked "I will execute" text, missing typed outcome,
 missing required participant step, manifest fingerprint mismatch, active/absent required
 fan-in branch, `requireAllBranchesTerminal=false/true`, and optional branch policy.
 Also cover read-only synthesis with a valid output packet, missing/stale/cross-workflow
@@ -2794,73 +2794,73 @@ adoption.
 ### S3: Source `LingTurn` closure and recovery
 
 - Resolve and persist `ChannelWorkflowMetadata.sourceTurnId` at proposal-to-workflow
-  conversion.
+ conversion.
 - Require a committed `WorkflowCompletionGateV1` snapshot before a workflow may publish
-  a succeeded report. TerminalReport consumes the snapshot but cannot change participant
-  or evidence results.
+ a succeeded report. TerminalReport consumes the snapshot but cannot change participant
+ or evidence results.
 - Move the source turn through running and approval states with CAS transitions.
 - Add one store-level publication-barrier transaction. It revalidates the report and
-  Completion Gate basis, derives and validates the report/evaluation/Turn mapping,
-  validates and creates/reuses the deterministic committed final Item, sets
-  `publishedMessageId`, applies the compatible source-Turn CAS,
-  appends the Turn transition event, and appends one durable
-  `terminal_report.published` invalidation. Any stale basis or incompatible terminal Turn
-  aborts the entire transaction. Use the equivalent legacy final-reply barrier when
-  reporting is disabled.
+ Completion Gate basis, derives and validates the report/evaluation/Turn mapping,
+ validates and creates/reuses the deterministic committed final Item, sets
+ `publishedMessageId`, applies the compatible source-Turn CAS,
+ appends the Turn transition event, and appends one durable
+ `terminal_report.published` invalidation. Any stale basis or incompatible terminal Turn
+ aborts the entire transaction. Use the equivalent legacy final-reply barrier when
+ reporting is disabled.
 - Bind the publication store's control-plane port only to
-  `appendControlPlaneEventWithinTransaction()`. Its port name must retain the
-  `WithinTransaction` suffix. The standalone control-plane append is forbidden inside
-  both TerminalReport and legacy publication barriers.
+ `appendControlPlaneEventWithinTransaction()`. Its port name must retain the
+ `WithinTransaction` suffix. The standalone control-plane append is forbidden inside
+ both TerminalReport and legacy publication barriers.
 - The publication barrier owns rollback. Its catch path attempts `ROLLBACK` without
-  consulting `DatabaseSync.isTransaction`, suppresses only a rollback failure, and
-  rethrows the original error. A failed barrier must leave the connection able to begin
-  a new transaction immediately.
+ consulting `DatabaseSync.isTransaction`, suppresses only a rollback failure, and
+ rethrows the original error. A failed barrier must leave the connection able to begin
+ a new transaction immediately.
 - Implement the barrier in a focused Core publication store. The durable invalidation
-  uses its migration-116 idempotency key inside the transaction; remove list-before-append
-  deduplication. If a blocked/partial report finds the Turn already blocked, append one
-  deterministic `settle_blocked` publication audit event without widening the normal
-  Turn state machine, while keeping the Turn resumable.
+ uses its migration-116 idempotency key inside the transaction; remove list-before-append
+ deduplication. If a blocked/partial report finds the Turn already blocked, append one
+ deterministic `settle_blocked` publication audit event without widening the normal
+ Turn state machine, while keeping the Turn resumable.
 - Keep the turn non-terminal when report generation/publication fails.
 - On startup, repair published-result/source-turn drift and make repeated callbacks
-  idempotent.
+ idempotent.
 - Notify the in-memory SSE/RPC hub only after the publication transaction commits. If the
-  daemon crashes before live notification, reconnect replays the already committed
-  invalidation; retrying publication returns the same Item/Turn/event lineage.
+ daemon crashes before live notification, reconnect replays the already committed
+ invalidation; retrying publication returns the same Item/Turn/event lineage.
 - Refresh selected-Channel Items from that invalidation and include committed Item
-  identity/revision in the Web TerminalReport refresh signature. Do not rely on the
-  earlier workflow-terminal refresh or add an unbounded polling loop.
+ identity/revision in the Web TerminalReport refresh signature. Do not rely on the
+ earlier workflow-terminal refresh or add an unbounded polling loop.
 - Preserve the last applied control-plane sequence across transient reconnects. Keep
-  received and applied cursors separate. On first mount, workspace switch, or lost cursor,
-  read snapshot sequence `S`, establish a provisional live subscription after `S` while
-  buffering, perform one authoritative selected-Channel refresh through `S`, then advance
-  and drain; never advance to `S` without that refresh.
+ received and applied cursors separate. On first mount, workspace switch, or lost cursor,
+ read snapshot sequence `S`, establish a provisional live subscription after `S` while
+ buffering, perform one authoritative selected-Channel refresh through `S`, then advance
+ and drain; never advance to `S` without that refresh.
 - For both SSE and local RPC, register live delivery before reading durable replay, then
-  merge by sequence, de-duplicate, and order the handoff batch. No publication may fall
-  into a replay/subscription gap.
+ merge by sequence, de-duplicate, and order the handoff batch. No publication may fall
+ into a replay/subscription gap.
 - Make SSE and local RPC consume one pure queue coalesce helper. It may keep the newest
-  event per coalescing key, but after preserved and coalesced events are combined it must
-  de-duplicate and sort the whole queue by durable sequence before delivery.
+ event per coalescing key, but after preserved and coalesced events are combined it must
+ de-duplicate and sort the whole queue by durable sequence before delivery.
 - Treat live-first registration plus initial replay as one setup transaction. If replay
-  lookup, merge, or initial flush throws, close and unregister the provisional SSE/RPC
-  client before propagating the error so later publications cannot reach an orphan.
+ lookup, merge, or initial flush throws, close and unregister the provisional SSE/RPC
+ client before propagating the error so later publications cannot reach an orphan.
 - Bound the server-side initial replay window. After provisional live registration,
-  capture a replay upper bound and retention floor from durable per-workspace replay
-  state, then query matching rows through the
-  bound with `limit + 1`. Treat numeric gaps from filtered domains or other workspaces as
-  legal. Ahead cursors, retained-history gaps, and overflow close the provisional
-  subscription and return typed `control_plane_snapshot_required` (SSE event then close;
-  RPC normal snapshot disposition). Complete replay returns an explicit ready window.
-  Remove the client-side fixed-1000 pagination loop; only the server can prove a bounded
-  range complete.
+ capture a replay upper bound and retention floor from durable per-workspace replay
+ state, then query matching rows through the
+ bound with `limit + 1`. Treat numeric gaps from filtered domains or other workspaces as
+ legal. Ahead cursors, retained-history gaps, and overflow close the provisional
+ subscription and return typed `control_plane_snapshot_required` (SSE event then close;
+ RPC normal snapshot disposition). Complete replay returns an explicit ready window.
+ Remove the client-side fixed-1000 pagination loop; only the server can prove a bounded
+ range complete.
 - Coalesce a `runs + work_units` batch so runtime and the selected Channel projection
-  each refresh once. Do not refresh the unrelated normal-Conversation surface while a
-  Channel is selected. Cancel or generation-guard TerminalReport requests so an older
-  empty response cannot overwrite a newer Item-revision query.
+ each refresh once. Do not refresh the unrelated normal-Conversation surface while a
+ Channel is selected. Cancel or generation-guard TerminalReport requests so an older
+ empty response cannot overwrite a newer Item-revision query.
 - Reconcile equivalent Channel Items by durable Item identity and revision. Keep delayed
-  hover/focus/disclosure state outside a refresh-replaceable Item instance when that state
-  must survive projection refresh, keyed by stable Item/reference identity. Do not make a
-  reference preview depend on the original component instance remaining mounted while an
-  unrelated control-plane refresh is applied.
+ hover/focus/disclosure state outside a refresh-replaceable Item instance when that state
+ must survive projection refresh, keyed by stable Item/reference identity. Do not make a
+ reference preview depend on the original component instance remaining mounted while an
+ unrelated control-plane refresh is applied.
 
 Tests: success, partial/blocked, failure, cancellation, approval wait/resume, report
 failure, reporting-disabled fallback, crash injection at every publication-barrier write,
@@ -2880,47 +2880,47 @@ refusing to upgrade a blocked/non-verified completion gate.
 ### S4: Durable accepted-turn dispatch and bounded context preparation
 
 - Add `channel_turn_dispatch` to the existing WorkUnit authority. Atomically create one
-  queued dispatch unit with each accepted user Item/Turn and derive its idempotency key
-  from the turn id.
+ queued dispatch unit with each accepted user Item/Turn and derive its idempotency key
+ from the turn id.
 - Add one daemon-composed `ChannelTurnDispatchWorkerRegistry`, with one coalesced
-  oldest-first drain loop per opened workspace. Wake it from store initialization and
-  after acceptance commits; claim with WorkUnit CAS and never construct it inside an HTTP
-  handler.
+ oldest-first drain loop per opened workspace. Wake it from store initialization and
+ after acceptance commits; claim with WorkUnit CAS and never construct it inside an HTTP
+ handler.
 - Move context assignment, summary preparation, reply-lane acquisition, and intent
-  dispatch behind the durable worker. Keep `WorkUnit.request` immutable; derive stage
-  progress from committed context/intent/route/reply/workflow refs and use runtime events
-  only for diagnostics. Do not copy timeline or decision payloads into a second store.
+ dispatch behind the durable worker. Keep `WorkUnit.request` immutable; derive stage
+ progress from committed context/intent/route/reply/workflow refs and use runtime events
+ only for diagnostics. Do not copy timeline or decision payloads into a second store.
 - Make both Channel POST handlers observers of the same worker promise. A response close
-  suppresses further writes only; it cannot cancel or fail accepted work.
+ suppresses further writes only; it cannot cancel or fail accepted work.
 - Transition the source turn from `open` to `running` when dispatch is claimed. Terminalize
-  it directly for ordinary no-run outcomes, or hand completion ownership to the linked
-  reply Run/workflow.
+ it directly for ordinary no-run outcomes, or hand completion ownership to the linked
+ reply Run/workflow.
 - Bound the advisory segmentation proposer with abort + timeout and commit the
-  conservative bootstrap assignment on failure.
+ conservative bootstrap assignment on failure.
 - Bound hard-summary generation. On failure, build a deterministic provider-budgeted
-  projection from the last committed summary and permission-filtered recent tail; emit a
-  visible `context_projection_over_budget` blocker if required tail alone cannot fit.
+ projection from the last committed summary and permission-filtered recent tail; emit a
+ visible `context_projection_over_budget` blocker if required tail alone cannot fit.
 - Bound the rapid-submit lane-link wait and fall back to normal intent selection when no
-  exact predecessor Run links in time. New turns never wait on unrelated lanes.
+ exact predecessor Run links in time. New turns never wait on unrelated lanes.
 - Make SSE disconnect observer-only. Startup recovery requeues unclaimed work, marks lost
-  attempts stale, and resumes from context/intent/route/reply/workflow checkpoints without
-  duplicate visible replies, Runs, or workflows. Read-only provider inference may repeat
-  only after the ambiguous crash window before its result committed.
+ attempts stale, and resumes from context/intent/route/reply/workflow checkpoints without
+ duplicate visible replies, Runs, or workflows. Read-only provider inference may repeat
+ only after the ambiguous crash window before its result committed.
 - Use deterministic source-turn-derived reply/blocker identities. Reuse terminal reply
-  items, resume a pending item without a current child into that same item id, and hand
-  off a pending item with a current child without starting another Run.
+ items, resume a pending item without a current child into that same item id, and hand
+ off a pending item with a current child without starting another Run.
 - Recovery reuses the accepted decision manifest and recomputes the completion gate from
-  canonical workflow/action state. It never reconstructs required participants from
-  assistant text, proposal wording, or only the currently present graph steps.
+ canonical workflow/action state. It never reconstructs required participants from
+ assistant text, proposal wording, or only the currently present graph steps.
 - Startup ignores cached gate status as authority. It recomputes from the source decision,
-  graph, steps, actions, output packets, approvals, and termination policy for every
-  non-terminal workflow and every terminal workflow whose report/source-Turn chain is
-  incomplete; an equal snapshot is an idempotent no-op.
+ graph, steps, actions, output packets, approvals, and termination policy for every
+ non-terminal workflow and every terminal workflow whose report/source-Turn chain is
+ incomplete; an equal snapshot is an idempotent no-op.
 - On shutdown, stop new claims, wait for active dispatches to reach a durable boundary,
-  suspend remaining process attempts with typed runtime intent, preserve approval
-  checkpoints and logical Runs, and leave any non-resumable lost attempt for visible
-  stale/failure recovery before closing SQLite. Never call the user-cancellation path as
-  generic daemon cleanup.
+ suspend remaining process attempts with typed runtime intent, preserve approval
+ checkpoints and logical Runs, and leave any non-resumable lost attempt for visible
+ stale/failure recovery before closing SQLite. Never call the user-cancellation path as
+ generic daemon cleanup.
 
 Tests: atomic Item/Turn/dispatch creation, request-idempotency reuse, disconnect after
 `ready`, segmentation timeout/failure/invalid JSON fallback, hard-summary timeout and
@@ -2935,64 +2935,64 @@ a committed synthesis output packet, and idempotent completion-gate recomputatio
 
 - Run Contracts, Core, Daemon, TerminalReport, orchestrator, and Channel E2E suites.
 - Run Core and Daemon under the official Node 22 binary used by the packaged daemon.
-  Zero cancelled tests is part of the gate; a later failure caused by a leaked earlier
-  transaction is not an independent flaky test.
+ Zero cancelled tests is part of the gate; a later failure caused by a leaked earlier
+ transaction is not an independent flaky test.
 - Before packaging, run the exact/executable policy matrix and confirm the persisted
-  operation in the API/SQLite no longer derives authority from `targetRef.label`.
+ operation in the API/SQLite no longer derives authority from `targetRef.label`.
 - Build the latest macOS Desktop package after the final source verification. Any ZIP,
-  DMG, signature, or GUI result produced before the transaction-ownership correction is
-  stale and cannot satisfy this gate. Do not replace or stop an unrelated
-  running client.
+ DMG, signature, or GUI result produced before the transaction-ownership correction is
+ stale and cannot satisfy this gate. Do not replace or stop an unrelated
+ running client.
 - Launch the built package by its resolved absolute executable path for programmatic
-  package/smoke gates. A GUI driver that exposes only bundle-id launch may first register
-  the exact unmodified artifact and request a new instance, but its result is accepted
-  only after the returned PID resolves to that artifact's executable path. Give every
-  packaged acceptance run a fresh user-data directory, fresh daemon, remote-access
-  gateway, and remote-debugging ports, and a fresh workspace so Electron single-instance
-  state, SQLite, and control-plane cursors cannot attach to an already-running Ling
-  client. It also receives a fresh `LING_STACK_HOME`: installation-global identity and
-  remote-access state live there rather than under Electron user-data or workspace
-  SQLite, and a persisted enabled gateway may retain its own listener port. Every
-  daemon-owned secondary listener and global state root must be part of this isolation
-  tuple; moving only the primary HTTP port is insufficient.
+ package/smoke gates. A GUI driver that exposes only bundle-id launch may first register
+ the exact unmodified artifact and request a new instance, but its result is accepted
+ only after the returned PID resolves to that artifact's executable path. Give every
+ packaged acceptance run a fresh user-data directory, fresh daemon, remote-access
+ gateway, and remote-debugging ports, and a fresh workspace so Electron single-instance
+ state, SQLite, and control-plane cursors cannot attach to an already-running Ling
+ client. It also receives a fresh `LING_STACK_HOME`: installation-global identity and
+ remote-access state live there rather than under Electron user-data or workspace
+ SQLite, and a persisted enabled gateway may retain its own listener port. Every
+ daemon-owned secondary listener and global state root must be part of this isolation
+ tuple; moving only the primary HTTP port is insufficient.
 - Preserve the package identity and signature during acceptance. Do not copy the app into
-  `/Applications`, rewrite `CFBundleIdentifier`, rename signed bundle contents, or use a
-  LaunchServices result as evidence that the newly built artifact started. The observed
-  main-process executable path and startup-log `resourcesRoot` must both resolve inside
-  the exact package under test.
+ `/Applications`, rewrite `CFBundleIdentifier`, rename signed bundle contents, or use a
+ LaunchServices result as evidence that the newly built artifact started. The observed
+ main-process executable path and startup-log `resourcesRoot` must both resolve inside
+ the exact package under test.
 - Use a fresh isolated non-Git workspace and fresh app data for end-to-end acceptance.
 - Verify ordinary conversation, several dependent follow-ups, long-context fact recall,
-  real file creation/edit, real Node execution/output, single Agent, multi-Agent fan-in,
-  TerminalReport, source-turn terminal state, and restart recovery.
+ real file creation/edit, real Node execution/output, single Agent, multi-Agent fan-in,
+ TerminalReport, source-turn terminal state, and restart recovery.
 - Repeat the packaged reproduction with the natural-language `Node 调用...` request.
-  Verify the durable policy is `executable=node`, the approved `node -e ...` action id is
-  credited, the file and command operations both verify, and the workflow/report/source
-  Turn all finish `succeeded`.
+ Verify the durable policy is `executable=node`, the approved `node -e ...` action id is
+ credited, the file and command operations both verify, and the workflow/report/source
+ Turn all finish `succeeded`.
 - Re-run the exact delegated reproduction with Unicode-delimited Engineer + QA mentions.
-  Verify both participants survive into the decision manifest and graph; Engineer cannot
-  close the workflow before QA produces verified evidence or a structured blocker.
-- During a required participant Run, force an ordinary no-tool “I will execute” response
-  and verify the GUI remains running/blocked rather than displaying a successful result.
+ Verify both participants survive into the decision manifest and graph; Engineer cannot
+ close the workflow before QA produces verified evidence or a structured blocker.
+- During a required participant Run, force an ordinary no-tool "I will execute" response
+ and verify the GUI remains running/blocked rather than displaying a successful result.
 - Exercise daemon restart after Engineer evidence but before QA terminal state, and SSE
-  reconnect between completion-gate commit and TerminalReport publication.
+ reconnect between completion-gate commit and TerminalReport publication.
 - At the exact restart checkpoint, require QA to be waiting on a durable bash approval.
-  After restart, assert the same approval id is still pending, the same QA Run and
-  workflow step remain linked, the old process attempt is lost, and no `run_cancelled`,
-  `approval_cancelled`, or `local-user` cancellation transition exists. Approve through
-  the packaged UI, assert one replacement attempt under the same Run, then require QA
-  evidence, successful fan-in, one TerminalReport, and one settled source Turn.
+ After restart, assert the same approval id is still pending, the same QA Run and
+ workflow step remain linked, the old process attempt is lost, and no `run_cancelled`,
+ `approval_cancelled`, or `local-user` cancellation transition exists. Approve through
+ the packaged UI, assert one replacement attempt under the same Run, then require QA
+ evidence, successful fan-in, one TerminalReport, and one settled source Turn.
 - Repeat the resume with one second daemon restart in each recoverable phase: after the
-  `resume_pending` CAS but before replacement-attempt creation, after attempt creation but
-  before durable `tool_start`, and after durable `tool_end` but before Run finalization.
-  Each phase must converge without duplicate execution. A forced stop after `tool_start`
-  but before `tool_end` must surface `approval_resume_effect_unknown` and must not rerun
-  the command.
+ `resume_pending` CAS but before replacement-attempt creation, after attempt creation but
+ before durable `tool_start`, and after durable `tool_end` but before Run finalization.
+ Each phase must converge without duplicate execution. A forced stop after `tool_start`
+ but before `tool_end` must surface `approval_resume_effect_unknown` and must not rerun
+ the command.
 - Repeat the stop path with an explicit user Run/workflow cancel and prove it still
-  cancels the Run and pending approval. Repeat idle/hard timeout and prove it fails with
-  the timeout code rather than impersonating user cancellation.
+ cancels the Run and pending approval. Repeat idle/hard timeout and prove it fails with
+ the timeout code rather than impersonating user cancellation.
 - Inspect SQLite records for Thread -> Turn -> Item ownership, operation evidence refs,
-  canonical mentions, participant manifest/fingerprint, delegated outcomes,
-  completion-gate snapshot, one final result, and terminal source-turn consistency.
+ canonical mentions, participant manifest/fingerprint, delegated outcomes,
+ completion-gate snapshot, one final result, and terminal source-turn consistency.
 
 #### macOS packaged-QA isolation contract
 
@@ -3028,41 +3028,41 @@ regresses.
 ## Change Boundaries
 
 - Keep `ChannelIntentDecision.schemaVersion` at 2; the nested execution plan has its own
-  explicit V1 type.
+ explicit V1 type.
 - Keep SQLite and the existing `ExecutionAction`, workflow, report, and conversation
-  authorities. `ExecutionAction` remains a derived read model; do not add an action table.
+ authorities. `ExecutionAction` remains a derived read model; do not add an action table.
 - Do not infer command permission from prose, backticks, runner summaries, or assistant
-  claims.
+ claims.
 - Do not infer canonical participants from reply/proposal prose or treat mention presence
-  as an intent decision.
+ as an intent decision.
 - Do not treat `teammateId` alone as a complete delegated Run request. Bind the exact
-  teammate prompt/profile in the workflow adapter, not through a generic Run-level
-  auto-hydration rule.
+ teammate prompt/profile in the workflow adapter, not through a generic Run-level
+ auto-hydration rule.
 - Do not pass a teammate's entire allowed-tool set to a workflow Run. It is only a ceiling;
-  operation-derived step tools remain the least-privilege Run scope.
+ operation-derived step tools remain the least-privilege Run scope.
 - Do not use assistant-message delivery state as delegated execution state.
 - Do not let the model declare `requiredTools`, action success, source-turn status, or
-  fan-in completion.
+ fan-in completion.
 - Do not make TerminalReport generation mutate workflow evidence or re-run work.
 - Do not add a completion table, recovery queue, or SSE-owned state. Workflow metadata is
-  a cached audit snapshot; canonical domain rows remain the recomputation authority.
+ a cached audit snapshot; canonical domain rows remain the recomputation authority.
 - Do not add a `suspended` Run terminal state or another approval table for T8c. The
-  existing logical Run, process `WorkUnitAttempt`, and `LingApprovalCheckpoint` already
-  express the required boundary. A new attempt resumes the same Run.
+ existing logical Run, process `WorkUnitAttempt`, and `LingApprovalCheckpoint` already
+ express the required boundary. A new attempt resumes the same Run.
 - Do not treat daemon restart, Desktop quit, process signal, idle timeout, or hard timeout
-  as `local-user` cancellation. Cancellation remains reachable only through explicit
-  Run/workflow/intervention actions and their existing policy paths.
+ as `local-user` cancellation. Cancellation remains reachable only through explicit
+ Run/workflow/intervention actions and their existing policy paths.
 - The tiny `control_plane_replay_state` row is allowed transport bookkeeping, not a
-  completion/event duplicate. Do not infer its floor from the current minimum event row,
-  and do not delete control-plane events without advancing it atomically.
+ completion/event duplicate. Do not infer its floor from the current minimum event row,
+ and do not delete control-plane events without advancing it atomically.
 - Do not accept a daemon-computed packet digest without Core recomputing it from the
-  sealed SQLite payload during the completion/publication CAS.
+ sealed SQLite payload during the completion/publication CAS.
 - Do not add Windows packaging or Windows QA to this change.
 - Do not create a PR or merge before T8d passes. T9 is already authorized after that gate.
-  Publishing a release remains outside this plan.
+ Publishing a release remains outside this plan.
 - Do not write a success Completion Gate against the current workflow and then reuse that
-  same terminal workflow as the only guard for report publication. Publication must
-  revalidate the fresh canonical basis and commit Item/marker/Turn/event atomically.
+ same terminal workflow as the only guard for report publication. Publication must
+ revalidate the fresh canonical basis and commit Item/marker/Turn/event atomically.
 
 ## Failure Modes And User Visibility
 
@@ -3122,48 +3122,48 @@ canonical completion state never depend on that observer being alive.
 ## NOT in scope
 
 - Windows packaging and Windows QA: the user explicitly limited this acceptance cycle to
-  macOS; no cross-platform behavior contract changes.
+ macOS; no cross-platform behavior contract changes.
 - A repository-wide SQLite transaction framework or savepoint abstraction: T9 audits the
-  completion/recovery spine and its migration owners, but does not rewrite unrelated
-  stores that do not compose these aggregate writes.
+ completion/recovery spine and its migration owners, but does not rewrite unrelated
+ stores that do not compose these aggregate writes.
 - Ambient auto-join compatibility based on `DatabaseSync.isTransaction`: the repository
-  is pre-release, so callers bind the correct explicit API and incorrect composition
-  fails visibly.
+ is pre-release, so callers bind the correct explicit API and incorrect composition
+ fails visibly.
 - A new workflow engine, event bus, completion table, or transcript store: existing
-  SQLite domain authorities already contain the required facts.
+ SQLite domain authorities already contain the required facts.
 - Permanent legacy readers or enum aliases: Ling is pre-release, so local development
-  rows are migrated or deliberately reset instead of carrying dual semantics.
+ rows are migrated or deliberately reset instead of carrying dual semantics.
 - Model phrase classification for completion: provider wording cannot become durable
-  execution truth.
+ execution truth.
 - Automatic reassignment of an explicitly named participant: role/capability fallback is
-  for unassigned requests only. A named unavailable or under-capable teammate blocks
-  visibly until the user changes the assignment.
+ for unassigned requests only. A named unavailable or under-capable teammate blocks
+ visibly until the user changes the assignment.
 - Treating the Channel Ling Agent model as a fallback for workspace-default specialists,
-  or synchronizing Channel creation into workspace settings: both violate the active
-  model-binding ownership contract. Packaged QA that provisions a provider through raw API
-  calls must configure the workspace default explicitly.
+ or synchronizing Channel creation into workspace settings: both violate the active
+ model-binding ownership contract. Packaged QA that provisions a provider through raw API
+ calls must configure the workspace default explicitly.
 - Model-authored participant ids or a second participant-selection service: canonical
-  Item mentions, deterministic role resolution, and the existing manifest already own
-  identity and completion.
+ Item mentions, deterministic role resolution, and the existing manifest already own
+ identity and completion.
 - A participant-profile snapshot table or migration: actual execution fields already live
-  in the immutable Run request snapshot. The fix populates that authority rather than
-  duplicating it in the manifest, graph, or another table.
+ in the immutable Run request snapshot. The fix populates that authority rather than
+ duplicating it in the manifest, graph, or another table.
 - Replacing the user's currently running Ling client: packaged QA uses an isolated app
-  path, data root, ports, and non-Git workspace.
+ path, data root, ports, and non-Git workspace.
 - Native Codex app-server or Claude Code runner integration: both remain future adapter
-  work. This slice borrows their typed-message/tool/result and resumable-session
-  boundaries while keeping Ling's existing Pi runner and authorities.
+ work. This slice borrows their typed-message/tool/result and resumable-session
+ boundaries while keeping Ling's existing Pi runner and authorities.
 - Host-bound tool-call operation ids: this is the later Codex/Claude-shaped endpoint, but
-  it requires runner/tool protocol work. T8a does not fake it with same-Run command
-  success, command substrings, stdout, or prose.
+ it requires runner/tool protocol work. T8a does not fake it with same-Run command
+ success, command substrings, stdout, or prose.
 - Shell wrappers, environment-assignment prefixes, chained commands, redirects, and
-  executable paths for `executable` matching: the first policy parser fails these closed.
-  Supporting one later requires a separately reviewed structured command AST and exit
-  semantics, not a broader regular expression.
+ executable paths for `executable` matching: the first policy parser fails these closed.
+ Supporting one later requires a separately reviewed structured command AST and exit
+ semantics, not a broader regular expression.
 - Exactly-once arbitrary local shell execution across process death: the operating
-  system offers no transactional outcome query for a command that may have completed
-  between `tool_start` and `tool_end`. This slice fails that window closed. A future
-  durable executor may add idempotency-token lookup, but it cannot weaken today's safety.
+ system offers no transactional outcome query for a command that may have completed
+ between `tool_start` and `tool_end`. This slice fails that window closed. A future
+ durable executor may add idempotency-token lookup, but it cannot weaken today's safety.
 
 ## Final Verification Matrix
 
@@ -3204,7 +3204,7 @@ canonical completion state never depend on that observer being alive.
 | An explicitly mentioned participant lacks a required tool | the named id remains in the blocked lineage with `participant_required_tools_unavailable`; no capable peer is substituted and no Run starts |
 | Two explicitly mentioned participants share one role | both canonical ids survive; the multi-participant compiler maps both or returns `participant_operation_assignment_incomplete` before execution |
 | An accepted proposal is retried after roster order/capability changes | reuse the original decision/manifest identity; do not re-run participant selection or rewrite the lineage |
-| Delegated Agent says “I will execute” without a tool | no typed completed outcome; participant and source Turn cannot succeed |
+| Delegated Agent says "I will execute" without a tool | no typed completed outcome; participant and source Turn cannot succeed |
 | Required delegated step has no linked Run during recovery | atomic no-Run finalization commits `delegated_run_missing`; the step/workflow does not wait forever |
 | Synthesis Agent writes a sourced result without tools | validated output-packet artifact satisfies synthesis; naked runner text does not |
 | Synthesis projected file changes after sealing | sealed SQLite JSON/digest preserves completion truth; inspection path detects/repairs the projection |
@@ -3311,35 +3311,35 @@ metadata.
 
 ### Rejected shortcuts
 
-- Do not detect promise phrases such as “I will execute” or completion phrases in text.
-  Wording is provider- and language-dependent and cannot support recovery.
+- Do not detect promise phrases such as "I will execute" or completion phrases in text.
+ Wording is provider- and language-dependent and cannot support recovery.
 - Do not fix only the `；@QA` regular expression. That restores one participant at input
-  but leaves explicit mentions able to bypass execution selection.
+ but leaves explicit mentions able to bypass execution selection.
 - Do not special-case PromiseBot, prefer the last Engineer, or reorder built-in teammates.
-  All three leave participant identity dependent on roster order. Explicit ids must beat
-  role/capability fallback for every teammate.
+ All three leave participant identity dependent on roster order. Explicit ids must beat
+ role/capability fallback for every teammate.
 - Do not silently choose a tool-capable peer when a named participant lacks a tool. That
-  changes the user's assignee and makes the manifest truthful only about the substitute.
+ changes the user's assignee and makes the manifest truthful only about the substitute.
 - Do not fix T8d.2 by appending PromiseBot's instruction to the test message or by special-
-  casing its id. The actual teammate profile must reach every workflow Run through the
-  shared adapter.
+ casing its id. The actual teammate profile must reach every workflow Run through the
+ shared adapter.
 - Do not auto-load teammate persona inside the generic Run orchestrator. That path also
-  owns selector, summarizer, and report Runs with explicit control-plane prompts.
+ owns selector, summarizer, and report Runs with explicit control-plane prompts.
 - Do not require direct Channel membership for every workflow step. That makes a roster
-  projection override durable handoff/custom/compaction/scheduling/fan-in assignments.
+ projection override durable handoff/custom/compaction/scheduling/fan-in assignments.
 - Do not exempt only `teammateTemplateId` steps. Template identity is not a complete list
-  of workflow-defined participant sources; the explicit trusted-origin authority is the
-  durable provenance boundary. `sourceProposalId` is only a source reference.
+ of workflow-defined participant sources; the explicit trusted-origin authority is the
+ durable provenance boundary. `sourceProposalId` is only a source reference.
 - Do not pass `teammate.allowedTools` as the workflow Run tool list. It is an upper bound,
-  while the operation-derived step subset is the actual least-privilege request.
-- Do not change `workflows.ts` from “all existing steps succeeded” to another local
-  boolean. The required participant/branch set must come from the accepted manifest.
+ while the operation-derived step subset is the actual least-privilege request.
+- Do not change `workflows.ts` from "all existing steps succeeded" to another local
+ boolean. The required participant/branch set must come from the accepted manifest.
 - Do not make TerminalReport the completion judge. Reporting summarizes committed
-  completion truth and closes publication; it does not prove tools ran.
+ completion truth and closes publication; it does not prove tools ran.
 - Do not add an `execution_actions` table just to make CAS convenient. Validate the Run
-  events, approvals, artifacts, and Run snapshots from which actions are derived.
+ events, approvals, artifacts, and Run snapshots from which actions are derived.
 - Do not use a fixed 1000-row client replay loop as proof that no events were skipped.
-  Replay completeness belongs to the server that owns the retention floor and upper bound.
+ Replay completeness belongs to the server that owns the retention floor and upper bound.
 
 ### Test pyramid
 
@@ -3448,11 +3448,7 @@ explicitly deferred and cannot be approximated by this slice.
 | Design Review | diff-scoped lite review | UI/UX gaps | 1 | CLEAN | No new UI design language or code-level accessibility/style regression |
 | DX Review | `plan-devex-review` | Developer experience gaps | 0 | NOT RUN | Not required for this runtime correctness slice |
 
-**CODEX:** The historical review identified non-atomic provenance and divergent final-tool/approval paths; the current source encodes the accepted typed-authority and shared-policy correction.
-
-**CROSS-MODEL:** Both reviews agree on the semantic split. They differ on encoding: the first pass accepted existing provenance, while the outside review requires a typed trusted-origin authority boundary.
-
-**RESOLUTION:** The outside-review encoding is accepted. `WorkflowParticipantAuthorityV1`
+**CODEX:** The historical review identified non-atomic provenance and divergent final-tool/approval paths; the current source encodes the accepted typed-authority and shared-policy correction.**CROSS-MODEL:** Both reviews agree on the semantic split. They differ on encoding: the first pass accepted existing provenance, while the outside review requires a typed trusted-origin authority boundary.**RESOLUTION:** The outside-review encoding is accepted. `WorkflowParticipantAuthorityV1`
 is now the normative contract, and the implementation plan adds migration 119, trusted
 origin assignment, immutable binding, fail-closed tool resolution, and shared approval
 merge before packaged acceptance. Provider binding separately retains the active

@@ -1,96 +1,96 @@
-# 翻译目录自动化方案
+# Translation catalog automation solution
 
-日期：2026-10-28。状态：**已实施（#608），zh-CN 草稿自动补齐为 2026-10-28 修订。**
+Date: 2026-10-28. Status: **Implemented (#608), zh-CN draft auto-completed to 2026-10-28 revision.**
 
-来源：用户评审对话（翻译流水线是否可做成仓库 CI/workflow，参照模型目录同步任务）。本文落定后，翻译目录自动化的实施与验收以本文为准。
+Source: User review dialogue (whether the translation pipeline can be made into a repository CI/workflow, refer to the model directory synchronization task). After this article is finalized, the implementation and acceptance of translation catalog automation will be subject to this article.
 
-## 1. 背景与现状问题
+## 1. Background and current situation issues
 
-仓库的翻译流水线是四段式：
+The repository's translation pipeline is four-stage:
 
-1. 源文案：`apps/web/src/i18n/locales/en-US.ts`、`zh-CN.ts` 与 `packages/localization/catalogs/additional-source.json`、`additional-zh-CN.json`。
-2. `catalog:import-legacy`：把 TS 源与 additional JSON 导入为 `catalogs/en-US.json`、`catalogs/zh-CN.json`（带防止丢文案的断言）。
-3. `catalog:translate`：以 en-US 为源，经 Google 免费翻译端点增量补齐 53 个目标语言（按 sourceHash 复用未变更条目，受保护 token 与占位符校验，原子写入）。
-4. `catalog:check`（CI 必跑）：校验所有语言的 key 完整性、sourceRevision/sourceHash 新鲜度、占位符一致性。
+1. Source copy: `apps/web/src/i18n/locales/en-US.ts`, `zh-CN.ts` and `packages/localization/catalogs/additional-source.json`, `additional-zh-CN.json`.
+2. `catalog:import-legacy`: Import the TS source and additional JSON as `catalogs/en-US.json`, `catalogs/zh-CN.json` (with assertions to prevent copy loss).
+3. `catalog:translate`: Using en-US as the source, incrementally completing 53 target languages via Google's free translation endpoint (reusing unchanged entries by sourceHash, protected token and placeholder verification, atomic writes).
+4. `catalog:check` (CI must run): Verify key integrity, sourceRevision/sourceHash freshness, and placeholder consistency in all languages.
 
-现状痛点：第 2、3 步靠作者本地手动执行。漏跑就出现 #599 的情况——PR 的翻译完整性检查红，需要人工补跑 55 个语言的翻译再推 commit，来回一轮就是几十分钟。
+Current pain points: Steps 2 and 3 are manually performed by the author locally. If a run is missed, situation #599 will occur - the translation integrity check of PR is red, and it is necessary to manually run the translation of 55 languages and then push the commit, which takes dozens of minutes to go back and forth.
 
-## 2. 目标与原则
+## 2. Goals and Principles
 
-目标：源文案变更进入 PR 后，机器人自动完成导入与增量翻译并把结果提交回 PR 分支，CI 自动转绿；main 上的漂移由每日兜底任务自动开 PR 合并。全程不需要作者本地跑翻译脚本。
+Goal: After the source copy changes enter the PR, the robot automatically completes the import and incremental translation and submits the results back to the PR branch, and the CI automatically turns green; the drift on the main is automatically opened and merged with PR by the daily bottom-up task. The whole process does not require the author to run the translation script locally.
 
-原则：
+in principle:
 
-1. 翻译质量门禁不放松：所有校验（占位符、受保护 token、非空、sourceHash 一致）沿用现有脚本，机翻结果必须通过 `catalog:check` 才会被提交。
-2. 写权限最小化且 fail-closed：复用已安装的模型目录 GitHub App（contents + pull-requests 写权限），App 配置缺失时直接失败，不 fallback 到 GITHUB_TOKEN 推送。
-3. 不信任 fork 代码：只对同仓库分支的 PR 自动写回；fork PR 跳过并给出人工指引。
-4. 无回路：机器人提交的 commit 只触碰 `packages/localization/catalogs/*.json`，不在触发路径内，不会自我唤醒。
+1. Translation quality control is not relaxed: all verifications (placeholder, protected token, non-empty, consistent sourceHash) use the existing script, and the machine translation result must pass `catalog:check` before it can be submitted.
+2. Write permissions are minimized and fail-closed: reuse the installed model directory GitHub App (contents + pull-requests write permissions). When the App configuration is missing, it will fail directly and will not fallback to GITHUB_TOKEN push.
+3. Do not trust fork code: only PRs from the same repository branch will be automatically written back; fork PRs will be skipped and manual guidance will be given.
+4. No loop: The commit submitted by the robot only touches `packages/localization/catalogs/*.json`, is not within the trigger path, and will not wake up itself.
 
-## 3. 方案
+## 3. Plan
 
-### 3.1 PR 内自动补译（主链路）
+### 3.1 Automatic supplementary translation within PR (main link)
 
-新工作流 `translate-pr-catalogs.yml`：
+New workflow `translate-pr-catalogs.yml`:
 
-- 触发：`pull_request` 的 `opened / synchronize / reopened / ready_for_review`，路径过滤仅四个真源文件（两个 TS locale、两个 additional JSON）。
-- 守卫：`github.event.pull_request.head.repo.full_name == github.repository`，仅同仓库分支执行；fork PR 整job 跳过。
-- 步骤：checkout PR head（不持久化凭据）→ 校验 App 配置 → 铸造仓库级 App token → 运行 `import-legacy-web-catalogs.mjs` 与 `translate-catalogs.mjs` → 仅当 `catalogs/*.json` 有 diff 时，以 App bot 身份提交并推送到 PR head 分支。
-- 并发：按 PR 编号分组，`cancel-in-progress: true`，新 push 取消旧翻译。
-- 时限：20 分钟（典型增量为数十个 key × 53 语言，实测分钟级）。
+- Trigger: `opened / synchronize / reopened / ready_for_review` of `pull_request`, path filtering to only four true source files (two TS locales, two additional JSON).
+- Guard: `github.event.pull_request.head.repo.full_name == github.repository`, only executed in the same repository branch; the whole job of fork PR is skipped.
+- Steps: checkout PR head (does not persist credentials) → Verify App configuration → Cast repository-level App token → Run `import-legacy-web-catalogs.mjs` and `translate-catalogs.mjs` → Only if `catalogs/*.json` has a diff, commit as App bot and push to PR head branch.
+- Concurrency: Group by PR number, `cancel-in-progress: true`, new push cancels old translation.
+- Time limit: 20 minutes (typical increments are dozens of keys × 53 languages, measured in minutes).
 
-### 3.2 每日兜底（辅链路）
+### 3.2 Daily scoops (auxiliary link)
 
-新工作流 `sync-translation-catalogs.yml`，结构与 `sync-provider-model-catalog.yml` 对齐：
+New workflow `sync-translation-catalogs.yml`, structure aligned with `sync-provider-model-catalog.yml`:
 
-- 触发：每日定时 + `workflow_dispatch`；仅在 main 上运行。
-- 步骤：checkout main → App token → 导入 + 翻译 → 有 diff 则推送到固定分支 `automation/translation-catalogs` → 用 PR 选择器脚本找到该分支唯一的 App 自建开放 PR（不存在则创建）→ `gh pr merge --auto --squash --match-head-commit`。
-- 该 PR 走正常 CI 与 ruleset 门禁（必需检查 + 评审线程），由 App 身份触发 CI，无需人工批准 workflow。
+- Trigger: daily timer + `workflow_dispatch`; only runs on main.
+- Steps: checkout main → App token → Import + Translate → If there is diff, push to the fixed branch `automation/translation-catalogs` → Use the PR selector script to find the only App self-built open PR of the branch (create it if it does not exist) → `gh pr merge --auto --squash --match-head-commit`.
+- This PR goes through normal CI and ruleset access control (required inspection + review thread), CI is triggered by the App identity, and no manual approval workflow is required.
 
-### 3.3 PR 选择器复用
+### 3.3 PR selector reuse
 
-新增通用脚本 `scripts/ci/automation-pr.mjs`（`provider-model-catalog-pr.mjs` 的通用化副本，参数化分支名与 App slug，报错信息去业务化），配套 `*.test.mjs`。原模型目录脚本不动，避免扩大影响面。
+Added new general script `scripts/ci/automation-pr.mjs` (a generalized copy of `provider-model-catalog-pr.mjs`, parameterized branch name and App slug, de-business error message), supporting `*.test.mjs`. The original model directory scripts remain unchanged to avoid expanding the impact.
 
-## 4. 安全分析
+## 4. Security Analysis
 
-| 风险 | 缓解 |
+| Risk | Mitigation |
 |---|---|
-| fork PR 注入恶意翻译脚本骗取写权限 | 同仓库守卫直接跳过；同仓库作者本身已有写权限，风险不扩大 |
-| App 私钥泄露面扩大 | 沿用现有 secret，不新增凭证；steps 全部 `persist-credentials: false`，只在推送 step 注入 |
-| 机器人自触发循环 | 触发路径与提交路径不相交；并发组兜底 |
-| 机翻错误进 main | `catalog:check` 是 CI 必需检查的一部分；每日兜底 PR 同样过完整门禁 |
-| Google 端点限流 | 脚本自带指数退避（10 次重试）；失败只影响该次运行，可手动重跑 |
+| fork PR injects malicious translation scripts to defraud write permissions | Skip the same repository guard directly; the author of the same repository already has write permissions, so the risk does not increase |
+| App private key leakage scope expands | Use the existing secret without adding new credentials; all steps are `persist-credentials: false`, only inject in the push step |
+| Robot self-triggering loop | The trigger path and the submission path do not intersect; the concurrent group is in trouble |
+| Machine translation errors enter main | `catalog:check` is part of the required inspection of CI; daily PR also passes complete access control |
+| Google endpoint current limiting | The script comes with exponential backoff (10 retries); failure only affects this run and can be rerun manually |
 
-## 5. 验收标准
+## 5. Acceptance criteria
 
-1. 工作流与脚本的契约测试在 `node --test scripts/ci/*.test.mjs` 下通过（含以模拟 gh/git 可执行文件真实跑 shell 步骤）。
-2. 本仓 PR CI 全绿后合并。
-3. 合并后用一个测试 PR 改动 `en-US.ts` 验证：机器人自动提交翻译 commit → 翻译完整性检查转绿；随后关闭测试 PR 并删除其分支。
-4. 每日兜底工作流在 Actions 列表中可见且启用，手动 `workflow_dispatch` 空跑成功（无 diff 时安全退出）。
+1. The contract test between workflow and script passed under `node --test scripts/ci/*.test.mjs` (including simulating the gh/git executable file to actually run the shell step).
+2. The PR CI of this repository will be merged after it is fully green.
+3. After merging, use a test PR to change `en-US.ts` for verification: the robot automatically submits the translation commit → the translation integrity check turns green; then close the test PR and delete its branch.
+4. The daily bottom-up workflow is visible and enabled in the Actions list, and the manual `workflow_dispatch` empty run is successful (safe exit when there is no diff).
 
-## 6. 非目标
+## 6. Non-target
 
-- 不引入人工审校流程，不评估/更换翻译供应商。
-- 不改变 `catalog:check` 的任何判定标准。
-- 不为 fork PR 提供自动写回；fork 作者仍按 CONTRIBUTING 指引本地运行 `catalog:translate`。
-- 不重构 `provider-model-catalog-pr.mjs` 等既有自动化脚本。
+- No manual review process is introduced, and translation suppliers are not evaluated/changed.
+- Does not change any criteria for `catalog:check`.
+- No automatic writeback is provided for fork PRs; fork authors still run `catalog:translate` locally as directed by CONTRIBUTING.
+- Do not refactor existing automation scripts such as `provider-model-catalog-pr.mjs`.
 
----
+- --
 
-## 7. 修订（2026-10-28）：zh-CN 缺失草稿自动补齐
+## 7. Revision (2026-10-28): zh-CN missing drafts are automatically completed
 
-### 背景修订
+### Background revision
 
-原方案假设 en-US/zh-CN 均由人认真撰写，因此 `check:i18n` 对"en 有 zh 无"硬失败。实际工作流中两种源文案都由 agent 生成，缺 zh 属疏忽而非态度，与其余 53 个语言的机翻兜底行为不一致。
+The original solution assumes that en-US/zh-CN are both carefully written by humans, so `check:i18n` hard fails for "en yes zh no". In the actual workflow, both types of source copy are generated by the agent. The lack of zh is due to negligence rather than attitude, and is inconsistent with the machine-backed behavior of the other 53 languages.
 
-### 修订内容
+### Revision content
 
-1. 新增 `packages/localization/scripts/draft-missing-chinese.mjs`：找出"英文源有、中文源无"的 key（TS 字典与 additional JSON 两个容器都覆盖），经同一 Google 端点机翻 zh-CN 草稿，做与主翻译相同的占位符/受保护 token/非空校验，然后写回**真实源文件**（TS 字典 key 追加到 `zh-CN.ts` 根部；additional-only key 写入 `additional-zh-CN.json`）。草稿进入源文件后，import、parity 检查、PR 评审都按正常内容对待。
-2. 两个工作流在 import 之前先跑草稿脚本；提交范围扩大到 `zh-CN.ts` 与 catalogs。机器人推 zh-CN.ts 会再触发一次 synchronize，该次运行经无 diff 出口收敛，不构成循环。
-3. PR 工作流在推送后尝试用 `gh pr comment` 列出本次机翻草稿的 key 清单，供人工润色；评论权限不可用时降级为警告，不影响主流程。
-4. `check:i18n` 的 en/zh 缺口（`englishOnlyKeys`、`missingChinese`）从硬失败降为信息输出；重复 key 仍为硬失败。
-5. 共享模块抽取：`google-translate.mjs`（端点调用）、`web-locale-sources.mjs`（TS 字典与 additional 解析），`translate-catalogs.mjs` / `import-legacy-web-catalogs.mjs` 改为复用，行为不变。
+1. Added `packages/localization/scripts/draft-missing-chinese.mjs`: Find the key "English source exists, Chinese source does not exist" (covered by both TS dictionary and additional JSON containers), machine-translate the zh-CN draft through the same Google endpoint, do the same placeholder/protected token/non-null verification as the main translation, and then write back the **real source file** (TS dictionary key appended to `zh-CN.ts` root; additional-only key written `additional-zh-CN.json`). After the draft enters the source file, the import, parity check, and PR review are treated as normal content.
+2. Both workflows run draft scripts before import; the submission scope is expanded to `zh-CN.ts` and catalogs. When the robot pushes zh-CN.ts, synchronize will be triggered again. This run will converge without a diff exit and does not constitute a loop.
+3. After the PR workflow is pushed, it attempts to use `gh pr comment` to list the key list of this machine-turned draft for manual polishing; when the comment permission is unavailable, it is downgraded to a warning, which does not affect the main process.
+4. en/zh gaps for `check:i18n` (`englishOnlyKeys`, `missingChinese`) downgraded from hard fail to info output; duplicate keys remain hard fail.
+5. Shared module extraction: `google-translate.mjs` (endpoint call), `web-locale-sources.mjs` (TS dictionary and additional parsing), `translate-catalogs.mjs` / `import-legacy-web-catalogs.mjs` are changed to reuse, and the behavior remains unchanged.
 
-### 明确不做的
+### Definitely not to do
 
-- 不处理"只有中文没有英文"的方向（en 缺失时 import 回退为 key 原文，历史上即如此）。
-- 不给机翻草稿加永久标记；可见性靠 bot commit 与 PR 评论。
+- Do not handle the direction of "only Chinese but no English" (when en is missing, import will fall back to the original text of key, which has been the case historically).
+- Do not permanently mark bot drafts; visibility depends on bot commits and PR comments.

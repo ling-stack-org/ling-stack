@@ -1,24 +1,24 @@
-# Ling 多 Agent 完整目标设计
+# Ling multi-agent complete target design
 
-状态：active implementation target；代码主链已在当前分支实现，发布与平台门禁仍按本文收口。
-Owner：Ling maintainers。
-最后核对：2026-11-10，基于 `origin/main@841dab4d`。
-文档类型：总设计 / 目标规格。
+Status: active implementation target; the code main chain has been implemented in the current branch, and release and platform access control are still closed as per this article.
+Owner: Ling maintainers.
+Last checked: 2026-11-10, based on `origin/main@841dab4d`.
+Document Type: General Design/Target Specifications.
 
-本文是 Ling 多 Agent 工作流增强的单一目标入口。它把安全并发、隔离 worktree、恢复、
-模板、会话 Graph、Host 总容量和 Experience review 放在一条产品链上；具体字段、事务和
-代码责任仍由[安全并发详细设计](ling-multi-agent-safe-concurrency-detailed-design.md)、
-[实施计划](plans/ling-multi-agent-safe-concurrency-implementation-plan.md)和
-[Orchestrator Advanced](orchestrator-advanced.md)拥有。
+This article is a single-target entry point for Ling multi-agent workflow enhancement. It combines safe concurrency, isolated worktree, recovery,
+Templates, session Graph, total Host capacity and Experience review are placed on a product chain; specific fields, transactions and
+Code responsibility remains with [Secure Concurrency Detailed Design](ling-multi-agent-safe-concurrency-detailed-design.md),
+the [implementation plan](plans/ling-multi-agent-safe-concurrency-implementation-plan.md) and
+[Orchestrator Advanced](orchestrator-advanced.md).
 
-## 1. 目标
+## 1. Goal
 
-Ling 要能把一个用户任务拆成少量有依赖关系的工作步骤，在满足安全条件时并行执行，
-把每个步骤的结果汇总回原会话，并让用户可以理解、暂停、批准、取消、重试和恢复整个
-过程。用户看到的主体验仍然是连续的文本会话；并发结构只作为会话中的折叠辅助视图。
+Ling should be able to split a user task into a small number of dependent work steps and execute them in parallel when safety conditions are met.
+Summarize the results of each step back to the original session and allow users to understand, pause, approve, cancel, retry and resume the entire
+process. The main experience the user sees is still a continuous text conversation; concurrent structures only serve as collapsed secondary views within the conversation.
 
-完整目标不是增加一个名为 `Super-agent` 的产品，也不是创建第二个 Agent runtime。目标是
-让现有的 Ling 执行路径具备以下闭环：
+The complete goal is not to add a product named `Super-agent` or create a second Agent runtime. The goal is
+Let the existing Ling execution path have the following closed loop:
 
 ```text
 用户消息
@@ -33,133 +33,133 @@ Ling 要能把一个用户任务拆成少量有依赖关系的工作步骤，在
   -> 用户审核后进入既有 skill、memory、channel review 流程
 ```
 
-代码达到目标，要求所有纳入范围的执行入口使用同一套 owner、capacity、approval、
-cancel、recovery 和 evidence 约束。发布达到目标，还要求选定 Provider、Runner、桌面包
-和目标平台的真实验收，以及 review、CI 和 merge 完成。
+To achieve the goal, the code requires that all execution entries included in the scope use the same set of owner, capacity, approval,
+cancel, recovery and evidence constraints. The release reaches the target and requires the selection of Provider, Runner, and desktop packages.
+and actual acceptance of the target platform, as well as review, CI, and merge completion.
 
-## 2. 用户可见行为
+## 2. User visible behavior
 
-### 2.1 普通会话
+### 2.1 Normal conversation
 
-- 单个 Agent、单个步骤或串行 workflow 继续使用原来的文本消息流。
-- 正常完成只显示回答和必要的 TerminalReport；不附加调度详情、资源卡或重复的成功卡片。
-- Composer 的开始、继续、停止入口继续承接开始、恢复、重试和取消。
-- 失败保留会话中的失败事实；审批使用既有弹窗；冲突使用既有冲突修复窗口。
+- Single Agent, single step, or serial workflows continue to use the original text message flow.
+- Normal completion displays only the answer and the necessary TerminalReport; no scheduling details, resource cards, or duplicate success cards are attached.
+- Composer's start, continue, and stop entries continue to handle start, resume, retry, and cancel.
+- Failure retains the failure fact in the session; approval uses the existing pop-up window; conflicts use the existing conflict repair window.
 
-### 2.2 多 Agent 或真实并行
+### 2.2 Multi-Agent or true parallelism
 
-- 只有存在多个真实参与者，或 accepted workflow 中存在可验证的并行依赖时，才显示 Graph。
-- Graph 内嵌在同一条会话工作单元中，默认折叠，展开后仍然是只读投影。
-- Graph 只显示步骤名称、依赖关系和简洁状态；不显示独立详情控制面，也不创建新的执行权限。
-- Graph 与列表共享 step id、状态、审批和选择；断连或缺失事实显示 unknown/stale，不能推断成功。
-- 单个步骤、普通文本回复和没有并行关系的 workflow 不显示 Graph。
+- The Graph is only shown if there are multiple real participants, or if there are verifiable parallel dependencies in the accepted workflow.
+- Graph is embedded in the same session unit of work, collapsed by default, and remains a read-only projection after expansion.
+- Graph only displays step names, dependencies, and concise status; it does not display independent detail control planes, nor does it create new execution permissions.
+- Graph shares step id, status, approval and selection with list; disconnected or missing facts show unknown/stale and cannot infer success.
+- Single steps, normal text replies, and workflows without parallel relationships do not display the Graph.
 
 ### 2.3 Experience review
 
-Experience review 是已结算 Run 的经验候选提炼入口，类似“从一次执行中提炼可复用经验”，
-但它不是自动修改系统的开关：
+Experience review is the entry point for refining experience candidates for settled Runs, similar to "refining reusable experience from one execution".
+But it is not a switch that automatically modifies the system:
 
-- 消息操作区保留一个小入口，与 Copy message 相邻；打开后使用非模态面板。
-- 自动提炼只生成有界、可追溯、待审核的 memory、channel method 或 skill revision candidate。
-- 候选包含来源 Run、证据引用、作用域、原始 skill revision 和校验结果。
-- 没有成功工具证据时，不能伪造已验证 procedure；失败/取消 Run 只有显式选中才可复盘。
-- 用户审核、应用、撤销仍由现有 Memory、Skill、Channel review 流程负责。
-- 自动策略默认关闭；开启后仍受 workspace policy、Provider、预算和 source authority 限制。
+- A small entrance is reserved in the message operation area, adjacent to the Copy message; use the non-modal panel after opening.
+- Autorefinement only generates bounded, traceable, reviewable memory, channel method or skill revision candidates.
+- Candidates include source Run, evidence reference, scope, original skill revision, and validation results.
+- When there is no evidence of successful tools, you cannot forge a verified procedure; failed/cancelled Run can only be reviewed if explicitly selected.
+- User review, application, and cancellation are still handled by the existing Memory, Skill, and Channel review processes.
+- Automatic policies are turned off by default; when turned on, they are still restricted by workspace policy, provider, budget, and source authority.
 
-## 3. 运行时模型
+## 3. Runtime model
 
-### 3.1 四个层次
+### 3.1 Four levels
 
-| 层次 | 权威 | 主要职责 |
+| Hierarchy | Authority | Main Responsibilities |
 | --- | --- | --- |
-| Core | SQLite、类型、不变量 | workflow 快照、Run/WorkUnit/Attempt、owner、capacity intent、approval、evidence 和迁移 |
-| Daemon | Host、物理执行、恢复 | 解析策略、准入、Runner/Provider/工具、Git worktree、drain、reconcile 和事件发布 |
-| Web/Desktop | 真实状态投影 | 会话流、Composer、审批弹窗、Graph/list、冲突修复和只读设置回读 |
-| Learning review | 独立观察作业 | 从已结算证据生成候选，不拥有执行、权限或自动发布权 |
+| Core | SQLite, types, invariants | workflow snapshots, Run/WorkUnit/Attempt, owner, capacity intent, approval, evidence, and migrations |
+| Daemon | Host, physical execution, recovery | Resolution policy, admission, Runner/Provider/Tools, Git worktree, drain, reconcile and event publishing |
+| Web/Desktop | Real state projection | Session flow, Composer, approval pop-up window, Graph/list, conflict repair and read-only setting readback |
+| Learning review | Independent observation job | Generates candidates from settled evidence, does not own execution, permissions, or auto-release rights |
 
-workflow DAG 是接受后冻结的业务依赖图。动态 delegation 是某个 Run 的子执行树，不能改写
-DAG 或另建调度系统。Graph 是上述事实的 read model，不能反向签发 Task、Run、审批或 Git effect。
+The workflow DAG is a business dependency graph that is frozen upon acceptance. Dynamic delegation is a sub-execution tree of a Run and cannot be rewritten
+DAG or build another scheduling system. Graph is a read model of the above facts and cannot reversely issue Task, Run, Approval or Git effects.
 
-### 3.2 副作用分类
+### 3.2 Classification of side effects
 
-| 类别 | 默认行为 | 允许的并行条件 |
+| Category | Default Behavior | Allowed Concurrency Conditions |
 | --- | --- | --- |
-| `analysis_readonly` | 串行或等待 | Host 能证明只读 executor/profile，且通过统一容量准入 |
-| `test_artifact_only` | 串行或等待 | Host 只允许本 Attempt 的 artifact/scratch 写入，不能写 workspace |
-| `workspace_write` | 默认串行 | 显式 isolated worktree、父锁、Git coordinator、结果封存和审批协议 |
-| `external_mutation` | 严格串行 | 本目标不自动放开，必须沿 owning contract 单独审批 |
-| `release` | 严格串行 | 本目标不自动放开，发布仍是独立门禁 |
+| `analysis_readonly` | Serial or wait | Host can prove read-only executor/profile and pass unified capacity admission |
+| `test_artifact_only` | Serial or wait | Host only allows the artifact/scratch of this Attempt to be written, not the workspace |
+| `workspace_write` | Default serial | Explicit isolated worktree, parent lock, Git coordinator, result archiving and approval protocol |
+| `external_mutation` | Strictly serial | This goal is not automatically released and must be approved separately along the owning contract |
+| `release` | Strictly serial | This target is not automatically released, and the release is still an independent access control |
 
-skill 名称、模型提示词、工具列表或模型自报不能把写入执行宣称为只读。Host 能力不足时
-保持串行或阻塞，不能为了增加并发数降低安全等级。
+A write execution cannot be declared read-only by a skill name, model prompt, tool list, or model self-report. When the Host capacity is insufficient
+Maintain serialization or blocking, and do not lower the security level in order to increase the number of concurrencies.
 
-### 3.3 统一容量
+### 3.3 Unified capacity
 
-并发额度表示同时获得执行资格的 Run/Attempt，不表示打开的聊天、DAG 节点数、累计子代理数、
-token 额度或费用额度。有效上限取 Host、workspace、channel、workflow/group、Provider、Runner
-和资源锁的交集；所有入口共享同一持久准入：
+The concurrency quota represents Run/Attempts that are eligible for execution at the same time, and does not represent the number of open chats, DAG nodes, cumulative number of subagents,
+token amount or fee amount. The effective upper limit is Host, workspace, channel, workflow/group, Provider, and Runner.
+Intersection with resource locks; all entries share the same persistent access:
 
-- 普通 Run、workflow step、delegation child、approval resume、user-input continuation、native
-  profile 和 automation 都必须绑定精确 owner/fence。
-- `preparing`、dispatch-ready 和实际 Attempt 都占用对应预留；整组资源要么全部取得，要么全部回滚。
-- Host 总池使用 canonical 用户存储根下的 `global.sqlite`；workspace 与 Host 通过 intent/receipt/
-  dispatch gate/release outbox 交接，不用内存 semaphore 冒充跨进程限制。
-- dispatch ACK 未知、effect 未确认或物理 drain 未完成时保留容量；TTL、客户端关闭和界面终态不能释放它。
-- 配置只由可信 Host 安装；新 round 冻结实际并发值，配置变化不升级旧 round、不重签旧审批。
+- Ordinary Run, workflow step, delegation child, approval resume, user-input continuation, native
+  Both profile and automation must be bound to the exact owner/fence.
+- `preparing`, dispatch-ready and actual Attempt all occupy the corresponding reservation; the entire set of resources is either obtained or rolled back.
+- The Host pool uses `global.sqlite` under the canonical user storage root; workspace and Host pass intent/receipt/
+  Dispatch gate/release outbox handover, without using memory semaphore to pretend to be cross-process restriction.
+- Capacity is reserved when dispatch ACK is unknown, effect is not acknowledged, or physical drain is not completed; TTL, client shutdown, and interface final state cannot release it.
+- The configuration is only installed by trusted hosts; the new round freezes the actual concurrency value, and configuration changes do not upgrade the old round or re-sign old approvals.
 
-默认候选策略是 disabled、总量 4、只读 4、workspace write 2、Provider 4、Runner 4、隔离 sibling 2。
-公开隔离入口继续 candidate-only；可信 Host 明确启用后，新隔离 round 才能选择 2–4 档位。
+The default candidate strategies are disabled, total 4, read-only 4, workspace write 2, Provider 4, Runner 4, isolation sibling 2.
+The public quarantine entrance continues to be candidate-only; the new quarantine round can only select gears 2–4 after the trusted host is explicitly enabled.
 
-## 4. 隔离写入和结果交付
+## 4. Isolate writing and result delivery
 
-### 4.1 计划与执行
+### 4.1 Planning and Execution
 
-执行前冻结 workflow/template 版本、step/participant、skill source、Provider/Runner、safety plan、
-scope plan、execution root、resource keys 和 approval fingerprint。审批消费前不创建真实执行身份；
-审批消费后只能补齐真实 Run/WorkUnit/Attempt，不得改变已批准的 semantic basis。
+Freeze workflow/template version, step/participant, skill source, Provider/Runner, safety plan,
+scope plan, execution root, resource keys and approval fingerprint. No real execution identity will be created before approving consumption;
+After approval for consumption, only the real Run/WorkUnit/Attempt can be completed, and the approved semantic basis cannot be changed.
 
-每个 writing sibling 拥有独立 worktree、branch ref、Attempt、Host operation journal 和 evidence。
-共享 Git common directory 由 Host Git coordinator 串行操作；Runner 不得写 `.git`、用户 checkout、
-其他 sibling、共享缓存或未授权外部路径。
+Each writing sibling has independent worktree, branch ref, attempt, host operation journal and evidence.
+The shared Git common directory is operated serially by the Host Git coordinator; the Runner must not write `.git`, user checkout,
+Other sibling, shared cache, or unauthorized external path.
 
-### 4.2 Fan-in、候选与应用
+### 4.2 Fan-in, candidates and applications
 
-分支完成必须同时具备 terminal、子树 quiescence、工具/effect receipt、tree capture、检查结果和
-artifact digest。确定性 fan-in 按冻结顺序读取 branch packet；缺 packet、owner 不匹配、冲突、未知
-effect 或检查失败都生成结构化 blocker。
+To complete the branch, you must have terminal, subtree quiescence, tool/effect receipt, tree capture, check results and
+artifact digest. Deterministic fan-in reads branch packets in frozen order; missing packet, owner mismatch, conflict, unknown
+Effect or check failure generates a structured blocker.
 
-公共入口只生成 verified candidate，target checkout 保持不变。目标 apply 必须满足：
+The public portal only generates verified candidates, and the target checkout remains unchanged. The goal of apply must satisfy:
 
-1. 单次、当前 revision 的 merge approval；
-2. clean target、expected HEAD、repository fence 和 candidate digest 全部匹配；
-3. Host Git actor 持有一次性 permit 和目标 lease；
-4. no-force fast-forward 成功，并在 SQLite 中记录 intent、receipt 和 applied 状态；
-5. 崩溃或结果未知时只 reconcile exact evidence，不重放 Git effect。
+1. Merge approval for a single, current revision;
+2. clean target, expected HEAD, repository fence and candidate digest all match;
+3. Host Git actor holds a one-time permit and target lease;
+4. no-force fast-forward succeeds and records the intent, receipt and applied status in SQLite;
+5. When there is a crash or the result is unknown, only the exact evidence will be reconciled and the Git effect will not be replayed.
 
-### 4.3 清理
+### 4.3 Cleanup
 
-active、unknown、dirty、conflicted、待审批和被 artifact 引用的 worktree 必须保留。只有原 Attempt
-真实停止、effect journal 收敛、branch result 已封存且 retention 条件满足时，才可执行 clean-only 回收。
-cleanup intent/receipt/tombstone 独立于业务 round；duplicate、startup 和 reopen 只观察既有 intent，
-不重复物理删除。
+Active, unknown, dirty, conflicted, pending approval, and worktrees referenced by artifacts must be retained. Only the original Attempt
+Clean-only recycling can only be performed when the actual stop, effect journal convergence, branch result has been archived, and retention conditions are met.
+cleanup intent/receipt/tombstone is independent of business round; duplicate, startup and reopen only observe existing intents.
+No repeated physical deletions.
 
-## 5. 恢复、重试和会话连续性
+## 5. Recovery, retry and session continuity
 
-| 情况 | 处理 |
+| Situation | Processing |
 | --- | --- |
-| 准入前失败 | 只释放本次未派发 reservation，保留 Run/Attempt 的失败事实 |
-| dispatch ACK 未知 | 保留原 owner、fence、capacity 和 effect journal；核对原执行，不重派 |
-| daemon 重启 | 恢复持久 queue、intent、receipt、approval、round 和 evidence；不因启动自动重跑副作用 |
-| 用户取消 | 禁止新准入，等待每个实际 executor drain；未知停止不能写成成功或可重试 |
-| 分支失败 | 按 workflow failure policy 处理 sibling；required coverage 未满足时不发布成功 TerminalReport |
-| retry | 由会话继续入口触发；先核对旧 Attempt 已停止和现场状态，再复用安全 checkpoint 或创建新 generation |
-| 冲突修复 | 先只读发现和生成修复计划；单独开始按钮才创建新 Run/Attempt/审批/worktree |
-| 审批恢复 | 复用原 scope、当前 authority 和精确 Host receipt；旧 approval 不授权新 generation |
+| Failure before admission | Only release the reservation that has not been distributed this time, and retain the failure fact of Run/Attempt |
+| dispatch ACK unknown | Keep the original owner, fence, capacity and effect journal; check the original execution and do not redispatch |
+| Daemon restart | Restore persistent queue, intent, receipt, approval, round and evidence; no side effects due to automatic re-run on startup |
+| User canceled | Disable new admissions, wait for each actual executor to drain; unknown stop cannot be written as successful or retryable |
+| Branch failure | Process sibling according to workflow failure policy; do not publish successfully if required coverage is not met TerminalReport |
+| retry | Triggered by the session continuation entry; first check the old Attempt stopped and live status, and then reuse the security checkpoint or create a new generation |
+| Conflict repair | Read-only discovery and generation of repair plan first; separate start button to create new Run/Attempt/Approval/worktree |
+| Approval recovery | Reuse the original scope, current authority and precise Host receipt; the old approval does not authorize the new generation |
 
-重启、reload、SSE 重连和重复点击只能重新读取同一事实。客户端不能通过轮询、事件回调或按钮状态
-伪造终结，也不能在普通文本流旁边创建第二套重试控制面。
+Restarts, reloads, SSE reconnects and repeated clicks can only re-read the same fact. The client cannot pass polling, event callbacks or button states
+Fake finalization also cannot create a second set of retry control planes next to the normal text stream.
 
-## 6. 交付阶段与依赖
+## 6. Delivery phases and dependencies
 
 ```text
 G0 目标与契约收口
@@ -172,68 +172,68 @@ G0 目标与契约收口
                           └─> G7 Provider、packaged、平台与远端交付
 ```
 
-| 阶段 | 目标 | 当前状态 | 关闭条件 |
+| Phase | Goal | Current Status | Closing Conditions |
 | --- | --- | --- | --- |
-| G0 | 总设计、详细协议、实施计划、状态索引一致 | 本轮补齐 | 文档链接、状态和非目标一致 |
-| G1 | 副作用分类、Host enforcement、workspace/Host capacity、原子准入 | 本地实现 | 目标执行入口回归、真实链路和 review/CI |
-| G2 | sibling worktree、branch result、fan-in、candidate/apply、cleanup | 本地实现 | Git/SQLite/Host/客户端组合验收 |
-| G3 | restart、cancel、retry、unknown、approval、conflict recovery | 本地实现与受控验收 | 真实 Provider/packaged/平台组合验收 |
-| G4 | versioned registry、compile pin、authoring UI | 本地实现与受控浏览器验收 | 真实保存/权限/回退验收 |
-| G5 | 同会话折叠 Graph、列表回退、键盘/窄屏/reduced motion | 本地实现与受控浏览器验收 | packaged/cross-platform accessibility |
-| G6 | 自动提炼候选、人工审核、应用/撤销、来源与作用域 | 源码已实现，质量与发布门禁分离 | source Run、证据和 review API 联合验收 |
-| G7 | 真实 Provider、Desktop package、Windows/Linux、review、CI、merge | 未完成 | 选定发布矩阵全部留存脱敏证据 |
+| G0 | General design, detailed agreement, implementation plan, status index consistent | Completion in this round | Document link, status and non-target consistent |
+| G1 | Side effect classification, Host enforcement, workspace/Host capacity, atomic admission | Local implementation | Target execution entry regression, real link and review/CI |
+| G2 | sibling worktree, branch result, fan-in, candidate/apply, cleanup | local implementation | Git/SQLite/Host/client combination acceptance |
+| G3 | restart, cancel, retry, unknown, approval, conflict recovery | Local implementation and controlled acceptance | Real Provider/packaged/platform combination acceptance |
+| G4 | versioned registry, compile pin, authoring UI | Local implementation and controlled browser acceptance | Real save/permission/rollback acceptance |
+| G5 | Same session folding Graph, list fallback, keyboard/narrow screen/reduced motion | Local implementation and controlled browser acceptance | packaged/cross-platform accessibility |
+| G6 | Automatic refining of candidates, manual review, application/revocation, source and scope | Source code has been implemented, quality and release access control are separated | Source Run, evidence and review API joint acceptance |
+| G7 | Real Provider, Desktop package, Windows/Linux, review, CI, merge | Unfinished | All desensitization evidence retained in the selected release matrix |
 
-阶段状态只代表代码和已执行证据。受控 Provider、fixture、development build 或本地浏览器不能代替
-真实 Provider、packaged、目标平台和远端交付门禁。
+Stage status represents only code and evidence of execution. Controlled providers, fixtures, development builds, or local browsers cannot replace
+Real provider, packaged, target platform and remote delivery access control.
 
-## 7. 当前实现责任与下一步
+## 7. Current implementation responsibilities and next steps
 
-当前代码应沿以下路径继续推进：
+The current code should continue along the following path:
 
-1. 以当前 `origin/main` 和本分支 HEAD 重新运行 Core、Daemon、Web、Graph、模板、恢复和 Host capacity
-   定向检查，确认文档中的证据仍对应当前源码。
-2. 审计普通 Run、workflow start、delegation、approval resume、user-input continuation、native 和
-   automation 的真实 reserve → dispatch gate → SDK/engine → drain → release 链路；发现未接入入口时补最小
-   production wiring 与 TypeScript 回归。
-3. 对每个配置档位验证 `enabled=false`、2、3、4、降额、重启、未知 dispatch 和跨 workspace 竞争，保持
-   普通 workspace write 并发关闭。
-4. 对会话展示只验证用户目标：普通文本不被打断，Graph 仅在真实并行/多 Agent 时出现且默认折叠，失败、
-   审批、继续、重试、取消和冲突修复由原会话控件承接。
-5. 仅在代码与本地验收稳定后，按独立交付动作进入真实 Provider、packaged、平台、review、CI 和 merge。
+1. Rerun Core, Daemon, Web, Graph, Templates, Recovery and Host capacity with current `origin/main` and this branch HEAD
+   Directed checking to confirm that the evidence in the document still corresponds to the current source code.
+2. Audit normal Run, workflow start, delegation, approval resume, user-input continuation, native and
+   The real reserve → dispatch gate → SDK/engine → drain → release link of automation; when it is found that the entrance is not connected, the minimum amount is added
+   Production wiring is back with TypeScript.
+3. Verify `enabled=false`, 2, 3, 4, derate, restart, unknown dispatch and cross-workspace competition for each configuration gear, keep
+   Ordinary workspace write concurrency is turned off.
+4. Only user goals are verified for session display: ordinary text is not interrupted, Graph only appears in real parallel/multi-Agent situations and is collapsed by default. If it fails,
+   Approval, continuation, retry, cancellation and conflict repair are taken over by the original session control.
+5. Only after the code is stable with local acceptance, press the independent delivery action to enter the real Provider, packaged, platform, review, CI and merge.
 
-本轮不通过文档状态直接宣称发布完成，也不把普通写并发默认打开。
+This round does not directly declare the release completion through the document status, nor does it turn on ordinary write concurrency by default.
 
 ## 8. Definition of Done
 
-### 代码闭环
+### Code closed loop
 
-1. 每个纳入范围的 Run/Attempt 都能追溯到 frozen plan、owner、fence、capacity receipt 和 terminal evidence。
-2. 任意重复 start、重启、reload、SSE 重连、超时和未知 ACK 都不会重复模型、工具或 Git effect。
-3. 资源不足、权限不足、scope 漂移、冲突、缺失 evidence 和未确认 effect 都 fail closed，并保留可恢复事实。
-4. 普通文本会话在串行任务中保持原行为；Graph 无独立执行 API；公开隔离入口保持 candidate-only。
-5. Experience review 只能生成待审核候选，不能自动修改 skill、memory、channel、权限或 workflow。
+1. Each scoped Run/Attempt can be traced back to frozen plan, owner, fence, capacity receipt and terminal evidence.
+2. Any repeated start, restart, reload, SSE reconnect, timeout, and unknown ACK will not duplicate the model, tool, or Git effect.
+3. Insufficient resources, insufficient permissions, scope drift, conflicts, missing evidence, and unconfirmed effects all fail closed, and the recoverable fact is retained.
+4. Ordinary text sessions maintain the original behavior in serial tasks; Graph has no independent execution API; the public isolation entry remains candidate-only.
+5. Experience review can only generate candidates for review and cannot automatically modify skills, memory, channels, permissions or workflows.
 
-### 验收闭环
+### Acceptance closed loop
 
-1. Core/Daemon/Contracts/API-client/Web/shared UI/runner-pi 的相关单元、类型检查和构建通过。
-2. 真实 Git/SQLite/Host/Runner 的 2/3/4 档位、审批、fan-in、apply、drain 和跨进程竞争通过。
-3. 生产 Web 构建的会话、Graph、冲突修复、重启、断连、窄屏和 reduced-motion 场景通过。
-4. 至少一个脱敏真实 Provider Run 通过 provider check、持久事件、token usage 和 daemon restart 回读。
-5. 选定发布矩阵的 packaged Desktop、目标平台、review、CI、PR 和 merge 证据齐全后，才可变更公开开关。
+1. The relevant units, type checking and building of Core/Daemon/Contracts/API-client/Web/shared UI/runner-pi passed.
+2. Real Git/SQLite/Host/Runner's 2/3/4 stalls, approval, fan-in, apply, drain and cross-process competition pass.
+3. Session, Graph, conflict fix, restart, disconnect, narrowscreen and reduced-motion scenarios passed for production web builds.
+4. At least one masked real Provider Run reads back via provider check, persistent events, token usage and daemon restart.
+5. The public switch can be changed only after the packaged Desktop, target platform, review, CI, PR and merge evidence of the selected release matrix are complete.
 
-## 9. 回退和明确不做
+## 9. Roll back and make it clear not to do it
 
-回退只禁止新准入或回到 Graph/list 的既有只读投影；不删除 migration、evidence、candidate、approval、
-unknown effect 或用户 worktree。已接受 round 继续按原 authority 安全收尾。
+Fallback only disables new admissions or returns to the existing read-only projection of Graph/list; does not delete migration, evidence, candidate, approval,
+unknown effect or user worktree. The accepted round continues to end safely with the original authority.
 
-本文不包含：第二套 Agent runtime、无限并发、自动远端 merge/push/deploy、自动批准、自动发布、通用
-模型评分或路由优化、未验证的 artifact-only QA 并行、跨 worktree 自动 undo，以及把 Experience review
-变成无人工审核的自动进化系统。
+This article does not include: the second set of Agent runtime, unlimited concurrency, automatic remote merge/push/deploy, automatic approval, automatic release, universal
+Model scoring or routing optimization, unvalidated artifact-only QA parallelization, automatic undo across worktrees, and putting Experience review
+Become an automatic evolution system without manual review.
 
-## 10. 关联契约
+## 10. Related contracts
 
-- [Ling 多 Agent 安全并发详细设计](ling-multi-agent-safe-concurrency-detailed-design.md)
-- [Ling 多 Agent 安全并发实施计划](plans/ling-multi-agent-safe-concurrency-implementation-plan.md)
+- [Ling Multi-Agent Security Concurrency Detailed Design](ling-multi-agent-safe-concurrency-detailed-design.md)
+- [Ling Multi-Agent Security Concurrency Implementation Plan](plans/ling-multi-agent-safe-concurrency-implementation-plan.md)
 - [Orchestrator Advanced](orchestrator-advanced.md)
 - [Bounded learning review runtime](../agents/learning-review-runtime.md)
 - [Ling Implementation Status Index](../governance/implementation-status.md)

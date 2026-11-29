@@ -103,7 +103,7 @@ replacement、required-input yield、approval suspension/terminal/deny 和 Run f
 expiry 不清 journal blocker，不把未知物理结果变成 known_no_start。
 普通 terminal helper 当前不含 lease/slot release；本次也不把多个 Store 调用夸成一个新的原子聚合接口。
 
-本项的原子保证是：**heartbeat+两类 renew 同一写事务**，以及 **safe-expire 的精确 SQL 准入与 mutation 同一语句**。
+本项的原子保证是：**heartbeat+两类 renew 同一写事务**，以及**safe-expire 的精确 SQL 准入与 mutation 同一语句**。
 
 ## 5. acquire 与 startup/recovery
 

@@ -2,10 +2,7 @@
 
 ## Status and source of truth
 
-**Status:** Accepted for macOS and Windows Desktop.
-**Updated:** 2026-07-31.
-
-**Darwin extension:** [macOS protected Computer Use](macos-locked-use.md) defines
+**Status:** Accepted for macOS and Windows Desktop.**Updated:** 2026-07-31.**Darwin extension:** [macOS protected Computer Use](macos-locked-use.md) defines
 the separately installed Locked Use backend. The policy below remains the
 default until that backend has exact-build native acceptance.
 **Supersedes:** the fixed always-continue task policy at this same path. It does not restore
@@ -18,21 +15,21 @@ This document defines two deliberately separate behaviors:
 
 ## Decision
 
-1. **“Continue running while locked” is a persistent Desktop preference.** It defaults On
-   to preserve current behavior on upgrade.
+1. **"Continue running while locked" is a persistent Desktop preference.** It defaults On
+ to preserve current behavior on upgrade.
 2. **On:** Agent reasoning, Shell, API, file operations and other non-visual work may
-   continue while the machine is locked and awake.
+ continue while the machine is locked and awake.
 3. **Off:** an active run pauses cooperatively at its next safe model/tool boundary. Ling
-   does not kill the daemon, cancel the run or interrupt one atomic action already in
-   progress. Unlock resumes the same run automatically.
+ does not kill the daemon, cancel the run or interrupt one atomic action already in
+ progress. Unlock resumes the same run automatically.
 4. **Computer Control always pauses.** The preference never authorizes screen capture,
-   pointer/keyboard input, loginwindow, Winlogon, password/PIN/biometric prompts, UAC secure
-   desktop, Session 0 or automatic unlock.
+ pointer/keyboard input, loginwindow, Winlogon, password/PIN/biometric prompts, UAC secure
+ desktop, Session 0 or automatic unlock.
 5. **Unlock is a recovery hint for Computer Control, not authorization.** Control returns
-   only after both lock and suspend boundaries clear and a fresh normal Driver generation
-   passes readiness.
-6. **There is still no “control while locked” Switch.** The new Switch controls only
-   non-visual task continuation.
+ only after both lock and suspend boundaries clear and a fresh normal Driver generation
+ passes readiness.
+6. **There is still no "control while locked" Switch.** The new Switch controls only
+ non-visual task continuation.
 
 Confidence is **high** for the embedded Pi runner path and Desktop preference lifecycle.
 External opaque runners can be gated before run start, but an already-running external
@@ -117,17 +114,17 @@ Computer Control.
 
 - Preference file: `locked-task-continuation-preference.json` under Desktop `userData`.
 - Schema v1 stores only `continueWhileLocked: boolean` and defaults On when missing or
-  malformed.
+ malformed.
 - Writes are serialized, atomic and mode `0600` where supported.
 - It is intentionally separate from Computer Use preview preferences so whole-object saves
-  cannot overwrite each other.
+ cannot overwrite each other.
 - Daemon state is owned by one ephemeral Desktop instance and renewed as a 15-second lease;
-  Desktop releases it on normal shutdown and the daemon expires it after a crash.
+ Desktop releases it on normal shutdown and the daemon expires it after a crash.
 - No cloud account, screen data, credentials, raw session identifier or task content is
-  stored.
+ stored.
 - A save failure keeps the previous preference. A daemon sync failure attempts to restore
-  it; if the rollback write itself fails, the newly written file remains authoritative and
-  Settings rereads that durable value instead of claiming a false rollback.
+ it; if the rollback write itself fails, the newly written file remains authoritative and
+ Settings rereads that durable value instead of claiming a false rollback.
 
 ## Platform policy
 
@@ -135,11 +132,11 @@ Computer Control.
 
 - Electron `powerMonitor` supplies lock/suspend/unlock/resume signals.
 - Startup reads `IOConsoleLocked` before first daemon publication; an unknown result is
-  treated as locked until a real boundary event resolves it.
+ treated as locked until a real boundary event resolves it.
 - The daemon and non-visual run remain owned by Desktop across lock while macOS remains
-  awake.
+ awake.
 - Accessibility and Screen Recording are rechecked only for fresh unlocked Computer
-  Control recovery.
+ Control recovery.
 - loginwindow and system authentication surfaces remain outside Ling authority.
 
 ### Windows
@@ -147,10 +144,10 @@ Computer Control.
 - Windows x64 uses the same preference and daemon gate contract.
 - WTS/session signals converge on the same lock/suspend state and fresh unlocked recovery.
 - Startup checks `LogonUI` in Desktop's current session before first publication and uses
-  the same unknown-means-locked fallback.
+ the same unknown-means-locked fallback.
 - Winlogon, UAC secure desktop and Session 0 remain denied.
 - Windows colleagues own final real-machine acceptance; the shared TypeScript/product path
-  is implemented here.
+ is implemented here.
 
 ## Show, hide, disable and close semantics
 
@@ -167,16 +164,16 @@ Computer Control.
 - Preference tests cover default, sanitization, atomic persistence and concurrent writes.
 - IPC/preload tests prove only the main window can read/write the preference.
 - Daemon route tests prove Desktop-token, method, workspace and schema enforcement and no
-  Renderer CORS authority.
+ Renderer CORS authority.
 - Gate tests cover default-open, lock blocking, unlock/toggle release and abort cleanup.
 - Runner tests cover Agent, provider and tool boundaries without interrupting tool results.
 - Runtime tests cover initial locked startup, dual lock/suspend latches, toggle On while
-  locked, durable rollback failure and Desktop lifecycle release.
+ locked, durable rollback failure and Desktop lifecycle release.
 - Daemon tests cover lease heartbeat ownership, expiry and explicit owner release.
 - Timeout regressions prove only a run that actually waits receives idle/hard budget
-  suspension and hard-time accounting uses monotonic elapsed time.
+ suspension and hard-time accounting uses monotonic elapsed time.
 - Computer Control regression tests continue proving lock/suspend fences control and does
-  not stop the daemon.
+ not stop the daemon.
 - macOS build/typecheck and focused tests pass locally.
 - Windows source/build may land before Windows real-machine acceptance.
 
@@ -185,9 +182,9 @@ Computer Control.
 - Screen capture or input while locked.
 - Automatic unlock or credential/security-surface interaction.
 - A persistent locked-control grant, identity-confirmed locked session or locked tool
-  allowlist.
+ allowlist.
 - Interrupting an already-running atomic Shell/API/file action merely because the screen
-  locked.
+ locked.
 - Making an opaque external runner cooperatively pausable without a boundary callback.
 - DLL/native-addon conversion of the embedded Cua Driver.
 - Windows ARM64 or Linux Desktop support.

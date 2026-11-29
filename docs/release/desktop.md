@@ -150,8 +150,8 @@ git diff --check
 ```
 
 2026-07-17 当前 worktree 的 final pre-commit 本地矩阵通过：Desktop Node **291/291**、
-PiP renderer **20/20**、Web E2E **35/35**、contracts **5/5**、API client **48/48**、
-full daemon **629/629**、macOS release-focused **28/28**、Windows
+PiP renderer **20/20**、Web E2E**35/35**、contracts**5/5**、API client**48/48**、
+full daemon **629/629**、macOS release-focused**28/28**、Windows
 acceptance/provider/release focused **57/57**。严格 Ajv Draft 2020-12 校验器通过当前固定
 集合的 **11/11** release-evidence schemas，并执行 macOS verdict/performance 正负实例。
 Desktop production build、Web production build/typecheck/lint/i18n、workspace typecheck/lint
@@ -172,11 +172,8 @@ indicator、WGC、UIA、provider 进程或 release-budget 证据。报告中的�
 `releaseBudgetComparison.pass=true`。
 
 2026-07-16 最终 current-host real MediaStream 结果：首个 decoded frame p50/p95 为
-**168.09 / 177.84 ms**，Hide-to-release p50/p95 为 **2.16 / 3.65 ms**；30 秒 active
-preview 相对 hidden-idle 的单核 CPU delta 为 **0.21%**，working-set overhead 为
-**11,763,712 bytes**；十次 Show/Hide churn 为 **6.04%** main-process CPU 和
-**17,661,952 bytes** app working-set growth。fake ownership/crash lane 的 p95 为
-**415.27 ms**。十二次 capture activation 对应十二次
+**168.09 / 177.84 ms**，Hide-to-release p50/p95 为**2.16 / 3.65 ms**；30 秒 active
+preview 相对 hidden-idle 的单核 CPU delta 为 **0.21%**，working-set overhead 为**11,763,712 bytes**；十次 Show/Hide churn 为**6.04%** main-process CPU 和**17,661,952 bytes** app working-set growth。fake ownership/crash lane 的 p95 为**415.27 ms**。十二次 capture activation 对应十二次
 source enumeration，复用一个 renderer document，`applyConstraints()` 调用为 **0**；
 最终 window、renderer、process、track、timer、subscription、IPC、adapter source 和
 raw listener residue 均为 **0**。这是当前机器 development runtime 的预算对照，不是

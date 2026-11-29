@@ -1,326 +1,326 @@
-# Codex / Claude 对 Ling 的设计借鉴与差距清单
+# Codex/Claude's design reference and gap list for Ling
 
-日期：2026-10-28。用途：把外部参考转成可以逐项实施、验证的检查清单。
+Date: 2026-10-28. Purpose: Convert external references into a checklist that can be implemented and verified item by item.
 
-本文是研究对照记录。现有设计、实现计划和 `docs/design/governance/implementation-status.md` 继续拥有行为约定与交付状态；本文不建立第二套架构、功能队列或完成判据。对已有实现优先补证据、修真实回归；新增能力单独标明。
+This article is a research comparison record. Existing designs, implementation plans, and `docs/design/governance/implementation-status.md` continue to have behavioral commitments and delivery status; this article does not establish a second set of architectures, feature queues, or completion criteria. For existing implementations, priority will be given to supplementing evidence and correcting true regressions; new capabilities will be marked separately.
 
-## 研究快照与后继实施
+## Research Snapshot and Subsequent Implementation
 
-以下现状保留首次研究时的代码基线；它不是当前完成状态。后继实施已迁至 `ling-design-parity/ling-stack`，仍使用 `codex/e6-safe-continuation`。已整合 `main@0b25fc18`，本地整合提交为 `071cbb85`。A03 命令详情、A06 阅读快照和 A07 文件展开偏好已有未提交实现；对应自动与实际客户端验收须分别记录，不由本清单自动判定完成。交付范围为原 21 项、补充 B08 的测量评估及原 packaged acceptance 剩余工作。独立实验见 [C01/C05 原型记录](codex-claude-prototypes-2026-10-29.md)，原型通过不等于生产接入完成。
+The following status quo retains the code baseline when first studied; it is not the current completed state. Successor implementations have moved to `ling-design-parity/ling-stack` and still use `codex/e6-safe-continuation`. Integrated `main@0b25fc18`, local integration commit is `071cbb85`. A03 command details, A06 reading snapshot and A07 file expansion preference have not been submitted yet; the corresponding automatic and actual client acceptance must be recorded separately and will not be automatically determined by this list. The scope of delivery is the original 21 items, the measurement evaluation of supplementary B08 and the remaining work of the original packaged acceptance. For independent experiments, see [C01/C05 Prototype Record](codex-claude-prototypes-2026-10-29.md). The prototype pass is not equal to production access.
 
-当前增量、实际验证及未完成边界集中见 [2026-10-29 实施检查点](../maintenance/records/clients/design-parity-implementation-checkpoint-2026-10-29.md)。下文 A03/A06/A07 的初始差距不应被解释为当前代码仍无实现。
+The current increment, actual verification and outstanding boundaries are concentrated in [2026-10-29 Implementation Checkpoint](../maintenance/records/clients/design-parity-implementation-checkpoint-2026-10-29.md). The initial gaps in A03/A06/A07 below should not be interpreted as meaning that the current code is still unimplemented.
 
-## 初始证据范围与阅读方式
+## Initial evidence scope and reading
 
-- 代码基线：工作区 `ling-e6-continuation/ling-stack`，分支 `codex/e6-safe-continuation`，HEAD `22204d64f5fab1ca0cdd81b5cedad6477ae8d050`。
-- 本地 `origin/main` 指针为 `60ed948820311933edf3ce24a8282b560e3aca5d`，本轮未重新 fetch。packaged acceptance 的实现、main 合入状态和正在运行的安装包不是同一份交付证明。
-- 该工作区存在 Composer、权限选择、AppShell、私聊与相关测试的既有 WIP。本文读取当前工作副本；不把这些 WIP 视为已提交或已发布。只新增本文，不修改产品代码和既有计划。
-- 本轮验证为定向源码阅读、现有测试/验收记录核对及本文结构检查。没有重新运行测试、模型、桌面操作、VM、构建或安装；下文“验收方式”是待执行或复用证据的要求，不是新通过结论。
-- Codex 参考包的会话 renderer、事件与桌面桥接资料较完整，但其中仍有静态推断。“24 槽位”“固定重启间隔”“rollout/compress”等不能直接变成 Ling 契约；尤其不把存储压缩等同于模型上下文压缩。
-- Claude 材料分析的是 **Claude Desktop 4.29.0**，包含 Claude Code/Cowork 接入，不是 Claude Code CLI 的完整源码。主会话由独立 WebContentsView 加载网页，本地 MainWindowPage 主要是窗口壳与错误恢复。因此不能据此认定 Claude 的聊天折叠、滚动或产物交互已经被完整验证。
-- “未核实”表示证据不足；“缺少能力”表示已有明确代码依据；两者分别处理。用户本轮截图仅展示项目标题，不用来证明产品行为或缺陷。
+- Code Baseline: Workspace `ling-e6-continuation/ling-stack`, Branch `codex/e6-safe-continuation`, HEAD `22204d64f5fab1ca0cdd81b5cedad6477ae8d050`.
+- The local `origin/main` pointer is `60ed948820311933edf3ce24a8282b560e3aca5d`, and there is no re-fetch in this round. The implementation of packaged acceptance, the main merge state, and the running installation package are not the same proof of delivery.
+- This workspace has existing WIPs for Composer, permission selection, AppShell, private chat, and related testing. This article reads the current working copy; these WIPs are not considered committed or published. Only this article will be added, the product code and existing plans will not be modified.
+- This round of verification includes targeted source code reading, existing test/acceptance record verification, and article structure inspection. There are no reruns of tests, models, desktop operations, VMs, builds, or installations; the "acceptance method" below is a requirement for evidence to be executed or reused, not a new conclusion.
+- The Codex reference package has more complete information on session renderers, events, and desktop bridging, but there are still static inferences. "24 slots", "fixed restart interval", "rollout/compress", etc. cannot be directly turned into Ling contracts; in particular, storage compression is not equated with model context compression.
+- Claude's material analysis is **Claude Desktop 4.29.0**, which includes Claude Code/Cowork access and is not the complete source code of Claude Code CLI. The main session loads web pages by the independent WebContentsView, and the local MainWindowPage is mainly the window shell and error recovery. Therefore, it cannot be assumed that Claude's chat folding, scrolling, or product interaction has been fully verified.
+- "Unverified" means insufficient evidence; "Lack of capability" means there is a clear basis for the code; both are handled separately. User screenshots of this round only show the project title and are not used to prove product behavior or defects.
 
-参考编号：
+Reference number:
 
-| 编号 | 材料 | 可用范围 |
+| Number | Material | Availability |
 | --- | --- | --- |
-| C08 | Codex 包 `docs/08-桌面壳实现细节与IPC契约.md` | 桌面桥接、快照/增量、分块与 ACK、能力端口；静态证据 |
-| C09 | Codex 包 `docs/09-会话流事件模型与进程生命周期.md` | item/turn 事件、生命周期、诊断；须排除材料中的压缩语义误读 |
-| C10 | Codex 包 `docs/10-会话UI组件树与排版规格.md` | 文本/工具/最终回复分工、过程分组、子代理与产物面板 |
-| C11 | Codex 包 `docs/11-线程持久化与rollout读取链路.md` | 历史读取、分页、重连合并的参考；存储结构不直接迁入 Ling |
-| C12 | Codex 包 `docs/12-原生层与沙箱Aperitif拆解.md` | 原生插件、能力与沙盒的静态线索；不据此承诺性能收益 |
-| K01 | Claude `Claude-Desktop-4.29.0-架构逆向报告.md` | 专用运行时、IPC、原生层入口；产品内部职责仍需代码/动态验证 |
-| K02 | Claude `analysis/native-cowork-vm.md` | Virtualization.framework、VM RPC、挂载与网络相关符号；动态效果未验证 |
-| K03 | Claude `analysis/mcp-runtime.md` | MCP 宿主入口、OAuth/重连相关线索；关键词零命中不证明“没有授权逻辑” |
+| C08 | Codex package `docs/08-桌面壳实现细节与IPC契约.md` | Desktop bridging, snapshot/increment, chunking and ACK, capability ports; static evidence |
+| C09 | Codex package `docs/09-会话流事件模型与进程生命周期.md` | item/turn events, life cycle, diagnostics; misreading of compression semantics in materials must be eliminated |
+| C10 | Codex package `docs/10-会话UI组件树与排版规格.md` | Text/Tools/Final reply division of labor, process grouping, subagents and product panels |
+| C11 | Codex package `docs/11-线程持久化与rollout读取链路.md` | Reference for historical reading, paging, reconnection and merging; the storage structure is not directly moved into Ling |
+| C12 | Codex package `docs/12-原生层与沙箱Aperitif拆解.md` | Static clues to native plugins, capabilities, and sandboxes; no performance benefits are promised |
+| K01 | Claude `Claude-Desktop-4.29.0-架构逆向报告.md` | Dedicated runtime, IPC, native layer entry; internal product responsibilities still require code/dynamic verification |
+| K02 | Claude `analysis/native-cowork-vm.md` | Virtualization.framework, VM RPC, mounting and network related symbols; dynamic effects have not been verified |
+| K03 | Claude `analysis/mcp-runtime.md` | MCP host entrance, OAuth/reconnection related clues; keyword zero hit does not prove "no authorization logic" |
 
-原始资料位置：
+Original data location:
 
-- Codex：用户提供的 `codex-desktop-reverse-20261028.zip`；本轮读取已解压副本 `codex-desktop-reverse-20261028/`。临时副本删除后，应从原附件恢复；本文只引用材料，不复制原始构建产物。
-- Claude：用户提供的 `re-claude/` 目录。
+- Codex: `codex-desktop-reverse-20261028.zip` provided by the user; this round reads the decompressed copy `codex-desktop-reverse-20261028/`. After the temporary copy is deleted, it should be restored from the original attachment; this article only quotes the material and does not copy the original build product.
+- Claude: User-provided `re-claude/` directory.
 
-## 总览与实施顺序
+## Overview and implementation sequence
 
-这里的“先后”是本次借鉴建议，不重新定义现有 P0/P1 或 UX1–UX3 范围，也不把原型自动批准为生产改造。
+The "sequence" here is a reference recommendation. The existing P0/P1 or UX1–UX3 range is not redefined, nor is the prototype automatically approved for production modification.
 
-| ID | 项目 | 当前分类 | 下一步 |
+| ID | Project | Current Category | Next Step |
 | --- | --- | --- | --- |
-| A01 | 正文、事实与最终回复的分工 | 已有实现 | 对齐现有契约，补缺失场景证据 |
-| A02 | 过程折叠与活动分组 | 已有实现 | 复用既有验收，只补新差异 |
-| A03 | 单条命令的完整详情 | 增量已有实现及浏览器回归 | 完成同包真实执行验收 |
-| A04 | 异常、审批与追问显露 | 已有实现 | 核对终态、嵌套与错误唯一归属 |
-| A05 | 流式阅读、滚动与长历史 | 已有实现 | 复用阅读稳定性验收，补真实组合场景 |
-| A06 | 按会话恢复阅读位置与展开状态 | 增量已有实现及浏览器回归 | 完成历史/流式/重开联合验收 |
-| A07 | 文件、Diff 与可交互产物 | 文件展开增量已有实现及回归 | 完成同包产物入口验收，沿用产物计划 |
-| A08 | 子代理展示与定位 | 已有实现 | 核对父子归属、异常穿透及复制边界 |
-| B01 | 宿主与执行内核分离 | 已有实现 | 沿用 Pi/native 路径与一致性门禁 |
-| B02 | 取消、超时与实际停止 | 已有实现 | 收口真实执行与界面一致性 |
-| B03 | 审批等待与续接 | 已有实现 | 核对一次批准、撤销、重启与续接 |
-| B04 | 崩溃、租约与恢复 | 已有实现 | 补齐同包联合验收，禁止盲重放副作用 |
-| B05 | 子任务预算与完成汇合 | 已有实现 | 核对 required 子任务及排空证据 |
-| B06 | 事件背压与大输出 | 已有实现 | 覆盖慢客户端、重连与大产物组合 |
-| B07 | 启动、退出与诊断 | 已有实现及跟进计划 | 对齐进程真相、恢复动作和诊断入口 |
-| B08 | 后台读取调度（补充项） | 已完成隔离合成测量；未启用生产合并 | 补真实 UI 重复需求证据后决定是否优化 |
-| C01 | MCP 连接复用与分代 | 隔离原型与本地测量已完成 | 生产接入前补 Host/auth 联合门禁 |
-| C02 | MCP/Provider 配置变更与过期结果 | 已有实现；部分鉴权行为未核实 | 保留原子发布，核对真实认证生命周期 |
-| C03 | 原生能力、IPC 与凭据边界 | 已有实现；非全量审计 | 沿现有能力入口逐项补齐 |
-| C04 | Computer Use 与 PiP | 已有实现及平台待验项 | 接续现有加固/平台计划 |
-| C05 | VM 隔离执行 | 最小 VM 实机原型已验证 | 继续研究生产 RPC、网络与恢复边界 |
-| C06 | 桌面壳启动优化与底层运行时 | 已有两次真实阶段观测，未做受控 benchmark | 先定位资源准备耗时，补首帧、可输入及 RSS 测量 |
+| A01 | Division of labor between text, facts and final reply | Already implemented | Align existing contracts and fill in missing scene evidence |
+| A02 | Process folding and activity grouping | Already implemented | Reuse existing acceptance and only fill in new differences |
+| A03 | Complete details of a single command | Increment has been implemented and browser regression | Complete actual execution acceptance of the same package |
+| A04 | Exception, approval and questioning exposure | Already implemented | Check final state, nesting and unique attribution of errors |
+| A05 | Streaming reading, scrolling and long history | Already implemented | Reuse reading stability acceptance, supplement real combination scenarios |
+| A06 | Restore reading position and expansion status by session | Increment has been implemented and browser regression | Complete history/streaming/restart joint acceptance |
+| A07 | Files, Diffs and interactive products | File expansion increments have been implemented and returned | Completion of same-contract product entrance acceptance and adoption of product plans |
+| A08 | Subagent display and positioning | Already implemented | Check parent-child ownership, abnormal penetration and copy boundaries |
+| B01 | Separation of host and execution kernel | Already implemented | Follow the Pi/native path and consistency access control |
+| B02 | Cancellation, timeout and actual stop | Already implemented | Closure real execution and interface consistency |
+| B03 | Approval waiting and renewal | Already implemented | Check approval, revocation, restart and renewal once |
+| B04 | Crash, lease and recovery | Already implemented | Complete joint acceptance of the same package, prohibit blind replay side effects |
+| B05 | Subtask budget and completion convergence | Already implemented | Check required subtasks and emptying evidence |
+| B06 | Event back pressure and large output | Already implemented | Covering slow clients, reconnection and large product portfolio |
+| B07 | Startup, exit and diagnosis | Existing implementation and follow-up plan | Align process truth, recovery actions and diagnostic portal |
+| B08 | Background read scheduling (supplementary item) | Isolated synthesis measurement completed; production merging not enabled | Decide whether to optimize after supplementing the evidence of real UI duplicate requirements |
+| C01 | MCP connection multiplexing and generation | Isolation prototype and local measurement completed | Host/auth joint access control before production access |
+| C02 | MCP/Provider configuration changes and expiration results | Already implemented; some authentication behaviors have not been verified | Keep atomic publishing and check the real authentication life cycle |
+| C03 | Native capabilities, IPC and credential boundaries | Already implemented; not fully audited | Completed item by item along the existing capability entrance |
+| C04 | Computer Use and PiP | Existing implementations and platform items to be tested | Continuing existing reinforcement/platform plans |
+| C05 | VM Isolated Execution | Minimal VM Real Machine Prototype Verified | Continuing Research on Production RPC, Networking and Recovery Boundaries |
+| C06 | Desktop shell startup optimization and underlying runtime | Two real-stage observations have been made, and no controlled benchmark | First locate the resource preparation time, add the first frame, input and RSS measurement |
 
-建议实施批次：先完成 **A03、A06**，同时核对 A01–A08 尚缺的真实证据；随后接续 B 组现有未完成验收。C01/C05/C06 可以开展独立测量或原型，接入生产仍须满足原有执行、授权、恢复和平台门禁。C02–C04 沿已有计划接续。
+It is recommended to implement the batch: first complete **A03 and A06**, and at the same time check the missing real evidence of A01-A08; then continue the current unfinished acceptance of Group B. C01/C05/C06 can carry out independent measurements or prototypes, and access to production must still meet the original execution, authorization, recovery and platform access control. C02–C04 continue along existing plans.
 
-### 会话体验的共同验收
+### Shared Acceptance of Conversational Experience
 
-下列五项用于核对 A 组的最终体验。现有组件/浏览器回归和历史 packaged 证据按各自输入复用；当前增量的同包真实组合仍须单独取得证据，不能据此表提前判定通过。
+The following five items were used to check Group A's final experience. Existing component/browser regression and historical packaged evidence are reused according to their respective inputs; the true combination of the current increment of the same package must still obtain separate evidence, and cannot be judged in advance based on this table.
 
-| 用户关心的问题 | 对应条目 | 在同一新包中如何验收 |
+| User concerns | Corresponding items | How to accept the same new package |
 | --- | --- | --- |
-| 运行中是否跳动 | A01、A02、A05 | 分别在追尾及向上阅读时经历流式正文、工具状态变化、图片延迟加载；向上阅读时稳定布局后的锚点误差沿用 ≤2 CSS px，只有显式回到底部才恢复追尾 |
-| 展开后是否抢滚动 | A02、A03、A05、A08 | 在阅读中段展开长命令、过程和子代理，再经历状态更新与虚拟重挂载；保留原可见内容及相对位置，命令复制与日志入口仍属于该条执行 |
-| 历史重开是否一致 | A01、A06、A07 | A→B→A、reload 和实际退出重开后核对阅读位置、展开偏好、最终回复及文件归属；目标失效安全回退，不重跑任务、不新增重复回复 |
-| 失败是否显露 | A02、A04、A06、A08 | 在恢复了收起偏好的历史上出现失败、审批、追问及结果待确认，均能看到并定位；保留各自精确状态和单一错误 owner |
-| 产物是否容易找到 | A03、A07 | 从对应回复打开真实文件、Diff、图片及完整日志，再返回继续阅读；入口有真实来源，无来源时明确不可用，展开偏好不因重挂载丢失 |
+| Whether it jumps during operation | A01, A02, A05 | Experience flowing text, tool status changes, and delayed image loading during tail-chasing and upward reading respectively; when reading upward, the anchor point error after stable layout is ≤2 CSS px, and tail-chasing will only resume when you explicitly return to the bottom |
+| Whether to grab scrolling after expansion | A02, A03, A05, A08 | Expand long commands, processes and subagents in the middle of reading, and then go through status update and virtual remount; retain the original visible content and relative position, command copy and log entry still belong to this execution |
+| Is the historical reopening consistent | A01, A06, A07 | A→B→A, reload and check the reading position, expansion preferences, final reply and file ownership after the actual exit and restart; safe rollback after target failure, no re-running tasks, no new duplicate replies |
+| Whether the failure is exposed | A02, A04, A06, A08 | If there are failures, approvals, inquiries and results to be confirmed in the history of restoring the collapse preference, they can all be seen and located; retain their respective precise status and single error owner |
+| Is the product easy to find | A03, A07 | Open the real file, Diff, picture and complete log from the corresponding reply, and then return to continue reading; the entrance has the real source, and it is clearly unavailable when there is no source, and the expansion preferences will not be lost due to remounting |
 
-## 2026-10-29 补充：完整结构化包的代码交叉核对
+## 2026-10-29 Supplement: Code cross-checking of the complete structured package
 
-用户补充的五项机制已与原 21 项对齐；原编号保持稳定，新增 **B08 后台读取调度**，合计为原 21 项加 1 项。该补充包是 `codex-desktop-reverse-full-20261028/`，不把结构化打包模块当作完整原始工程。以下只读核对没有运行附件脚本。
+The five mechanisms added by users have been aligned with the original 21 items; the original number remains stable, and **B08 background read scheduling** is added, the total is the original 21 items plus 1 item. This supplementary package is `codex-desktop-reverse-full-20261028/` and does not treat structured packaging modules as complete original projects. The following read-only check does not run the attachment script.
 
-| 补充机制 | 对应条目 | 本次明确补充 |
+| Supplementary mechanism | Corresponding items | This clear supplement |
 | --- | --- | --- |
-| 过程与最终回复分开呈现 | A01、A02、A04 | 末尾工具、审批/追问插入、相同 searchItemId 且内容一致的最终回复去重；不按正文相似度吞掉合法重试 |
-| 界面更新时保住阅读位置 | A05、A06 | 渲染模式切换前保存可见单元身份和像素偏移，更新后补偿；这与跨会话/重启的阅读快照是两种验收场景 |
-| 有条件合并后台读取 | 新增 B08 | 后台元数据请求的可合并条件、重连清理、子线程补载并发上限；先测 Ling 路径，不能全局合并 GET |
-| 大对象传输与背压 | B06、C03 | 分块、序号、ACK 属于传输层；不等于 UI 可逐块渲染模型正文或所有分块缓存均有界 |
-| 生命周期分代与并发合并 | B04、B07、C02 | 旧代读取/回调失效、快速退出重开、配置切换和实际排空联合验收 |
+| The process and final reply are presented separately | A01, A02, A04 | End tools, approval/question insertion, final reply with the same searchItemId and consistent content are deduplicated; legal retries are not swallowed according to text similarity |
+| Preserve the reading position when the interface is updated | A05, A06 | Save the visible unit identity and pixel offset before switching the rendering mode, and compensate after the update; this and the cross-session/restart reading snapshot are two acceptance scenarios |
+| Conditional merge background reading | Newly added B08 | Mergeable conditions for background metadata requests, reconnection cleanup, sub-thread reload concurrency upper limit; test Ling path first, cannot merge globally GET |
+| Large object transfer and backpressure | B06, C03 | Chunking, sequence numbers, and ACK belong to the transport layer; not equal to the UI that can render the model text block by block or that all block caches are bounded |
+| Life cycle generation and concurrent merging | B04, B07, C02 | Old generation read/callback failure, quick exit and restart, configuration switching and actual emptying joint acceptance |
 
-直接源码证据（均相对补充包根目录）：
+Direct source code evidence (all relative to the supplementary package root directory):
 
-- **R01**：`structured-source/modules/session/split-items-into-render-groups-bbfa674b23c3.js:190–286`。返回对象含 **25 个字段**；最终回复去重同时要求 final_answer、相同非空 searchItemId 和对象内容一致。不能将分析文档的“24 槽位”固化为 Ling 的数据结构。
-- **R02**：`structured-source/modules/session/local-conversation-thread-de0d137b0115.js:15894–15947`。`getSnapshotBeforeUpdate` / `componentDidUpdate` 只在切换至 native history timeline 时尝试保存并补偿可见内容锚点；跟随末尾时跳过。它不是“任何更新均自动保存”的全局规则。
-- **R03**：`structured-source/modules/entry/app-initial-b539f0af92f3.js:122202–122322`。后台 thread/read 共享条件、至多 500 条 read state、重连 hydration generation 清理，以及 collab 补载至多 2 个 worker。数字是参考实现的本地选择，不是 Ling 的默认参数。
+- **R01**: `structured-source/modules/session/split-items-into-render-groups-bbfa674b23c3.js:190–286`. The returned object contains**25 fields**; the final reply deduplication also requires the final_answer, the same non-empty searchItemId and the object content to be consistent. The "24 slots" of the analysis document cannot be solidified into Ling's data structure.
+- **R02**: `structured-source/modules/session/local-conversation-thread-de0d137b0115.js:15894–15947`. `getSnapshotBeforeUpdate` / `componentDidUpdate` Only attempts to save and compensate for visible content anchors when switching to the native history timeline; skip when following the end. It is not a global rule of "any updates are automatically saved".
+- **R03**: `structured-source/modules/entry/app-initial-b539f0af92f3.js:122202–122322`. Background thread/read sharing conditions, up to 500 read states, reconnection hydration generation cleanup, and collab reloading up to 2 workers. The number is a local choice of the reference implementation and is not a default parameter for Ling.
 
-“固定 1 秒重启”只能用于对应 Local Work executor 的观察，不推广为所有进程策略。JSONL 与 SQLite 的分工也不构成 Ling 引入第二套持久化权威的理由。A03/A06/A07 的当前实现状态沿本文“研究快照与后继实施”及各 owning plan 记录，不再作为尚未开发项。
+"Fixed 1 second restart" can only be used for observations corresponding to Local Work executor and is not generalized to all process policies. The division of labor between JSONL and SQLite does not constitute a reason for Ling to introduce a second set of persistence authorities. The current implementation status of A03/A06/A07 is recorded along with the "Research Snapshot and Subsequent Implementation" of this article and each owning plan, and is no longer an undeveloped item.
 
-## A. 会话体验
+## A. Conversational experience
 
-### A01 — 正文、执行事实与最终回复分工
+### A01 — Division of text, execution facts and final reply
 
-- **参考设计**：C10 的 typed renderer 与 commentary/final 分工。普通叙述、工具事实和最终回复分别呈现，避免所有内容卡片化。
-- **Ling 现状**：统一 ConversationTimeline、TimelineFactRow 和 response-level footer 已存在。`conversation-turn-response-ownership.md` 已补充用户气泡、最终回复、文件卡与复制归属；其具体规则优先于早期视觉稿中冲突的示例。
-- **具体差距**：本轮未确认新的结构性缺陷。已有索引/历史设计的旧措辞不能当作“缺少 renderer”的证据；跨普通会话、私聊、频道及子代理的最新包一致性仍需按已有验收记录逐项核对。
-- **修改方案**：沿用现有投影与 renderer，只修复可复现差异。保持一条 owning row、一个纵向滚动 owner、每个 response 一份最终操作栏。结构化结果继续留作权威证据，日常界面按现有规则抑制重复报告。
-- **验收方式**：同一组事实在各 surface 的顺序、状态、归属一致；最终回复和文件卡不因过程折叠消失；滚出/滚回虚拟窗口不会新增 footer；整轮复制不混入私聊、子代理全文或原始日志。复用 `conversation-process-disclosure.spec.ts`、`timeline-response-presentation.test.mjs` 与现有 packaged 记录。
+- **Reference Design**: C10's typed renderer and commentary/final division of labor. General narrative, instrumental facts, and final responses are presented separately to avoid all content being stuck.
+- **Ling Status**: Unified ConversationTimeline, TimelineFactRow and response-level footer already exist. `conversation-turn-response-ownership.md` User bubbles, final replies, file cards, and copy attribution have been added; their specific rules take precedence over conflicting examples in earlier mockups.
+- **Specific Gap**: No new structural deficiencies were identified in this round. Old wording of existing index/history designs cannot be taken as evidence of "missing renderer"; latest package consistency across regular sessions, private chats, channels and subagents still needs to be checked against existing acceptance records on a case-by-case basis.
+- **Modification plan**: Use the existing projection and renderer, and only fix reproducible differences. Maintain an owning row, a vertical scrolling owner, and a final action bar for each response. Structured results continue to be retained as authoritative evidence, and the daily interface suppresses duplicate reporting according to existing rules.
+- **Acceptance method**: The order, status, and ownership of the same set of facts on each surface are consistent; the final reply and file card will not disappear due to process folding; rolling out/rolling back the virtual window will not add a new footer; the entire round of copying will not be mixed with private messages, subagent full text, or original logs. Reuse `conversation-process-disclosure.spec.ts`, `timeline-response-presentation.test.mjs` with existing packaged records.
 
-### A02 — 成功过程收敛，运行与异常保持可见
+### A02 - Successful process convergence, runs and exceptions remain visible
 
-- **参考设计**：C10 的过程入口、工具分组与单条下钻；自动折叠细节结合既有用户截图要求，不从公开协议推导桌面 UI 规则。
-- **Ling 现状**：`timeline-process-presentation.ts:34` 处理 attention，`conversation-timeline-display-model.ts:178` 强制展开；现有过程、activity、command/exploration batch 均为展示投影。`conversation-turn-process-disclosure.md` 有历史 packaged 验收记录。
-- **具体差距**：主体已实现。新增活动呈现的 fixture 证据不能直接继承为新的真实流式、SSE 或 packaged 验收；本轮没有新复现的折叠缺陷。
-- **修改方案**：继续使用现有分组 identity 和 view store；只补当前增量的证据缺口。完成判断依赖 Host 生命周期，缺归属/阶段的内容保持可见；不添加 batch 数据表或新的 summary 权威。
-- **验收方式**：覆盖 live→settled、unknown、手动展开后 revision 更新、批量阈值变化、重试及子代理边界；待审批/失败/取消/部分成功覆盖手动收起偏好。复用 `timeline-process-presentation.test.mjs`，新增 GUI 补测仅针对尚未覆盖的差异。
+- **Reference Design**: C10's process entry, tool grouping and single drill-down; automatic folding details are combined with existing user screenshot requirements, and desktop UI rules are not derived from public protocols.
+- **Ling current situation**: `timeline-process-presentation.ts:34` handles attention, `conversation-timeline-display-model.ts:178` forces expansion; existing processes, activities, command/exploration batches are all display projections. `conversation-turn-process-disclosure.md` has historical packaged acceptance records.
+- **Specific Gap**: The subject has been implemented. The fixture evidence presented by the new activity cannot be directly inherited as a new real streaming, SSE or packaged acceptance; there are no newly reoccurring folding defects in this round.
+- **Modification plan**: Continue to use the existing group identity and view store; only fill the current incremental evidence gap. The completion judgment depends on the Host life cycle, and the content of missing ownership/stage remains visible; no batch data table or new summary authority is added.
+- **Acceptance method**: Covers live→settled, unknown, revision updates after manual expansion, batch threshold changes, retries and subagent boundaries; pending approval/failure/cancellation/partial success covers manual collapse preferences. Reuse `timeline-process-presentation.test.mjs`, and add GUI supplementary testing only for differences that have not yet been covered.
 
-### A03 — 单条命令的原文、复制与完整输出入口
+### A03 — Original text, copy and complete output entry of a single command
 
-后继状态（2026-10-29）：下述入口差距已在当前工作副本实现，并有单测与浏览器回归；剩余为同一新包中的真实命令、剪贴板及 Host 日志打开验收。初始差距保留作改动依据，详见实施检查点。
+Subsequent status (2026-10-29): The following entry gaps have been implemented in the current working copy, and there are single tests and browser regressions; the remaining are the real commands, clipboard and Host log opening acceptance in the same new package. The initial gap is retained as a basis for changes. For details, see Implementation Checkpoints.
 
-- **参考设计**：C10 的命令活动逐层展开；原命令、cwd、输出与退出结果属于单条执行事实。
-- **Ling 现状**：`ConversationTimelineCommandRenderer.tsx:7` 把 command 放在轻量行标题/tooltip。`timeline-renderer-details.tsx:13` 的 CommandDetail 显示 cwd、输出 tail、输出规模、截断文案和执行结果；展开体没有独立 command 代码块、复制操作或可点击的完整日志入口。`detailExists` 也未把“仅有 command”作为详情依据。
-- **具体差距**：长命令在 compact 行中省略显示；用户展开后仍缺少便于选择/复制的完整命令。截断时只有“open the full log from evidence”文字，该 CommandDetail 没有对应跳转控件。这里确认的是当前命令组件的入口差距，不宣称整个产品没有任何日志查看器。
-- **修改方案**：在现有 CommandDetail 内增加可展示命令原文及复制、必要时复制输出；让仅有 command 的记录也可展开。沿用 owning item 的受验证 source ref 打开日志；没有完整日志证据时显示明确的不可用状态。通过现有 onOpenSourceRef 链路传递能力，不把模型写出的路径直接当权限。补齐文案国际化。
-- **验收方式**：长命令、引号/多行命令、只有 command 的历史项均可完整查看和复制；展开不抢滚动。exit 0 且 stderr 非空仍按真实成功显示，非零退出/超时/取消分别准确；有日志 ref 时可打开，无 ref 时无虚假链接。命令详情不复制到最终回复后；本项需增加有意义的组件与浏览器回归。
+- **Reference Design**: C10's command activities are unfolded layer by layer; the original command, cwd, output and exit results belong to a single execution fact.
+- **Ling Current Status**: `ConversationTimelineCommandRenderer.tsx:7` Put command in lightweight line header/tooltip. The CommandDetail of `timeline-renderer-details.tsx:13` displays cwd, output tail, output scale, truncation copy, and execution results; the expanded body does not have independent command code blocks, copy operations, or clickable complete log entries. `detailExists` also does not use "only command" as the basis for details.
+- **Specific Gap**: Long commands are omitted from compact lines; complete commands are still missing for easy selection/copying after user expansion. When truncated, there is only the text "open the full log from evidence", and the CommandDetail has no corresponding jump control. What is confirmed here is the entry gap of the current command component, and it is not claimed that the entire product does not have any log viewer.
+- **Modification plan**: Add the ability to display the original text and copy of the command in the existing CommandDetail, and copy the output if necessary; records with only command can also be expanded. Opens the log using the authenticated source ref of the owning item; displays an explicit unavailable status without complete log evidence. Through the existing onOpenSourceRef link transfer capability, the path written by the model is not directly used as the permission. Complete the internationalization of copywriting.
+- **Acceptance method**: Long commands, quotation marks/multi-line commands, and historical items with only command can be fully viewed and copied; expand without grabbing scrolling. exit 0 and stderr is non-empty will still be displayed as a real success, non-zero exit/timeout/cancel are accurate respectively; the log can be opened when there is a ref, and there is no false link when there is no ref. The command details are not copied after the final reply; this item needs to add meaningful components and browser regression.
 
-### A04 — 异常、审批、追问与诊断的唯一归属
+### A04 — The sole ownership of exceptions, approvals, inquiries and diagnoses
 
-- **参考设计**：C10 将 permission/user-input/system-error 区别于普通正文；错误与等待需要可辨认、可处理的入口。
-- **Ling 现状**：`timelineItemNeedsVisibleAttention` 已覆盖失败、阻塞、取消、部分成功、待审批、追问及子活动。`conversation-error-ownership-and-feedback-isolation.md` 定义精确 scope 的单一错误 owner；TimelineFactRow 在观察暂停时显示 Stale snapshot。
-- **具体差距**：未确认新缺陷。尚需核对当前包中“已持久化的失败回复”和“尚无回复的传输错误”是否仍遵循同一归属；不能把 cancelled、blocked、unknown effect 合并成一个泛化失败。
-- **修改方案**：复用现有 failure/status 投影与 Composer 控制。若出现重复错误或刷新清空错误，按原 scope/operation/epoch 修复；不要用消息文本猜状态，也不新增全局通用错误卡压住原行。
-- **验收方式**：待审批、审批过期、追问未送达、Provider 中断、SSE 断连及结果待确认分别可见；频道 root/topic/branch 和不同工作区互不清空。子代理异常穿透父折叠；键盘可到达现有恢复操作；恢复通知不能改变原始失败历史。
+- **Reference Design**: C10 distinguishes permission/user-input/system-error from ordinary text; errors and waits require identifiable and processable entries.
+- **Ling Current Status**: `timelineItemNeedsVisibleAttention` has covered failure, blocking, cancellation, partial success, pending approval, follow-up and sub-activities. `conversation-error-ownership-and-feedback-isolation.md` Single error owner that defines precise scope; TimelineFactRow displays Stale snapshot when observation is paused.
+- **Specific Gap**: No new defects identified. It is still necessary to check whether the "persistent failure reply" and "transmission error without reply" in the current package still follow the same attribution; canceled, blocked, and unknown effects cannot be combined into a generalized failure.
+- **Modification**: Reuse existing failure/status projection and Composer control. If repeated errors or refresh clear errors occur, fix them according to the original scope/operation/epoch; do not use message text to guess the status, and do not add a global general error card to suppress the original line.
+- **Acceptance method**: Pending approval, approval expiration, follow-up inquiries not delivered, Provider interruption, SSE disconnection and results pending confirmation can be seen separately; the channel root/topic/branch and different workspaces cannot be cleared from each other. Child agent exceptions penetrate the parent fold; existing recovery operations are keyboard reachable; recovery notifications cannot alter the original failure history.
 
-### A05 — 流式滚动、阅读锚点与长历史窗口化
+### A05 — Streaming scrolling, reading anchors and long history windowing
 
-- **参考设计**：C10 的稳定 turn/item 与虚拟化；具体滚动策略采用 Ling 现有阅读契约，不据包文件推断 Claude 行为。
-- **Ling 现状**：`use-conversation-reading-viewport.ts:60` 暂停追尾、按行锚点补偿；NormalConversationFeed 使用消息 ID 组成内容 identity。私聊使用相同 hook，频道保留其带分页锚点的滚动 owner；Timeline 只有一份行虚拟化。已有 P2 阅读稳定性测试与历史证据。
-- **具体差距**：这些机制不是待新建能力。本轮没有真实抖动复现；当前代码存在保护逻辑，也不能单凭源码宣布所有流式组合已通过。
-- **修改方案**：沿用原滚动 owner、rowKey、measurement-scroll 区分及 locator。新问题先记录是哪一项内容/布局变化触发，再最小修复；只有实际职责或行为差异要求时才继续收敛频道实现。
-- **验收方式**：覆盖底部追尾、向上阅读、展开/收起、图片延迟加载、resize、虚拟化阈值跨越、历史 prepend、搜索和显式回到底部。沿用现有稳定布局后 ≤2 CSS px 锚点误差断言；性能预算先读已有记录并测基线。复用 `p2-reading-stability.spec.ts`、`p2-surface-reading.spec.ts`；真实模型/SSE 的证据独立标注。
+- **Reference Design**: Stable turn/item and virtualization of C10; the specific rolling strategy adopts Ling's existing reading contract and does not infer Claude behavior from package files.
+- **Ling current situation**: `use-conversation-reading-viewport.ts:60` Pause tail chasing and compensate by row anchor point; NormalConversationFeed uses message ID to form content identity. Private chat uses the same hook, and the channel retains its scroll owner with pagination anchors; Timeline only has one copy of the row virtualization. There are tests and historical evidence for P2 reading stability.
+- **Specific Gap**: These mechanisms are not capabilities to be built. There is no real jitter recurrence in this round; the current code has protection logic, and it cannot be declared that all streaming combinations have passed based on the source code alone.
+- **Modification plan**: Use the original scroll owner, rowKey, measurement-scroll distinction and locator. New issues are first recorded which content/layout change triggered them, and then minimally fixed; only when actual responsibilities or behavioral differences require it, the convergence channel implementation continues.
+- **Acceptance method**: Covers bottom chasing, reading up, expand/collapse, image lazy loading, resize, virtualization threshold crossing, history prepend, search and explicit return to the bottom. After using the existing stable layout, the anchor point error assertion is ≤2 CSS px; the performance budget first reads the existing records and measures the baseline. Reuse `p2-reading-stability.spec.ts`, `p2-surface-reading.spec.ts`; independent annotation of evidence for real models/SSE.
 
-### A06 — 按会话保存与恢复阅读现场
+### A06 — Save and restore reading sessions by session
 
-后继状态（2026-10-29）：本地阅读快照、范围隔离、过期/容量控制和展开偏好已有实现；恢复的收起偏好不会遮住后继 running/attention。浏览器回归已通过，实际桌面包的流式、历史补载及退出重开组合仍待验收。
+Successor status (2026-10-29): Local reading snapshots, range isolation, expiration/capacity control, and expansion preferences have been implemented; restored collapse preferences will not obscure subsequent running/attention. The browser return has been passed, but the actual desktop package's streaming, historical reloading, and exit and reopen combinations are still to be accepted.
 
-- **参考设计**：从 C11 的历史连续性和 C10 的视图分工提出的 Ling 增量。现有外部材料没有证明 Codex/Claude 的具体阅读位置持久化策略，不将此建议包装成已取证行为。
-- **Ling 现状**：`conversation-view-provider.tsx:15` 按 surfaceId 新建内存 store；`use-conversation-reading-viewport.ts:31` 在 scope 变化时清除锚点并恢复默认追尾。当前实现保护同一挂载内的阅读，但不按会话持久保存阅读锚点和展开偏好。
-- **具体差距**：切到别的会话再回来、重新挂载或重启应用后，无法可靠回到先前阅读现场。这是明确的能力增量，不把原有“切换会话按默认追尾”测试称为实现错误，也不把它塞成已完成 P2 的遗漏。
-- **修改方案**：给现有 view store 增加轻量、可清理的本地视图快照适配器，按本地 profile＋workspace＋surface＋thread 隔离。仅保存 stable row/item ID、相对偏移、用户明确展开偏好与版本/更新时间，设置容量/过期清理；不保存消息正文、密钥、权限、执行终态。恢复在历史数据可定位后进行；目标已失效时使用当前默认位置，不重新执行任务。多窗口的外部快照更新不强制移动正在阅读的窗口。
-- **验收方式**：A→B→A、刷新、重启后恢复位置/展开；跨工作区同名 thread 不串状态。目标删除、历史尚未加载、损坏/过期快照均安全回退；恢复不会打开权限、触发模型/工具或隐藏新出现的 attention。相关切换会话测试按新产品行为更新，保留首次进入与显式 Jump to latest 的覆盖。
+- **Reference Design**: A proposed Ling increment from the historical continuity of C11 and the division of views from C10. Existing external materials do not demonstrate Codex/Claude's specific reading position persistence strategy, and this suggestion is not packaged as evidenced behavior.
+- **Ling current situation**: `conversation-view-provider.tsx:15` creates a new memory store according to surfaceId; `use-conversation-reading-viewport.ts:31` clears the anchor point and restores the default tailgating when the scope changes. The current implementation protects reading within the same mount, but does not persist reading anchors and expansion preferences on a per-session basis.
+- **Specific Gap**: After switching to another session and then coming back, remounting or restarting the application, you cannot reliably return to the previous reading scene. This is a clear incremental capability, and does not call the original "switch session by default tailgating" test an implementation bug, nor does it tuck it into an omission from the completed P2.
+- **Modification plan**: Add a lightweight, cleanable local view snapshot adapter to the existing view store, and isolate it according to local profile+workspace+surface+thread. Only the stable row/item ID, relative offset, user explicit expansion preference and version/update time, set capacity/expiration cleanup are saved; the message body, key, permissions, and execution final state are not saved. Recovery is performed after historical data can be located; when the target has expired, the current default location is used and the task is not re-executed. External snapshot update of multiple windows does not force moving of the window being read.
+- **Acceptance method**: A→B→A, refresh, restore position/expand after restart; threads with the same name across workspaces do not string the status. Target deletions, history not yet loaded, and corrupted/expired snapshots are all safely rolled back; restoring does not open permissions, trigger models/tools, or hide emerging attention. Relevant switch session tests are updated with new product behavior, retaining first entry and explicit Jump to latest coverage.
 
-### A07 — 文件、Diff、图片与可交互产物的入口
+### A07 - Entrance to files, Diffs, images and interactive products
 
-后继状态（2026-10-29）：文件“更多”已迁入共享 view store，并验证重挂载和 reload 保留偏好。真实新私聊首次完成时另复现了 workspace 元数据晚到导致无持久 scope 的缺口；已用同一已验证 directThreadId 补齐，并取得延迟读取＋实际 Composer SSE 的 RED→GREEN。该后继修复仍待新包 GUI 复验；其他产物能力继续按原 owning plan 验收。
+Successor status (2026-10-29): File "more" has been moved into the shared view store, and remount and reload preservation preferences are verified. When the real new private chat was completed for the first time, the gap of no persistent scope caused by the late arrival of workspace metadata also appeared; it has been filled with the same verified directThreadId, and obtained delayed read + actual Composer SSE's RED→GREEN. This subsequent fix still awaits re-inspection of the new package GUI; other products can continue to be accepted according to the original owning plan.
 
-- **参考设计**：C10 的文件变更、Sources/Artifacts 与正文分工；Claude 的真实 Artifacts 交互仍须后续实机观察，当前包只能提供预览/宿主线索。
-- **Ling 现状**：`ConversationTimelineResponseFiles.tsx:11` 已有前三文件、更多、净变更 Review 与不可用提示；workspace-file-capability 负责文件打开能力。附件/媒体预览和互动 HTML 也有独立入口与测试，见 `ux-gap-roadmap-02-gen-ui-artifacts.md`。
-- **具体差距**：不是从零新增“产物面板”。文件卡“更多”用组件局部 useState，重挂载会回到默认值；是否在当前虚拟窗路径中造成可见丢失需浏览器核实。文档交付、内置浏览器等剩余功能已有各自计划，本轮未做全量完成度审计。
-- **修改方案**：先核对真实入口与返回路径；若复现重挂载丢状态，将文件卡 disclosure 接入同一 view store。新文档/互动产物继续接既有 artifact 类型、预览和权限链路，复用 01/02 产物计划。Diff unavailable 保留原因；普通文件预览与历史净变更 Review 分开。
-- **验收方式**：从 owning response 打开文件、图片、互动 HTML 与 Diff；关闭预览后保留阅读现场。超过三文件、滚出/回装、历史 diff 缺失、文件移动/删除和无能力 ref 均有准确反馈；预览不授予写权限；私聊内容不出现在父会话或全局产物列表中。
+- **Reference Design**: C10's file changes, division of labor between Sources/Artifacts and text; Claude's real Artifacts interaction still requires subsequent real-machine observation, and the current package can only provide preview/host clues.
+- **Ling Current Status**: `ConversationTimelineResponseFiles.tsx:11` has the first three files, more, net change Review and unavailable prompts; workspace-file-capability is responsible for file opening capabilities. Attachment/media preview and interactive HTML also have independent entrances and tests, see `ux-gap-roadmap-02-gen-ui-artifacts.md`.
+- **Detailed differences**: It is not a new "product panel" from scratch. The file card "More" uses component local useState, and remounting will return to the default value; whether visible loss is caused in the current virtual window path needs to be verified by the browser. The remaining functions such as document delivery and built-in browser have their own plans, and no full completion audit has been conducted in this round.
+- **Modification plan**: First check the real entrance and return path; if the re-mounting loss occurs again, connect the file card disclosure to the same view store. New documents/interactive products continue to connect to existing artifact types, previews and permission links, reusing the 01/02 product plan. Diff unavailable Reason for retention; normal file preview separate from historical net change review.
+- **Acceptance method**: Open files, pictures, interactive HTML and Diff from the owning response; keep the reading scene after closing the preview. More than three files, rollout/reload, missing history diff, file move/deletion and incapacity ref all have accurate feedback; preview does not grant write permission; private chat content does not appear in the parent session or global product list.
 
-### A08 — 子代理活动的层级与定位
+### A08 — Hierarchy and positioning of subagent activities
 
-- **参考设计**：C10 的子代理活动分组、摘要与下钻入口。
-- **Ling 现状**：现有 Timeline 展示模型投影 depth-1 child，保留 child 的 run/attempt/participant；locator 可展开 Agent、process、batch 的祖先路径；未创建第二个子 Timeline 虚拟器。
-- **具体差距**：主体已实现。需核对当前新状态是否能穿透父折叠、历史来源能否定位隐藏原子项；多代理看起来“都结束”不能替代 B05 的完成证据。
-- **修改方案**：沿用同一 display model、disclosure 和身份 rail。摘要仅表示真实任务/状态，完整 child 内容按需展开；父回复复制与计数不隐式合并私有子内容。根据实际缺陷补齐状态映射，不新增并排多份完整聊天。
-- **验收方式**：多个 child 中仅一个等待/失败时可定位到对应 child；展开状态跨 revision 保留；source 导航自动打开正确祖先且不跳到同名 sibling。子代理结束、父仍运行和父停止/子尚未排空分别正确显示。
+- **Reference Design**: Subagent activity grouping, summary and drill-down entry for C10.
+- **Ling Current Situation**: The existing Timeline display model projects depth-1 child, retaining the child's run/attempt/participant; the locator can expand the ancestor paths of Agent, process, and batch; the second child Timeline virtualizer has not been created.
+- **Specific Gap**: The subject has been implemented. It is necessary to check whether the current new state can penetrate the parent fold and whether the historical source can locate the hidden atomic item; multiple agents seem to be "all over" and cannot replace the completion evidence of B05.
+- **Modification**: Use the same display model, disclosure and identity rail. Summary only represents real tasks/status, full child content is expanded on demand; parent reply copy and count do not implicitly merge private child content. Complete the status mapping based on actual defects, and do not add multiple complete chats side by side.
+- **Acceptance method**: When only one of multiple children waits/fails, the corresponding child can be located; the expansion state is retained across revisions; the source navigation automatically opens the correct ancestor and does not jump to the sibling with the same name. Child agent ended, parent still running and parent stopped/child not yet drained are displayed correctly respectively.
 
-## B. 执行与恢复架构
+## B. Execution and recovery architecture
 
-### B01 — Ling 宿主与可替换 Agent 内核
+### B01 - Ling Host and Replaceable Agent Kernel
 
-- **参考设计**：C09 的 app-server 生命周期与 K01 的专用 Agent/runtime 接入，借鉴宿主与执行内核的职责分工。
-- **Ling 现状**：`runtime/runners.ts:21` 默认 runner 为 Pi；RunnerRegistry 有工具与恢复一致性门禁。当前分支也已有 Codex/Kimi/OpenClaw native 接入及部分真实验收，不能再写成“这些适配器都还没有实现”。生产组合是否开放仍受 profile、可信验证及平台门禁约束。
-- **具体差距**：主要是现有 native T7 与交付验收边界，见 `native-execution-engines-implementation-plan.md`。没有证据要求重建顶层 orchestrator 或替换默认内核。
-- **修改方案**：保留 Ling 对任务、审批、事实、恢复和产物的所有权。新 runner 通过现有 adapter/conformance 接口接入，无法保证的工具子集、system 指令或恢复能力应明确拒绝；不暗中回落到另一账号/引擎。
-- **验收方式**：Pi 与每个声明支持的 native 组合分别核对连接、指令/工具限制、事件投影、审批、取消与恢复；缺可信证据的组合保持不可用。源码、指定引擎候选、安装包和生产开放分别记录，接续原 T7，不用本表重置其进度。
+- **Reference Design**: C09's app-server life cycle and K01's dedicated Agent/runtime access, drawing on the division of responsibilities between the host and the execution kernel.
+- **Ling status**: `runtime/runners.ts:21` The default runner is Pi; RunnerRegistry has tools and restore consistency access control. The current branch also has Codex/Kimi/OpenClaw native access and some real experiments. It can no longer be written as "these adapters have not been implemented yet." Whether the production portfolio is open is still subject to profile, trusted verification and platform access control.
+- **Specific gap**: Mainly the existing native T7 and the delivery acceptance boundary, see `native-execution-engines-implementation-plan.md`. There is no requirement to rebuild the top orchestrator or replace the default kernel.
+- **Modification**: Retain Ling's ownership of tasks, approvals, facts, recoveries, and artifacts. New runners are accessed through existing adapter/conformance interfaces, and unguaranteed tool subsets, system commands, or recovery capabilities should be explicitly rejected; no implicit fallback to another account/engine is allowed.
+- **Acceptance method**: Pi checks the connection, command/tool restrictions, event projection, approval, cancellation and recovery with each declared native combination separately; combinations lacking credible evidence remain unavailable. The source code, designated engine candidate, installation package and production opening are recorded separately, continuing the original T7, and there is no need to reset its progress in this table.
 
-### B02 — 取消、超时与真实停止
+### B02 - Cancellation, Timeout and True Stop
 
-- **参考设计**：C09 的进程/lifecycle 分层，借鉴区分停止请求、进程事件和最终结算。
-- **Ling 现状**：`run-execution-supervision.ts:17` 为 Pi/native 共用 Attempt 时钟、心跳和 exact-fence 停止写入；run-shutdown-coordinator、host completion 及 active run stop 已有实现。审批暂停与委派树绝对截止采用不同语义。
-- **具体差距**：本轮未确认缺少取消状态机。现有 native 计划仍列有外部引擎停止及未知副作用边界；“客户端收到 abort”不能直接证明外部工作已停。
-- **修改方案**：沿用原 RequestStop→实际排空→持久结算链路。无法确认的远端效果保留 unknown/blocked；将当前来源明确投影到会话，不用 UI 动画或关闭窗口代替停止确认。
-- **验收方式**：空闲超时、硬超时、审批暂停、主动取消、工具子进程未退出、晚到成功回调及旧 Attempt 写回分别处理。旧 Attempt 不得覆盖新结果；取消的模型调用、工具和派生进程记录与实际状态一致。复用 `run-execution-supervision.test.mjs` 和 shutdown/原生验证记录。
+- **Reference Design**: C09's process/lifecycle layering, learn from the distinction between stop requests, process events and final settlement.
+- **Ling status**: `run-execution-supervision.ts:17` shares Attempt clock, heartbeat and exact-fence stop writing for Pi/native; run-shutdown-coordinator, host completion and active run stop have been implemented. Approval suspension and delegation tree absolute cutoff have different semantics.
+- **Specific Gap**: The lack of a cancellation state machine is not confirmed in this round. Existing native plans still list external engine stops and unknown side effect boundaries; "client received abort" does not directly prove that external work has stopped.
+- **Modification plan**: Use the original RequestStop→actual emptying→persistent settlement link. Unacknowledged remote effects remain unknown/blocked; project the current source explicitly to the session without UI animation or closing the window in lieu of stopping acknowledgment.
+- **Acceptance method**: idle timeout, hard timeout, approval suspension, active cancellation, tool sub-process not exiting, late success callback and old Attempt writeback are handled separately. Old attempts must not overwrite new results; canceled model calls, tools, and spawned processes are logged to match the actual state. Reuse `run-execution-supervision.test.mjs` and shutdown/native verification records.
 
-### B03 — 审批等待、一次授权与续接
+### B03 — Approval waiting, one-time authorization and renewal
 
-- **参考设计**：C10 的 approval/user-input 区分，以及 K03 的 elicitation/认证交互线索；确认问题与授予执行权限各自有明确语义。
-- **Ling 现状**：已有 durable approval checkpoint、Host continuation、命令规则和 Composer 决策入口；pending operation 的 authority epoch/字段续接也已有当前实现。页面权限选择仍有并行 WIP，不能当作已发布行为。
-- **具体差距**：不是新增一套审批中心。当前应核对多个 surface 的单一操作 owner、撤销/过期状态、重启后的批准消费及新权限 UI WIP 的实际联动。
-- **修改方案**：复用 checkpoint、policy snapshot、exact fence 与现有 Composer gate。允许一次只消费原操作；修改目录/参数后按既有规则重新绑定或拒绝；审批反馈与“需要补充信息”分别投影。
-- **验收方式**：批准/拒绝/过期/撤销、双击批准、重启前后批准、跨窗口同时操作和权限 ABA 变化；只补字段时原命令/owner 不变，旧授权不复活，副作用最多进入原有允许路径。复用既有有效证据，保存新的失败历史，不反复重跑已完成案例。
+- **Reference Design**: C10's approval/user-input distinction, and K03's elicitation/authentication interaction clues; confirming the problem and granting execution permissions each have clear semantics.
+- **Ling current situation**: Durable approval checkpoint, Host continuation, command rules and Composer decision entry are already available; authority epoch/field continuation of pending operation is also currently implemented. Page permission selections still have parallel WIP and cannot be treated as published actions.
+- **Specific Gap**: It is not a new set of approval centers. Currently, the single operation owner of multiple surfaces, the revocation/expiration status, the approved consumption after restart, and the actual linkage of the new permission UI WIP should be checked.
+- **Modification plan**: Reuse checkpoint, policy snapshot, exact fence and existing Composer gate. Only the original operation is allowed to be consumed at one time; the directory/parameters are modified and then rebind or rejected according to existing rules; approval feedback and "supplementary information required" are projected separately.
+- **Acceptance method**: approve/reject/expire/revoke, double-click approval, approval before and after restart, cross-window simultaneous operation and permission ABA changes; when only filling in fields, the original command/owner remains unchanged, the old authorization is not revived, and the side effects can only enter the original allowed path. Reuse existing valid evidence, save new failure history, and do not repeatedly rerun completed cases.
 
-### B04 — 崩溃恢复、持久队列与副作用对账
+### B04 - Crash Recovery, Persistent Queues and Side Effect Reconciliation
 
-- **参考设计**：C09/C11 的恢复读取与生命周期。将恢复建立在持久事实、当前所有权和可验证的执行结果上。
-- **Ling 现状**：`daemon-recovery-coordinator.ts:45` 按 durable continuation 与分页面发现恢复；`tool-execution/recovery.ts:22` 处理遗留工具执行，并通过文件前后 hash 判定 applied/not_applied/unknown；SQLite、lease、Attempt fence 已是权威。
-- **具体差距**：这些基础不是空白；剩余是 T13/H09 等原有联合验收和具体平台边界。当前 packaged acceptance 的完整组合验收仍不能由单个 checkpoint 或报告中的 green 推定。
-- **修改方案**：接续原恢复 barriers、claim/lease 与幂等规则；有已落库 tool_end 就从证据结算，只有 tool_start 且效果未知时阻塞，不自动再跑。保留失败记录、分页游标及分阶段启动，不迁入 Codex JSONL 双写方案。
-- **验收方式**：在工具开始前、作用后但结果未落库、tool_end 后但 Run 未结束、审批已批准未消费等窗口中断/重启；核对无重复副作用、无孤儿租约、旧回调被拒绝、恢复结果可重开。必须使用隔离工作区/副作用计数器，不能用真实用户任务盲重放做试验。
+- **Reference Design**: Recovery Read and Lifecycle for C09/C11. Base recovery on durable facts, current ownership, and verifiable execution results.
+- **Ling status**: `daemon-recovery-coordinator.ts:45` recovers by durable continuation and paging discovery; `tool-execution/recovery.ts:22` handles legacy tool execution and determines applied/not_applied/unknown through file hashes before and after; SQLite, lease, and Attempt fence are already authoritative.
+- **Specific gaps**: These foundations are not blank; the remainder are the original joint acceptance and specific platform boundaries such as T13/H09. Full combined acceptance of the current packaged acceptance is still not inferred from a single checkpoint or green in the report.
+- **Modification plan**: Continue the original recovery barriers, claim/lease and idempotent rules; if tool_end has been dropped, it will be settled from the evidence. If there is only tool_start and the effect is unknown, it will be blocked and will not run again automatically. Keep failure records, paging cursors and staged startup, and do not migrate the Codex JSONL dual-write solution.
+- **Acceptance method**: Interrupt/restart the window before the tool starts, after the function but the result has not been dropped, after tool_end but the run has not ended, the approval has been approved but not consumed, etc.; check that there are no repeated side effects, no orphan leases, old callbacks are rejected, and the recovery results can be reopened. Isolated workspaces/side-effect counters must be used, and experiments cannot be done with blind replays of real user tasks.
 
-### B05 — 子任务预算、required 汇合与父完成
+### B05 — Subtask budget, required convergence and parent completion
 
-- **参考设计**：C10 的多代理活动与执行结果分层；具体预算/汇合规则沿用 Ling 现有 Harness 合同。
-- **Ling 现状**：`delegations/completion-wait.ts:10` 明确 SDK 返回仅结束模型生产，父完成等待后代实际停止及 required 成功 sealed 结果；registry、预算、权限子集与恢复归属已有实现。
-- **具体差距**：不是只缺“多代理 UI”。目前需要补的是原计划的多 required、真实恢复和物理排空联合证据；不能把子代理消息说完成作为验收凭据。
-- **修改方案**：复用现有 budget reservation、completion evidence 和父子所有权；父结果仅由 Completion Gate 结算。统一会话中 pending/failed/unknown 的解释与定位，不新增第二个 scheduler 或用内存 Promise 代替持久证据。
-- **验收方式**：多个 required 中一个失败/未知、optional 失败、父取消时子仍运行、旧 child callback、预算不足和重启恢复；父成功必须满足真实 required 与排空条件。复用 `delegation-completion-wait.test.mjs`，结合实际小项目记录，保留原失败案例。
+- **Reference Design**: C10's multi-agent activities and execution results are layered; specific budget/convergence rules follow Ling's existing Harness contract.
+- **Ling Current Status**: `delegations/completion-wait.ts:10` Make it clear that the SDK returns only the end of model production, and the parent completes waiting for the descendant to actually stop and the required successful sealed result; registry, budget, permission subset and recovery attribution have been implemented.
+- **Specific Gap**: It's not just the "multi-agent UI" that's missing. What needs to be supplemented at present is the joint evidence of multiple requirements, real recovery and physical draining of the original plan; the completion of the sub-agent message cannot be used as an acceptance certificate.
+- **Modification scheme**: Reuse existing budget reservation, completion evidence, and parent-child ownership; parent results are only settled by Completion Gate. Unify the interpretation and positioning of pending/failed/unknown in the session, without adding a second scheduler or using memory Promise instead of persistent evidence.
+- **Acceptance method**: One of multiple required fails/unknown, optional fails, the child is still running when the parent is canceled, old child callback, insufficient budget and restart recovery; the success of the parent must meet the real required and emptying conditions. Reuse `delegation-completion-wait.test.mjs`, combine it with actual small project records, and retain the original failure cases.
 
-### B06 — 有界事件流、大输出与重连
+### B06 — Bounded event streams, large output and reconnection
 
-后继状态（2026-10-29）：有界 writer 已接入 Run、普通会话、频道和私聊入口，真实 HTTP 慢读/断线回归确认停止观察后不再写 socket，Run 继续唯一持久结算。尚未完成全仓 SSE 入口审计或新包重连组合验收。
+Subsequent status (2026-10-29): The bounded writer has been connected to Run, ordinary session, channel and private chat entrance. Real HTTP slow reading/disconnection regression confirms that the socket will no longer be written after stopping observation, and Run continues to be the only persistent settlement. The full repository SSE entrance audit or the new package reconnection combination acceptance has not yet been completed.
 
-- **参考设计**：C08 的分块/ACK 和 C11 的快照＋增量读取。借鉴流量有界、慢消费者不拖累执行、断线后可重建；协议按 Ling 的 SSE/RPC 实际边界实现。
-- **Ling 现状**：`shared/sse-stream-writer.ts:4` 已限制帧、缓冲和待发送条数，并有堵塞超时；`server/rpc-outbound.ts` 也有有界发送；大内容可走 artifact，remote projection 已有 outbox。HTTP drain 不等于远端用户已收到。
-- **具体差距**：未发现需要从零引入背压。尚需核对相关事件入口是否都复用有界 writer，以及断线后的快照/replay 是否覆盖最新事实；本轮不宣称已完成全入口审计。
-- **修改方案**：保留有界 writer 和持久 replay，修复实际绕过路径。大输出仅传 bounded preview/统计/source ref；不可重放的 UI 通知不作为唯一事实来源。仅在现有协议确有需求时增加分块，不整体照搬 Codex IPC。
-- **验收方式**：慢读/停止读取客户端、超大单条输出、连续事件、连接中断、事件重复及乱序；内存/队列不无界增长，重连无重复 owning row、无状态回退。分别验证 transport 已写入、持久结果已提交和客户端已恢复，不混作一次“已送达”。
+- **Reference Design**: Chunking/ACK for C08 and Snapshot + Incremental Read for C11. Drawing on the fact that traffic is bounded, slow consumers do not hinder execution, and can be rebuilt after disconnection; the protocol is implemented according to Ling's SSE/RPC actual boundaries.
+- **Ling current situation**: `shared/sse-stream-writer.ts:4` has limited the number of frames, buffers and items to be sent, and has a congestion timeout; `server/rpc-outbound.ts` also has bounded sending; large content can be moved artifacts, and remote projection has outbox. HTTP drain does not mean that the remote user has received it.
+- **Specific Gap**: No need to introduce backpressure from zero was found. It still needs to be checked whether all relevant event entries reuse bounded writers, and whether the snapshot/replay after disconnection covers the latest facts; this round does not claim to have completed the full entry audit.
+- **Modification**: Keep bounded writer and persistent replay, fix actual bypass path. Large outputs only pass bounded preview/stats/source ref; non-replayable UI notifications are not used as the sole source of truth. Only add blocks when there is a real need for existing protocols and do not copy the entire Codex IPC.
+- **Acceptance method**: Slow reading/stop reading client, oversized single output, continuous events, connection interruption, event duplication and disorder; memory/queue does not grow unbounded, reconnection does not duplicate owning row, no state rollback. Verify that the transport has been written, the persistent result has been committed, and the client has recovered separately, without confusing "delivered" once.
 
-### B07 — 启动、退出与可操作诊断
+### B07 - Startup, Exit and Operational Diagnostics
 
-- **参考设计**：C09 的生命周期管理与诊断、K01 本地窗口壳的重试/Reload/Restart。每种恢复动作应匹配实际故障层。
-- **Ling 现状**：`daemon-lifecycle.ts` 已管理 readiness、owned process、启动/关闭及资源身份；`startup-lifecycle.ts:35` 合并并发打开并在退出时使旧代失效。Startup diagnostics 已列入已实现路线，完整安装/平台证据仍由原计划负责。
-- **具体差距**：不是新增“诊断面板”。需要核对界面能否区分连接失败、引擎未就绪、服务身份不符和业务运行失败；本轮未测当前冷启动耗时，也不把已有面板存在等同于可诊断全部问题。
-- **修改方案**：沿现有诊断对象和生命周期输出恢复动作。重连、重载页面、重启自有 Daemon、修复引擎分别保留适用条件；不停止身份未知进程。日志保留 run/attempt/时间及脱敏错误，不暴露密钥或要求用户理解内部字段。
-- **验收方式**：首次启动、连接失败、端口被占、旧代晚回调、快速退出/重开、启动中退出；重复恢复不创建重复进程，退出后排空证据准确。复用 desktop lifecycle 测试与已有 diagnostics 计划，真实安装行为单列。
+- **Reference Design**: C09 life cycle management and diagnosis, K01 local window shell retry/Reload/Restart. Each recovery action should match the actual fault layer.
+- **Ling Status**: `daemon-lifecycle.ts` Managed readiness, owned process, startup/shutdown and resource identity; `startup-lifecycle.ts:35` merge concurrency turned on and invalidate old generation on exit. Startup diagnostics are listed as implemented routes, full installation/platform proof is still the responsibility of the original plan.
+- **Specific Gap**: It is not a new "diagnostic panel". It is necessary to check whether the interface can distinguish between connection failure, engine not ready, service identity incompatibility and business operation failure; this round has not measured the current cold start time, and does not equate the existence of existing panels with the ability to diagnose all problems.
+- **Modification scheme**: Output recovery actions along existing diagnostic objects and life cycles. Reconnection, reloading the page, restarting the own Daemon, and repairing the engine respectively retain the applicable conditions; the unknown identity process will not be stopped. Logs retain run/attempt/time and masked errors without exposing keys or requiring users to understand internal fields.
+- **Acceptance method**: First startup, connection failure, port occupation, old generation late callback, quick exit/restart, exit during startup; repeated recovery does not create duplicate processes, and the emptying evidence after exit is accurate. Reuse desktop lifecycle tests and existing diagnostics plans, with real installation behavior in separate columns.
 
-### B08 — 有条件的后台读取合并与并发调度（补充项）
+### B08 — Conditional background read merging and concurrent scheduling (supplementary)
 
-- **参考设计**：R03 的 `readThread` 仅在 scheduler 开启、不含 turns、background、source 为 thread_hydration、未显式禁止 coalesce、无单独 timeout、无 clientUserMessageId 时标为可共享；durable 非 shared 线程与其他 Host 的 background lookup 分支各有条件。重连使旧 hydration generation 失效并清理缓存；collab 补载用两个 worker，而不是对所有请求无条件 Promise.all。
-- **Ling 现状**：私聊 `use-teammate-private-timeline.ts:83–169` 已有单 owner 的串行读取、pending 合并、750ms 节流、终态紧急刷新和 Host observation epoch 校验；普通会话有 request/owner fencing 与历史分页。`packages/api-client/src/client.ts` 是公共请求入口，但本次定向阅读未确认跨消费者的“仅后台元数据”共享调度器。已有局部合并不能写成完全没有读取调度；尚未测出前台被预取拖慢。
-- **具体差距**：原 21 项没有单独覆盖跨消费者重复后台读取、子线程补载的并发上界与前后台排队时间。这是新增的测量/优化候选，不是已经证实的性能故障。无依据把 Codex 的 2/500 或 Ling 私聊的 750ms推广为全局常量。
-- **修改方案**：先按实际 endpoint/source/Host epoch 记录请求次数、并发、重复占比、排队及前台延迟。仅对证实重复且等价的只读后台元数据接入小范围 single-flight/有界队列；键须包括 Daemon 身份、workspace、surface/owner、参数、可见性与认证代际。前台读取、带独立超时/取消/消息归属的请求、历史正文页、mutation 和 SSE 不默认共享；某个订阅者取消不能取消其他 owner 的请求。切换工作区、权限变化、重连和卸载均失效旧代结果，沿用现有 observation/publication 门禁，不把缓存结果当执行权威。
-- **验收方式**：记录同构建条件下前后台请求数量、峰值并发、排队及响应分布；可合并元数据只发一次，参数/owner/epoch 不同不混用，失败后可重新读取。后台队列满时前台仍能进入；取消一个消费者不影响其他消费者；重连、权限 ABA 和快速切换后旧结果不能发布；子线程补载有界且无重复 owning row。只有实测改善且原读取/恢复回归通过才启用，未达到条件保留现有局部调度。
+- **Reference Design**: R03's `readThread` is only shareable when the scheduler is turned on, does not contain turns, background, source is thread_hydration, coalesce is not explicitly disabled, no separate timeout, and no clientUserMessageId time stamp; durable non-shared threads and background lookup branches of other Hosts have their own conditions. Reconnection invalidates the old hydration generation and clears the cache; collab reload uses two workers instead of unconditional Promise.all for all requests.
+- **Ling current situation**: Private chat `use-teammate-private-timeline.ts:83–169` has single owner serial reading, pending merging, 750ms throttling, final state emergency refresh and Host observation epoch verification; ordinary sessions have request/owner fencing and history paging. `packages/api-client/src/client.ts` is a public request entry, but this directed reading does not confirm the "backend metadata only" shared scheduler across consumers. Existing partial merges cannot be written without read scheduling at all; it has not been measured that the frontend is slowed down by prefetching.
+- **Specific Gap**: The original 21 items did not separately cover the concurrency upper bound of repeated background reads across consumers, sub-thread reloading, and front and back queuing times. This is a new measurement/optimization candidate and is not a confirmed performance glitch. There is no basis to promote Codex's 2/500 or Ling's private chat 750ms as global constants.
+- **Modification plan**: First record the number of requests, concurrency, repetition ratio, queuing and front-end delay according to the actual endpoint/source/Host epoch. Only access small-scale single-flight/bounded queues for proven duplicate and equivalent read-only background metadata; keys must include Daemon identity, workspace, surface/owner, parameters, visibility, and authentication generation. Foreground reads, requests with independent timeout/cancellation/message attribution, history text pages, mutations and SSE are not shared by default; cancellation of a subscriber cannot cancel requests of other owners. Switching workspaces, changing permissions, reconnecting and uninstalling will invalidate the old generation results. The existing observation/publication access control will be used, and the cached results will not be regarded as the execution authority.
+- **Acceptance method**: Record the number of front and back requests, peak concurrency, queuing and response distribution under the same construction conditions; the merged metadata is only sent once, and the parameters /owner/epoch are not mixed and can be read again after failure. The foreground can still enter when the background queue is full; canceling a consumer does not affect other consumers; old results cannot be released after reconnection, permission ABA and fast switching; sub-thread reloading is bounded and there is no duplicate owning row. It will be enabled only if the measured improvement is achieved and the original read/restore regression passes. If the conditions are not met, the existing local schedule will be retained.
 
-后继测量：已完成真实 Daemon＋SQLite＋loopback HTTP 的隔离合成负载，模型调用为 0，详见 [探针与实际数据](../../packages/daemon/experiments/read-scheduling/README.md)。四个后台消费者下，前台 median 为 6.11/5.81ms，只有前台为 2.86/2.48ms；没有隔离队列耗时，也未测真实 UI 重复需求，因此暂不引入全局共享。另已确认私聊 GET 会创建/获取 thread 并 flush governance notifications，不能作为纯元数据共享候选。
+Subsequent measurement: The isolated synthetic load of real Daemon+SQLite+loopback HTTP has been completed, and the model call is 0. For details, see [Probe and Actual Data](../../packages/daemon/experiments/read-scheduling/README.md). With four backend consumers, the frontend median is 6.11/5.81ms, and only the frontend is 2.86/2.48ms; there is no isolation queue time-consuming, and the real UI duplication requirements have not been measured, so global sharing is not introduced for the time being. It has also been confirmed that private chat GET will create/get threads and flush governance notifications, and cannot be a candidate for pure metadata sharing.
 
-## C. 扩展、原生能力与隔离
+## C. Extension, native capabilities and isolation
 
-### C01 — MCP 连接复用、配置失效与旧代排空
+### C01 - MCP connection reuse, configuration invalidation and old generation draining
 
-后继状态（2026-10-29）：独立连接池原型与真实 SDK stdio/HTTP 本地测量已完成，同代十次调用的连接数由十次降为一次。原型默认关闭；生产 broker 仍须满足 Host/auth/撤销与恢复合同后才能接入。
+Subsequent status (2026-10-29): Independent connection pool prototype and real SDK stdio/HTTP local measurement has been completed, and the number of connections for ten calls in the same generation has been reduced from ten to one. The prototype is turned off by default; the production broker must still meet the Host/auth/revocation and recovery contract before it can be connected.
 
-- **参考设计**：K03 的专用 MCP 宿主及重连线索、C09 的运行时生命周期。single-flight、连接分代和在途绑定是给 Ling 的具体方案，不宣称这些细节已经从 Claude 包中得到动态验证。
-- **Ling 现状**：`mcp/broker.ts:315` 的通用 withMcpClient 当前每次新建 Client、connect、执行后 finally close；已有 Host operation admission、实际发送复核、取消和有界关闭机制。
-- **具体差距**：通用入口缺少跨调用连接复用是明确结构事实；是否构成用户可感知的性能问题尚无本轮测量。简单把连接放到全局 Map 会破坏原来按调用绑定的 Host 权限与恢复语义。
-- **修改方案**：先记录 stdio/HTTP 的启动、握手、调用、认证、取消关闭耗时与连接数。制作独立复用原型，按 workspace/server/有效配置与凭据代际隔离，single-flight 建连、配置变化标脏、新代原子切换、旧代等待在途调用后关闭；每次调用仍有独立 admission、权限和结果校验。明确 Daemon 退出排空与闲置回收，不能让共享连接扩大某次 Attempt 的授权。
-- **验收方式**：同代连续调用能在既定保活窗口复用连接；更换配置/凭据/禁用服务后不再接纳旧代新调用；并发首次调用不重复建连；取消一个调用不误杀其他 owner。比较延迟、内存、失败率与清理成本；满足原 Host 执行证明之前只算原型，不启用生产复用。
+- **Reference Design**: K03's dedicated MCP host and reconnection thread, C09's runtime life cycle. Single-flight, connection generation, and in-transit binding are specific solutions for Ling, and there is no claim that these details have been dynamically verified from the Claude package.
+- **Ling Current Situation**: `mcp/broker.ts:315`'s general withMcpClient currently creates a new Client, connects, and finally closes after execution; it already has Host operation admission, actual sending review, cancellation, and bounded closing mechanisms.
+- **Specific Gap**: The lack of cross-call connection reuse of the universal entrance is a clear structural fact; whether it constitutes a user-perceivable performance problem has not yet been measured in this round. Simply putting the connection into the global Map will destroy the original Host permissions and recovery semantics bound by call.
+- **Modification plan**: First record stdio/HTTP startup, handshake, call, authentication, cancellation and shutdown time consuming and number of connections. Create an independent reusable prototype, isolate the workspace/server/valid configuration and credential generation, single-flight connection establishment, configuration change marking, new generation atomic switching, old generation waiting for in-flight calls and then closing; each call still has independent admission, permissions and result verification. Clarify that Daemon exits emptying and idle recycling, and cannot allow shared connections to expand the authorization of a certain Attempt.
+- **Acceptance method**: Continuous calls of the same generation can reuse connections within the established keep-alive window; new calls from the old generation will no longer be accepted after changing configurations/credentials/disabling services; concurrent first calls will not re-establish connections; canceling a call will not accidentally kill other owners. Compare latency, memory, failure rate and cleanup cost; only prototypes are counted until the original Host execution proof is met, and production reuse is not enabled.
 
-### C02 — MCP/Provider 的过期结果与认证生命周期
+### C02 - MCP/Provider Expiration Results and Certification Lifecycle
 
-- **参考设计**：C09 的配置/生命周期分工、K03 的 OAuth/认证回调线索。旧配置的异步结果不能覆盖新配置。
-- **Ling 现状**：`mcp/metadata-publication.ts:16` 有 durable admission、原子 commit 和 superseded 拒绝；`providers/check-publication.ts:14` 只发布已提交结果；`mcp/result-authority.ts:52` 校验 server/tools revision 与特定激活代际。
-- **具体差距**：不能再把“没有过期结果保护”列为当前缺口。通用 OAuth 全状态、回调与凭据轮换是否完整覆盖，本轮没有全量核查；静态出现 PKCE 字段也不证明整个流程正确。
-- **修改方案**：保留现有 request ticket 与事务提交；认证回调、工具目录更新和 C01 的新连接代际共用当前配置有效性校验。对实际未覆盖的认证状态补投影与恢复入口，不用 transport 成功冒充工具授权。
-- **验收方式**：请求 A 慢、配置 B 后 A 才返回；删除/禁用时结果返回；凭据轮换、认证取消、重复回调、过期回调和重启。状态/目录/事件不得回退，已提交但 live notification 失败仍可 replay。复用 metadata/provider publication 测试，真实认证仅在专用测试账号/服务范围验证。
+- **Reference Design**: C09 configuration/life cycle division of labor, K03 OAuth/authentication callback clues. Asynchronous results from the old configuration cannot overwrite the new configuration.
+- **Ling Current Status**: `mcp/metadata-publication.ts:16` has durable admission, atomic commit and superseded rejection; `providers/check-publication.ts:14` only publishes committed results; `mcp/result-authority.ts:52` verifies server/tools revision with specific activation generation.
+- **Specific Gap**: "No Expired Results Protection" can no longer be listed as a current gap. Whether the universal OAuth full status, callback and credential rotation are fully covered is not fully verified in this round; the static appearance of the PKCE field does not prove that the entire process is correct.
+- **Modification plan**: Retain the existing request ticket and transaction submission; verify the validity of the current configuration for authentication callbacks, tool directory updates, and new connection generations of C01. Supplement the projection and recovery entry for the authentication status that is not actually covered, and successfully impersonate the tool authorization without transport.
+- **Acceptance method**: Request A is slow and A returns after configuring B; results are returned when deleted/disabled; credential rotation, authentication cancellation, repeated callbacks, expiration callbacks and restarts. Status/catalog/events cannot be rolled back. Submitted but live notification fails can still be replayed. Reuse the metadata/provider publication test, and the real authentication is only verified in the dedicated test account/service scope.
 
-### C03 — 原生能力、IPC 来源与凭据
+### C03 - Native capabilities, IPC sources and credentials
 
-- **参考设计**：K01/K02 的专用原生桥和 C08 的能力端口。采用有限能力接口、明确来源与作用域；报告中“凭据绝不进入 JS”等结论不作为已证实前提。
-- **Ling 现状**：已有 Desktop bridge、Host capability、SecretResolver 与 Keychain 路径。`main/local-files/ipc.ts:37` 在请求进入、异步检查后及菜单动作时重复验证窗口/frame/文档来源，是可复用的实际模式。
-- **具体差距**：本轮只核对了代表性路径，未完成所有 IPC/凭据出口的安全审计，不能称“全部安全”或“全部缺少校验”。原生功能跨平台可用性仍有各自发布门禁。
-- **修改方案**：新能力按现有 typed bridge 注册，并对实际高权限路径核对 sender、scope、异步后身份与撤销。前端只持必要的能力句柄/secret ref；生产密钥解析留给现有 Host 路径。沿原计划修复找到的具体遗漏，避免新增一条绕过 Daemon 的原生执行入口。
-- **验收方式**：正确窗口可调用；iframe、其他窗口、导航后的旧 frame、撤销后晚到响应均被拒绝。敏感值不进入正文、快照、日志和导出；平台能力不支持时有明确状态。沿现有 local-files/desktop bridge 测试并补实际缺失路径。
+- **Reference Design**: Dedicated native bridge for K01/K02 and capability port for C08. Use limited capability interfaces and clarify sources and scopes; conclusions such as "credentials never enter JS" in the report are not proven premises.
+- **Ling Current Status**: Desktop bridge, Host capability, SecretResolver and Keychain paths are available. `main/local-files/ipc.ts:37` repeatedly verifies the window/frame/document source after request entry, asynchronous check and menu action, which is a reusable actual mode.
+- **Specific gaps**: This round only checked representative paths, and the security audit of all IPC/credential exports has not been completed. It cannot be called "all safe" or "all lack of verification". Cross-platform availability of native features remains gated by their respective releases.
+- **Modification plan**: The new capability is registered according to the existing typed bridge, and the sender, scope, asynchronous post-identity and revocation are checked against the actual high-privilege path. The frontend only holds the necessary capability handle/secret ref; production key resolution is left to the existing Host path. Fix the specific omissions found along the original plan to avoid adding a new native execution entry that bypasses the Daemon.
+- **Acceptance method**: The correct window can be called; iframes, other windows, old frames after navigation, and late responses after cancellation are all rejected. Sensitive values do not enter text, snapshots, logs, and exports; there is a clear status when platform capabilities are not supported. Test and fill in the actual missing paths along the existing local-files/desktop bridge.
 
-### C04 — Computer Use、PiP 与权限状态
+### C04 - Computer Use, PiP and Permission Status
 
-- **参考设计**：K02 的原生 computer-use 原语、C08 的预览媒体生命周期和能力隔离。具体产品交互需另行真实观察。
-- **Ling 现状**：已有 coordinator、typed bridge、PiP、provider permission、锁屏撤销及清理/恢复逻辑。`desktop-computer-use-picture-in-picture-implementation-plan.md` 和 bundled CUA 计划保留 signed/clean-host/macOS/Windows 门禁；10-26 hardening 文档还有状态、watchdog、错误分类等跟进内容，具体完成度须按代码核对。
-- **具体差距**：不是新增整套桌面控制。平台验收是明确待交付边界；hardening 文档写“待做”本身不能证明当前 coordinator 中不存在相应逻辑。本轮未启动控制或真实权限流程。
-- **修改方案**：接续既有设置、coordinator 和 hardening owner；先逐项查代码/测试再补实际缺失的状态、watchdog、错误映射。Hide/Close 只影响呈现，Stop 等待 Daemon 确认；锁屏/撤销后旧媒体与输入权都不能复活。
-- **验收方式**：授权拒绝/授予/撤销、锁屏、显示器变化、目标应用失去响应、driver 退出、旧帧晚到、反复开关 PiP。模拟帧/输入汇只能证明逻辑；真实 TCC、显示器、辅助技术和签名安装包证据另行完成，保留原 gate，不把原型测试洗成发布通过。
+- **Reference Design**: K02's native computer-use primitives, C08's preview media lifecycle and capability isolation. Specific product interactions require additional real observation.
+- **Ling Current Status**: Already have coordinator, typed bridge, PiP, provider permission, lock screen revocation and cleanup/restoration logic. `desktop-computer-use-picture-in-picture-implementation-plan.md` and bundled CUA plan to retain signed/clean-host/macOS/Windows access control; the 10-26 hardening document also has follow-up content such as status, watchdog, error classification, etc. The specific completion level must be checked according to the code.
+- **Specific Gap**: It is not a new set of desktop controls. Platform acceptance is to clarify the boundaries to be delivered; writing "to be done" in the hardening document itself cannot prove that the corresponding logic does not exist in the current coordinator. No control or real permissions processes were initiated this round.
+- **Modification plan**: Continue the existing settings, coordinator and hardening owner; first check the code/test item by item and then fill in the actual missing status, watchdog, and error mapping. Hide/Close only affects the presentation, Stop waits for Daemon confirmation; old media and input rights cannot be revived after locking/revoking.
+- **Acceptance methods**: Authorization denied/granted/revoked, screen lock, display change, target application unresponsive, driver exit, old frames arriving late, turning PiP on and off repeatedly. The simulation frame/input sink can only prove the logic; the evidence of the real TCC, display, auxiliary technology and signed installation package will be completed separately, the original gate will be retained, and the prototype test will not be washed into a release pass.
 
-### C05 — 隔离执行后端与 VM 原型
+### C05 - Isolate execution backend and VM prototype
 
-后继状态（2026-10-29）：已完成两次真实 Virtualization.framework 最小 RAM guest 实验，覆盖受限读写、产物导出、正常停止和取消后实际停止。当前生产路径仍未接入 VM；网络策略、生产 RPC 和恢复边界不能从该原型推定通过。
+Subsequent status (2026-10-29): Two real Virtualization.framework minimum RAM guest experiments have been completed, covering restricted read and write, product export, normal stop, and actual stop after cancellation. The current production path is still not connected to the VM; network policies, production RPCs, and recovery boundaries are not presumed passable from this prototype.
 
-- **参考设计**：K02 的 Virtualization.framework、guest RPC、挂载与网络相关符号，以及 C12 的沙盒策略集中管理。宿主代理/证书符号不能直接证明所有流量都被审计。
-- **Ling 现状**：`runtime/sandbox/native-process-launch.ts:23` 的这一原生执行边界在 darwin 使用 sandbox-exec 并限制路径/网络；不能据此外推所有 runner/平台。当前核对的标准执行路径未显示 Cowork 式 VM 后端，也没有 VM 的新实机证据。
-- **具体差距**：VM 级客体隔离是可新增的架构能力，需要明确平台支持、资源成本及挂载/网络/恢复合同；它不是“现有进程沙盒还没写”的同义词。
-- **修改方案**：先做独立、默认关闭的最小执行后端原型：单任务、只读挂载、显式可写输出目录、默认禁网、Host RPC、取消/退出和产物导出；继续由现有 Run/Attempt/Broker 管权限和结果。首个原型不注入真实 SSH 私钥/用户 cookie，不引入 CA/EDR 等扩展。完成证据后再决定生产接入及后续功能。
-- **验收方式**：客体读不到未挂载 canary，越界写入失败；只允许指定输出回收；禁网与允许列表实际生效；取消/崩溃后客体及挂载排空，无旧任务复活。测冷启动、内存/磁盘和工具兼容性，与现有执行后端比较；保存平台、镜像/代码版本和限制，不预设性能提升。
+- **Reference Design**: Centralized management of K02's Virtualization.framework, guest RPC, mounting and network-related symbols, and C12's sandbox policy. Hosting agent/certificate notation does not directly prove that all traffic is audited.
+- **Ling Status**: This native execution boundary of `runtime/sandbox/native-process-launch.ts:23` in darwin uses sandbox-exec and restricts paths/networks; it cannot be extrapolated to all runners/platforms. The standard execution paths currently checked do not show a Cowork-style VM backend, and there is no evidence of new live machines for the VM.
+- **Specific Gap**: VM-level object isolation is an architectural capability that can be added and requires clear platform support, resource costs, and mount/network/recovery contracts; it is not synonymous with "the existing process sandbox has not been written yet".
+- **Modification plan**: First make a minimal execution backend prototype that is independent and closed by default: single task, read-only mounting, explicitly writable output directory, network ban by default, Host RPC, cancel/exit and product export; continue to let the existing Run/Attempt/Broker manage permissions and results. The first prototype does not inject real SSH private keys/user cookies, and does not introduce extensions such as CA/EDR. After completing the evidence, the production access and subsequent functions will be decided.
+- **Acceptance method**: The object cannot read the unmounted canary, and out-of-bounds writing fails; only specified output recycling is allowed; network ban and allow list actually take effect; the object and mount are emptied after cancellation/crash, and no old tasks are resurrected. Tests cold boot, memory/disk, and tool compatibility and compares to existing execution backends; saves platform, image/code versions, and limitations, without preset performance improvements.
 
-### C06 — 桌面壳、首屏快照与定制 Electron 研究
+### C06 — Desktop Shell, First Screen Snapshot and Customized Electron Research
 
-后继状态（2026-10-29）：同一真实 macOS QA 包首次新 profile 与同 profile 重开，module→window loaded 分别为 32,026 / 24,134 ms，资源准备占 31,335 / 23,448 ms。样本与全套测试负载重叠，不构成受控性能对比；首帧、可输入和 RSS 未测。阶段证据见实施检查点，尚无更换 Electron 或跳过资源校验的依据。
+Subsequent status (2026-10-29): The same real macOS QA package reopens the new profile and the same profile for the first time, module→window loaded is 32,026 / 24,134 ms respectively, and resource preparation takes 31,335 / 23,448 ms. Samples overlap with the full set of test loads and do not constitute a controlled performance comparison; first frame, inputable, and RSS are not measured. The stage evidence is shown in the implementation checkpoint. There is no basis for replacing Electron or skipping resource verification.
 
-- **参考设计**：C08 的首屏 bootstrap、主题初始化、共享对象增量及专用 worker；C12 的定制运行时线索。包结构证明技术存在，不证明 Ling 采用后必然更快。
-- **Ling 现状**：共享 Web UI＋Electron 壳＋Daemon 已是当前形态，启动/退出 owner 已存在；主题持久化、diagnostics、native worker 也各有实现/计划。本轮未做冷启动性能 trace，也未证明标准 Electron 是当前瓶颈。
-- **具体差距**：当前可确认的是缺少本轮针对该候选的性能证据，不能把“没有定制 Chromium”直接列成产品缺陷。主题闪变、空侧栏、主进程阻塞均需真实复现后才成立。
-- **修改方案**：先测进程启动→首帧→首屏数据→可输入各阶段，核对现有主题/bootstrap 与 worker 边界。只对实测瓶颈做最小优化；同步首屏数据仅限极小、必要、无 I/O 的内容，不迁入同步 DB/网络请求。若仍有标准 Electron 无法满足的具体能力，再做隔离的底层原型，单列长期升级、签名和维护成本。
-- **验收方式**：同机同构建条件对比冷/热启动、主题首帧、已有历史首屏和可输入时刻；同时确认主进程响应、退出、macOS/Windows 行为无回归。底层原型必须展示可复现收益和升级可维护性，不能只以“能编译”决定替换。
+- **Reference Design**: First-screen bootstrap, theme initialization, shared object increment, and dedicated workers for C08; custom runtime cues for C12. The package structure proves that the technology exists, but does not prove that Ling will necessarily be faster after adopting it.
+- **Ling Current Situation**: Shared Web UI + Electron shell + Daemon is already in its current form, and the startup/exit owner already exists; theme persistence, diagnostics, and native workers also have their own implementations/plans. There is no cold start performance trace in this round, nor does it prove that standard Electron is the current bottleneck.
+- **Specific Gap**: What can currently be confirmed is the lack of performance evidence for this candidate in this round, and "no customized Chromium" cannot be directly listed as a product defect. Theme flickering, empty sidebar, and main process blocking all need to be truly reproduced before they can be established.
+- **Modification plan**: First test the process startup → first frame → first screen data → you can enter each stage and check the existing theme/bootstrap and worker boundaries. Only minimal optimization is performed on measured bottlenecks; synchronized first-screen data is limited to minimal, necessary, and I/O-free content, and synchronized DB/network requests are not moved in. If there are still specific capabilities that cannot be satisfied by standard Electron, then make an isolated underlying prototype and list the long-term upgrade, signature and maintenance costs separately.
+- **Acceptance method**: Compare cold/hot start, theme first frame, existing historical first screen and input time on the same machine and under the same build conditions; at the same time, confirm that the main process responds, exits, and macOS/Windows behavior has no regression. The underlying prototype must demonstrate reproducible benefits and upgrade maintainability, and cannot be replaced with a "can compile" decision.
 
-## 执行与交付记录方式
+## Execution and Delivery Record Method
 
-每项执行时追加到原 owning plan 或本项的独立证据文件：`ID → 本次精确源码/构建 → 改动 → 验证 → 结果 → 未完成项`。本表保持为快照对照，不承载新一份长期进度账。
+Each execution is appended to the original owning plan or the independent evidence file of this item: `ID → 本次精确源码/构建 → 改动 → 验证 → 结果 → 未完成项`. This table remains a snapshot comparison and does not carry a new long-term progress account.
 
-1. **新增能力**：A03、A06 先按现有组件/存储边界拆为小改动；A07 只有在实际路径或重挂载差异成立时改动。
-2. **已有能力收口**：A/B 组先读取既有证据，仅补未覆盖的场景或修复新复现问题。文档的旧状态、截图标题或单个状态字符串都不足以重开已完成工作。
-3. **架构候选**：C01/C05/C06 先测量或原型；代码存在、原型通过、生产启用和平台发布分别记录。不会因“借鉴”自动更换执行内核、存储权威、用户凭据或运行环境。
-4. **UI/真实执行证据**：记录实际 surface、工作区、thread/run/attempt、构建与场景，必要时保存截图/语义状态/脱敏日志。fixture、真实模型、历史重开和实际平台安装各自标注，不能互相代替。
-5. **完成定义**：明确具体行为已实现且对应验收满足；源码修改、测试通过、PR、合并、安装和发布分别报告。本文没有把任何新修改或新验收标为完成。
+1. **New capabilities**: A03 and A06 are first split into small changes according to existing component/storage boundaries; A07 can only be changed when the actual path or remount difference is established.
+2. **Ability to close up**: Group A/B will read the existing evidence first and only fill in the uncovered scenes or fix new recurring problems. Neither the document's old status, nor the screenshot title, nor a single status string are sufficient to reopen completed work.
+3. **Architecture Candidate**: C01/C05/C06 Measure or prototype first; code existence, prototype passing, production enablement and platform release are recorded separately. There will be no automatic replacement of the execution core, storage authority, user credentials or operating environment due to "borrowing".
+4. **UI/Real Execution Evidence**: Record the actual surface, workspace, thread/run/attempt, build and scene, and save screenshots/semantic status/desensitization logs if necessary. Fixtures, real models, historical restarts, and actual platform installations are marked separately and cannot replace each other.
+5. **Definition of completion**: It is clear that the specific behavior has been implemented and the corresponding acceptance is met; source code modification, test passing, PR, merge, installation and release are reported separately. This article does not mark any new revisions or new acceptances as complete.
 
-## 现有权威文档入口
+## Entrance to existing authoritative documents
 
-- [实现状态索引](../design/governance/implementation-status.md)
-- [会话 surface 契约](../design/conversation/conversation-surface-contract.md)
-- [会话视觉契约](../design/conversation/conversation-codex-parity-visual-spec.md)
-- [回复与文件归属](../design/conversation/conversation-turn-response-ownership.md)
-- [过程折叠](../design/conversation/conversation-turn-process-disclosure.md)
-- [P2 会话体验计划](../design/governance/five-point-optimization-implementation-plan.md)
+- [Implementation status index](../design/governance/implementation-status.md)
+- [Session surface contract](../design/conversation/conversation-surface-contract.md)
+- [Conversational Visual Contract](../design/conversation/conversation-codex-parity-visual-spec.md)
+- [Reply and File Attribution](../design/conversation/conversation-turn-response-ownership.md)
+- [Process Folding](../design/conversation/conversation-turn-process-disclosure.md)
+- [P2 session experience plan](../design/governance/five-point-optimization-implementation-plan.md)
 - [Evaluation gap closure plan](../design/platform/plans/evaluation-gap-closure-plan.md)
 - [Runtime Supervisor](../design/platform/runtime-supervisor.md)
-- [原生执行引擎计划](../design/integrations/plans/native-execution-engines-implementation-plan.md)
-- [已有竞品差距路线](../design/governance/ux-gap-roadmap.md)
-- [Computer Use 加固](../design/governance/ux-gap-roadmap-06-computer-use-hardening.md)
-- [PiP 平台验收](../design/clients/plans/desktop-computer-use-picture-in-picture-implementation-plan.md)
-- [内置 CUA 平台验收](../design/integrations/plans/cua-driver-bundled-embedded-implementation-plan.md)
+- [Native execution engine plan](../design/integrations/plans/native-execution-engines-implementation-plan.md)
+- [Existing competitive product gap route](../design/governance/ux-gap-roadmap.md)
+- [Computer Use Reinforcement](../design/governance/ux-gap-roadmap-06-computer-use-hardening.md)
+- [PiP platform acceptance](../design/clients/plans/desktop-computer-use-picture-in-picture-implementation-plan.md)
+- [Built-in CUA platform acceptance](../design/integrations/plans/cua-driver-bundled-embedded-implementation-plan.md)

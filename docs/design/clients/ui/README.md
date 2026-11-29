@@ -17,15 +17,15 @@ open for development or native acceptance:
   product contracts.
 
 Web verified does not mean Desktop release-ready. Native status is determined only by the
-[Desktop release checklist](release/01-Desktop跨平台发布验收清单.md).
+[Desktop release checklist](release/01-desktop-cross-platform-release-acceptance-checklist.md).
 
 ## Reading Order
 
-1. [UI2 Product Contract](00-UI2.0整体升级方案.md)
-2. [UI2 Acceptance Specification](03-UI2.0验收总规范.md)
-3. [Visual Language](foundations/01-视觉语言与设计原则.md)
-4. [Design Tokens And Themes](foundations/02-Design-Tokens与主题.md)
-5. [Shared UI Architecture](architecture/01-ui-react共享包架构.md)
+1. [UI2 Product Contract](00-ui-overall-upgrade-plan.md)
+2. [UI2 Acceptance Specification](03-ui-acceptance-standard.md)
+3. [Visual Language](foundations/01-visual-language-and-design-principles.md)
+4. [Design Tokens And Themes](foundations/02-design-tokens-and-themes.md)
+5. [Shared UI Architecture](architecture/01-react-shared-package-architecture.md)
 6. [Shared Component, Theme, And New-Module Adaptation Contract](../component-theme-presentation.md)
 7. The contract for the current page or module. Every new module must specify shared
    component reuse, appearance parameters, background-surface policy, and theme acceptance.

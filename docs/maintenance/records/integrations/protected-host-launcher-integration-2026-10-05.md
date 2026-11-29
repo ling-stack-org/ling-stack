@@ -118,11 +118,11 @@ Core两个 producer 必须用依赖倒置的原 hook 接线，不反向 import D
 - Daemon构建 `office-original-entry-hooks-20261005-02.build.log`：实际工具 terminal exit0。01失败是SDK onmessage签名，原日志保留；已按当前SDK单参数透传，原start用Reflect.apply。
 - focused `office-original-entry-hooks-20261005-02.focused.log`：**26/26 exit0**，其中真实SQLite/Tracker14、manual UI2、source-hooks staged8+parent1+portable1。fail/cancel/skip/todo0，2681个Core dist/Daemon source/dist/test输入前后SHA一致。
 - source-hooks使用观察到的mock spawn，仅验证原入口/拒绝发生位置，不是新kernel/profile/descendants proof。manual terminal另有真实shell执行；目录选择器不打开dialog。
-- 五个存在的相邻源测试实际 **87/87 exit0**；原命令还含一个不存在的restricted-command-runtime测试名，被Node忽略，所以不宣称这个不存在套件已执行。正确restricted dispatch及input-post-spawn-failure另外实际 **6/6 exit0**。前后manifest一致，最终2681个输入check exit0。
+- 五个存在的相邻源测试实际 **87/87 exit0**；原命令还含一个不存在的restricted-command-runtime测试名，被Node忽略，所以不宣称这个不存在套件已执行。正确restricted dispatch及input-post-spawn-failure另外实际**6/6 exit0**。前后manifest一致，最终2681个输入check exit0。
 - Tracker首轮3/14是新测试 matcher 漏完整领域前缀，01日志保留；改为精确Core/Tracker/Group三域code，不变更拒绝语义，14项在上述fresh组合通过。
-- 新Git/file-open六entry切片：Root Daemon tsc **exit0**；`office-git-file-entry-hooks-20261005-01.focused.log` **11/11 exit0**，fail/cancel/skip/todo0，完整Core dist/Daemon source/dist/test before/after SHA manifest匹配。Git8 children+parent、file UI2，均以原公共caller触达；mock producer只证明physical前门位置、catch语义与raw UI分类，不证明真实Git/probe保护域或descendants。
+- 新Git/file-open六entry切片：Root Daemon tsc **exit0**；`office-git-file-entry-hooks-20261005-01.focused.log`**11/11 exit0**，fail/cancel/skip/todo0，完整Core dist/Daemon source/dist/test before/after SHA manifest匹配。Git8 children+parent、file UI2，均以原公共caller触达；mock producer只证明physical前门位置、catch语义与raw UI分类，不证明真实Git/probe保护域或descendants。
 - 同一输入下四个存在的相邻文件（channel-workspace、host-capability-input、workspace-change-recovery、workspace-file-open-icons）实际 **241/241 exit0**，fail/cancel/skip/todo0；日志 `office-git-file-entry-hooks-20261005-01.adjacent.log`，结束后完整输入 `shasum -c` exit0。
-- Icon默认producer切片：旧dist的公开loader在active stage仍进入原mock exec，mdfind路径3次、plutil路径2次，两个placement断言真RED；原Node24工具收据保留，缺export的4个临时skip未计为通过，最终test已全部移除该skip。Root Node22 fresh Daemon build **exit0**，最终 **11/11** 和四相邻 **237/237 exit0**，fail/cancel/skip/todo0；完整 **3244** Core/Daemon source/dist/test before/after及final check一致。日志 `office-icon-source-hooks-20261005-01.{red,focused,adjacent}.log` 及build receipt。私有original refusal对象+私有defaultRuntime身份重抛，普通工具错误保持旧fallback；public sips late-attach只证明其原finally真实mkdtemp/rm与unknown保留，不证明前序Supervisor保护域。
+- Icon默认producer切片：旧dist的公开loader在active stage仍进入原mock exec，mdfind路径3次、plutil路径2次，两个placement断言真RED；原Node24工具收据保留，缺export的4个临时skip未计为通过，最终test已全部移除该skip。Root Node22 fresh Daemon build **exit0**，最终**11/11** 和四相邻**237/237 exit0**，fail/cancel/skip/todo0；完整**3244** Core/Daemon source/dist/test before/after及final check一致。日志 `office-icon-source-hooks-20261005-01.{red,focused,adjacent}.log` 及build receipt。私有original refusal对象+私有defaultRuntime身份重抛，普通工具错误保持旧fallback；public sips late-attach只证明其原finally真实mkdtemp/rm与unknown保留，不证明前序Supervisor保护域。
 - 实际无stage公开loader读取本机VS Code应用图标，原plutil/sips及Promise适配器未替换，返回真实3479-byte PNG并验证cache返回同一对象，Node22 **exit0**、simulation=false。日志 `office-icon-source-hooks-20261005-02.actual-installed.log`；不是GUI/packaged/kernel/descendants验收。01实际运行有exec observer丢失custom promisify适配器，作为有扰动的诊断保留，不用作未改生产语义的验收证据。独立审查最终source SHA一致，无新增confirmed finding。静态manifest依旧空sentinel，未认证profile的unknown不清零。
 
 ## 后续固定顺序与不可省略的生命周期门槛
@@ -143,7 +143,7 @@ final source/normalizer/unified-exec 冻结输入只读审查无新 confirmed fi
 factory 缺口已闭合。Daemon 全套已 terminal **3121/3123、exit1**：原 genuine nested writer
 正例仍失败，另有审批恢复 QA fan-in 超时，窄同输入 **0/1 exit1**。隔离诊断确认旧
 正向 fixture 缺生产必备 teammateId/delegatedRequirement；只补 canonical step 来源后
-原窄 **1/1**、完整 workflow evidence **72/72 exit0**，不加长等待/不放宽 gate/fan-in/不跳过。
+原窄 **1/1**、完整 workflow evidence**72/72 exit0**，不加长等待/不放宽 gate/fan-in/不跳过。
 3264项最终 before/after cmp 和 SHA check 均 exit0；fixture随后变更是新输入，不能借旧full标绿；日志统一为
 `output/e6-20260928/unified-raw-source-20261006-{01,02}.*`。这些源码/SQLite 回归不是
 kernel/profile/descendant/packaged 认证，固定 manifest 仍空、U gate 不开放。
@@ -173,8 +173,8 @@ kernel/profile/descendant/packaged 认证，固定 manifest 仍空、U gate 不�
 原inactive-first/active-second拒绝不能污染前registry；两个顺序的回归在关闭原stage后对原两个
 registry重新register/close，不reset或重建。prebinding或已进入的history不因后来成功而清零。
 Root Core/Daemon fresh构建均exit0；Core原相邻32/32、新source suite03 **30/30 exit0**、
-Core full **2251/2251 exit0**、Daemon十一相邻 **216/216 exit0**，fail/cancel/skip/todo0。
-原 prebridge **13/30 exit1** 保留；fresh02 **27/30 exit1** 中两child的递归Node runner环境
+Core full **2251/2251 exit0**、Daemon十一相邻**216/216 exit0**，fail/cancel/skip/todo0。
+原 prebridge **13/30 exit1** 保留；fresh02**27/30 exit1** 中两child的递归Node runner环境
 已独立诊断，删除子env `NODE_TEST_CONTEXT` 后固定TAP/真实执行统计，未削弱安全断言。
 这不是17个独立产品缺陷或kernel测试。final03 Daemon full **3152/3153 exit1**，唯一原Office
 nested writer正例仍失败（731行），未删/skip/改为blocked；3271项before/after cmp与finalcheck
@@ -194,8 +194,7 @@ Error均撤旧标签；原native Promise的identity保留，ordinary thenable ge
 Root旧dist public suite **3/27 exit1**，明确四keychain/codesign active stage仍进入原observer；
 其余连带/缺export不宣称独立缺陷。apply后的build02 exit0、focused **49/51 exit1**：
 27source通过，额外通知抛旧Error反例失败。Root仅把通知纳入原producertry/catch，不清sticky；
-fresh build03 exit0，最终三套 **81/81 exit0**（27source/24inventory/30Core hooks）与十一相邻
-**218/218 exit0**，fail/cancel/skip/todo0。完整3273项before/after cmp/final SHA check exit0，
+fresh build03 exit0，最终三套 **81/81 exit0**（27source/24inventory/30Core hooks）与十一相邻**218/218 exit0**，fail/cancel/skip/todo0。完整3273项before/after cmp/final SHA check exit0，
 actual delta独立审查无新confirmedfinding。证据 `bootstrap-original-hooks-20261006-{01,02,03}.*`。
 旧full **3152/3153** 为新Keychain/codesign前快照；未跑此增量下的新全仓/GUI验收。
 这里所有security/codesign均为原producer observer，没有读真实keychain或运行真实签名工具，
@@ -211,7 +210,7 @@ bootstrap 才走固定 sandbox-exec/codesign profile，注入 dependencies/custo
 
 Root apply 与 fresh Daemon build01 exit0。实际已安装 QA Electron44.1.1/Node24.19.0
 加载最新 dist，无 dependencies override 的 public bootstrap，经新 profile 验签成功
-exit0。bootstrap/inventory 相邻 **51/51**、packaged/native/staging **67/67 exit0**，
+exit0。bootstrap/inventory 相邻 **51/51**、packaged/native/staging**67/67 exit0**，
 fail/cancel/skip/todo0；五个候选源码/dist/patch 输入 SHA 检查一致。证据：
 `output/e6-20260928/packaged-codesign-host-profile-20261006-01.*`。
 

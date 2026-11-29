@@ -1,4 +1,4 @@
-# Ling 框架补强实现计划书
+# Ling framework enhancement implementation plan
 
 Status: F1/F2 merged in PR #653 (`47afcc47`); F3-A/F4-01, F3-B admission evidence, F3-02 review-only preflight, and Host readiness entered main at `edb820f0` (PR #690), with `main@5dc138493` including the later CI merge; F5-01 contract preflight, F5-02 Host observation and F5-03 admission planning are on the integration baseline; ordinary-graph F5 execution is implemented on `codex/automations-p2-completion` and tracked in [PR #732](https://github.com/ling-stack-org/ling-stack/pull/732); F3-B real trial remains blocked and installed/live acceptance remains separate
 Owner: Ling framework maintainers; one integration owner per implementation batch
@@ -7,237 +7,231 @@ Document type: implementation plan / acceptance checklist
 Canonical replacement: none; retain while material work remains unfinished
 Code and test anchors: sections 7 and 9; live evidence is read-only, Host readiness is review-only, and no real task or GUI acceptance is claimed
 
-设计依据：[总体设计](../ling-framework-complementary-design.md)、[详细设计](../ling-framework-complementary-detailed-design.md)。
+Design basis: [Overall design](../ling-framework-complementary-design.md), [Detailed design](../ling-framework-complementary-detailed-design.md).
 
-## 1. 交付结论
+## 1. Deliver conclusion
 
-按“离线评测与报告 + SDK 独立消费”先实施，再接真实执行和诊断。不要等待另一会话完成所有未来功能，也不要抢先改它正在拥有的安全并发、隔离执行、合并和恢复文件。
+According to "Offline evaluation and reporting + SDK independent consumption", implement it first, and then proceed to actual execution and diagnosis. Don't wait for another session to complete all future functions, and don't preemptively change the safe concurrency, isolated execution, merge, and recovery files it is holding.
 
-用户确认开始后，F1/F2 已在独立工作区实现并合并到主线，合并提交为 `47afcc47b9063cd7a402a81cf1088caa695f3638`。F3-A/F4-01、F3-B 准入证据前置、F3-02 和 Host readiness 已进入 `main@edb820f0`，包含 #676、#685、#684、#688、#689 和 #690 的已合并增量；当前交付分支已整合 `origin/main@27a9ccb23`，包含后续主线更新。默认不产生付费模型请求，不启动生产 daemon、不修改共享数据库，不开放真实 F3-B 试点。实际证据见第 9 节。
+After the user confirmed the start, F1/F2 has been implemented in the independent workspace and merged into the mainline, and the merge commit is `47afcc47b9063cd7a402a81cf1088caa695f3638`. F3-A/F4-01, F3-B admission proof prefix, F3-02, and Host readiness have entered `main@edb820f0`, containing merged increments of #676, #685, #684, #688, #689, and #690; the current delivery branch has been integrated into `origin/main@27a9ccb23`, containing subsequent mainline updates. By default, paid model requests are not generated, production daemons are not started, shared databases are not modified, and real F3-B pilots are not opened. See Section 9 for actual evidence.
 
-| 里程碑 | 内容 | 当前状态 | 进入条件 |
+| Milestone | Content | Current Status | Entry Conditions |
 | --- | --- | --- | --- |
-| F0 | 三份设计与实施文档 | 已编写；文档检查通过 | 无代码执行依赖 |
-| F1 | 固定校准任务、预检、正反校准、离线报告 | 已实现；47 项离线/CLI 测试与实际校准通过 | 不构成真实代码任务验收 |
-| F2 | 真实包审计、仓外 consumer、支持矩阵 | 已实现；17 项边界测试及修复后的真实四包消费通过 | macOS arm64 本地及 Linux x64 托管分别有 19 组 runtime 与两个类型格；Windows SDK 未验证 |
-| F3-A | Run 证据适配与 fixture 回归 | fixture 适配及只读 Host 来源适配已实现；仍不代表真实评测通过 | F1 格式稳定、来源接口可核实 |
-| F3-B | 准入证据前置、普通 Run 真实试点及后续并发对比 | 准入证据前置已实现；真实试点仍 BLOCKED | 对应安全/隔离/恢复验收、可信验证、试点预算 |
-| F4 | 已有 evaluation 诊断的只读消费 | F4-01 已实现分页报告；未改生产者 | F1 报告稳定、已有诊断合同可用 |
-| F5 | 节点重跑合同、观察与提交 | F5-01/02/03 保留只读前置；R1/R2 已实现普通物化图的原子提交、后继工作流、下游失效、成功产物复用及现有 Host 调度；目标分支进一步接入 durable intent/approval/target、容量准入、一次性 dispatch、exact-fence stop、Pi receipt recovery 和 unknown-outcome 保留，本地脚本 Provider 链路与两进程重启回归通过 | `codex/automations-p2-completion` 的代码交付由 PR #732 记录；真实 Provider/Runner stop confirmation、A17/A18、平台和发布验收另行完成，模板编译、参与者/intent authority、delegated/safety/isolation profiles fail closed |
+| F0 | Three design and implementation documents | Written; document inspection passed | No code execution dependencies |
+| F1 | Fixed calibration tasks, pre-check, forward and reverse calibration, offline reporting | Implemented; 47 offline/CLI tests and actual calibration passed | Does not constitute acceptance of real code tasks |
+| F2 | Real package audit, out-of-repository consumer, support matrix | Implemented; 17 boundary tests and the repaired real four-pack consumption passed | macOS arm64 local and Linux x64 hosting have 19 groups of runtimes and two type grids respectively; Windows SDK has not been verified |
+| F3-A | Run evidence adaptation and fixture regression | Fixture adaptation and read-only Host source adaptation have been implemented; it still does not mean that the real evaluation has been passed | F1 format is stable and the source interface can be verified |
+| F3-B | Pre-positioning of access evidence, normal run real pilot and subsequent concurrent comparison | Pre-positioning of access evidence has been achieved; real pilot is still BLOCKED | Corresponding security/isolation/recovery acceptance, trustworthy verification, pilot budget |
+| F4 | Read-only consumption of existing evaluation diagnostics | F4-01 Paginated reports have been implemented; the producer has not been changed | F1 reports are stable and existing diagnostic contracts are available |
+| F5 | Node rerun contract, observation and submission | F5-01/02/03 retains read-only frontend; R1/R2 has implemented atomic submission of ordinary materialized graphs, subsequent workflow, downstream failure, successful product reuse and existing Host scheduling; the target branch is further connected to durable intent/approval/target, capacity admission, one-time dispatch, exact-fence stop, Pi recovery and unknown-outcome are retained, and the local script Provider link and two-process restart return pass | Code delivery of `codex/automations-p2-completion` is documented by PR #732; real Provider/Runner stop confirmation, A17/A18, platform and release acceptance are completed separately, template compilation, participant/intent authority, delegated/safety/isolation profiles fail closed |
 
-## 2. 开工前的隔离与分工
+## 2. Isolation and division of labor before starting work
 
-### 2.1 实施基线
+### 2.1 Implementation Baseline
 
-本批已核实并 fetch `origin/main`，从 `d7227c83af77daf237e85845961cb54511d681f8` 创建专用 managed worktree，未沿用原目录旧 HEAD。仅选择性带入三份文档和索引；原六份 WIP 继续留在原目录。以下步骤仍适用于后续批次，不把开工快照当永久主线。
+This batch has been verified and fetched `origin/main`, a dedicated managed worktree was created from `d7227c83af77daf237e85845961cb54511d681f8`, and the old HEAD of the original directory was not used. Only three documents and indexes are optionally brought in; the original six WIPs remain in the original directory. The following steps still apply to subsequent batches, and the startup snapshot is not regarded as the permanent mainline.
 
-1. 重新检查合并状态与主线代码。总体设计中的两个 commit 是本次核查快照，不是未来自动有效的开工基线。
-2. 先检查已有附属 worktree，复用适合且没有冲突的干净实施工作区；没有合适工作区时再创建专用 worktree / `codex/ling-framework-assurance` 分支。
-3. 基于核实后的已合并 `main`，不基于本次较旧的 `codex/retry-report-supersession`，也不基于另一会话的在途分支直接开工。
-4. 将本次三份文档及索引入口选择性带入实施基线。不整体复制当前目录，不带入与本任务无关的 WIP。
-5. 保存开工时文件状态、关键锁文件摘要与工具链信息。检测到他人修改时保留，无法分离的改动先隔离，不 reset、clean 或覆盖。
+1. Recheck merge status with mainline code. The two commits in the overall design are snapshots of this review and are not automatic and effective baselines for future construction.
+2. First check the existing attached worktree and reuse a clean implementation workspace that is suitable and conflict-free; if there is no suitable workspace, create a dedicated worktree / `codex/ling-framework-assurance` branch.
+3. Based on the verified merged `main`, not based on this older `codex/retry-report-supersession`, nor based on the in-transit branch of another session.
+4. Selectively bring the three documents and index entries into the implementation baseline. Do not copy the current directory as a whole, and do not bring in WIP that is not related to this task.
+5. Save file status, key lock file summary and tool chain information when starting work. It is retained when modifications by others are detected. Changes that cannot be separated are isolated first and are not reset, cleaned or overwritten.
 
-本次文档工作区已有 `docs/architecture.md`、`contracts-api-client.md`、`desktop-shell.md`、`internal-registry-plugin-sdk.md`、`platform-architecture.md`、`web-modularization.md` 六份原有修改，后五份位于 `docs/design/`。它们不属于本计划首批写入范围。
+There are six original modifications in this document workspace: `docs/architecture.md`, `contracts-api-client.md`, `desktop-shell.md`, `internal-registry-plugin-sdk.md`, `platform-architecture.md`, `web-modularization.md`, and the last five are located in `docs/design/`. They are not included in the first batch of writing in this plan.
 
-### 2.2 运行资源清单
+### 2.2 Run resource list
 
-| 资源 | 实施约束 | 验证方式 |
+| Resources | Implementation Constraints | Verification Methods |
 | --- | --- | --- |
-| 源码与 dist | 仅使用实施工作区，记录构建输入与实际产物 | 构建前后摘要及产物审计 |
-| 用户状态根 | 为需要运行的测试设置独立 `LING_STACK_HOME` | 核查实际 runtime path，不能只设置变量就假定隔离 |
-| workspace cwd | 指向工具拥有的临时/专用工作区 | 确认 `.ling-stack`、SQLite、artifact、日志均未落到原工作区 |
-| 服务与端口 | F1/F2 不启动 daemon；后续使用独立端口 | 启动前核验占用，不停止/重启其他会话进程 |
-| Git | 不 prune worktree、不删除共享引用、不操作他人分支 | 精确文件 diff 与分支身份 |
-| 系统资源 | 初始重型构建并行度为 1；轻量纯函数测试可并行 | 运行前确认另一会话是否在重型构建，不抢满资源 |
-| Provider | 首批零调用；后续仅显式预算试点 | 请求账本与未知用量停止规则 |
-| 临时目录 | 工具创建、标识归属、限于本次输出 | 清理前核实 realpath；不清理公共缓存和其他工作区 |
+| Source code and dist | Only use the implementation workspace to record build input and actual products | Pre- and post-build summaries and product audits |
+| User state root | Set up isolation `LING_STACK_HOME` for tests that need to be run | Verify the actual runtime path, don't just set a variable and assume isolation |
+| workspace cwd | Points to the temporary/dedicated workspace owned by the tool | Confirm that `.ling-stack`, SQLite, artifacts, and logs have not fallen into the original workspace |
+| Services and ports | F1/F2 does not start daemon; use independent ports later | Verify occupancy before starting, do not stop/restart other session processes |
+| Git | Do not prune worktree, do not delete shared references, do not operate other people's branches | Accurate file diff and branch identity |
+| System resources | The initial heavy-duty build parallelism is 1; lightweight pure function tests can be parallelized | Confirm whether another session is in heavy-duty building before running to avoid full resources |
+| Provider | The first batch of zero calls; subsequent only explicit budget pilots | Request ledger and unknown usage stop rules |
+| Temporary directory | Tool creation, identification ownership, limited to this output | Verify realpath before cleaning; do not clean public cache and other workspaces |
 
-不同 worktree 仍共享 CPU、内存、磁盘和 Git 引用，不能承诺绝对零影响。上述清单是在代码与运行数据层降低干扰；本次没有探测所有现存监听端口或证明全机完全隔离。
+Different worktrees still share CPU, memory, disk, and Git references, and absolutely zero impact cannot be promised. The above list is to reduce interference at the code and operating data layers; this time it does not detect all existing listening ports or prove that the entire machine is completely isolated.
 
-### 2.3 文件责任
+### 2.3 Documentation Responsibilities
 
-| 实施角色 | 可写范围 | 不能顺手改动 |
+| Implementation role | Writable range | Cannot be changed easily |
 | --- | --- | --- |
-| 评测实现者 | `scripts/framework-assurance/` 的 manifest、preflight、evidence、report 及对应测试；`fixtures/framework-assurance/` 的 suites/cases/controls | 普通调度、审批、存储迁移、Provider 选择 |
-| SDK 实现者 | `sdk-consumer.mjs` 及对应测试、`fixtures/framework-assurance/sdk-consumer/` | 向根安装依赖、修改 API 语义、统一 manifest 类型 |
-| 集成负责人 | 新 CLI `index.mjs`、根脚本/CI 路由、共享 fixture 索引、三份设计和设计索引 | 未经界定的大范围公共合同变动 |
-| 并发实现会话 | 安全并发、worktree 执行/汇合/应用、取消与恢复 | 本计划不接管其在途文件 |
+| Evaluation implementer | `scripts/framework-assurance/`'s manifest, preflight, evidence, report and corresponding tests; `fixtures/framework-assurance/`'s suites/cases/controls | Ordinary scheduling, approval, storage migration, Provider selection |
+| SDK implementer | `sdk-consumer.mjs` and corresponding tests, `fixtures/framework-assurance/sdk-consumer/` | Install dependencies to the root, modify API semantics, and unify manifest types |
+| Integration Lead | New CLI `index.mjs`, root script/CI routing, shared fixture index, triplicate designs and design index | Large undefined public contract changes |
+| Concurrent implementation session | Safe concurrency, worktree execution/merging/application, cancellation and recovery | This plan does not take over its in-transit files |
 
-允许评测与 SDK 两个独立写集并行。若需要修改公共包配置或接口，先缩小写集并交由一位负责人处理，不让两个实现者同时编辑共享入口或锁文件。
+Allows evaluation to run in parallel with two independent write sets of the SDK. If you need to modify the public package configuration or interface, first reduce the write set and hand it over to one person in charge. Do not allow two implementers to edit the shared entry or lock file at the same time.
 
-本批由集成负责人额外修改四包 `package.json` 的 `files` allowlist，修复真实打包发现的声明缺失；没有修改出口/API 语义、依赖或锁文件。根命令、独立 assurance CI lane 与严格汇总门已接入，原有 Draft/full-ci 选择规则不变。
+In this batch, the integration leader additionally modified the `files` allowlist of four packages of `package.json` to fix the missing declarations found in real packaging; no modifications were made to the export/API semantics, dependencies or lock files. The root command, independent assurance CI lane and strict summary gate have been connected, and the original Draft/full-ci selection rules remain unchanged.
 
-## 3. F1 工作包
+## 3. F1 Work Package
 
-### F1-01 固定任务与格式
+### F1-01 Fixed tasks and formats
 
-- **输入**：已核查 Core grader、任务来源及详细设计第 3 节。
-- **改动**：`manifest.mjs`、对应测试、suites/cases/controls fixture。
-- **实施**：落实 T01/T02/T03 的具体 commit、任务说明、可信规则、正反与缺证据样本。只读源码分析为 `source_analysis`，真实回归引用实际来源；注入缺陷同时保存补丁和说明。
-- **约束**：不改现有闭合 rule case，不执行 fixture 内代码，不使用占位摘要冒充冻结任务。任一槽位未落实，必须标记未交付，不能把只有 schema 的提交称为任务集完成。
-- **验收**：A01 至 A04；错误 schema、重复 ID、超限、错误摘要、越界与链接逃逸均有负例。
-- **依赖**：实施基线与目录责任已确认，不依赖真实并发执行。
+- **Input**: Core grader, task source and detailed design section 3 verified.
+- **Changes**: `manifest.mjs`, corresponding tests, suites/cases/controls fixture.
+- **Implementation**: Implement the specific commit, task description, trustworthy rules, positive and negative and missing evidence samples of T01/T02/T03. The read-only source code is analyzed as `source_analysis`, and the real regression refers to the actual source; the defect is injected while the patch and instructions are saved.
+- **Constraints**: Do not change the existing closed rule case, do not execute the code in the fixture, and do not use placeholder summaries to pretend to be frozen tasks. If any slot is not implemented, it must be marked as undelivered. The submission of only the schema cannot be called the task set completion.
+- **Acceptance**: A01 to A04; there are negative examples for error schema, duplicate ID, overrun, error summary, out of bounds and link escape.
+- **Dependencies**: The implementation baseline and catalog responsibilities have been confirmed and do not rely on real concurrent execution.
 
-### F1-02 离线预检与正反校准
+### F1-02 Offline pre-check and forward and reverse calibration
 
-- **输入**：F1-01、同一基线的现有 Core 纯函数 grader；当前通过原生 TS 窄加载，无需完整 Core 构建。
-- **改动**：`preflight.mjs`、对应测试；由集成负责人接入 `index.mjs`。
-- **实施**：只读预检、固定正反控制、缺证据处理和稳定退出码。对通过摘要检查的同一字节做解析，防止重新读取混入变化。
-- **约束**：无 Provider、普通 Run、用户 Store、真实任务命令。复用 grader，不复制断言实现。
-- **验收**：A03 至 A05；正确控制通过、错误控制失败、缺证据不能通过；通过副作用边界测试证实零派发。
-- **依赖**：F1-01 格式稳定。三槽位可以逐个校准，但里程碑要求全部覆盖。
+- **Input**: F1-01, existing Core pure function grader from the same baseline; currently narrow-loaded via native TS, no full Core build required.
+- **Change**: `preflight.mjs`, corresponding test; access to `index.mjs` by the integration manager.
+- **Implementation**: read-only preflight, fixed positive and negative control, lack of evidence processing and stable exit code. Parse the same byte that passes the digest check to prevent re-reading from mixing in changes.
+- **Constraints**: No Provider, normal Run, user Store, real task command. Reuse grader without duplicating assertion implementation.
+- **Acceptance**: A03 to A05; correct control passed, incorrect control failed, or lack of evidence failed; zero distribution was confirmed through side effect boundary testing.
+- **Dependencies**: F1-01 format is stable. The three slots can be calibrated one by one, but the milestones require all coverage.
 
-### F1-03 观察文件与对比报告
+### F1-03 Observation files and comparison reports
 
-- **输入**：详细设计第 6 节、F1-02 校准结果及固定报告样本。
-- **改动**：`evidence.mjs` 的私有格式、`report.mjs`、对应测试；JSON / Markdown 输出在临时目录生成。
-- **实施**：分离执行状态与客观判定，区分证据类型，计算显式分母、可比性、已知费用小计及未知项。
-- **约束**：不增加数据库，不建立后台服务，不把校准次数算入真实任务成功率。不可比的两组结果只能并列，不输出提效结论。
-- **验收**：A06；零分母、失败/未启动、不支持、未知币种/用量、重复 invocation、不同规则/平台等边界；JSON 与 Markdown 结果一致并脱敏。
-- **依赖**：F1-01；可与 F1-02 后半段开发并行，集成验收在 F1-02 之后。
+- **Input**: Detailed design section 6, F1-02 calibration results and fixed report sample.
+- **Change**: `evidence.mjs`'s private format, `report.mjs`, corresponding test; JSON/Markdown output is generated in the temporary directory.
+- **Implementation**: Separate execution status and objective judgment, distinguish evidence types, calculate explicit denominator, comparability, known cost subtotal and unknown items.
+- **Constraints**: Do not add a database, do not establish a background service, and do not count the number of calibrations into the actual task success rate. The results of two sets of incomparable results can only be juxtaposed, and no efficiency improvement conclusion is output.
+- **Acceptance**: A06; zero denominator, failed/not started, not supported, unknown currency/amount, repeated invocation, different rules/platforms and other boundaries; JSON and Markdown results are consistent and desensitized.
+- **Dependencies**: F1-01; can be developed in parallel with the second half of F1-02, and integration acceptance is after F1-02.**F1 completion definition**: All three specific tasks are frozen, the offline forward and reverse calibration is passed, the report can be reviewed, and there is test evidence for the side effects of zero model and zero user running status. Documents or data structures alone are not complete.
 
-**F1 完成定义**：三个具体任务全部冻结，离线正反校准通过，报告可复核，零模型与零用户运行状态副作用有测试证据。只有文档或数据结构不算完成。
+The "task" here specifically refers to the calibration task: T01 source code analysis, T02/T03 clear fault injection. F1 does not execute the candidate code after injection; code behavior acceptance such as failure before real repair/pass after repair is still included in F3 and cannot be replaced by correct control JSON.
 
-这里“任务”特指校准任务：T01 源码分析、T02/T03 明确故障注入。F1 不执行注入后的候选代码；真实修复前失败/修复后通过等代码行为验收仍列入 F3，不能用正确控制 JSON 代替。
+## 4. F2 Work Package
 
-## 4. F2 工作包
+### F2-01 Producer audit and installation outside the repository
 
-### F2-01 Producer 审计与仓外安装
+- **Input**: Four packages of actual manifests and exports, actual dependency closures, independent build directories and fixed toolchains.
+- **Changes**: The build/archive/isolation part of `sdk-consumer.mjs`, corresponding tests, and consumer basic template.
+- **Implementation**: The same baseline build, real `pnpm pack`, audit the exports, declarations, JS, JSON and dependencies in the tarball; install the local tarball once outside the repository, prohibit life cycle scripts and network fallback.
+- **Constraint**: localization is part of the current closure, not just three entry packages. Patching archive content or linking source code in the consumer is prohibited. When producer problems are discovered, minimal package configuration fixes are submitted, without API reconstruction.
+- **Acceptance**: A07/A08; all parsing falls in the consumer temporary directory; the digests before and after the lock file are the same; there is evidence of failure in archiving missing files/missing dependencies.
+- **Dependencies**: Does not depend on F1, nor on another session's concurrent implementation; requires independent construction of resources.
 
-- **输入**：四包实际 manifest 与出口，实际依赖闭包，独立构建目录和固定工具链。
-- **改动**：`sdk-consumer.mjs` 的构建/归档/隔离部分、对应测试、consumer 基础模板。
-- **实施**：同一基线构建，真实 `pnpm pack`，审计 tarball 中的 exports、声明、JS、JSON 与依赖；仓外一次性安装本地 tarball，禁止生命周期脚本和网络 fallback。
-- **约束**：localization 是当前闭包的一部分，不只打三个入口包。禁止在 consumer 修补归档内容或链接源码。发现 producer 问题时提交最小包配置修复，不附带 API 重构。
-- **验收**：A07/A08；所有解析落在 consumer 临时目录；锁文件前后摘要相同；归档缺文件/缺依赖有失败证据。
-- **依赖**：不依赖 F1，也不依赖另一会话的并发实现；需要独立构建资源。
+### F2-02 Public Consumption Test and Matrix
 
-### F2-02 公共消费测试与矩阵
+- **Input**: The real product of F2-01; existing manifest, registry, transport and each inlet contract.
+- **Changes**: consumer runtime and type testing, NodeNext / Bundler configuration, result matrix part of `sdk-consumer.mjs`.
+- **Implementation**: Public import and deep import counterexamples, type required items positive and negative examples, two sets of manifest verification boundaries, registry, HTTP/cause/abort/no-retry, token routing and original traffic entry test.
+- **Constraints**: The web decoder cannot be used as api-client public function, and there is no promise of automatic reconnection or unification of HTTP errors. Fake Runner only proves the interface under test and cannot replace the execution/resumption of the real Runner.
+- **Acceptance**: A09 to A11; each box records the actual tool chain, platform and tarball SHA. Untested platforms are clearly untested. Consumer and in-repository tests are reported separately.
+- **Dependency**: F2-01; when reusing the F1 report format, it is concatenated by the integration leader and does not block its independent JSON result output.**F2 Complete Definition**: At least one actually running ESM NodeNext grid passes, the Bundler type grid is recorded separately, and the dependency closures and positive and negative behaviors of each package can be reviewed. Cross-platform support is only declared for the actual passed formats, and Windows/Linux acceptance is not fictitious.
 
-- **输入**：F2-01 的真实产物；现有 manifest、registry、transport 和各流入口合同。
-- **改动**：consumer 的运行时与类型测试、NodeNext / Bundler 配置、`sdk-consumer.mjs` 的结果矩阵部分。
-- **实施**：公共导入与深导入反例、类型必填项正反例、manifest 两套校验边界、registry、HTTP/cause/abort/no-retry、token 路由与原始流分入口测试。
-- **约束**：不能把 Web 解码器当作 api-client 公共功能，不承诺自动重连或统一 HTTP 错误。fake Runner 只证明受测接口，不能代替真实 Runner 执行/恢复。
-- **验收**：A09 至 A11；每格记录实际工具链、平台与 tarball SHA，未测平台明确未测。Consumer 与仓内测试分别报告。
-- **依赖**：F2-01；复用 F1 报告格式时由集成负责人串联，不阻塞其独立 JSON 结果输出。
+## 5. F3 / F4 follow-up work package
 
-**F2 完成定义**：至少一个真实运行的 ESM NodeNext 格通过，Bundler 类型格单独记录，各包依赖闭包与正反行为可复核。跨平台支持只对实际通过的格声明，不虚构 Windows/Linux 验收。
+### F3-01 Execute evidence adaptation, the fixture range is completed
 
-## 5. F3 / F4 后续工作包
+- **Input**: F1 frozen format, mainline merged Run/Attempt/WorkUnit and archived interfaces.
+- **Change**: Added `execution-evidence.mjs` and fixture tests to this project; additional single owner and narrow scope differences for necessary internal read interfaces.
+- **Implementation**: Establish a correlation from a normal source Run to a trusted validation result to an existing evaluation. Not responsible for general task dispatch or Provider.
+- **Acceptance**: A12; Brother Run, old Attempt, snapshot changes, missing artifacts, error byte summary, claim loss, report retry and do not rerun the task.
+- **Stop condition**: When the interface only exists in another session WIP, or the private table needs to be directly changed/migrated to access, stop the real wiring, retain the fixture and propose specific interface differences.
+- **Results of this batch**: `execution-evidence.mjs` provides independent trusted binding, lineage/snapshot/artifact/claim checksum `fixture_replay` observation adaptation; `execution-evidence.test.mjs` covers A12 with two JSON fixtures. The real Run/Host archiving interface is still not connected.
 
-### F3-01 执行证据适配，fixture 范围已完成
+### F3-02 Single task serial real experiment collection
 
-- **输入**：F1 已冻结格式、主线已合并的 Run/Attempt/WorkUnit 和封存接口。
-- **改动**：新增本计划 `execution-evidence.mjs` 与 fixture 测试；必要内部读取接口另列单一拥有者及窄范围差异。
-- **实施**：建立从正常源 Run 到可信验证结果，再到现有 evaluation 的关联。不负责普通任务派发或 Provider。
-- **验收**：A12；兄弟 Run、旧 Attempt、快照变化、缺 artifact、错误字节摘要、claim 丢失、报告重试不重跑任务。
-- **停止条件**：接口只存在于另一会话 WIP，或需要直接改私有表/迁移才能接入时，停止真实接线，保留 fixture 并提出具体接口差异。
-- **本批结果**：`execution-evidence.mjs` 提供独立 trusted binding、lineage/snapshot/artifact/claim 校验和 `fixture_replay` observation 适配；`execution-evidence.test.mjs` 与两个 JSON fixture 覆盖 A12。真实 Run/Host 封存接口仍未接入。
-
-### F3-02 单任务串行真实验收
-
-- **输入**：F3-01、正常执行入口、可信验证器，以及准入清单。
-- **实施**：先做 T01 只读任务，随后仅对已具备隔离验收的写任务做 T02/T03；真实任务、验证与 grader 分别记录调用与费用。当前已先交付 `trial-preflight`：它只接受可信绑定的提交内 T01 manifest，核对 suite/task/source/input 摘要，冻结 Provider/model、金额/币种、Provider 请求、token、工具循环、子代理、grader、在途 reservation 和未知状态停止规则，并检查 checkout 外的 `LING_STACK_HOME`、workspace、输出目录、loopback 端口及 CPU/内存/磁盘余量。
-- **验收**：A13/A14；完整链条不是用合成日志替代。包含一次失败/缺证据和一次取消未确认停止的处理证据，不人为强制所有任务通过。
-- **限制**：默认不进入日常付费 CI。预算、Provider 与请求上限没有明确前，不运行模型。`trial-preflight` 只返回 `blocked` / `ready-for-review`，始终 `executionAuthorized=false`，不启动 Provider、模型、daemon、Store 或真实任务；资源与端口在真正启动前仍须重查。
-
-**F3-02 前置交付状态（2026-11-12）**：`scripts/framework-assurance/trial-preflight.mjs`、`fixtures/framework-assurance/trials/t01-review.json` 和 `trial-preflight.test.ts` 已实现。测试覆盖冻结摘要漂移、可信 manifest 路径和字节绑定、符号链接、非空目录、目录根 symlink 逃逸、错误 `LING_STACK_HOME`、端口冲突、资源不足、checkout 内资源根、隐式 Provider 和执行授权字段；新测试 `9/9`，assurance 全套（含新 TypeScript 测试）`107/107`，`tsc -p scripts/ci/tsconfig.test.json --noEmit` 通过。该状态只关闭 F3-02 的离线前置缺口，不关闭 A13/A14 或 F3-B 真实试点准入。
+- **Input**: F3-01, normal execution entry, trusted validator, and access list.
+- **Implementation**: First do T01 read-only tasks, and then only do T02/T03 for write tasks that have isolation acceptance; real tasks, verification and grader record calls and costs respectively. Currently delivered first: `trial-preflight`: It only accepts T01 manifests submitted by trusted bindings, checks suite/task/source/input summary, freezes Provider/model, amount/currency, Provider request, token, tool loop, subagent, grader, in-transit reservation and unknown status stop rules, and checks `LING_STACK_HOME` outside checkout, workspace, output directory, loopback Ports and CPU/memory/disk margins.
+- **Acceptance**: A13/A14; the complete chain is not replaced by a synthetic log. Contains one failure/missing evidence and one processing evidence of cancellation of unconfirmed stop, without artificially forcing all tasks to pass.
+- **Restrictions**: Do not enter daily paid CI by default. Do not run the model until the budget, provider, and request limit are clear. `trial-preflight` only returns `blocked` / `ready-for-review`, always `executionAuthorized=false`, and does not start Provider, model, daemon, Store or real task; resources and ports must still be rechecked before they are actually started.**F3-02 Pre-delivery status (2026-11-12)**: `scripts/framework-assurance/trial-preflight.mjs`, `fixtures/framework-assurance/trials/t01-review.json` and `trial-preflight.test.ts` are implemented. Tests cover freeze digest drift, trusted manifest paths and byte bindings, symlinks, non-empty directories, directory root symlink escapes, error `LING_STACK_HOME`, port conflicts, insufficient resources, resource roots in checkout, implicit providers and execution authorization fields; new tests `9/9`, full set of assurance (including new TypeScript Test) `107/107`, `tsc -p scripts/ci/tsconfig.test.json --noEmit` passed. This state only closes the offline front notch for F3-02 and does not close A13/A14 or F3-B real pilot access.
 
 ### F3-B-01 Host readiness review gate
 
-- **输入**：已捕获的 `FrameworkAssuranceEvidenceResponse`，不接受 task input、claim token、resume handle、artifact body 或 evaluation grade。
-- **实施**：新增 `host-readiness.mjs` 与 `host-readiness` CLI。解析器强制 lifecycle、completion、budget、isolation、admission 五域；评估器逐个核对 lifecycle Attempt（旧恢复 Attempt 允许 `lost`）、当前 Attempt/runtime/fence/generation、请求 Run 与 projection Run 的一致性、全部 completion/budget root 的根 Run 归属、drain/settle/reusable、terminal claim、effect confirmation、完整且已确认 `applied` 的隔离 round、隔离 profile/binding、独立 admission safety plan 的存在与有效性、Tool Broker `enforce` 和预算 blocker。aggregate 与 token/cost 两个预算维度不一致、未知用量、未确认取消或非当前 fence 均 fail-closed。
-- **输出**：只生成 `ready-for-trial-review` 或 `blocked` 的 JSON/Markdown review report；`executionAuthorized` 永远为 `false`。`collectHostReadiness()` 只做一次客户端读取，不触发 recovery、取消、重试、Store 初始化或派发。
-- **验收**：合成 Host shape 覆盖旧 Attempt 丢失后当前 Attempt 成功、缺五域、lineage 漂移、预算维度不一致、请求 Run 不一致、缺失或未应用隔离 round、非终态 Attempt、混合根 Run、无效 admission safety plan、取消未确认和 CLI 输出；合并前后收口回归 `20/20`，framework-assurance 全套 `127/127`，`corepack pnpm typecheck:ci-tests` 和格式检查通过。
-- **证据边界**：PR #690 已合并到 `main@edb820f0`；fixture 仍是 parser 和 review gate 的合成输入，不是真实 Provider、模型、生产 daemon、跨平台 packaged 或付费试点验收；F3-B 继续保持 `BLOCKED`。
+- **Input**: Captured `FrameworkAssuranceEvidenceResponse`, does not accept task input, claim token, resume handle, artifact body, or evaluation grade.
+- **Implementation**: Added `host-readiness.mjs` and `host-readiness` CLI. The parser enforces the five fields of lifecycle, completion, budget, isolation and admission; the evaluator checks lifecycle Attempt one by one (old recovery Attempt allows `lost`), current Attempt/runtime/fence/generation, consistency of request Run and projection Run, root Run ownership of all completion/budget root, drain/settle/reusable, terminal claim, effect confirmation, complete and confirmed Isolation round of `applied`, isolation profile/binding, existence and validity of independent admission safety plan, Tool Broker `enforce` and budget blocker. The two budget dimensions of aggregate and token/cost are inconsistent, unknown usage, unconfirmed cancellation, or non-current fence are all fail-closed.
+- **Output**: Only generate JSON/Markdown review report of `ready-for-trial-review` or `blocked`; `executionAuthorized` is always `false`. `collectHostReadiness()` only does one client read and does not trigger recovery, cancellation, retry, Store initialization or dispatch.
+- **Acceptance**: Synthetic Host shape overwrites the old Attempt. The current Attempt is successful after the old Attempt is lost, five fields are missing, lineage drifts, budget dimensions are inconsistent, request Run is inconsistent, missing or not applied isolation round, non-final Attempt, mixed root Run, invalid admission safety plan, cancel unconfirmed and CLI output; before and after merging, closing regression `20/20`, framework-assurance full set `127/127`, `corepack pnpm typecheck:ci-tests` and format checks passed.
+- **Evidence Boundaries**: PR #690 has been merged into `main@edb820f0`; fixtures are still synthetic inputs to the parser and review gate, not real providers, models, production daemons, cross-platform packaged, or paid pilot acceptance; F3-B continues to remain `BLOCKED`.
 
-### F3-03 并发对比及写入结果验收
+### F3-03 Concurrent comparison and acceptance of writing results
 
-- **输入**：F3-02、另一会话对应能力的已合并及验收证据。
-- **实施**：先只读/产物型任务，再按许可增加隔离写任务。固定对比输入，分别记录任务正确性、耗时、成本及冲突/取消情况。
-- **验收**：A15；写任务必须验证真实 isolated worktree、结果捕获、确定性汇合、审批应用，以及重启、取消、冲突和授权失效。
-- **限制**：不能仅凭 P1 组件测试通过就运行并发写代码；不要求等待不相关模板/UI/完整图路线全部完成。
+- **Input**: F3-02, the merged and accepted evidence of the corresponding ability from another session.
+- **Implementation**: First read-only/product-type tasks, and then add isolated write tasks according to permissions. Fixed comparison input, recording task correctness, time consumption, cost and conflict/cancellation status respectively.
+- **Acceptance**: A15; Writing tasks must verify true isolated worktree, result capture, deterministic convergence, approval application, as well as restart, cancellation, conflict and authorization failure.
+- **Limitations**: You cannot run concurrent code just because the P1 component test passes; you are not required to wait for the completion of unrelated templates/UI/complete map routes.
 
-### F4-01 已有诊断的只读报告消费
+### F4-01 Consumption of read-only reports that have been diagnosed
 
-- **输入**：F1 报告、既有诊断 endpoint 与客户端，不依赖 F5。
-- **改动**：本计划只读适配脚本和对应测试。首轮不改诊断生产者，不新建 UI 或 endpoint。
-- **实施**：正确处理冷工作区、缺 Run/lineage、分页与时间标记，关联同一身份的报告。
-- **验收**：A16；读取不能创建 Store、触发 supervisor / reconcile / retry / dispatch；无敏感字段泄露。
-- **本批结果**：`diagnostics.mjs` 由 `readHarnessDiagnosticsReportFromClient` 组合真实 `LingDaemonClient.getWorkUnitHarnessDiagnostics`，再逐页消费并保留页级 `observedAt`、cursor 和 checkpoint，输出 workspace 哈希并关联同一 Run/WorkUnit 的 F3 observation；冷工作区和断链状态转为脱敏报告状态。底层回调保留为纯测试边界；未改 daemon、Store、API endpoint 或 UI。
+- **Input**: F1 reports, existing diagnostic endpoints and clients, no dependencies on F5.
+- **Change**: This plan only reads the adaptation script and corresponding tests. In the first round, the diagnostic producer will not be changed, and no UI or endpoint will be created.
+- **Implementation**: Correctly handle cold workspaces, missing run/lineage, paging and time stamps, and associate reports with the same identity.
+- **Acceptance**: A16; Reading cannot create Store, trigger supervisor / reconcile / retry / dispatch; no sensitive fields are leaked.
+- **Results of this batch**: `diagnostics.mjs` is combined with the real `LingDaemonClient.getWorkUnitHarnessDiagnostics` by `readHarnessDiagnosticsReportFromClient`, and then consumed page by page and retains the page level `observedAt`, cursor and checkpoint, outputs the workspace hash and associates the F3 observation of the same Run/WorkUnit; the cold workspace and broken link status are converted to desensitized reporting status. The underlying callbacks are retained as pure test boundaries; no daemons, stores, API endpoints, or UI have been changed.
 
-### F5-01 A17 节点重跑合同预检
+### F5-01 A17 node rerun contract pre-check
 
-- **输入**：冻结的 `NodeRerunIntentV1` 与 Host 读取的 `NodeRerunObservedSourceV1`；两者均只描述既有不可变身份、摘要和状态事实。
-- **实施**：在 `packages/contracts/src/node-rerun.ts` 中严格拒绝未知字段、非 SHA-256 摘要、重复依赖和 accessor 输入；`evaluateNodeRerunAdmission()` fail-closed 检查源 Run/Attempt 是否结束、停止是否确认、lease/fence/effect 是否已收口、外部副作用是否可重放、依赖闭包是否完整、策略是否漂移和权限是否有效。
-- **授权边界**：合法结果只有 `eligible_for_host_admission`，不等于执行许可；返回固定 `executionAuthorized: false`，下一步必须由 Host 当前校验并生成新的 execution identity、fence 和 approval。
-- **回归**：`packages/contracts/test/node-rerun.test.ts` 覆盖合法前置、活动执行、未知/非幂等效果、依赖缺失、身份漂移、未知字段、无效摘要和 accessor 不执行；Contracts 的 `typecheck:ci` 与 `test:ci` 已纳入 TypeScript 测试。
-- **限制**：不增加 API、UI、数据库列、Run/Attempt 状态、审批动作、Store 写入、Provider/模型调用或真实 Daemon 接线；执行由后述 R1/R2 提交层接入，合同评估本身仍不授权执行。
+- **Input**: Frozen `NodeRerunIntentV1` and Host-read `NodeRerunObservedSourceV1`; both describe only existing immutable identity, digest, and state facts.
+- **Implementation**: Strictly reject unknown fields, non-SHA-256 digests, duplicate dependencies, and accessor input in `packages/contracts/src/node-rerun.ts`; `evaluateNodeRerunAdmission()` fail-closed checks whether the source Run/Attempt is ended, whether the stop is confirmed, whether the lease/fence/effect is closed, whether external side effects are replayable, whether the dependency closure is complete, whether the policy has drifted, and whether the permissions are valid.
+- **Authorization boundary**: The legal result is only `eligible_for_host_admission`, which is not equal to the execution permission; the fixed `executionAuthorized: false` is returned, and the next step must be verified by the Host and generate a new execution identity, fence and approval.
+- **Regression**: `packages/contracts/test/node-rerun.test.ts` covers legal prefixes, active execution, unknown/non-idempotent effects, missing dependencies, identity drift, unknown fields, invalid digests and accessor not executing; `typecheck:ci` and `test:ci` of Contracts have been included in TypeScript tests.
+- **Restrictions**: No API, UI, database columns, Run/Attempt status, approval actions, Store writing, Provider/model calls or real Daemon wiring are added; execution is accessed by the R1/R2 submission layer mentioned later, and the contract evaluation itself is still not authorized for execution.
 
-### F5-02 Host-backed 节点重跑观察
+### F5-02 Host-backed node rerun observation
 
-- **输入**：已持久化的 `RunStore`、当前 `ActiveRunRegistry`、冻结的 `NodeRerunIntentV1` 和观察时间；不接受 caller 补充的 Run、Attempt、artifact 或 policy 事实。
-- **实施**：`packages/daemon/src/features/runs/node-rerun-observation.ts` 在一个 SQLite `readSnapshot()` 内沿 Run/WorkUnit/Attempt/WorkflowStep/Workflow 校验 lineage；重算完整 graph/node digest，检查 graph 与物化步骤/DAG 一致；验证源及上游 artifact owner、SHA-256、依赖闭包、stop evidence、lease、semaphore、terminal fence audit、Host effect blocker 和当前 policy。
-- **授权边界**：源快照和 intent pins 不完全一致、事实缺失或解析失败时 fail-closed，且不调用合同评估器；合法观察才调用 `evaluateNodeRerunAdmission()`。无论结果如何，`executionAuthorized=false`，观察器不创建或更新 Run、Attempt、lease、fence、approval、artifact，不调用 Provider 或触发 recovery/dispatch。
-- **回归**：`packages/daemon/test/node-rerun-observation.test.ts` 的五项 TypeScript 回归覆盖完整 SQLite 观察和零写入、缺 Run/Attempt、graph/物化依赖漂移、源/依赖 artifact 缺失或无摘要、当前 policy 漂移；Daemon 生产类型检查、测试类型检查和 build 已通过。
-- **限制**：F5-02 本身不创建 API/UI caller、Host 新 Attempt/fence/approval 或真实执行；F5-03 只读 admission endpoint 仍不写 Store、不创建目标对象、不启动 Provider。普通物化图的执行由后述 R1/R2 接入；高级 profile 和真实外部 Provider/平台验收仍未开放。
+- **Input**: persisted `RunStore`, current `ActiveRunRegistry`, frozen `NodeRerunIntentV1`, and observation time; caller-supplemented Run, Attempt, artifact, or policy facts are not accepted.
+- **Implementation**: `packages/daemon/src/features/runs/node-rerun-observation.ts` Verify lineage along Run/WorkUnit/Attempt/WorkflowStep/Workflow within a SQLite `readSnapshot()`; recalculate complete graph/node digest, check graph is consistent with materialization step/DAG; verify source and upstream artifact owner, SHA-256, dependency closure, stop evidence, lease, semaphore, terminal fence audit, Host effect blocker, and current policy.
+- **Authorization Boundary**: Fail-closed when the source snapshot and intent pins are not completely consistent, the fact is missing, or the parsing fails, and the contract evaluator is not called; `evaluateNodeRerunAdmission()` is called only for legal observation. Regardless of the result, `executionAuthorized=false`, the observer does not create or update Run, Attempt, lease, fence, approval, artifact, call Provider or trigger recovery/dispatch.
+- **Regressions**: Five TypeScript regressions for `packages/daemon/test/node-rerun-observation.test.ts` covering full SQLite observations and zero writes, missing Run/Attempt, graph/materialized dependency drift, source/dependency artifact missing or no summary, current policy drift; Daemon production type checking, test type checking and build passed.
+- **Limitations**: F5-02 itself does not create API/UI caller, Host new Attempt/fence/approval or actual execution; F5-03 read-only admission endpoint still does not write to Store, does not create target objects, and does not start Provider. The execution of ordinary materialized graphs is accessed by R1/R2 described later; advanced profile and real external Provider/platform acceptance are not yet open.
 
-### F5-03 Host admission plan 接线
+### F5-03 Host admission plan wiring
 
-- **输入**：`POST /runs/:runId/node-rerun/admission?cwd=...` 接收严格的 `NodeRerunIntentV1`；Store 必须已经由 Host 初始化，入口不为冷工作区创建 Store 或触发 recovery。
-- **实施**：`packages/daemon/src/features/runs/node-rerun-admission.ts` 校验 URL Run 与 intent source 一致，调用 F5-02 观察器，并在 `eligible_for_host_admission` 时生成确定性的 `NodeRerunHostAdmissionPlanV1`。计划绑定 `intentId`、幂等键、source snapshot digest 和当前 policy fingerprint；目标 WorkUnit、Run、Attempt、fence 均标记为 Host-owned mint，approval 标记为 fresh current policy，graph mutation 为 none，Provider dispatch 为 disabled。
-- **幂等与生命周期**：相同 intent、源快照和当前策略返回相同 plan；幂等键改变会产生不同 plan，源 snapshot 或 policy 漂移则 fail-closed。计划携带 `revalidateBeforeWrite: true`，未来真正提交必须在同一 Host 写事务内再次校验这些前置条件。
-- **授权边界**：响应只返回 admission 与 plan，`executionAuthorized` 始终为 `false`；本批不创建 Run/WorkUnit/Attempt、fence、approval 或 artifact，不修改 DAG，不调用 Provider，不触发下游失效、取消或重启。
-- **回归**：Contracts 覆盖确定性 plan、幂等键变化和 blocked admission；Daemon 覆盖计划零写入、源 snapshot 漂移、HTTP 重复提交和 route parser；API client 覆盖编码后的 Run scope 与 POST body。
-- **限制**：Host admission plan 不是执行提交凭证。普通物化图的实际提交由 R1/R2 消费此计划并重新校验；远端 CI、真实 Provider 和跨平台验收单独记录。
+- **Input**: `POST /runs/:runId/node-rerun/admission?cwd=...` Accepts strict `NodeRerunIntentV1`; the Store must have been initialized by the Host, the entry does not create the Store for the cold workspace or trigger recovery.
+- **Implementation**: `packages/daemon/src/features/runs/node-rerun-admission.ts` verifies that the URL Run is consistent with the intent source, calls the F5-02 observer, and generates a deterministic `NodeRerunHostAdmissionPlanV1` on `eligible_for_host_admission`. Plan binding `intentId`, idempotent key, source snapshot digest and current policy fingerprint; target WorkUnit, Run, Attempt, fence are all marked as Host-owned mint, approval is marked as fresh current policy, graph mutation is none, and Provider dispatch is disabled.
+- **Impotence and life cycle**: The same intent, source snapshot and current policy return the same plan; changes in idempotent keys will produce different plans, and source snapshot or policy drift will fail-closed. The plan carries `revalidateBeforeWrite: true`, and actual submission in the future must verify these preconditions again within the same Host write transaction.
+- **Authorization Boundary**: The response only returns admission and plan, `executionAuthorized` is always `false`; this batch does not create Run/WorkUnit/Attempt, fence, approval or artifact, does not modify DAG, does not call Provider, and does not trigger downstream invalidation, cancellation or restart.
+- **Regression**: Contracts covers deterministic plans, idempotent key changes, and blocked admission; Daemon covers plan zero writes, source snapshot drift, HTTP repeated submissions, and route parser; API client covers encoded Run scope and POST body.
+- **LIMITATION**: Host admission plan does not enforce submission of credentials. The actual submission of ordinary materialized graphs is consumed by R1/R2 and re-verified; the remote CI, real provider and cross-platform acceptance are recorded separately.
 
-### R1/R2 执行接线
+### R1/R2 perform wiring
 
-`POST /runs/:id/node-rerun/submit?cwd=...` 接收 `{intent,planFingerprint}`，在一个
-Host writer transaction 内重做 F5 观察，检查已审阅 plan、终态且静止的源 workflow、
-完整依赖与产物 pin、停止/lease/fence/effect 和当前权限。事务只创建一个 successor
-workflow 及步骤映射；指定节点与下游重新 queued，其余成功结果保留不可变 artifact。
-原 workflow 永久退出调度，重复请求返回同一提交，变更请求与源漂移拒绝。
+`POST /runs/:id/node-rerun/submit?cwd=...` receives `{intent,planFingerprint}`, in a
+Redo the F5 observation within the Host writer transaction to check the reviewed plan, final and quiescent source workflow,
+Complete dependencies with product pin, stop/lease/fence/effect and current permissions. The transaction only creates one successor
+Workflow and step mapping; the specified node and downstream are requeued, and the remaining successful results remain immutable artifacts.
+The original workflow permanently exits scheduling, repeated requests return the same submission, and change requests and source drift are rejected.
 
-普通 workflow orchestrator 创建新的 Run/WorkUnit/Attempt、当前策略审批及 fence；
-TaskSupervisor 持久化恢复后继调度并在执行前复核复用证据。未知/未结算效果，以及
-受影响节点已发生的外部效果均阻断重放。模板编译、required participant/intent authority、
-delegated requirement、execution plan 和 safety/isolation profile 当前 fail closed。
-本地回归包含原子 A→B→C/独立 D、重复/漂移/副作用、SQLite reopen 和真实 HTTP/Pi/Host
-脚本 Provider 运行。完整合同见[Agent Execution Capabilities](../../agents/agent-execution-capabilities.md#selective-rerun)。
+Ordinary workflow orchestrator creates new Run/WorkUnit/Attempt, current policy approval and fence;
+TaskSupervisor persists the recovery of subsequent schedules and reviews reuse evidence before execution. unknown/unresolved effects, and
+Any external effects that have occurred on the affected node will block replay. Template compilation, required participant/intent authority,
+Delegated requirement, execution plan and safety/isolation profile currently fail closed.
+Local regression includes atomic A→B→C/independent D, duplication/drift/side effects, SQLite reopen and real HTTP/Pi/Host
+The script provider runs. See [Agent Execution Capabilities](../../agents/agent-execution-capabilities.md#selective-rerun) for the complete contract.
 
-### F3-B 准入清单
+### F3-B Admission Checklist
 
-Host readiness review gate 只把已捕获投影的五域完整性和跨域一致性变成可重复检查；它不把合成 fixture 或本地报告升级为真实 Host/Provider 验收。以下真实试点项目仍需逐项取得证据。
+The Host readiness review gate only turns captured projected five-domain integrity and cross-domain consistency into repeatable checks; it does not upgrade synthetic fixtures or local reports to real Host/Provider acceptance. The following real pilot projects still need to obtain evidence one by one.
 
-- [x] 对应源代码已经进入核实的实施基线，不只存在于 WIP 或未合并 PR。
-- [ ] Host 权限与能力分类、admission 及执行代次约束有验收证据。
-- [ ] 候选代码/测试所需的真实隔离执行 profile 已验收；不能在主机任意 shell 执行。
-- [ ] 普通 Run 与 evaluation 的证据身份、artifact 封存及恢复已通过 fixture 回归。
-- [ ] 确认停止、取消、重启和授权失效适用于本次执行类型。
-- [ ] 并发写任务额外通过隔离 worktree、结果汇合、冲突和审批应用验收。
-- [ ] Provider、总金额/币种、全部子调用和工具循环、grader、在途预留及超限停止均明确。
-- [ ] 本次数据目录、端口、输出位置与另一会话隔离，关键资源有余量。
+- [x] The corresponding source code has entered the verified implementation baseline, not just in WIP or unmerged PR.
+- [ ] Host permissions and capabilities classification, admission and execution generation constraints have acceptance evidence.
+- [ ] The real isolated execution profile required for the candidate code/test has been accepted; it cannot be executed in any shell on the host.
+- [ ] Evidence identity, artifact archiving and restoration for normal runs and evaluations have been returned via fixtures.
+- [ ] Confirm that stop, cancel, restart, and authorization invalidation are applicable to this execution type.
+- [ ] Concurrent write tasks additionally apply acceptance through isolation worktree, result merging, conflicts and approval.
+- [ ] Provider, total amount/currency, all sub-calls and tool loops, grader, in-transit reservation and over-limit stop are clear.
+- [ ] This time the data directory, port, and output location are isolated from another session, and there is room for key resources.
 
-任一项不满足，只阻断受影响的真实执行阶段，F1/F2 可继续。F5-01/F5-02/F5-03 目前只提供合同、Host 只读观察和不写入的 admission plan 前置，这些前置本身不授权执行；普通图提交能力及其限制见 R1/R2。
+If any of the items is not satisfied, only the affected real execution phase is blocked, and F1/F2 can continue. F5-01/F5-02/F5-03 currently only provides contract, Host read-only observation, and non-writeable admission plan prerequisites. These prerequisites themselves are not authorized for execution; for ordinary graph submission capabilities and their limitations, see R1/R2.
 
-2026-11-09 的只读准入审计基于旧主线快照，结论为 `F3-B BLOCKED`；2026-11-10 的增量审计确认准入证据前置已实现；2026-11-12 的合并基线复核确认 #690 已进入 `main@edb820f0`，当前主线为 `main@878e422a`，Host readiness review gate 已具备但真实试点仍为 `F3-B BLOCKED`。完整证据、八项核查和解阻顺序见[2026-11-12 合并基线审计](../../../testing/f3b-admission-audit-2026-11-12.md)，历史记录见[2026-11-10 准入审计增量](../../../testing/f3b-admission-audit-2026-11-10.md)和[2026-11-09 准入审计](../../../testing/f3b-admission-audit-2026-11-09.md)。
+The read-only access audit on 2026-11-09 is based on the old mainline snapshot, and the conclusion is `F3-B BLOCKED`; the incremental audit on 2026-11-10 confirms that the access evidence pre-positioning has been implemented; the merged baseline review on 2026-11-12 confirms that #690 has entered `main@edb820f0`, and the current mainline is `main@878e422a`, Host readiness review gate is in place but the real pilot is still `F3-B BLOCKED`. For complete evidence and the sequence of eight verifications and unblockings, see [2026-11-12 Merged Baseline Audit](../../../testing/f3b-admission-audit-2026-11-12.md). For historical records, see [2026-11-10 Access Audit Increment](../../../testing/f3b-admission-audit-2026-11-10.md) and [2026-11-09 Access Audit](../../../testing/f3b-admission-audit-2026-11-09.md).
 
-## 6. PR 与集成顺序
+## 6. PR and integration sequence
 
-下面是建议的最小可审查批次，不代表已经创建 PR。创建、合并和发布仍分别记录状态。
+The following is a recommended minimum reviewable batch and does not imply that a PR has been created. Create, merge, and publish still record status separately.
 
-| 批次 | 内容 | 必须附带 | 不混入 |
+| Batch | Contents | Must come | Do not mix |
 | --- | --- | --- | --- |
-| contract gate | 三份文档与索引 | 文档检查、边界说明 | 原六份 WIP 的再次修改 |
-| evidence integration | F1-01 固定任务/解析 | 真实来源或明确注入、路径与摘要负例 | 真实模型执行 |
-| canonical projection | F1-02 离线校准 | 正反与缺证据结果、零副作用证明 | 新 grader 或调度引擎 |
-| shared rendering | F1-03 报告 | 可比性、分母、未知项与脱敏测试 | 数据库或仪表盘 |
-| S1 | F2-01 真实打包与隔离 | 归档/依赖审计、仓外解析、锁摘要 | 公共接口统一 |
-| S2 | F2-02 消费矩阵 | 类型/运行时正反例、每格产物摘要 | 真实 Runner 已验收声明 |
-| B1 | F3-A 证据适配（fixture 范围已完成） | 来源/快照/恢复/幂等反例 | 并发实现会话在途修复 |
-| B2 | F3-B 真实试点 | 准入、调用账本、真实证据链 | 默认付费 CI |
-| O1 | F4 只读诊断（F4-01 已完成） | 冷工作区、权限、零执行副作用 | 节点 rerun |
-| R1 | F5-02 Host 只读观察 | 单 snapshot lineage、图/artifact/依赖和当前策略复核，缺事实 fail-closed | 新 Attempt/fence、审批、Provider 执行 |
+| contract gate | three documents and index | document check, boundary description | re-modification of the original six WIPs |
+| evidence integration | F1-01 Fixed tasks/parsing | True source or explicit injection, path and summary negative examples | Real model execution |
+
+
+
+
+| B1 | F3-A evidence adaptation (fixture scope completed) | source/snapshot/restore/idempotent counterexample | concurrent implementation session in-flight fix |
+| B2 | F3-B real pilot | access, calling ledger, real evidence chain | default paid CI |
+
+| R1 | F5-02 Host read-only observation | Single snapshot lineage, graph/artifact/dependency and current policy review, missing fact fail-closed | New Attempt/fence, approval, Provider execution |
 
 ```text
 F0 -> 实施基线 -> evidence integration -> canonical projection -> shared rendering -----> B1 -> B2
@@ -249,13 +243,13 @@ F0 -> 实施基线 -> evidence integration -> canonical projection -> shared ren
 F5-01/02/03 -> R1/R2: 普通物化图提交/后继/恢复本地实现；高级 profile 和外部验收保持独立门禁
 ```
 
-两个并行实现者提交明确文件清单与测试结果，集成负责人核对最终实际消费的 commit / fixture / tarball，而不是仅凭各自一次通过就汇总“全部通过”。共享 CLI、CI 和文档由单人集成。
+The two parallel implementers submit clear file lists and test results, and the integration leader checks the final actual consumed commits/fixtures/tarballs, rather than summarizing "all passes" based on just one pass each. Shared CLI, CI and documentation integrated by a single person.
 
-## 7. 验证命令与证据层级
+## 7. Verification commands and evidence levels
 
-### 7.1 文档检查
+### 7.1 Documentation check
 
-以下命令在仓库根目录运行，不调用模型、不构建应用：
+The following command is run in the root directory of the repository without calling the model or building the application:
 
 ```bash
 node scripts/check-markdown-links.mjs
@@ -263,11 +257,11 @@ node scripts/check-public-repo-safety.mjs
 git diff --check
 ```
 
-还需检查新增未跟踪文件的空白、代码围栏与本地链接；`git diff --check` 不能独自证明新文件内容合格。原六份 WIP 用前后摘要核对，本计划只检查、不改写。
+Also check for whitespace, code fences, and local links in newly added untracked files; `git diff --check` cannot alone prove that the content of a new file is qualified. The original six WIPs were checked with the before and after summaries. This plan is only checked and not rewritten.
 
-### 7.2 新工具检查与使用
+### 7.2 Inspection and use of new tools
 
-以下入口已存在，在独立实施 checkout 根目录运行：
+The following entry already exists and is run in the root directory of the independent implementation checkout:
 
 ```bash
 node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts
@@ -278,20 +272,20 @@ corepack pnpm assurance:offline
 corepack pnpm assurance:sdk
 ```
 
-`preflight` 和 `host-readiness` 只读；`host-readiness` 只产生 review report，不能授予执行权限；`assurance:offline` 即 `calibrate`，输出 `calibrate.json`、`observations.json`、`report.json`、`report.md` 至新外部临时目录。`assurance:sdk` 构建/打包可信 producer，运行固定仓外消费测试，不启动 daemon。所有命令默认零模型调用。
+`preflight` and `host-readiness` are read-only; `host-readiness` only generates review report and cannot grant execution permission; `assurance:offline` is `calibrate`, output `calibrate.json`, `observations.json`, `report.json`, `report.md` to the new external temporary directory. `assurance:sdk` Build/package the trusted producer, run consumption tests outside the fixed repository, and do not start the daemon. All commands default to zero model calls.
 
-命令 stdout 为 JSON，含本机 outputDir 与文件位置，便于本地打开；这些私有绝对路径不写入公开报告内容。重读或比较时使用 CLI 返回的观察文件路径：
+The command stdout is JSON, including the local outputDir and file location for easy local opening; these private absolute paths do not write public report content. Use the observed file path returned by the CLI when rereading or comparing:
 
 ```bash
 node scripts/framework-assurance/index.mjs report --input /outside/observations.json
 node scripts/framework-assurance/index.mjs report --input /outside/a.json --compare /outside/b.json --variable model
 ```
 
-示例 `/outside/` 是输出位置占位，不是实际生成位置。各命令可指定 checkout 外的 `--output`；目录禁止落入运行数据或依赖根。已有不同内容文件不会覆盖。退出码 `0/1/2` 分别为命令成功、校准/消费验收失败、输入/环境错误；report 中的 fail 或不可比不等同于命令失败。
+Example `/outside/` is the output location holder, not the actual generation location. Each command can specify `--output` outside of checkout; the directory is prohibited from falling into the running data or dependency root. Existing files with different content will not be overwritten. The exit code `0/1/2` indicates command success, calibration/consumption acceptance failure, and input/environment error; fail or incomparable in the report does not mean command failure.
 
-### 7.3 已有 SDK 回归入口
+### 7.3 Existing SDK return entry
 
-以下是主线已有脚本接口；运行记录见第 9 节，不能仅凭命令存在推断已通过：
+The following is the existing script interface of the mainline; see Section 9 for the running record. It cannot be inferred that the command has been passed just based on the existence of the command:
 
 ```bash
 node scripts/ci/run-packages.mjs --task=build:ci --packages='["@ling-stack/plugin-sdk","@ling-stack/contracts","@ling-stack/api-client"]' --closure=true
@@ -299,11 +293,11 @@ node scripts/ci/run-packages.mjs --task=typecheck:ci --packages='["@ling-stack/p
 node scripts/ci/run-packages.mjs --task=test:ci --packages='["@ling-stack/plugin-sdk","@ling-stack/contracts","@ling-stack/api-client"]'
 ```
 
-`test:ci` 本身不构建；必须消费第一步同一基线的 dist。前三包的 build closure 包含 localization。它们是仓内回归，不是仓外 tarball consumer 的替代证据。
+`test:ci` does not build itself; it must consume the dist of the same baseline as the first step. The build closure of the first three packages includes localization. They are in-barrel regressions, not alternative evidence of out-of-barrel tarball consumers.
 
-### 7.4 接入后的已有回归
+### 7.4 Existing regression after access
 
-证据适配涉及 Core / Daemon 时，按其实际脚本先准备同一基线构建，再最小化运行相关测试。已核查的入口包括：
+When evidence adaptation involves Core/Daemon, prepare the same baseline build according to its actual script, and then run related tests in a minimized manner. Verified entrances include:
 
 ```bash
 corepack pnpm --filter @ling-stack/core build
@@ -311,285 +305,285 @@ corepack pnpm --filter @ling-stack/daemon build
 corepack pnpm --filter @ling-stack/daemon exec node --test --test-concurrency=1 test/run-evaluation-scheduler.test.mjs test/run-evaluation-storage-projection.test.mjs test/run-evaluation-task-worker-composition.test.mjs test/harness-diagnostics-api.test.mjs
 ```
 
-先检查目标基线的脚本与测试隔离条件，必要时按受影响模块缩小集合。不要在仅编辑文档或仅改报告格式时机械执行全部应用测试。
+First check the script and test isolation conditions of the target baseline and narrow the set by affected modules if necessary. Don't mechanically perform all application tests while only editing documents or changing report formats.
 
-### 7.5 CI 逐步接入
+### 7.5 CI gradual access
 
-本分支已在 `.github/workflows/ci.yml` 接入 `framework-assurance`；当前 PR #653 的 `framework-assurance`、SDK consumer、完整 Core/Daemon、平台契约与 quality 汇总均已在 CI run 42401958832 通过。运行及产物定位见第 9 节。
+This branch has been connected to `framework-assurance` in `.github/workflows/ci.yml`; the current PR #653's `framework-assurance`, SDK consumer, complete Core/Daemon, platform contract and quality summary have all been passed in CI run 42401958832. See Section 9 for operation and product positioning.
 
-- 完整非文档档位在 Ubuntu / Node `22.22.1` / pnpm `10.0.0` 运行；Draft preview 与纯文档范围继续按现有规则延后或排除，不伪装完整验证。
-- 完整历史 checkout 后安装锁定依赖，运行新工具回归、离线 `calibrate` 与真实 `sdk-consumer`，不使用 secrets 或 Provider。
-- Consumer 自行串行重建四包、真实 pack 并仓外离线安装，不下载/复用 `ci-dist`；缺少预置工具链直接报阻断，不临时升级或联网 fallback。
-- 输出限于 `RUNNER_TEMP` 下本任务拥有的目录；上传 JSON/Markdown 报告及直属命令日志，artifact `ci-framework-assurance` 保留 7 天，不上传 consumer/toolchain/归档树。
-- `quality` 明确要求 `ASSURANCE=success`；失败、取消、空结果和意外跳过均拒绝，相关契约已在本地验证。首个托管 Linux assurance/SDK 格已通过；独立 Windows 安装器结果不扩大成 Windows SDK 消费声明。
-- 不改变既有可靠性基准阈值、付费回归或业务执行入口；F3-B 仍是另行授权的人工试点。
+- The complete non-document file is run in Ubuntu / Node `22.22.1` / pnpm `10.0.0`; Draft preview and pure document scope continue to be deferred or excluded according to existing rules, without pretending to be complete verification.
+- Complete history of installing locked dependencies after checkout, running new tool regression, offline `calibrate` and real `sdk-consumer`, without using secrets or Provider.
+- Consumers serially rebuild the four packs and real packs by themselves and install them offline outside the repository, without downloading/reusing `ci-dist`; if there is a lack of preset tool chain, it will be directly reported as blocked, and there will be no temporary upgrade or network fallback.
+- The output is limited to the directory owned by this task under `RUNNER_TEMP`; upload JSON/Markdown reports and direct command logs, artifact `ci-framework-assurance` is retained for 7 days, and consumer/toolchain/archive tree is not uploaded.
+- `quality` explicitly requires `ASSURANCE=success`; failures, cancellations, empty results, and unexpected skips are rejected, and the associated contract has been verified locally. First managed Linux assurance/SDK pass passed; standalone Windows installer results do not expand into Windows SDK consumption claims.
+- The existing reliability baseline thresholds, paid regressions, or business execution entrances will not be changed; F3-B is still a separately authorized manual pilot.
 
-## 8. 风险与停止条件
+## 8. Risks and stopping conditions
 
-| 发现 | 立即动作 | 可继续范围 |
+| Discovery | Immediate Action | Continuable Range |
 | --- | --- | --- |
-| 需要覆盖另一会话文件或共享 DB | 停止该改动，列出最小接口需求，重新界定拥有者 | 离线 fixture / consumer |
-| 原 WIP 或根锁被意外改变 | 定位本任务改动，只恢复本任务可分离的误改，不覆盖他人新改动 | 未受影响文档与调查 |
-| 产物来源不匹配 | 作废该次消费结果，从固定源码重建 | 纯格式测试 |
-| 真实运行缺隔离/可信规则 | 记录 blocked，不在主机 fallback | F1/F2 与 F3 fixture |
-| 费用未知、预算超限或无法确认停止 | 停止继续派发，记录在途请求，不自动重试 | 已封存结果的报告 |
-| 诊断读取触发执行或泄露字段 | 停用新消费入口，按原合同修复 | 无诊断的报告 |
-| 只有 mock / 单平台证据 | 保留相应标签，不扩大能力声明 | 对应范围继续补验收 |
+| Need to overwrite another session file or shared DB | Stop the change, list minimum interface requirements, redefine the owner | Offline fixture/consumer |
+| The original WIP or root lock was accidentally changed | Locate the changes in this task, only restore the mistaken changes that can be separated from this task, and do not overwrite the new changes of others | Unaffected documents and investigations |
+| Product source does not match | Void the production result and rebuild from fixed source code | Pure format test |
+| Real operation lacks isolation/trust rules | Record blocked, not on host fallback | F1/F2 and F3 fixtures |
+| The cost is unknown, the budget exceeds the limit, or the stop cannot be confirmed | Stop distribution, record requests in progress, and do not automatically retry | Report of archived results |
+| Diagnostic reading triggers execution or leaks fields | Deactivate the new consumption entrance and repair it according to the original contract | Report without diagnosis |
+| Only mock/single platform evidence | Keep the corresponding tags and do not expand the capability statement | The corresponding scope will continue to be supplemented and accepted |
 
-回退首批脚本时停用新增入口即可，不需要迁移回滚；保留已封存 artifact 供复核。未来若出现必须迁移的方案，另做数据保护、恢复和拥有者评审，不能借本计划自动批准。
+Just disable the new entry when rolling back the first batch of scripts, and there is no need to roll back the migration; keep the archived artifacts for review. If there is a plan that must be migrated in the future, data protection, recovery and owner review will be done separately and cannot be automatically approved by this plan.
 
-## 9. 交付记录与完成判定
+## 9. Delivery records and completion determination
 
-每批实施在同一任务更新三份文档中受影响的部分，至少记录以下状态，不用一句“完成”合并它们：
+Each batch of implementations updates the affected parts of the three documents in the same task, recording at least the following statuses, and merging them without a "complete" sentence:
 
-| 状态 | 需要的证据 |
+| Status | Evidence Required |
 | --- | --- |
-| 代码已实现 | 精确 commit / 文件范围，剩余项 |
-| 测试已通过 | 实际命令、基线、输入/产物摘要、结果 |
-| 运行已验收 | fixture / live 的层级、平台、权限与预算边界 |
-| 已创建 PR | 实际 PR 与审查状态 |
-| 已合并 | 合并 commit，不以批准或 CI 通过代替 |
-| 已启用/发布 | 实际环境与版本；未发布时明确未发布 |
+| Code implemented | Exact commit / file scope, remaining items |
+| Test passed | Actual commands, baseline, input/product summary, results |
+| Operation accepted | Level, platform, permissions and budget boundaries of fixture / live |
+| PR created | Actual PR and review status |
+| Merged | Merged commit, not replaced by approval or CI pass |
+| Enabled/Released | Actual environment and version; if not released, it is clearly not released |
 
-F1/F2、F3-A fixture 适配、F4-01 只读报告、F3-B 准入证据前置和 F5-01/F5-02/F5-03 前置是分层交付；它们不等于 F3-B 真实执行或 F5 真实执行已完成。F5 合同、观察和 admission plan 本身不能列成“支持节点重跑”；R1/R2 的普通图执行边界与验收单独记录。
+F1/F2, F3-A fixture adaptation, F4-01 read-only report, F3-B admission evidence prefix, and F5-01/F5-02/F5-03 prefix are layered deliveries; they are not equivalent to F3-B real execution or F5 real execution completed. F5 contracts, observations, and admission plans themselves cannot be listed as "support node reruns"; the normal graph execution boundaries and acceptance of R1/R2 are recorded separately.
 
-### 本批实施记录（2026-11-02）
+### Implementation record of this batch (2026-11-02)
 
-下表为审查前的本地实施基线；审查修复后的验证及待决项见文末“审查收口进度”，不作为提交前最终验收。
+The following table shows the local implementation baseline before review; the verification and pending items after review and repair are shown in the "Review and Closing Progress" at the end of the article, which does not serve as the final acceptance before submission.
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 范围 | 新 assurance 脚本、冻结 fixture、根命令、四包打包 allowlist、零模型 CI/汇总契约及相关文档；无公共 API 语义、并发调度/合并/审批/DB 变更 |
-| 基线 | `d7227c83af77daf237e85845961cb54511d681f8`，独立分支 `codex/ling-framework-assurance`；提交/PR 状态单独记录 |
-| 实际 F1 工具链 | macOS / arm64；当前复验 Node `22.22.1`、pnpm `10.0.0`；此前 Node `24.22.1` 为历史本地记录 |
-| 实际 F2 工具链 | 当前同平台/Node/pnpm；npm `11.12.0`、TypeScript `7.0.2`、`@types/node 26.6.5`、`undici-types 8.9.0`；原生 compiler `@typescript/typescript-darwin-arm64 7.0.2`；历史 npm 为 `11.12.1` |
-| 依赖预置 | `pnpm install --offline --ignore-scripts --frozen-lockfile` 仅针对 SDK 闭包和根工具，11 包复用本机离线缓存 |
-| 审查前工具回归 | `node --test scripts/framework-assurance/*.test.mjs`，60/60 通过、无跳过；F1/CLI 47 项，SDK 边界 13 项；与相关 CI/历史扫描契约共 185/185 通过；下述审查修复后的结果另记 |
-| F1 实际校准 | `calibrate` 成功；3 task / 9 controls，pass/fail/invalid_evidence 各 3；9 个判定均符合期望 |
-| F1 报告 | requested=9、assessed=6、passed=3；这是控制判定分布，不是真实任务成功率；live requested/passed=0 |
-| 隔离证据 | CLI 回归封锁网络、任务进程和 SQLite；用户 Store/普通 Run/Provider 均为零，未创建测试 runtime home |
-| SDK 真实消费 | `node scripts/framework-assurance/index.mjs sdk-consumer` 返回 `passed: true` / exit 0；四包重新串行构建、四次真实 pack、一次仓外离线安装通过 |
-| SDK runtime | ESM 19/19 组通过；公共导入/JSON、深导入反例、两类 manifest、registry、HTTP/cause/abort/no-retry、token 与各流入口及独立 management client |
-| SDK types | NodeNext 与 Bundler 各自 strict/noEmit/不跳过声明检查，正例、缺 `resumeCapabilities` 负例及解析审计通过；各解析 317 个文件，无源码/工作区 fallback |
-| SDK 既有回归 | 第 7.3 节三包 typecheck 全通过；contracts 123/123、plugin-sdk 8/8、api-client 130/130，共 261 项；使用 smoke 新构建的 dist |
-| SDK 隔离 | 自建 consumer 核实归属后删除；脱敏日志、归档与报告保留在仓外；根锁摘要不变。可信工具约束不等于 OS 沙箱 |
-| 文档与范围检查 | 历史本地检查覆盖 544 份 Markdown 链接及 6663 个仓库文件的公共安全扫描；当时工作区增量空白检查通过，但后续完整提交范围检查发现 T03 patch 空白上下文与 SDK consumer 文件末尾空行，不能据此声称最终空白门禁通过；修复与复验见审查收口进度 |
-| 原工作区保护 | 原六份 WIP 的前后 SHA-256 一致；实施工作区根锁为下表所列摘要，未与原分支的不同锁版本互相覆盖 |
-| CI 路由 | 已接入 `framework-assurance` 及 `ASSURANCE` 严格汇总；托管 Ubuntu/Node 22 结果待 PR 运行确认，本地通过不替代托管 CI |
-| 额外模型复核 | 本轮未启动外部模型文档评审；文档按源码、产物与实际本地测试证据同步，不声称有外部评审结论 |
-| PR / 合并 / 发布 | PR 以托管实际记录为准；未合并、未发布，未启动或重启任何业务服务 |
+| Scope | New assurance script, freeze fixture, root command, four-package allowlist, zero-model CI/rollup contract and related documentation; no public API semantics, concurrent scheduling/merging/approval/DB changes |
+| Baseline | `d7227c83af77daf237e85845961cb54511d681f8`, independent branch `codex/ling-framework-assurance`; commit/PR status recorded separately |
+| Actual F1 toolchain | macOS/arm64; currently rechecking Node `22.22.1`, pnpm `10.0.0`; previously Node `24.22.1` was historical local record |
+| Actual F2 toolchain | Current same platform/Node/pnpm; npm `11.12.0`, TypeScript `7.0.2`, `@types/node 26.6.5`, `undici-types 8.9.0`; native compiler `@typescript/typescript-darwin-arm64 7.0.2`; historical npm is `11.12.1` |
+| Dependency Presets | `pnpm install --offline --ignore-scripts --frozen-lockfile` Only for SDK closures and root tools, 11 packages reuse native offline cache |
+| Tool regression before review | `node --test scripts/framework-assurance/*.test.mjs`, 60/60 passed, no skip; F1/CLI 47 items, SDK boundary 13 items; a total of 185/185 passed with related CI/history scan contracts; the results after the following review and repair are recorded separately |
+| F1 actual calibration | `calibrate` successful; 3 task / 9 controls, pass/fail/invalid_evidence 3 each; 9 judgments all meet expectations |
+| F1 report | requested=9, assessed=6, passed=3; this is the control decision distribution, not the real task success rate; live requested/passed=0 |
+| Isolation evidence | CLI regression blocks network, task process and SQLite; user Store/normal Run/Provider are all zero, no test runtime home is created |
+| SDK real consumption | `node scripts/framework-assurance/index.mjs sdk-consumer` returns `passed: true` / exit 0; four packages re-serial build, four real packs, one offline offline installation passed |
+| SDK runtime | ESM 19/19 group passed; public import/JSON, deep import counterexample, two types of manifest, registry, HTTP/cause/abort/no-retry, token and each flow entry and independent management client |
+| SDK types | NodeNext and Bundler each have strict/noEmit/do not skip declaration checks, positive examples, missing `resumeCapabilities` negative examples and parsing audit passed; each parsed 317 files, no source code/workspace fallback |
+| SDK existing regression | Section 7.3 All three package typechecks passed; contracts 123/123, plugin-sdk 8/8, api-client 130/130, a total of 261 items; newly built dist using smoke |
+| SDK isolation | Self-built consumers are deleted after verification of ownership; desensitized logs, archives and reports are kept outside the repository; the root lock summary remains unchanged. Trusted tool constraints do not equal OS sandbox |
+| Document and scope check | The historical local check covered 544 Markdown links and public security scans of 6663 repository files; at that time, the incremental blank check of the workspace passed, but the subsequent complete submission scope check found that the T03 patch blank context and the blank line at the end of the SDK consumer file cannot be claimed based on this. The final blank access control cannot be claimed to have passed; for repair and re-inspection, see the review closing progress |
+| Original workspace protection | The SHA-256 before and after the six original WIPs are consistent; the root lock of the workspace implemented is the summary listed in the table below, and it does not overlap with the different lock versions of the original branch |
+| CI routing | Accessed `framework-assurance` and `ASSURANCE` Strict summary; Hosted Ubuntu/Node 22 The result is to be confirmed by PR running, local pass does not replace the hosted CI |
+| Additional model review | No external model document review has been initiated in this round; documents are synchronized with source code, products and actual local test evidence, and do not claim to have external review conclusions |
+| PR / merge / release | PR is subject to actual hosting records; not merged, not released, and no business services started or restarted |
 
-首次真实 smoke 的四包构建通过，但 localization 打包审计失败：`export_file_missing`，缺少 `dist/index.d.ts`。修复仅在四包 manifest 声明 `files: ["dist"]`，contracts 另包含公开 continuity JSON；没有向 consumer 补拷源码或篡改归档。首次失败报告与最终通过报告均保留。
+The first real four-package build of smoke passed, but the localization package audit failed: `export_file_missing`, missing `dist/index.d.ts`. The fix is only to declare `files: ["dist"]` in the manifest of four packages, and contracts also include public continuity JSON; no source code is copied to the consumer or the archive is tampered with. Both the first failure report and the final pass report are retained.
 
-此前 Node 24 的 F1/F2 输出目录标识分别为 `ling-framework-assurance-ysMTLG` 与 `ling-framework-assurance-sXd4hC/sdk-consumer-3GdzpW`。当前 Node 22 复验保留于 `ling-f1f2-qa.JUc2ot`，含 `offline` 的四份校准/报告文件及 `sdk/sdk-consumer-LoUiwi` 的详细报告、命令日志和归档。首次失败目录标识为 `ling-framework-sdk-artifacts-iyPmnt/sdk-consumer-WHMU7n`。这些是本地临时证据定位符，不是仓库路径或长期托管承诺；不把私有绝对路径写入公共报告。
+Previously, the F1/F2 output directory identifiers of Node 24 were `ling-framework-assurance-ysMTLG` and `ling-framework-assurance-sXd4hC/sdk-consumer-3GdzpW` respectively. Current Node 22 retests are retained in `ling-f1f2-qa.JUc2ot`, with four calibration/report files for `offline` and detailed reports, command logs and archives for `sdk/sdk-consumer-LoUiwi`. The first failure directory ID is `ling-framework-sdk-artifacts-iyPmnt/sdk-consumer-WHMU7n`. These are local temporary evidence locators, not repository paths or long-term hosting commitments; private absolute paths are not written to public reports.
 
-| 本轮输入 / 产物 | SHA-256 |
+| Input/product of this round | SHA-256 |
 | --- | --- |
-| 根 `pnpm-lock.yaml`，前后不变 | `47a8c14c88f8bd07be1f210d5b8e1e56794ddeba7eb5f2a137935a06e1d6191c` |
-| F2 实际 producer 输入快照 | `e73fc817699f46c3a0b7f810383caa3a8ca11effab788847438e3a39e8f860b6` |
+| Root `pnpm-lock.yaml`, unchanged | `47a8c14c88f8bd07be1f210d5b8e1e56794ddeba7eb5f2a137935a06e1d6191c` |
+| F2 actual producer input snapshot | `e73fc817699f46c3a0b7f810383caa3a8ca11effab788847438e3a39e8f860b6` |
 | F2 consumer fixture | `056561c7269b980707c1395dfdaac3423307d7e2510f55357dc1d1d72f70ec2a` |
 | localization `0.0.0` tarball | `3a8d6ff658c0813e68edfda1ab93c284ef59ddb4bdf0964d7a87a2dc0a47137d` |
 | contracts `0.0.0` tarball | `124d6808d105943ce7936b608e972226323ca61b748c15a0de96ee02699e0dab` |
 | plugin-sdk `0.0.0` tarball | `32482ba02a7d3c51e9961a9009ca0e17c89cdeb0b182e9fc18de02ab6d28f7fc` |
 | api-client `0.0.0` tarball | `51eee9dec881b57329954e4abc48351435441e7b6ad7551f69723a67aa9da47c` |
 | F1 `report.json` | `c835a0128768468630a5899b4f002efe09aa122d7e8316f5868cb617a1542c9d` |
-| F2 CLI 保存的 `sdk-consumer.json` | `0049fe586ec0c2d24b8119dd26c4ab262b81bf510d756b8c86e5d5b786b52222` |
+| `sdk-consumer.json` saved by F2 CLI | `0049fe586ec0c2d24b8119dd26c4ab262b81bf510d756b8c86e5d5b786b52222` |
 
-HEAD 只是实现基线；上述 producer 输入快照包含本次实际参与构建的未提交输入。摘要表中的报告项保留原 Node 24 记录，Node 22 复验报告独立保存，不用不同时间的报告互相覆盖。macOS 一格不扩展成 Windows/Linux、CJS、其他 Node 版本、浏览器或真实 daemon/Runner 验收；F1 控制通过也不证明 T02/T03 的真实修复任务已执行。
+HEAD only implements the baseline; the above producer input snapshot contains the uncommitted input that actually participated in the build this time. The report items in the summary table retain the original Node 24 records, and the Node 22 retest reports are saved independently, without reports from different times overwriting each other. macOS does not extend to Windows/Linux, CJS, other Node versions, browsers or real daemon/Runner acceptance; passing F1 control does not prove that the real repair task of T02/T03 has been performed.
 
-### 本批结束前检查
+### Inspection before the end of this batch
 
-- [x] 三份文档已编写，已有设计索引加入入口。
-- [x] 区分现有能力、新增计划与未来重跑合同。
-- [x] 明确并发会话拥有范围，不修改其在途代码或计划。
-- [x] F1 任务/引用/规则校准/报告/CLI 的正反例验证通过。
-- [x] F2 真实 pack、仓外 runtime/type 检查及声明矩阵通过。
-- [x] F3-A fixture 证据适配覆盖 lineage、snapshot、artifact、claim、effect 和幂等反例。
-- [x] F4-01 只读诊断报告覆盖分页、冷工作区、断链、时间标记、敏感字段和零执行副作用。
-- [ ] 提交前最终本地链接、公共仓库安全及完整提交范围空白检查重新通过；历史检查不替代最终验收。
-- [x] 本批原六份 WIP 与实施工作区锁文件前后核对一致。
-- [x] 本批没有真实任务、模型调用、发布、服务或共享数据库操作。
+- [x] Three documents have been written, and the design index has been added to the entry.
+- [x] Distinguish between existing capabilities, new plans, and future rerun contracts.
+- [x] Explicitly own the scope of concurrent sessions and do not modify their in-flight code or plans.
+- [x] Positive and negative example verification of F1 task/reference/rule calibration/report/CLI passed.
+- [x] F2 passed the real pack, out-of-repository runtime/type check and declaration matrix.
+- [x] F3-A fixture evidence adaptation covers lineage, snapshot, artifact, claim, effect and idempotent counterexamples.
+- [x] F4-01 Read-only diagnostic reports cover paging, cold workspaces, broken links, timestamps, sensitive fields and zero execution side effects.
+- [ ] The final local link, public repository security and complete submission scope blank checks are re-passed before submission; historical checks do not replace final acceptance.
+- [x] The original six WIPs in this batch are consistent with the implementation workspace lock documents.
+- [x] There are no real tasks, model calls, releases, services, or shared database operations in this batch.
 
-后续进入 F3-B 前仍须完成真实 Host 证据来源、可信隔离、预算和恢复准入；不能因为 F1/F2、F3-A 或 F4-01 通过就自动开启真实任务与付费试点。
+Before entering F3-B, you must still complete the real host evidence source, trusted isolation, budget and recovery access; the real task and paid pilot cannot be automatically started just because F1/F2, F3-A or F4-01 is passed.
 
-### 审查收口进度（2026-11-02）
+### Review the closing progress (2026-11-02)
 
-- 已修复并复验：缺少 TypeScript 的首次解析归入 `toolchain_missing` / `blocked` / exit `2`；任务与观察 commit、任务币种拒绝数组隐式转换。新增/扩展回归先得到三项预期失败，修复后原命令三项全部通过。Node `22.22.1` 下 assurance 工具共 61/61（F1/CLI 47、SDK 边界 14），连同相关 CI/历史扫描契约共 186/186，无跳过或取消；根锁摘要保持不变。
-- 已获维护者批准并修复中断清理：此前真实 CLI 配合受控 `git` 连续两次复现 `SIGINT` / `SIGTERM` 后自有子进程和目录残留、缺少最终报告。修复限定于验收 CLI、SDK consumer、相关回归与文档；入口传播本次取消，停止自有 POSIX 进程组并等待关闭，不再启动后续命令，完成锁核对、归属清理和失败报告，再以 `130` / `143` 退出。模块导入不增加全局信号监听，不改 Core/Daemon 或其他工作区。
-- 中断红绿验证：规范化 macOS 临时 fixture 的真实路径后，同一 native 命令先得到预先取消、`SIGINT`、`SIGTERM` 三项预期失败，修复后 3/3 通过。完整工具与相关 CI/历史扫描契约为 189/189（F1/CLI 47、SDK 边界 17、CI/历史 125），无跳过或取消；真实 executable 回归验证后代心跳停止、自有目录删除、根锁不变、失败报告及退出码。该 POSIX 夹具在 Windows 明确跳过，不扩写为 Windows 验收。
-- 修复后的真实 SDK 消费已重跑：Node `22.22.1` 下四次串行 fresh build、四次真实 pack、仓外离线安装、ESM runtime 19/19，以及 NodeNext/Bundler 正负例与解析审计通过；两个类型格各解析 317 个文件，负例均为预期必填字段错误。producer 输入快照、consumer fixture 与根锁保持前述摘要，自有 consumer 已清理。详细报告位于本地证据标识 `ling-f1f2-qa.JUc2ot/sdk-revalidated/sdk-consumer-BlfDLS`，报告 SHA-256 为 `46e2aeb105bca56fdc04a350f557aedca5422658e3283d9c1eac09dce7bc77da`；这是 macOS 本地消费验收，不是托管 Linux 或真实 daemon/Runner 验收。
-- 完整提交范围检查另发现两处必需 CI 空白失败。修复删除 SDK consumer 的多余 EOF 空行，以及 T03 patch 不必要的空白上下文，不改两处注入的增删内容。T03/task 与 suite 的版本均递增为 `2`，默认索引改为 `framework-v2.json`，依赖 SHA-256 同步更新；产品版本保持 `0.2.1`。历史 v1 结果保留，v2 校准、相关回归及整合候选验收尚未执行，不以格式修复代替行为验证。
-- 修复后的静态核对通过：26 个 artifact 引用摘要一致；T03 patch 与原内容的差异严格限于移除空白上下文和调整 hunk 范围，SDK consumer 严格只少一个 EOF 换行；完整提交范围 `git diff --check 3cab8088d5bde474e990148f9c93d6c8ee422e9c` 通过，新索引另经字节级空白检查。v2 suite SHA-256 为 `7cc9b5d5ca907ded99bf9896cf09388ca1c77844eeb605c2fb55913c0f583899`；这些是静态检查，不是 v2 运行验收。
-- 共享 pre-gate 的两项依赖映射与 assurance 文件选择映射已获维护者授权并应用；runner、allowlist、串行模式及测试标准未改。首次重跑已消除映射缺失，但本地 lane 因构建产物/工具前置条件缺失失败，不能记为门禁通过；随后 frozen 安装、声明的 17 包 CI 图构建、Desktop main 编译及三份插件元数据 staging 均成功，未执行完整 Desktop 打包。
-- 前置条件补齐后的诊断保持原文件顺序与原时间上限：64 个 Node 文件的 10 次计划中完成 3 次，均为 2429 passed、0 failed、78 skipped；其余 7 次被总时限截断，12 个整文件跳过不计为资源/打包验收。浏览器原计划 10 次中，首次因诊断隔离目录名不符合既有断言而无效；修正目录名后，原窗口内完整完成 1 次，123/123 通过、无跳过，其余 8 次被截断。诊断进程已结束并检查清理；这些结果不替代正式 pre-gate 判定。
-- 正式 pre-gate 已按原命令重跑完成：64 个 Node 文件的 native 汇总为 2429 passed、0 failed、78 skipped、0 cancelled，浏览器完整 123/123 通过；跳过的 12 个整文件仍不算资源/打包验收。整体判定为 `requires-remote (3 uncleared)`，不是门禁全绿；新增 fixture 目录与一处时间依赖断言的非阻断警告仍保留，未调整标准或新增重试。
-- Linux 的 dependency-policy / framework-assurance 与 Windows installer-contracts 仍缺真实平台证据。维护者已明确授权将独立验证分支普通推送到公开仓库，并运行现有完整 Linux/macOS CI 与独立 Windows installer-contracts，取得同一候选提交的真实证据；这不授权合并、发布、部署、付费资源或真实模型调用。远端结果须以实际 job、日志和产物核实，不用本地 macOS、虚构运行地址或任意标签清除远端义务。v2 校准、完整相关回归与整合候选 SDK 消费验收仍待门禁后的既定步骤执行。
-- 本次门禁选择基于当时的 `origin/main@9f0b72d028f1`，受测候选仅整合到 `3cab8088d5bd`。随后已正常合并主线 `9f0b72d028f1`，合并提交为 `2ce605a89aab`；合并前后完整快照仅 `pnpm-lock.yaml` 不同，原有待提交修改完整保留。新锁摘要为 `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78`，按新锁 frozen 安装及完整提交范围空白检查通过；尚未运行新候选的行为复验。本段文档及锁文件变化均晚于门禁，原 receipt 不作为新候选的新鲜证据。
-- 提前推送前的相关回归真实发现旧任务锁摘要与已整合锁不一致：154 passed / 2 failed，无跳过或取消；同一八文件命令的隔离诊断完成 10/10，均复现这两项失败。逐文件核对确认四个源码 pin 与新主线完全一致，只有锁摘要变化。修复不放宽校验：将三任务重新冻结到 `9f0b72d028f1` 及新锁，T01/T02 任务版本递增到 `2`、T03 到 `3`、套件到 `3`；测试使用既有 `DEFAULT_SUITE` 避免重复硬编码。规则、profile、注入内容及产品版本未变；修复后回归和校准结果单独核实。
-- 本轮仍处于审查与验证候选准备阶段，未创建 PR、未合并、未发布；提前推送仅用于取得平台证据，不等于最终交付。此前本地验收保留为历史证据，不能冒充审查修复后的最终验收。
+- Fixed and rechecked: Missing TypeScript first parsing into `toolchain_missing` / `blocked` / exit `2`; task and observation commits, task currency rejects array implicit conversion. The new/extended regression first got three expected failures, and after the repair, all three of the original commands passed. 61/61 total assurance tools under Node `22.22.1` (F1/CLI 47, SDK boundary 14), along with 186/186 related CI/history scan contracts, no skips or cancellations; root lock summary remains unchanged.
+- It has been approved by the maintainer and fixed. Interrupt cleanup: the previous real CLI coordination controlled `git` reappeared twice in a row `SIGINT` / `SIGTERM`, with subprocesses and directory residues, and a lack of final report. The repair is limited to the acceptance of CLI, SDK consumer, related regressions and documents; the entry propagation is canceled this time, the own POSIX process group is stopped and waits for shutdown, subsequent commands are not started, lock verification, ownership cleanup and failure reporting are completed, and then exit with `130` / `143`. Module import does not add global signal monitoring and does not change Core/Daemon or other workspaces.
+- Interrupted red-green verification: After normalizing the real path of the macOS temporary fixture, the same native command first received three expected failures of pre-cancellation, `SIGINT`, `SIGTERM`, and 3/3 passed after repair. Full tool and associated CI/history scan contract is 189/189 (F1/CLI 47, SDK boundary 17, CI/history 125), no skips or cancellations; true executable regression verifies descendant heartbeat stops, own directory deletion, root lock unchanged, failure report and exit code. The POSIX fixture is explicitly skipped on Windows and is not extended for Windows acceptance.
+- The repaired real SDK consumption has been re-run: four serial fresh builds under Node `22.22.1`, four real packs, offline installation outside the repository, ESM runtime 19/19, and NodeNext/Bundler positive and negative examples and parsing audit passed; the two types of formats each parsed 317 files, and the negative examples are all expected required field errors. The producer input snapshot, consumer fixture and root lock maintain the aforementioned summary, and the own consumer has been cleaned up. The detailed report is located at local evidence ID `ling-f1f2-qa.JUc2ot/sdk-revalidated/sdk-consumer-BlfDLS` and reports SHA-256 as `46e2aeb105bca56fdc04a350f557aedca5422658e3283d9c1eac09dce7bc77da`; this is a macOS local consumer acceptance, not a managed Linux or real daemon/Runner acceptance.
+- A full commit scope check found two additional required CI whitespace failures. Fixed and deleted the redundant EOF empty lines of SDK consumer and the unnecessary blank context of T03 patch, without changing the additions and deletions injected in the two places. The versions of T03/task and suite are incremented to `2`, and the default index is changed to `framework-v2.json`, which relies on SHA-256 for synchronous updates; the product version remains `0.2.1`. Historical v1 results are retained, v2 calibration, correlation regression, and integration candidate acceptance have not yet been performed, and format fixes are not substituted for behavioral verification.
+- The repaired static check passed: the reference summaries of 26 artifacts were consistent; the difference between the T03 patch and the original content was strictly limited to removing the blank context and adjusting the hunk range, and the SDK consumer was strictly only missing one EOF line break; the complete submission range `git diff --check 3cab8088d5bde474e990148f9c93d6c8ee422e9c` passed, and the new index was also checked for byte-level blanks. v2 suite SHA-256 is `7cc9b5d5ca907ded99bf9896cf09388ca1c77844eeb605c2fb55913c0f583899`; these are static checks, not v2 runtime acceptance.
+- The two dependency mappings and assurance file selection mappings of the shared pre-gate have been authorized and applied by the maintainer; the runner, allowlist, serial mode and test standards have not been changed. The first re-run has eliminated the missing mapping, but the local lane failed due to missing prerequisites for building products/tools and cannot be recorded as access control. Subsequently, the frozen installation, the declared 17-package CI diagram construction, the Desktop main compilation, and the three plug-in metadata staging were all successful, but the complete Desktop packaging was not performed.
+- The diagnosis after completing the preconditions maintains the original file order and the original time limit: 64 Node files were completed 3 times out of 10 plans, all of which were 2429 passed, 0 failed, and 78 skipped; the remaining 7 times were truncated by the total time limit, and 12 whole files were skipped and were not counted as resources/packaging acceptance. Among the 10 times originally planned by the browser, the first time it was invalid because the name of the diagnostic isolation directory did not match the existing assertion; after correcting the directory name, 1 time was completed completely in the original window, 123/123 passed without skipping, and the remaining 8 times were truncated. The diagnostic process has been completed and checked for cleanup; these results do not replace formal pre-gate determinations.
+- The official pre-gate has been re-run according to the original command: the native summary of 64 Node files is 2429 passed, 0 failed, 78 skipped, 0 canceled, and the browser passed 123/123 completely; the 12 skipped whole files are still not counted as resources/packaging acceptance. The overall judgment is `requires-remote (3 uncleared)`, which is not a green access control; the non-blocking warning of the newly added fixture directory and a time-dependent assertion are still retained, and the standards are not adjusted or new retries are added.
+- Linux dependency-policy/framework-assurance and Windows installer-contracts still lack real platform evidence. The maintainer has expressly authorized normal pushes of standalone verification branches to public repositories and running existing full Linux/macOS CI with standalone Windows installer-contracts to obtain real evidence of the same candidate commit; this does not authorize merges, releases, deployments, paid resources, or real model invocations. Remote results must be verified with actual jobs, logs, and products, without clearing remote tasks using local macOS, virtual run addresses, or arbitrary labels. v2 calibration, full correlation regression and integration candidate SDK acceptance for consumption remain to be performed in established steps post-gating.
+- This access control selection was based on `origin/main@9f0b72d028f1` at that time, and the tested candidates were only integrated into `3cab8088d5bd`. Subsequently, the mainline `9f0b72d028f1` has been merged normally, and the merge submission is `2ce605a89aab`; the complete snapshots before and after the merge are only different in `pnpm-lock.yaml`, and the original modifications to be submitted are completely retained. The new lock summary is `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78`, and the new lock frozen installation and full commit range blank check passed; the new candidate's behavioral revalidation has not yet been run. The document in this section and the lock file changed later than the access control, and the original receipt is not used as fresh evidence for the new candidate.
+- Relevant regressions before early push actually found that the old task lock summary was inconsistent with the integrated lock: 154 passed / 2 failed, no skip or cancellation; the isolation diagnosis of the same eight-file command was completed 10/10, and both failures were reproduced. A file-by-file check confirmed that the four source code pins were exactly the same as the new mainline, with only the lock summary changing. Fix not relaxing the verification: refreeze three tasks to `9f0b72d028f1` and new locks, increment the T01/T02 task version to `2`, T03 to `3`, and the suite to `3`; test using the existing `DEFAULT_SUITE` Avoid duplication of hard coding. The rules, profile, injection content and product version remain unchanged; the regression and calibration results are verified separately after the repair.
+- This round is still in the candidate preparation stage of review and verification, and no PR has been created, merged, or released; pushing in advance is only used to obtain platform evidence and does not equal final delivery. Previous local acceptances are retained as historical evidence and cannot be passed off as a review of final acceptances after restoration.
 
-### 提前推送与平台证据（2026-11-03）
+### Advance push and platform evidence (2026-11-03)
 
-以下结果更新前述历史待验收状态，不改写旧报告。已按维护者授权普通推送 `codex/ling-framework-assurance`，首次推送的受测提交为 `0a4f5327073058f45d14b5c21940a1811d9fb6b1`；产品版本仍为 `0.2.1`，未创建 PR、未合并、未发布。两个现有 workflow 均运行此提交，未新增付费资源或真实模型任务。
+The following results update the aforementioned historical pending acceptance status and do not overwrite the old report. `codex/ling-framework-assurance` has been pushed normally as authorized by the maintainer, and the tested submission pushed for the first time is `0a4f5327073058f45d14b5c21940a1811d9fb6b1`; the product version is still `0.2.1`, and no PR has been created, merged, or released. Both existing workflows run this submission, and no new paid resources or real model tasks are added.
 
-| 检查 | 实际证据 | 结果与边界 |
+| Examination | Actual Evidence | Results and Boundaries |
 | --- | --- | --- |
-| Linux assurance | [CI job 125386311185](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311185) | success；工具 64/64，无失败、跳过或取消；v3 九控制全部符合期望，pass/fail/invalid_evidence 各三项 |
-| Linux SDK 消费 | 同 job 的 artifact `ci-framework-assurance`，ID `13158061597`，报告 `sdk/sdk-consumer-gL9aTc/sdk-consumer-report.json` | 四包 fresh serial build、真实 pack、仓外离线安装通过；ESM 19/19，NodeNext/Bundler 正负例及各 317 文件解析审计通过 |
-| Linux 依赖策略 | [CI job 125386311294](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311294) | success；四批测试 3+21+2+24，共 50/50；许可证检查覆盖 1252 个依赖版本 |
-| Windows 安装器 | [run 41477222513](https://github.com/ling-stack-org/ling-stack/actions/runs/41477222513) / job `125385880795` | completed/success；native NSIS 6/6，无失败、跳过或取消；不构成 Windows SDK 或 GUI 验收 |
-| 提前推送候选本地 pre-gate | 2026-11-02T16:15:00.087Z 生成，受测 tree `22ae9bb45cee06a40f385cd23f21292a1c891f8f` | 64 个 Node 文件全部 exit 0：2507 tests、2429 passed、78 skipped、0 failed/cancelled；浏览器 123 passed。跳过项不算资源/打包验收；保留 `requires-remote (3 uncleared)`，未登记远端 clearance |
-| 完整 CI | [run 41477220526](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526) | 已 completed/failure；Common checks 与 [Daemon shard 3](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125387958512) 失败，Daemon shard 0 取消、1/2 成功，macOS helper smoke 成功。不是全绿或最终验收 |
+| Linux assurance | [CI job 125386311185](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311185) | success; tool 64/64, no failures, skips or cancellations; v3 nine controls all meet expectations, pass/fail/invalid_evidence three items each |
+| Linux SDK consumption | Artifact `ci-framework-assurance` of the same job, ID `13158061597`, report `sdk/sdk-consumer-gL9aTc/sdk-consumer-report.json` | Four packages of fresh serial build, real pack, offline installation outside the repository passed; ESM 19/19, NodeNext/Bundler positive and negative examples and each 317 file parsing audit passed |
+| Linux dependency strategy | [CI job 125386311294](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125386311294) | success; four batches of tests 3+21+2+24, total 50/50; license check covers 1252 dependency versions |
+| Windows Installer | [run 41477222513](https://github.com/ling-stack-org/ling-stack/actions/runs/41477222513) / job `125385880795` | completed/success; native NSIS 6/6, no failures, skips, or cancellations; does not constitute Windows SDK or GUI acceptance |
+| Push candidate local pre-gate in advance | 2026-11-02T16:15:00.087Z generated, tested tree `22ae9bb45cee06a40f385cd23f21292a1c891f8f` | All 64 Node files exit 0: 2507 tests, 2429 passed, 78 skipped, 0 failed/cancelled; browser 123 passed. Skip items are not counted as resources/packaging acceptance; reserved `requires-remote (3 uncleared)`, remote clearance is not registered |
+| Full CI | [run 41477220526](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526) | Completed/failure; Common checks with [Daemon shard 3](https://github.com/ling-stack-org/ling-stack/actions/runs/41477220526/job/125387958512) failed, Daemon shard 0 was canceled, 1/2 succeeded, macOS helper smoke succeeded. Not Full Green or Final Acceptance |
 
-Linux SDK 实际工具链为 Linux x64、Node `22.22.1`、npm `10.9.4`、pnpm `10.0.0`、TypeScript `7.0.2`、`@types/node 26.6.5`、`undici-types 8.9.0` 及原生 `@typescript/typescript-linux-x64 7.0.2`。251 个 producer 输入的前后 SHA-256 均为 `2b7f362bebfe7a860e54e976b260fedabf77d41892dcd6b6895abeb9002a839a`，consumer fixture 为 `056561c7269b980707c1395dfdaac3423307d7e2510f55357dc1d1d72f70ec2a`，根锁前后均为 `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78`。报告核实无源码/工作区 fallback，自有 consumer 已清理；运行时仍是 mock transport，不等于真实 daemon/Runner、网络、权限或 GUI 验收。
+The actual toolchain of Linux SDK is Linux x64, Node `22.22.1`, npm `10.9.4`, pnpm `10.0.0`, TypeScript `7.0.2`, `@types/node 26.6.5`, `undici-types 8.9.0` and native `@typescript/typescript-linux-x64 7.0.2`. The SHA-256 before and after the 251 producer inputs are `2b7f362bebfe7a860e54e976b260fedabf77d41892dcd6b6895abeb9002a839a`, the consumer fixture is `056561c7269b980707c1395dfdaac3423307d7e2510f55357dc1d1d72f70ec2a`, and the root lock before and after are `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78`. The report verifies that there is no source code/workspace fallback, and the own consumer has been cleaned up; the runtime is still a mock transport, which is not equal to the real daemon/Runner, network, permissions or GUI acceptance.
 
-托管离线校准使用 suite `3`，套件字节摘要为 `e27693c5e5e89e07845fc759dffcd5c85483fd672dda6c5066bcd5d28064013b`；Provider 调用、普通 Run 派发、用户 Store 初始化均为零，`taskCodeExecuted=false`。提前推送前的相关回归已在修复锁 pin 后通过 189/189，不能将此前的 154/2 失败删除或改记为成功。
+Managed offline calibration uses suite `3`, and the suite byte summary is `e27693c5e5e89e07845fc759dffcd5c85483fd672dda6c5066bcd5d28064013b`; Provider calls, ordinary Run distribution, and user Store initialization are all zero, `taskCodeExecuted=false`. The relevant regression before the early push has passed 189/189 after fixing the lock pin, and the previous 154/2 failure cannot be deleted or re-recorded as a success.
 
-Common checks 的失败已定位到全历史 Gitleaks：1438 个提交、383387440 字节中产生 131 条 `generic-api-key` 命中，去重为 106 个精确 fingerprint，全部来自已在整合主线中的 `1047b00500ec478c5bf4594f25a97e73b8dd34a3`。逐条复核为源码/Node 头文件的 SHA-256 记录；五份命中文件与原已审核提交的 Git blob 完全相同，旧 `.gitleaksignore` 的文件/规则/行号也全部对应。根因是 squash 后提交号变化，原 commit-scoped 指纹未覆盖新提交，不是本次引入凭据。本地 Gitleaks `8.30.1` 只读扫描复现同样命中，但不宣称与远端容器版本等同。
+The failure of Common checks has been located in the entire history of Gitleaks: 131 `generic-api-key` hits were generated in 1438 commits and 383387440 bytes, and the deduplication was 106 accurate fingerprints, all from `1047b00500ec478c5bf4594f25a97e73b8dd34a3` already in the main line of integration. Review the SHA-256 records of the source code/Node header files one by one; the five hit files are exactly the same as the Git blobs that have been submitted for review, and the files/rules/line numbers of the old `.gitleaksignore` also all correspond. The root cause is that the commit number changed after squashing, and the original commit-scoped fingerprint did not cover the new commit, which is not the introduction of credentials this time. The local Gitleaks `8.30.1` read-only scan reproduces the same hit, but does not claim to be equivalent to the remote container version.
 
-维护者于 2026-11-03 批准并已补齐这 106 条精确历史指纹；原名单 257 条记录及原文件字节前缀完整保留，不删除旧条目、不增加宽路径或规则排除。扫描配置、CI、扫描器及其测试均未改。以相同 `--full-history --diff-merges=first-parent 0a4f5327073058f45d14b5c21940a1811d9fb6b1` 范围复验，本地 Gitleaks `8.30.1` 退出 0，仍覆盖 1438 个提交和 383387440 字节，报告零命中；扫描契约测试 22/22 通过，无失败、跳过或取消。原失败报告保留；这是精确名单修复的本地证据，不是旧远端 Common job 改判通过，也不替代修复后的远端验证。
+The maintainer approved and completed these 106 accurate historical fingerprints on 2026-11-03; the original list of 257 records and the original file byte prefixes are completely retained, and old entries will not be deleted, wide paths or rule exclusions will not be added. The scan configuration, CI, scanner and its tests are unchanged. Retested with the same `--full-history --diff-merges=first-parent 0a4f5327073058f45d14b5c21940a1811d9fb6b1` range, local Gitleaks `8.30.1` exited 0, still covering 1438 commits and 383387440 bytes, reporting zero hits; scan contract test passed 22/22 with no failures, skips or cancellations. The original failure report is retained; this is local evidence of accurate list repair, and does not change the pass of the old remote Common job, nor does it replace the repaired remote verification.
 
-精确名单补齐已单独提交为 `7ff94e88`，四份文档同步已提交为 `48022dc3` 并推送。native boundary 修复及其回归在此之后加入；前述 receipt 仍保留其真实输入，不自动重绑定为新鲜通过。后续仍须完成修复候选的远端门禁、既定审查、文档审计、最终冻结验证及 PR；F3/F4/F5、合并、发布和部署均未启动。
+The precise list completion has been submitted individually as `7ff94e88`, and the four document synchronization has been submitted as `48022dc3` and pushed. The native boundary fix and its regression will be added after this; the aforementioned receipt still retains its real input and is not automatically rebind to fresh pass. The remote access control, scheduled review, document audit, final freeze verification and PR of the fix candidate still need to be completed; F3/F4/F5, merge, release and deployment are not started.
 
-### 失败诊断与新增阻断（2026-11-03）
+### Failure diagnosis and new blocking (2026-11-03)
 
-- 原 Daemon shard 3 的 150 个文件全部完成，149 个通过、1 个失败。失败在 `protected-host-staging.test.mjs` 的 history-budget 场景：内部子进程超过既有 90 秒上限，未确认具体停在哪次迭代。相关静态输入与整合基线相同，不足以证明动态故障早已存在。查阅的主线历史找到两个同名通过样本，未找到同样超时；这不是完整失败分布或根因证据。
-- 原文件集合、每 worker 顺序与并发不变的追加诊断，计划 10 轮、共用 600000ms 总上限，retry 关闭，独立 HOME/TMP/状态且无模型凭据。最终 0/10 轮完整完成：仅首轮启动，完成 89/150 文件，文件状态为 87 passed、2 failed、61 cancelled；完整文件的 native 汇总为 1367 tests、1359 passed、6 failed、2 skipped。目标 history-budget 文件尚未执行，其余九轮未启动；不把截断计为完整失败率或通过率，不重置预算重跑。
-- 6 项新失败集中在私有状态隔离。独立最小合成探针确认的 macOS 原生权限边界缺陷已在本分支修复；修复采用 canonical workspace literal 与固定私有状态组件匹配，未改变其他 allow/deny、CI 门槛或上游调用契约。真实 macOS native boundary 回归 22/22、相关 Kimi/relay 回归 65/65 通过；未读取真实用户数据，Linux/Windows 与远端完整 CI 仍待重跑。
-- 另一会话的 [PR #643](https://github.com/ling-stack-org/ling-stack/pull/643) 正在处理原 history-budget 场景。已查快照中尚未合并、其新候选 Daemon 验证未结束；本分支未复制、cherry-pick 或合并该修改，也不把其他候选的通过记录用作本分支验收。
+- All 150 files of the original Daemon shard 3 were completed, 149 passed and 1 failed. Failed in the history-budget scenario of `protected-host-staging.test.mjs`: the internal child process exceeded the existing 90-second upper limit, and it was not confirmed which iteration it stopped at. The relevant static input is the same as the integrated baseline, which is not enough to prove that the dynamic fault has already existed. The mainline history consulted found two passing samples with the same name, but not the same timeout; this is not evidence of a complete failure distribution or root cause.
+- Original file collection, additional diagnosis with unchanged order and concurrency of each worker, 10 rounds planned, total limit of 600000ms shared, retry turned off, independent HOME/TMP/state and no model credentials. Finally, 0/10 rounds were completed: only the first round was started, 89/150 files were completed, and the file status was 87 passed, 2 failed, and 61 canceled; the native summary of the complete files was 1367 tests, 1359 passed, 6 failed, and 2 skipped. The target history-budget file has not yet been executed, and the remaining nine rounds have not been started; truncation is not counted as a complete failure rate or pass rate, and the budget is not reset for reruns.
+- 6 new failures focus on private state isolation. The macOS native permission boundary flaw confirmed by an independent minimal synthetic probe has been fixed in this branch; the fix uses a canonical workspace literal to match the fixed private state component, and does not change other allow/deny, CI thresholds or upstream call contracts. The real macOS native boundary returns to 22/22, and the related Kimi/relay returns to 65/65. Passed; no real user data has been read, and Linux/Windows and remote complete CI still need to be re-run.
+- Another session's [PR #643](https://github.com/ling-stack-org/ling-stack/pull/643) is handling the original history-budget scenario. The checked snapshot has not yet been merged, and its new candidate Daemon verification has not been completed; this branch has not copied, cherry-picked, or merged the modification, and the passing records of other candidates have not been used as acceptance of this branch.
 
-完整 CI 的历史最终状态已于 `2026-11-02T17:31:25Z` 附近查询确认，run 的 `updatedAt` 为 `2026-11-02T17:24:28Z`；Daemon shard 0 的取消原因尚未确认。native boundary 修复后的新候选尚未取得远端完整 CI 结果，未穿过门禁继续发布步骤。
+The historical final status of the complete CI has been confirmed by querying near `2026-11-02T17:31:25Z`, and the run's `updatedAt` is `2026-11-02T17:24:28Z`; the cancellation reason of Daemon shard 0 has not yet been confirmed. The new candidate after native boundary repair has not yet obtained the remote complete CI result, and has not passed through the gate to continue the release step.
 
-### Native boundary 修复（2026-11-08）
+### Native boundary fix (2026-11-08)
 
-- 修改 `packages/daemon/src/runtime/sandbox/native-process-launch.ts`：私有 workspace 状态 deny 规则使用 canonical workspace 的 SBPL literal bound，并将私有目录组件匹配保持为固定规则，避免动态路径参与二次正则序列化。其他 workspace、operation、home、external grant、network、metadata 和进程生命周期规则保持原契约。
-- 新增 `packages/daemon/test/native-process-boundary.test.mjs` 回归，覆盖特殊字符 workspace 路径、合法 public read/write、嵌套私有目录和 symlink alias。旧实现先出现该回归预期失败，修复后真实 macOS 22/22 通过。
-- 相关 Kimi 安装/执行与 model relay 回归合计 65/65 通过；Daemon `build:ci` 通过，保留现有 Rust compiler warning。该证据只覆盖当前 macOS，不能替代 Linux/Windows 或远端完整 CI。
-- 合入最新 `main@8435a43e` 后，主线锁摘要由历史 v3 的 `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78` 更新为 `167eb55b8ed43c0b58a363005b867069d1ddcd659b36408d95ddbb227338b543`；为保持 source pin 与工作树一致，新增默认 v4 校准套件 `framework-v4.json`，T01/T02/T03 版本为 `3/3/4`。历史 v3 套件字节摘要 `e27693c5e5e89e07845fc759dffcd5c85483fd672dda6c5066bcd5d28064013b` 保留为历史输入，v4 摘要为 `cd22fb7efda7585107a39b4bda195bcaf058be1a37e6e9416afd1da9bc8fab04`。合并后的 CI policy、workflow 和 assurance 回归为 162/162 通过；这是本地新鲜验证，不替代当前 PR 的 hosted CI。
+- Modify `packages/daemon/src/runtime/sandbox/native-process-launch.ts`: The private workspace status deny rule uses the SBPL literal bound of the canonical workspace, and keeps the private directory component matching as a fixed rule to avoid dynamic paths from participating in secondary regular serialization. Other workspace, operation, home, external grant, network, metadata and process life cycle rules maintain the original contract.
+- Added `packages/daemon/test/native-process-boundary.test.mjs` regression, covering special character workspace paths, legal public read/write, nested private directories and symlink aliases. The old implementation first failed with this regression as expected, and the fix passed in real macOS 22/22.
+- Related Kimi installation/execution and model relay regression total 65/65 passed; Daemon `build:ci` passed, existing Rust compiler warning retained. This proof only covers current macOS and is not a replacement for Linux/Windows or remote full CI.
+- After incorporating the latest `main@8435a43e`, the mainline lock summary is updated from `56fd59b33ab2fc4ab8615ad7e050c839ed14fc621096ee9c754572b7212d3d78` of historical v3 to `167eb55b8ed43c0b58a363005b867069d1ddcd659b36408d95ddbb227338b543`; to keep the source pin consistent with the working tree, a new default v4 calibration kit `framework-v4.json` is added, and the T01/T02/T03 version is `3/3/4`. The historical v3 suite byte digest `e27693c5e5e89e07845fc759dffcd5c85483fd672dda6c5066bcd5d28064013b` is retained as historical input, the v4 digest is `cd22fb7efda7585107a39b4bda195bcaf058be1a37e6e9416afd1da9bc8fab04`. The merged CI policy, workflow, and assurance are back to 162/162 passing; this is local fresh validation and does not replace the current PR's hosted CI.
 
-### PR #653 合并前收口记录（2026-11-08）
+### PR #653 Closure record before merger (2026-11-08)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 代码提交 | F1/F2 实现提交 `3c7b905be010fa0da37780da6e5288dbff760cd1`，分支 `codex/ling-framework-assurance`；本次文档同步继续附加在同一 PR |
-| PR | [#653](https://github.com/ling-stack-org/ling-stack/pull/653)，已创建并承载实现及文档同步；未合并、未发布、未部署 |
-| Hosted CI | [run 42401958832](https://github.com/ling-stack-org/ling-stack/actions/runs/42401958832) completed/success；assurance、SDK consumer、依赖策略、构建、类型检查、四个 Core shard、四个 Daemon shard、Linux restricted-command、macOS helper/Seatbelt、quality 与 timing telemetry 全部通过 |
-| 时间相关重跑 | Core shard 2 首次因主线 `run-compaction-suspension.test.mjs` 的 `artifact_retention_deadline_in_past` 失败；同一 run 的 [重跑 job](https://github.com/ling-stack-org/ling-stack/actions/runs/42401958832/job/128498297153) 33/33 通过。该测试文件和 retention store 未被本分支修改，未将无关修复混入 PR |
-| 本地相关验证 | 合并最新主线后 assurance、CI policy、workflow 与相关回归 162/162 通过；F1/F2 工具及真实 SDK consumer 的 macOS 复验、Linux hosted consumer 与完整当前 PR 门禁均有独立证据 |
-| 运行边界 | 未运行真实模型、Provider、普通 Run 或付费任务；未启动/重启服务，未修改共享数据库或另一会话 worktree |
+| Code submission | F1/F2 implementation commit `3c7b905be010fa0da37780da6e5288dbff760cd1`, branch `codex/ling-framework-assurance`; this document synchronization continues to be attached to the same PR |
+| PR | [#653](https://github.com/ling-stack-org/ling-stack/pull/653), created and hosted implementation and document synchronization; not merged, not published, not deployed |
+| Hosted CI | [run 42401958832](https://github.com/ling-stack-org/ling-stack/actions/runs/42401958832) completed/success; assurance, SDK consumer, dependency policy, build, type checking, four Core shards, four Daemon shards, Linux restricted-command, macOS helper/Seatbelt, quality and timing telemetry all passed |
+| Time-related rerun | Core shard 2 failed for the first time due to the `artifact_retention_deadline_in_past` of the main line `run-compaction-suspension.test.mjs`; the [rerun job](https://github.com/ling-stack-org/ling-stack/actions/runs/42401958832/job/128498297153) of the same run passed on 33/33. The test file and retention store have not been modified by this branch, and no irrelevant fixes have been mixed into the PR |
+| Local related verification | After merging the latest mainline, assurance, CI policy, workflow and related regressions 162/162 passed; F1/F2 tools and macOS revalidation of real SDK consumer, Linux hosted consumer and complete current PR access control all have independent evidence |
+| Run boundary | No real model, provider, normal run or paid task is run; service is not started/restarted, shared database or another session worktree is not modified |
 
-合并前 F1/F2 交付条件已满足：代码、离线校准、仓外真实 SDK consumer、零模型 CI 门禁、文档和 PR 均有证据。随后 PR #653 以 `47afcc47` 合并；本节保留合并前证据，不覆盖下方 F3-A/F4-01 当前批次。
+Pre-merger F1/F2 delivery conditions have been met: code, offline calibration, real SDK consumer outside the repository, zero-model CI access control, documentation and PR are all evidenced. PR #653 was subsequently merged with `47afcc47`; this section retains the pre-merge evidence and does not overwrite the current batch of F3-A/F4-01 below.
 
-### 最新主线锁更新与 v5 冻结（2026-11-09）
+### Latest mainline lock update and v5 freeze (2026-11-09)
 
-- 合并 `origin/main@c156901c6c0bb97570ba56f39ec0f731872f56d9` 后，原 v4 预检的两项失败均定位为 `pnpm-lock.yaml` 字节摘要失配；T01/T02/T03 的源码文件摘要仍与冻结来源一致。未放宽校验，也未修改规则、profile、注入补丁或控制输入。
-- 依赖锁当前摘要为 `49c509936672cbe4ce9118a4bf3907c4b32eea1babfc6dd74dec295c526f4d10`。三任务来源更新到该完整提交，任务版本递增为 `4/4/5`，套件递增为 `5`；v4 文件保留为历史输入，默认套件改为 `framework-v5.json`。v5 套件字节摘要为 `69129d529f41cdad17e9da1a706c4a1f7d3f00b7c4d8b59d11268faaf329a303`。
-- v5 修复后，framework-assurance、CI policy、workflow、平台 lane 与 SDK 边界相关回归共 `179/179` 通过；直接执行 `preflight` 与 `calibrate` 均成功。输出目录仍在 checkout 外，未初始化用户 Store、派发普通 Run、调用 Provider 或运行真实模型/付费任务。
+- After merging `origin/main@c156901c6c0bb97570ba56f39ec0f731872f56d9`, the two failures of the original v4 preflight were positioned as `pnpm-lock.yaml` byte digest mismatch; the source code file digest of T01/T02/T03 is still consistent with the frozen source. No validation has been relaxed, no rules, profiles, patches, or control inputs have been modified.
+- The current summary of the dependency lock is `49c509936672cbe4ce9118a4bf3907c4b32eea1babfc6dd74dec295c526f4d10`. The three task sources are updated to this complete submission, the task version is incremented to `4/4/5`, and the package is incremented to `5`; the v4 file is retained as historical input, and the default package is changed to `framework-v5.json`. The v5 suite byte digest is `69129d529f41cdad17e9da1a706c4a1f7d3f00b7c4d8b59d11268faaf329a303`.
+- After v5 is fixed, a total of `179/179` passed for framework-assurance, CI policy, workflow, platform lane and SDK boundary-related regressions; both direct execution of `preflight` and `calibrate` were successful. The output directory is still outside the checkout, and the user Store has not been initialized, normal Runs dispatched, Providers called, or real models/paid tasks run.
 
-### 依赖 PR 的冻结锁摘要边界（2026-11-10）
+### PR-dependent freeze lock summary bounds (2026-11-10)
 
-依赖更新 PR 曾在 assurance 的 `verifySource` 中因候选 `pnpm-lock.yaml` 不再等于 fixture 锁摘要而失败。校验现保留冻结 commit 内 `pnpm-lock.yaml` 与 `source.lockSha256` 的严格对应，同时只对候选 checkout 的源码文件执行字节 pin；候选锁由 dependency-policy 和 SDK consumer 记录、验证，合法锁更新不会再被当作冻结 artifact 损坏。该边界不放宽任务、规则、profile、源码 pin 或冻结来源的完整性检查。
-### 当前分支锁更新与 v6 冻结（2026-11-11）
+A dependency update PR failed in assurance's `verifySource` because the candidate `pnpm-lock.yaml` was no longer equal to the fixture lock digest. The verification now retains the strict correspondence between `pnpm-lock.yaml` and `source.lockSha256` in the frozen commit, and only performs byte pin on the source code files of candidate checkouts; candidate locks are recorded and verified by dependency-policy and SDK consumer, and legal lock updates will no longer be damaged as frozen artifacts. This boundary does not relax integrity checks on tasks, rules, profiles, source pins, or frozen sources.
+### Current branch lock update and v6 freeze (2026-11-11)
 
-- CLI 新增对 `@ling-stack/contracts` 的 workspace 依赖后，旧 v5 的锁字节摘要按设计被拒绝；未放宽校验，也未改变任务规则、profile、注入补丁或控制输入。
-- 保留 v5 为历史输入，新增默认 v6：T01/T02/T03 任务版本为 `5/5/6`，来源冻结到当前主线 `4f2474d29b814a50ab44b56baabbb9f33f1e7d4b`，锁摘要为 `0d4fa92e297e8820140bb7c23d1b689d6d75038e74b858ac9c2851584909b0af`，套件摘要为 `9a59dc5089b7503360d445ca3b940a759ddede825e2c348878ce77e568939818`。
-- 本地直接执行 v6 `preflight` 与 `calibrate` 均成功；输出目录在 checkout 外，未初始化用户 Store、派发普通 Run、调用 Provider 或运行真实模型/付费任务。
+- After the CLI added a new workspace dependency on `@ling-stack/contracts`, the lock byte digest of the old v5 was rejected by design; no validation was relaxed, and no task rules, profiles, injected patches, or control inputs were changed.
+- Keep v5 as historical input, add default v6: T01/T02/T03 task version is `5/5/6`, source frozen to current mainline `4f2474d29b814a50ab44b56baabbb9f33f1e7d4b`, lock summary is `0d4fa92e297e8820140bb7c23d1b689d6d75038e74b858ac9c2851584909b0af`, suite summary is `9a59dc5089b7503360d445ca3b940a759ddede825e2c348878ce77e568939818`.
+- Local direct execution of v6 `preflight` and `calibrate` are both successful; the output directory is outside the checkout, and the user Store has not been initialized, ordinary Run has been dispatched, Provider has been called, or real models/paid tasks have not been run.
 
-### F3-A / F4-01 当前批次（2026-11-09）
+### F3-A/F4-01 current batch (2026-11-09)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 实施工作区 | `codex/ling-f3-f4-readonly`，基于合并后的 `origin/main@47afcc47b9063cd7a402a81cf1088caa695f3638`；另一会话 worktree 未修改 |
-| F3-A 代码 | `scripts/framework-assurance/execution-evidence.mjs`；独立 trusted binding、Run/WorkUnit/Attempt/fence lineage、snapshot、artifact digest、terminal claim 和 effect 校验；输出保留 `fixture_replay` / `not_assessed` |
-| F3-A fixture | `fixtures/framework-assurance/execution-evidence/valid.json`、`trusted-binding.json` |
-| F3-A 回归 | `execution-evidence.test.mjs` 覆盖兄弟 Run、旧 Attempt、快照变化、artifact 缺失/错误/多余、claim 丢失、未知副作用、重复适配；对应测试全通过 |
-| F4-01 代码 | `scripts/framework-assurance/diagnostics.mjs`；通过既有 `getWorkUnitHarnessDiagnostics` 回调逐页读取，保留 cursor/页级时间/checkpoint，按同一 Run/WorkUnit 关联 observation |
-| F4-01 回归 | `diagnostics.test.mjs` 覆盖分页、冷工作区、run_unlinked/run_missing/lineage_mismatch、重复页、停滞 cursor、错误 lineage、敏感字段和零 Store/重试/派发路径 |
-| 本批测试 | `node --test scripts/framework-assurance/execution-evidence.test.mjs scripts/framework-assurance/diagnostics.test.mjs`：30/30 通过 |
-| assurance 全套 | `node --test scripts/framework-assurance/*.test.mjs`：94/94 通过；`preflight` 与 `calibrate` 成功；本地缺失 `tar` 时临时复用既有只读 node_modules 后重跑，链接已清理 |
-| 运行边界 | 未启动真实 Run、Provider、模型、付费任务、daemon 或 Store；未修改 F3-B/F5、daemon、SQLite、API endpoint、UI 或另一会话 worktree |
-| 当时未完成（2026-11-09 记录） | F3-B 真实串行/并发执行证据、F5 节点重跑实现尚未启动；该批不创建 rerun API 或生产执行接线 |
+| Implement workspace | `codex/ling-f3-f4-readonly`, based on merged `origin/main@47afcc47b9063cd7a402a81cf1088caa695f3638`; another session worktree unmodified |
+| F3-A code | `scripts/framework-assurance/execution-evidence.mjs`; independent trusted binding, Run/WorkUnit/Attempt/fence lineage, snapshot, artifact digest, terminal claim and effect verification; output preserved `fixture_replay` / `not_assessed` |
+| F3-A fixture | `fixtures/framework-assurance/execution-evidence/valid.json`, `trusted-binding.json` |
+| F3-A regression | `execution-evidence.test.mjs` covers brother Run, old Attempt, snapshot changes, artifact missing/error/redundant, claim missing, unknown side effects, duplicate adaptation; all corresponding tests passed |
+| F4-01 Code | `scripts/framework-assurance/diagnostics.mjs`; Read page by page through the existing `getWorkUnitHarnessDiagnostics` callback, retain the cursor/page-level time/checkpoint, and associate it with the same Run/WorkUnit observation |
+| F4-01 Regression | `diagnostics.test.mjs` covers paging, cold workspaces, run_unlinked/run_missing/lineage_mismatch, duplicate pages, stalled cursor, bad lineage, sensitive fields, and zero Store/retry/dispatch paths |
+| This batch of tests | `node --test scripts/framework-assurance/execution-evidence.test.mjs scripts/framework-assurance/diagnostics.test.mjs`: 30/30 passed |
+| Full set of assurance | `node --test scripts/framework-assurance/*.test.mjs`: 94/94 passed; `preflight` and `calibrate` succeeded; when `tar` is missing locally, temporarily reuse the existing read-only node_modules and then rerun, the link has been cleared |
+| Run Boundary | No real Run, Provider, Model, paid task, daemon, or Store started; no F3-B/F5, daemon, SQLite, API endpoint, UI, or another session worktree modified |
+| Not completed at the time (recorded on 2026-11-09) | F3-B real serial/concurrent execution evidence, F5 node rerun implementation has not yet been started; this batch does not create rerun API or production execution wiring |
 
-### F4-01 客户端组合收口（2026-11-10）
+### F4-01 Client combination closing (2026-11-10)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 组合入口 | `readHarnessDiagnosticsReportFromClient` 将 `LingDaemonClient.getWorkUnitHarnessDiagnostics` 接入既有只读分页报告适配器 |
-| 真实客户端回归 | `packages/api-client/test/harness-diagnostics.test.mjs` 使用真实 `LingDaemonClient`，验证 GET、cwd/WorkUnit scope、分页参数、无 body 和不携带 Computer Use token |
-| 生产范围 | 未改 daemon、Store、诊断 endpoint、数据库、UI 或执行入口；未启动真实 Run、Provider、模型或付费任务 |
+| Combination Entry | `readHarnessDiagnosticsReportFromClient` Connect `LingDaemonClient.getWorkUnitHarnessDiagnostics` to the existing read-only paging report adapter |
+| Real client regression | `packages/api-client/test/harness-diagnostics.test.mjs` uses real `LingDaemonClient`, verify GET, cwd/WorkUnit scope, paging parameters, no body and does not carry Computer Use token |
+| Production scope | Daemon, Store, diagnostic endpoint, database, UI or execution entry have not been changed; no real Run, Provider, model or paid task has been started |
 
-### F3-B 准入证据前置增量（2026-11-10）
+### F3-B access evidence pre-increment (2026-11-10)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 实施基线 | PR #676 已合并到 `5990095f`，候选 `90bca175` 的托管门禁、审查和合并后受控回归均已通过；PR #685 已合并到 `origin/main@df5c03df`，补齐零 delegation step 时根预算和 Provider charge 的只读投影 |
-| Daemon 只读入口 | `GET /runs/:id/assurance-evidence`；只读取已初始化 Store，不创建 Store、不触发 recovery、不派发 Run |
-| 证据内容 | Run/WorkUnit/Attempt/fence、snapshot/artifact digest、生命周期停止、delegation completion、预算 reservation/charge、isolated binding、integration round、effect/receipt、branch result、candidate、approval、apply 和 fail-closed admission |
-| 准入归属门禁 | Run、WorkUnit、当前 Attempt 仅接受 succeeded/failed/cancelled 且当前 claim 为 terminal_retained；lost claim 固定 expired，聚合停止完成不能替代当前执行归属 |
-| 根 Run 预算适用性 | 无子代理时仍投影既有根预算和 Provider charge，保留 pending/unknown/over/missing 与原始 issue；子任务、根预算、根 charge 和读取问题均不存在时才返回 not_applicable。Node 22 预算回归 17/17、六文件证据回归 96/96；修复前确定复现 11 项失败，含真实 SQLite/Host writer→HTTP 的 root reservation。限定修改只读投影，不更改计费、调度或数据库 |
-| 客户端接入 | `collectLiveExecutionEvidence()` 通过 `LingDaemonClient` 读取投影，与冻结任务输入关联；结果为 `live_execution` / `not_assessed`，不自动判 pass |
-| 候选结果归属 | candidate 分支摘要与全部参与者结果按数量精确匹配，保留重复次数、不依赖顺序、不修改输入；缺失、多余、未封存或空集合均阻断 |
-| 相关回归 | PR #676 合并基线 framework-assurance 全套 98/98、Daemon 证据/API/隔离/预算/准入/解析回归 84/84；跟进分支 Node 22 根预算矩阵 17/17、六文件证据回归 96/96，含真实 SQLite Host writer→HTTP root reservation、pending/unknown/over/missing 与普通空 Run `not_applicable`；修复前确定复现 11 项失败；API client 全套 139/139；Contracts/API client/Daemon 构建与类型检查通过 |
-| 冲突恢复夹具 | 手工 Host 回调在审批消费期间持有既有 post-commit owner claim，原回调成功且 owner 证据验证后才结算；强制后台扫描的 TypeScript 回归先复现 `tool.stale_attempt`，修正后与原七项冲突恢复回归共 8/8 通过，平台登记/CI 合同 29/29 通过 |
-| 隔离交付同步 | SDK/Host 交付夹具先等待既有 isolation lifecycle drain，再等待后台生成 merge approval；保留原超时与全部审批、产物、单次 apply 和重开只读断言。交付端到端及生命周期回归 13/13 通过 |
-| 锁屏时间边界 | 部分 heartbeat 间隔内解锁的 HTTP 回归使用受控 monotonic 时钟和原生 MockTimers，等待真实 gate/runner 边界；保持 80ms hard budget、60ms 锁屏和 50ms runner。Node 22 的锁屏与 supervision 回归 10/10，错误计入锁屏时间的临时反例确定失败，CI 平台/工作流合同 22/22 |
-| 运行边界 | 只运行临时 SQLite/Git/HTTP fixture；未启动真实 Provider、模型、生产 daemon 或付费任务，不开放普通 workflow 写并发 |
-| 当前未完成 | 真实 Provider/评测验收、生产 daemon 重启与权限撤销、packaged/跨平台和独立资源预算；Run/evaluation 只读关联另见后续增量，F3-B 真实试点保持 BLOCKED |
+| Implementation Baseline | PR #676 Merged into `5990095f`, candidate `90bca175`'s managed gatekeeping, review, and post-merge controlled regression passed; PR #685 Merged into `origin/main@df5c03df`, zero delegation step time root budget and read-only projection of Provider charge |
+| Daemon read-only entry | `GET /runs/:id/assurance-evidence`; only reads the initialized Store, does not create the Store, does not trigger recovery, and does not dispatch Run |
+| Evidence content | Run/WorkUnit/Attempt/fence, snapshot/artifact digest, lifecycle stop, delegation completion, budget reservation/charge, isolated binding, integration round, effect/receipt, branch result, candidate, approval, apply and fail-closed admission |
+| Access ownership access control | Run, WorkUnit, and current Attempt only accept succeeded/failed/cancelled and the current claim is terminal_retained; the lost claim is fixed expired, and the completion of aggregation stop cannot replace the current execution ownership |
+| Root Run Budget Applicability | When there is no subagent, the existing root budget and Provider charge are still projected, and pending/unknown/over/missing and the original issue are retained; not_applicable is returned only when the subtasks, root budget, root charge, and read issues do not exist. Node 22 budget regression 17/17, six-file evidence regression 96/96; 11 failures were confirmed to be reproduced before repair, including the root reservation of the real SQLite/Host writer→HTTP. Limit modifications to read-only projections, no changes to billing, scheduling, or databases |
+| Client access | `collectLiveExecutionEvidence()` reads the projection through `LingDaemonClient` and is associated with the frozen task input; the result is `live_execution` / `not_assessed`, and does not automatically determine pass |
+| Candidate result attribution | The candidate branch summary exactly matches the results of all participants by quantity, retaining the number of repetitions, not relying on the order, and not modifying the input; missing, redundant, unsealed or empty sets are blocked |
+| Related regressions | PR #676 Merged baseline framework-assurance full set 98/98, Daemon evidence/API/isolation/budget/admission/parsing regression 84/84; follow-up branch Node 22 root budget matrix 17/17, six-file evidence regression 96/96, with real SQLite Host writer→HTTP root reservation, pending/unknown/over/missing and ordinary empty Run `not_applicable`; 11 failures were confirmed before repair; API client full set 139/139; Contracts/API client/Daemon build and type check passed |
+| Conflict recovery fixture | The manual Host callback holds the existing post-commit owner claim during the approval and consumption period. The original callback is successful and the owner evidence is verified before settlement; the TypeScript regression of the forced background scan reappears first `tool.stale_attempt`. After correction, the original seven conflict recovery regressions passed a total of 8/8, and the platform registration/CI contract passed 29/29 |
+| Isolation delivery synchronization | SDK/Host delivery fixture first waits for the existing isolation lifecycle drain, and then waits for the background to generate merge approval; retains the original timeout and all approvals, products, single apply and reopen read-only assertions. Delivery end-to-end and lifecycle regression 13/13 by |
+| Lock screen time bounds | HTTP regression unlocked within partial heartbeat intervals using controlled monotonic clocks and native MockTimers, waiting for real gate/runner boundaries; maintaining 80ms hard budget, 60ms lock screen and 50ms runner. Node 22's lock screen and supervision return 10/10, the temporary counterexample determination that incorrectly counts the lock screen time fails, CI platform/workflow contract 22/22 |
+| Running boundary | Only temporary SQLite/Git/HTTP fixtures are run; no real providers, models, production daemons or paid tasks are started, and ordinary workflow write concurrency is not enabled |
+| Currently unfinished | Real Provider/evaluation acceptance, production daemon restart and permission revocation, packaged/cross-platform and independent resource budget; Run/evaluation read-only association, see also subsequent increments, F3-B real pilot remains BLOCKED |
 
-### F4 Host 观察关联（2026-11-11）
+### F4 Host observation association (2026-11-11)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 实施分支 | PR #684，`codex/ling-evaluation-association`；已整合 #676 的实际主线合并提交 `5990095f` |
-| 显式适配 | `adaptLiveExecutionEvidenceForDiagnostics()` 校验 collector 的 Host source 与 observation 一致性，输出 F4 严格三字段输入，保留 `not_assessed` |
-| 行为回归 | 新 TypeScript 回归覆盖真实 collector 到 F4 报告的组合、四项执行身份、时间、状态、环境、artifact、限制、字段 allowlist 和对象隔离；与既有 execution/diagnostics 回归共 56/56 通过 |
-| 类型与 CI | Daemon `typecheck:ci` 通过；新回归登记 Linux lane，平台与 workflow 合同 38/38 通过 |
-| 证据边界 | 只使用内存客户端响应；未读取共享 Store，未发起真实 Run、Provider、模型或付费任务；完整 evaluation 关联及 F3-B 真实验收仍未完成 |
+| Implementation branch | PR #684, `codex/ling-evaluation-association`; Integrated actual mainline merge commit `5990095f` for #676 |
+| Explicit adaptation | `adaptLiveExecutionEvidenceForDiagnostics()` Verifies the consistency of the collector's Host source and observation, outputs F4 strictly three-field input, reserved `not_assessed` |
+| Behavioral Regression | New TypeScript regression covering the combination of real collector to F4 reporting, four execution identities, time, status, environment, artifact, limit, field allowlist and object isolation; compared to existing execution/diagnostics regression total 56/56 passed |
+| Types and CI | Daemon `typecheck:ci` passed; new regression registration Linux lane, platform and workflow contract 38/38 passed |
+| Evidence boundary | Only in-memory client response is used; shared Store is not read, real Run, Provider, model or paid task is not initiated; full evaluation association and F3-B real experiment collection are not completed |
 
-### Run/evaluation 只读关联（2026-11-11）
+### Run/evaluation read-only association (2026-11-11)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 实施分支 | PR #684，`codex/ling-evaluation-association`；已合并到实际主线 `9af7ad54`，保留完整独立增量 |
-| 核心投影 | 指定 evaluation ID、16 字段冻结 identity/key、候选与可选 grade pins；独立验证六份原始输入、三组 Host snapshot、Run/root、封存 artifact owner/字节和 grade 摘要，首尾重读拒绝漂移 |
-| Host 组合 | 只查已初始化 Store，所有读取在同步只读 snapshot 内；冷工作区不初始化，已提交观察不能代替独立 Host 读取 |
-| Daemon/API 接线 | `POST /runs/:id/assurance-evaluation-association?cwd=...` 接收完整 request 和六份 Base64 冻结输入；`LingDaemonClient.projectRunAssuranceEvaluationAssociation()` 复用同一只读投影，URL Run ID 与 request lineage 一致性由 Daemon 校验 |
-| 行为证据 | 新增 association、SQLite composition 和 F4 接线 TypeScript 回归共 85/85；涵盖无写入、快照中拒绝写入、冷 Store、读取漂移、grade 四种 verdict、摘要分域、Run 状态合同、敏感字段和失败不发布部分结果 |
-| 集成验证 | 合并后 Node 22 Daemon assurance 相关回归 182/182、API client 7/7、离线 assurance 98/98；Contracts/API client/Daemon 构建和 Daemon 源码/测试类型检查通过；托管门禁最终 30 项成功 |
-| 权限边界 | 固定 `not_assessed` / `enforcementAuthorized:false`；Attempt/artifact 归属始终 unavailable，不将 caller mapping 或 grade pass 当真实执行验收 |
-| 尚待完成 | 真实 Producer/计费、Attempt 产物归属、packaged/跨平台和受控试点验收继续独立保留；F3-B 仍 BLOCKED |
+| Implementation branch | PR #684, `codex/ling-evaluation-association`; has been merged into the actual mainline `9af7ad54`, leaving the complete independent increment |
+| Core projection | Specify evaluation ID, 16-field frozen identity/key, candidate and optional grade pins; independently verify six original inputs, three sets of Host snapshots, Run/root, archive artifact owner/bytes and grade summary, re-read first and last to reject drift |
+| Host combination | Only the initialized Store is checked, all reads are in the synchronous read-only snapshot; the cold workspace is not initialized, and submitted observations cannot replace independent Host reads |
+| Daemon/API wiring | `POST /runs/:id/assurance-evaluation-association?cwd=...` receives the complete request and six copies of Base64 frozen input; `LingDaemonClient.projectRunAssuranceEvaluationAssociation()` reuses the same read-only projection, and the consistency of URL Run ID and request lineage is verified by Daemon |
+| Behavioral evidence | Added association, SQLite composition and F4 wiring TypeScript regression total 85/85; covers no writes, writes rejected in snapshots, cold store, read drift, grade four verdicts, summary scoping, Run status contract, sensitive fields and failure not to publish partial results |
+| Integration verification | Post-merger Node 22 Daemon assurance related regression 182/182, API client 7/7, offline assurance 98/98; Contracts/API client/Daemon build and Daemon source code/test type check passed; managed access control finally 30 successes |
+| Permission boundaries | Fixed `not_assessed` / `enforcementAuthorized:false`; Attempt/artifact ownership is always unavailable, and caller mapping or grade pass will not be regarded as actual acceptance execution |
+| Still to be completed | Real Producer/billing, Attempt product ownership, packaged/cross-platform and controlled pilot acceptance will continue to be retained independently; F3-B is still BLOCKED |
 
-### F3-02 试点前置预检（2026-11-12）
+### F3-02 Pilot pre-inspection (2026-11-12)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 代码 | `scripts/framework-assurance/trial-preflight.mjs` 增加严格 trial manifest 解析、冻结 T01 输入核对、外置资源与端口预检、容量检查和脱敏 JSON/Markdown 报告；`index.mjs` 增加 `trial-preflight` 子命令 |
-| 冻结输入 | `fixtures/framework-assurance/trials/t01-review.json` 固定 suite/task/source、七组输入摘要、review-only Provider/model 标识、金额/币种、Provider 请求/token/工具循环/子代理/grader/在途 reservation 上限和 fail-closed 停止规则 |
-| 资源边界 | 只接受 checkout 外的绝对 resource root；逐级拒绝符号链接和文件冲突，已有目录必须为空，三类目录不可重叠；`LING_STACK_HOME` 必须与计划路径一致；daemon/UI 只能是不同 loopback 端口 |
-| 余量检查 | 读取 `availableParallelism`、free memory、free disk 和 load-1；资源根缺失、测量失败、端口占用或低于最低值均为 `blocked` |
-| 授权边界 | `ready-for-review` 仍固定 `executionAuthorized=false`，Provider/模型/Run/Store/daemon/任务调用计数为零；端口探针绑定后立即释放，执行前必须再次检查 |
-| 回归 | `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`：107/107；新边界测试 9/9；`corepack pnpm exec tsc -p scripts/ci/tsconfig.test.json --noEmit` 通过；CI assurance lane 已纳入 TypeScript 测试发现 |
-| 尚待完成 | 真实 Host lifecycle、Provider/evaluation/费用账本、重启/取消/授权撤销、跨平台 packaged 和 A13/A14 试点验收仍未完成；F3-B 继续 BLOCKED |
+| Code | `scripts/framework-assurance/trial-preflight.mjs` adds strict trial manifest parsing, frozen T01 input verification, external resource and port pre-check, capacity check and desensitized JSON/Markdown report; `index.mjs` adds `trial-preflight` subcommand |
+| Freeze input | `fixtures/framework-assurance/trials/t01-review.json` Fixed suite/task/source, seven groups of input summaries, review-only Provider/model identification, amount/currency, Provider request/token/tool loop/subagent/grader/in-transit reservation upper limit and fail-closed stop rule |
+| Resource boundaries | Only accept absolute resource roots outside checkout; reject symbolic links and file conflicts step by step, existing directories must be empty, and the three types of directories cannot overlap; `LING_STACK_HOME` must be consistent with the planned path; daemon/UI can only be different loopback ports |
+| Margin check | Read `availableParallelism`, free memory, free disk and load-1; missing resource root, failed measurement, port occupation or lower than the minimum value are all `blocked` |
+| Authorization boundary | `ready-for-review` is still fixed `executionAuthorized=false`, Provider/model/Run/Store/daemon/task call count is zero; the port probe is released immediately after binding and must be checked again before execution |
+| Regression | `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`: 107/107; new boundary test 9/9; `corepack pnpm exec tsc -p scripts/ci/tsconfig.test.json --noEmit` passed; CI assurance lane incorporated into TypeScript test discovery |
+| Still to be completed | Real Host lifecycle, Provider/evaluation/expense ledger, restart/cancellation/authorization revocation, cross-platform packaged and A13/A14 pilot acceptance are still not completed; F3-B continues BLOCKED |
 
-### F3-B Host readiness review gate（2026-11-12，PR #690 已合并）
+### F3-B Host readiness review gate (2026-11-12, PR #690 has been merged)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 合并结果 | PR #690，候选 head `23af3c4a`，实际 merge commit `edb820f0`；已进入 `main` |
-| 代码 | `scripts/framework-assurance/host-readiness.mjs` 提供五域解析、跨域 lineage 校验、fail-closed review assessment、一次性只读 client collection 和脱敏 JSON/Markdown；`index.mjs` 增加 `host-readiness` 子命令 |
-| fixture | `fixtures/framework-assurance/execution-evidence/host-ready-shape.json` 展示旧 Attempt 丢失、当前 Attempt 成功、隔离 apply、预算 charge 和 admission projection；只用于合成 parser/review gate 验收 |
-| 回归 | `host-readiness.test.ts`：20/20；全套 `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`：127/127；`corepack pnpm typecheck:ci-tests` 与 `git diff --check` 通过 |
-| 授权边界 | `ready-for-trial-review` 和 `blocked` 都固定 `executionAuthorized=false`；未启动 Provider、模型、付费任务、生产 daemon、Store 或共享数据库 |
-| 未完成 | 真实 Host/Provider/evaluation/费用账本、重启/取消/权限撤销、跨平台 packaged 和 A13/A14 仍缺真实验收，F3-B 保持 BLOCKED |
+| Merge results | PR #690, candidate head `23af3c4a`, actual merge commit `edb820f0`; entered `main` |
+| Code | `scripts/framework-assurance/host-readiness.mjs` provides five-domain parsing, cross-domain lineage verification, fail-closed review assessment, one-time read-only client collection and desensitized JSON/Markdown; `index.mjs` adds `host-readiness` subcommand |
+| fixture | `fixtures/framework-assurance/execution-evidence/host-ready-shape.json` shows old Attempt loss, current Attempt success, isolation apply, budget charge and admission projection; only used for synthesis parser/review gate acceptance |
+| Return | `host-readiness.test.ts`: 20/20; Full set `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`: 127/127; `corepack pnpm typecheck:ci-tests` and `git diff --check` Passed |
+| Authorization boundaries | `ready-for-trial-review` and `blocked` are both fixed `executionAuthorized=false`; no provider, model, paid task, production daemon, store, or shared database started |
+| Unfinished | Real Host/Provider/evaluation/expense ledger, restart/cancel/privilege revocation, cross-platform packaged and A13/A14 still lack real experimental results, F3-B remains BLOCKED |
 
-### 当前主线受控复核（2026-11-12，`main@878e422a`）
+### Current mainline controlled review (2026-11-12, `main@878e422a`)
 
-| 项目 | 已确认结果 |
+| Project | Confirmed results |
 | --- | --- |
-| 基线 | 当前 worktree 为 `codex/f3b-readiness-evidence`，复核起点与 `origin/main@878e422a` 一致；没有修改其他 worktree 或共享运行数据 |
-| framework-assurance | `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`：`127/127`，无失败、取消或跳过 |
-| Daemon 受控套件 | evaluation association、Host evidence、预算、隔离、串行/并行交付、取消和权限边界定向套件：`204/204` |
-| 构建与类型 | `corepack pnpm --filter @ling-stack/daemon build` 通过；`corepack pnpm typecheck:ci-tests` 通过 |
-| 设计判断 | Host readiness 与 evaluation association 保持独立：前者复核五域 Host 准入投影，后者复核指定 evaluation 的 Run/artifact/grade 关联；二者均为只读、`not_assessed` 且不授予执行权 |
-| 运行边界 | 仅使用临时 SQLite/Git/HTTP fixture；未启动真实 Provider、模型、生产 daemon、付费任务或普通 workspace 写并发 |
-| 当前结论 | 受控准入前置能力可继续维护；A13/A14 所需的真实 Host 生命周期、真实 Provider/evaluation/费用账本、跨平台 packaged 和独立资源验收仍缺失，F3-B 保持 `BLOCKED` |
+| Baseline | The current worktree is `codex/f3b-readiness-evidence`, and the review starting point is consistent with `origin/main@878e422a`; no other worktrees or shared running data have been modified |
+| framework-assurance | `node --test scripts/framework-assurance/*.test.mjs scripts/framework-assurance/*.test.ts`: `127/127`, no failure, cancellation or skip |
+| Daemon controlled suite | evaluation association, host evidence, budget, isolation, serial/parallel delivery, cancellation and permission boundary directed suite: `204/204` |
+| Construction and Type | `corepack pnpm --filter @ling-stack/daemon build` passed; `corepack pnpm typecheck:ci-tests` passed |
+| Design judgment | Host readiness and evaluation association remain independent: the former reviews the five-domain Host admission projection, and the latter reviews the Run/artifact/grade association of the specified evaluation; both are read-only, `not_assessed`, and do not grant execution rights |
+| Running Boundaries | Only temporary SQLite/Git/HTTP fixtures used; no real providers, models, production daemons, paid tasks, or normal workspace write concurrency started |
+| Current Conclusion | The controlled access front-end capability can continue to be maintained; the real Host life cycle, real Provider/evaluation/expense ledger, cross-platform packaged and independent resource acceptance required by A13/A14 are still missing, and F3-B maintains `BLOCKED` |

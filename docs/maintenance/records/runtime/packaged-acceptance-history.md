@@ -43,7 +43,7 @@ upgrade, not the old covered 7.29.1 change, so it remains open. New #520 is not
 approved for major migration. Do not replay the old close authorization.
 
 Recovery pagination and scheduled ownership/phase admission are implemented
-and pass fresh **52/52** combined regressions, the original **96/96** broader
+and pass fresh **52/52** combined regressions, the original**96/96** broader
 neighborhood, all **18** workspace typechecks and Daemon build. The full
 Daemon suite also passed **3600/3600**, zero fail/skip/cancel/todo. These are
 checkpoint-base receipts, not certification of newly integrated dependencies. See
@@ -56,7 +56,7 @@ open. Overall contract gate/implementation stages, U/T and Harness remains activ
 Recovery was subsequently saved locally as `1bb3022a`, and verified main
 `8335905a` normally integrated as `13552478`, without conflicting paths.
 New-graph frozen install, 18 available build scripts, 18 typechecks and license
-policy pass; fresh Core full **2413/2413**, Runner full **249/249** and Daemon
+policy pass; fresh Core full **2413/2413**, Runner full**249/249** and Daemon
 affected **212/212** all pass with no skips/cancellations. These are local-only
 commits, not a new remote PR/merge or a signed/macOS GUI verdict. The earlier
 Daemon 3600/3600 receipt remains explicitly pre-integration.
@@ -425,7 +425,7 @@ overall packaged acceptance completion or package approval.
   read/write operations, interrupt/drain/resume, permission revocation and late
   source events at pre-ACK/first-Provider admission. Original failed logs remain.
   Root combination and packaged acceptance are still pending.
-- H09 current combinations: Core **51/51**, Daemon **107/107**, Desktop **134/134**,
+- H09 current combinations: Core **51/51**, Daemon**107/107**, Desktop**134/134**,
   all actual exit 0. Receipts: `h09-*-current-combination-20261020.tap`.
   The fixed QA Store has only its historical synthetic source and no Provider
   preset. A genuine current source, exact sanitized pins/reviewRef and reviewed
@@ -713,7 +713,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 
 - 上一 Core 329/330 的唯一失败已定位为测试夹具时间顺序错误：延迟 target read 的 close 后，后续 temporary 观察仍可能晚于人为设置的 terminal completedAt。严格 `boundedTime` 拒绝是正确行为，不是生产 parser 漏洞。
 - 仅将 closeAt 改为原 manifest 完成时间之后，并同步后续固定 writer 成员观察的时间；生产校验与两条原断言保留，没有删除、跳过或放宽测试。
-- 同一递增 Date preload 下，修复前定向 **0/1、exit 1**；修复后定向 **1/1、exit 0**，整个 terminal 文件 **77/77、exit 0**，fail/cancel/skip/todo 均为 0。原 RED/GREEN 日志分别为 `U-office-terminal-timing-incrementing-red-20261005.log`、`U-office-terminal-timing-incrementing-green-20261005.log`、`U-office-terminal-timing-full-green-20261005.log`，保留在忽略的 `output/e6-20260928/`，不上传。
+- 同一递增 Date preload 下，修复前定向 **0/1、exit 1**；修复后定向**1/1、exit 0**，整个 terminal 文件**77/77、exit 0**，fail/cancel/skip/todo 均为 0。原 RED/GREEN 日志分别为 `U-office-terminal-timing-incrementing-red-20261005.log`、`U-office-terminal-timing-incrementing-green-20261005.log`、`U-office-terminal-timing-full-green-20261005.log`，保留在忽略的 `output/e6-20260928/`，不上传。
 - 这是测试夹具修复及本地 Core 验证，不代表当前 Core 全套、safe settlement、迁移 150、daemon restart 或 packaged GUI 已验收。原 32 项输入清单中的 terminal 测试已改变，不再宣称原整份清单全匹配。
 - 下一实施片为 role-specific evidence/settlement、闭合 schema 与原 parent/producer 原子 safe/fan-in。迁移 150 在本保存前尚未落盘，不包含在此提交内；creator-bound directory receipt、固定 production route、live/restart/answer recovery 及 fresh packaged macOS 联验仍待完成。
 
@@ -727,7 +727,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 - Daemon 从原 execution owner 与 SQLite effects 全集生成独立 terminal artifact，不用 writer 文本作为安全证据。最终 root 独立检查原 dev/inode、目录与非 symlink；同 hash 外部文件节点替换不能返回成功。物理 `published` 与 `terminalSealConfirmed` 分轴保留，不篡改真实发布事实。
 - 新增纯 Core `verifyOfficeLocalReplay`，只消费 sealed 历史、不读取当前磁盘、不重新打开 FD。覆盖实际短写、offset、fsync/close、recovery/temporary/publication、原节点身份、完整只读资源及最终成员顺序。它返回验证数据，不颁发 capability 或 journal safe settlement；失败、unknown、Host unconfirmed 仍拒绝安全完成。
 - 真实 SDK/create/short-write/overwrite 测试在最终 target 被改写并删除、SQLite 重新打开后验证历史；这不是 daemon restart recovery 或 packaged GUI 验收。initial-absent directory 的 creator-bound receipt 尚未实现，不能永久删去该功能或凭 post-mkdir lstat 授权 cleanup/safe。
-- 已收取冻结输入的两个最终测试进程：Core terminal/replay/facts **329/330、exit 1**；Daemon writer/resources/snapshot/open-resource-clock/Tracker **104/104、exit 0**。32 项 source/test/dist 输入再次 `shasum -c` 全部一致，结果不能标成全绿。
+- 已收取冻结输入的两个最终测试进程：Core terminal/replay/facts **329/330、exit 1**；Daemon writer/resources/snapshot/open-resource-clock/Tracker**104/104、exit 0**。32 项 source/test/dist 输入再次 `shasum -c` 全部一致，结果不能标成全绿。
 - 唯一已知 Core 失败为 `host-office-local-terminal.test.mjs` 的 “Office final member content observation precedes close; readRef completion need not equal member observation”，抛出 `host_office_local_evidence_invalid`。原因尚未确认；原失败测试和日志保留，本次不删除、跳过或放宽断言来制造通过。
 - 本次保存前 Core、Daemon TypeScript `--noEmit` 均实际 exit 0；迁移 149 的既有实现不在本增量内。详细本地日志为 `U-office-terminal-replay-core-final-20261005.log`、`U-office-terminal-replay-daemon-final-20261005.log`，输入清单为 `U-office-terminal-replay-inputs-20261005.sha256`，均在忽略的 `output/e6-20260928/` 内，不上传。
 
@@ -742,8 +742,8 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 - 所有 refresh/final read FD 在首次 fstat 前进入原 execution owner；read 有独立 lifetime/readId 与 close 返回事实，不伪造 Host effect，也不进入 effect cleanup。未知 close 不重试、不 fstat，最终观察失败不得返回 `published`。
 - Prepared seal 必填捕获的 `workspaceIdentity`，ledger 不采纳后来替换的 root。原 write open 的首次 FD identity/time 通过 `openResource` 进入不可变 effect observation；首次 fstat 失败只保留实际 native 返回，后续 cleanup 不回填原 seal。
 - 三个真实墙钟回拨反例已经修复：读 open 后、读 finally close 前，以及原 write FD 首次身份采样。只让 Host 观察时间不倒退，不改 primitive native 返回时间，不放宽 Core 的严格校验。
-- 新合同定向 **48/48**、完整 Office facts **159/159**、完整 Core **1473/1473**，实际 exit 0，1171 个 Core 输入指纹前后一致；这些是 migration149 接线之前的输入，不冒称新 migration 的完整 Core 门禁。
-- Daemon 全套 **2828/2828**、实际 exit 0，输入指纹已核对；它在最后一项 write-open clock 修复之前完成，不能冒称证明最终增量。最终该反例 **1/1**、Office/Tracker 完整相关矩阵 **92/92**，实际 exit 0，20 个消费输入指纹一致。最终整体 Daemon 门禁仍留到下一联合候选收口，不重复旧测试冒充进展。
+- 新合同定向 **48/48**、完整 Office facts**159/159**、完整 Core**1473/1473**，实际 exit 0，1171 个 Core 输入指纹前后一致；这些是 migration149 接线之前的输入，不冒称新 migration 的完整 Core 门禁。
+- Daemon 全套 **2828/2828**、实际 exit 0，输入指纹已核对；它在最后一项 write-open clock 修复之前完成，不能冒称证明最终增量。最终该反例**1/1**、Office/Tracker 完整相关矩阵**92/92**，实际 exit 0，20 个消费输入指纹一致。最终整体 Daemon 门禁仍留到下一联合候选收口，不重复旧测试冒充进展。
 - 独立审查所发现的 clock 缺口均已真实 RED→GREEN；最后 changed-lines 复核无新增确认 finding。这不是 whole-file safe verifier 或整个 packaged acceptance 验收。
 - migration149 已完成源码、统一 Core 构建及新测试 **51/51**，实际 exit 0、fail/cancel/skip/todo 均为 0，12 项 source/support/dist 输入指纹前后一致。独立 append-only terminal 表及封口后 effect INSERT/UPDATE 屏障覆盖 replacement、跨 execution 冲突、recursive_triggers off/on、rollback 和原 147/148 保留；不重建旧表、不合成 terminal 或授予 safe。这是隔离 schema/真实 fresh-store 注册测试，不是 live Office terminal 验收。
 - 本次保存前 Core、Daemon TypeScript `--noEmit` 检查均实际 exit 0。只读增量审查未确认误删、无关 WIP 或凭据混入；只审查 checkpoint 保存风险，不冒称全仓正式 pre-landing review。
@@ -789,7 +789,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 - 当前 writer/snapshot/Tracker 联合矩阵实际 **51/51 GREEN、exit 0**，fail/cancel/skip/todo 均 0；运行前后 writer source/test/dist SHA 相同，保存前再次读回相同。
 - 新 resource owner 真实 FD 回归实际 **11/11 GREEN、exit 0**，fail/cancel/skip/todo 均 0；覆盖同 inode 同数字 FD 复用、unknown close 禁重试/fstat/cleanup、首次 fstat 失败保留持有、clone/跨 owner 借权拒绝和三终态 lifetime 不复用。运行前后 source/test/dist SHA 相同，保存前再次读回相同。
 - Daemon TypeScript 构建、两测试文件 Node 22.22.1 语法检查与 diff check exit 0。只读窄审查未发现阻止 Draft 保存的 P1/P2；这不是全仓正式 pre-landing review。
-- 早期七项矩阵 **7/8** 和首个联合矩阵 **50/51** 的失败日志仍保留；失败项是错误 message/code 断言未对齐，已使用实际 `attempt_host_operation_launched_no_start` code。首个联合命令的尾部 shasum exit 不作为 suite 成功，最终矩阵独立保存真实 suite exit。
+- 早期七项矩阵 **7/8** 和首个联合矩阵**50/51** 的失败日志仍保留；失败项是错误 message/code 断言未对齐，已使用实际 `attempt_host_operation_launched_no_start` code。首个联合命令的尾部 shasum exit 不作为 suite 成功，最终矩阵独立保存真实 suite exit。
 - **真实 writer close-return 后 COMMIT rollback/post-COMMIT 故障联测、相关完整 Daemon suite、restart/drain、完整 terminal verifier、safe 封口和固定 production route 尚未完成。** resource owner 的 Host callback 单测不冒称 COMMIT 集成。
 - 本次没有 fresh packaged macOS/GUI 验收。公开 U gate 仍关闭，整个 contract gate/implementation stages、U/T、Harness 目标仍 active。密钥、真实数据库、安装包、截图和忽略的 output 不上传。
 - 推送前正常执行凭据扫描及既有 pre-push，推送后独立读回 branch/PR HEAD；未读回前不声称远端保存成功。
@@ -802,7 +802,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 
 - 上一远端保存点：`a06e20138e76db0a96ac9c2d9657aa128ca926f3`，已有 ancestry 保留。
 - 本次仅保存 Core facts 测试语义修正、Daemon native writer、独立 resource owner 和本记录。原 Descriptor 逻辑迁入 resource owner，不是删除功能；没有新增全文件删除。
-- Core 新合同已经统一构建，原严格反例 **15/15 GREEN**、完整 facts **111/111 GREEN**，均 exit 0、无 fail/cancel/skip/todo；source/test/dist 指纹前后一致。Core 测试文件指纹本次再次读回一致，复用既有证据，不重复跑相同套件。
+- Core 新合同已经统一构建，原严格反例 **15/15 GREEN**、完整 facts**111/111 GREEN**，均 exit 0、无 fail/cancel/skip/todo；source/test/dist 指纹前后一致。Core 测试文件指纹本次再次读回一致，复用既有证据，不重复跑相同套件。
 - Daemon writer 已落原 native 返回点锁存、实际短写/零进展失败及 native/Host 分轴；resource owner 已落原对象能力、强持有、open/close effect lineage、unknown close 不重放。保存前 Daemon TypeScript 构建实际 exit 0；测试语法检查、diff check exit 0。
 - **Daemon 新合同故障联测和资源模块全集尚未执行**；Tracker/旧 fixtures、restart/drain 接线、完整 terminal verifier、safe 封口及固定 production route 未完成。旧 2780/2780 不用于证明本次实现。
 - 独立只读审查指出尚待处理的时间顺序风险：effect seal 先取 `createdAt`、payload 后取 `completedAt`，跨毫秒可能被严格 Core 拒绝。本次忠实保存 WIP，不隐藏该缺口，不为了备份改动生产逻辑。
@@ -819,7 +819,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 - 新增范围为四个源码/测试路径及本记录：Core `host-office-local-records.ts`、新纯校验模块 `host-office-local-observations.ts`、`host-office-local-facts.test.mjs`，以及 Daemon `office-local-writer.test.mjs`。
 - Core 严格校验已落源码：resource lifetime、native/Host 分轴、实际 bytesWritten、immutable seal 的 lineage/时间/精确字段边界；直接拒绝旧单轴格式，不新增兼容回退。新模块只验证事实，不赋予 safe/settlement 权威。
 - 本轮保存前两个测试文件的 Node 22.22.1 语法检查及 `git diff --check` 实际 exit 0；**没有统一构建新 Core/Daemon，也没有新源码 GREEN 或 packaged GUI 验收**。
-- 已收取旧构建反例终态：Core 的 15 项严格合同反例 **0/15、exit 1**（均是应拒绝而未拒绝）；Daemon 的 7 项 native-return/短写/COMMIT/首次 fstat 反例 **0/7、exit 1**（目标断言失败）。这些 RED 留作后续修复证据，不改成通过。
+- 已收取旧构建反例终态：Core 的 15 项严格合同反例 **0/15、exit 1**（均是应拒绝而未拒绝）；Daemon 的 7 项 native-return/短写/COMMIT/首次 fstat 反例**0/7、exit 1**（目标断言失败）。这些 RED 留作后续修复证据，不改成通过。
 - Daemon writer/Tracker/resource consumer 尚未适配。本轮增加的 Daemon 测试描述目标行为，不表示实现已完成；旧 2780/2780 仍只覆盖 `1d19a401`，不覆盖本保存点。
 - 未纳入真实数据库、密钥、安装包、截图或忽略的 output 产物；没有删 WIP、没有改根 checkout。PR 保持 Draft，公开 U gate 保持关闭，无 safe receipt、固定 production route 或整体 packaged acceptance 完成声明。
 - 推送后由远端 branch 和 PR HEAD 双读回确认，再把完整 commit hash 记录到本地 `output/e6-20260928/CONTINUE-HERE.md`；未读回前不声称远端保存成功。
@@ -831,7 +831,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 用户再次要求推送到现有远端 Draft PR 保存一次；继续使用 `codex/e6-safe-continuation` 和 PR #507，不合并 main、不改版本、不重写历史。
 
 - 上一远端保存点：`76600b95676552b98614955f022b3bc02f2265dc`。
-- 本次追加已本地提交的 `1d19a401a41288aeac76e0e6ce7da9e168839205`：Office 成员清理、固定预算读取、FD close ownership 和目录残留策略。该提交的定向 **24/24**、独立 Tracker **1/1**、Daemon **2780/2780** 证据见 [Office writer verification handoff](../../development-handoffs.md#office-writer-verification-2026-10-04)；下方旧 writer RED 状态仅作为历史记录，不再作为当前修复状态。
+- 本次追加已本地提交的 `1d19a401a41288aeac76e0e6ce7da9e168839205`：Office 成员清理、固定预算读取、FD close ownership 和目录残留策略。该提交的定向 **24/24**、独立 Tracker**1/1**、Daemon**2780/2780** 证据见 [Office writer verification handoff](../../development-handoffs.md#office-writer-verification-2026-10-04)；下方旧 writer RED 状态仅作为历史记录，不再作为当前修复状态。
 - 另保存当前 `host-office-local-types.ts` 的**未完成合同升级**：增加 Host `resourceLifetimeId`，将 native syscall 结果与 Host transaction outcome 分轴，并定义实际 `bytesWritten`。Core records/parser、测试夹具、Daemon Tracker/writer consumer 尚未适配；不能称合同已接通、可构建或验收通过，旧 2780/2780 不覆盖这份新合同。
 - 本次新增保存范围仅上述源码/测试/文档；未纳入新的真实凭据、数据库、安装包、截图或忽略的本地运行产物。没有删除 WIP，不改真实数据库或历史，不跳过 pre-push 凭据检查。
 - PR 保持 WIP/Draft；本次仅防丢备份，不构成安全完成证明、production route 上线或整个 packaged acceptance 完成。公开 U gate 继续关闭，未知效果不标为 safe。
@@ -850,7 +850,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 - Office local Core facts：Node 22.22.1，完整 **41/41**，0 fail/cancel/skip，exit 0。
 - Office preparation：作者隔离构建，真实 SDK **115/115**，0 fail/cancel/skip，exit 0。
 - Snapshot reader：此前 **12/12**，本次独立静态窄复核无剩余确认 finding。
-- Office typed enum 与同步 pre-effect 合同：分别真实 RED → GREEN **5/5** 和 **3/3**；原失败日志保留。
+- Office typed enum 与同步 pre-effect 合同：分别真实 RED → GREEN **5/5** 和**3/3**；原失败日志保留。
 - 本次 Daemon TypeScript build exit 0；`git diff --check` 通过。
 - 上述是不同源码范围的证据，不能拼成当前全仓完整验收。当前安装 QA 包不含这些最新 U 增量；本次没有新包或 GUI 验收。
 
@@ -865,7 +865,7 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 5. 实际 `bytesWritten`、FD lifetime、完整 member finalization、纯 Core whole-file verifier、原 pair 原子封口/fan-in、精确 route 仍须实现。
 6. Node path 检查不等于抵御 hostile ABA 的 descriptor-relative OS 原语，不可在验证前声称原子路径安全。
 
-当前 writer 初始矩阵 **2/4 pass、2 fail**，不是 GREEN；新增 Tracker mode 实际反例 **0/1**。本保存提交包含这些尚未收口代码和失败测试，不能作为合并/发布候选。
+当前 writer 初始矩阵 **2/4 pass、2 fail**，不是 GREEN；新增 Tracker mode 实际反例**0/1**。本保存提交包含这些尚未收口代码和失败测试，不能作为合并/发布候选。
 
 ## 后续执行顺序及禁止重做项
 
@@ -1072,7 +1072,7 @@ main 自带的 Office/codesign 审核记录保持上游来源，不由此次 mer
 3. 私聊保留 observation-owned publication，持久 assistant reply 拥有其错误，
    不额外显示重复的 workspace banner。
 4. Daemon 同时保留 Harness 实际收尾和非 loopback 监听的 token 准入。
-5. 55 个 catalog 逐 key 三方合并并由原工具重建 revision，未整份选 ours/theirs。
+5.55 个 catalog 逐 key 三方合并并由原工具重建 revision，未整份选 ours/theirs。
 
 构建暴露 panel feedback 缺必填 workspace identity，现使用读请求捕获的 cwd。
 组合回归还确定性复现：已收到终态 Host 业务错误后，typed transport loss 与暂停

@@ -820,7 +820,7 @@ Validation is mandatory before publication.
   termination policy. The atomic publication transaction revalidates the same typed
   expected read-set before it writes the Item, publication marker, Turn event, or
   invalidation.
-- Assistant-message `ready` state and statements such as “I will execute” are never
+- Assistant-message `ready` state and statements such as "I will execute" are never
   delegated outcomes and cannot satisfy participant or operation requirements.
 - A workflow or step with a missing, failed, cancelled, timed-out, non-zero, or
   out-of-order required operation cannot be reported as succeeded even when its linked

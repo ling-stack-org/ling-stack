@@ -341,7 +341,7 @@ The approved decisions are:
     Explicitly requested participants cannot disappear when a proposal is compiled into
     a workflow or when one participant returns an incomplete reply.
 16. Delegated work ends only through a typed `DelegatedOutcomeV1`. A normal assistant
-    message with delivery state `ready`, including text such as “I will execute”, is not
+    message with delivery state `ready`, including text such as "I will execute", is not
     delegated completion and cannot close an execution Turn.
 17. Multi-Agent success passes one deterministic `WorkflowCompletionGate`: required
     participant coverage, required operation evidence, dependency order, and fan-in
@@ -381,7 +381,7 @@ The approved decisions are:
     including a single requested participant with one step. Its Run must carry
     `workflowStepId`; Ling does not maintain a direct delegated-execution completion
     branch beside the workflow finalizer and Completion Gate.
-27. A ready acknowledgement such as “开始处理” is progress narration, not a final result.
+27. A ready acknowledgment such as "begin processing" is progress narration, not a final result.
     For an `execute` Turn it may remain as an ordinary assistant Item, but only a published
     TerminalReport Item plus compatible source-Turn settlement closes the user task.
 28. Participant identity is fixed before capability fallback. After intent selects
@@ -504,7 +504,7 @@ The four reported failures are violations at these boundaries:
 
 | Failure | Incorrect collapse | Required boundary |
 | --- | --- | --- |
-| Delegated Agent stops at “I will execute” | visible assistant `ready` was treated as Layer 2 completion | `ready` remains delivery state; only host-validated evidence or a structured blocker creates `DelegatedOutcomeV1` |
+| Delegated Agent stops at "I will execute" | visible assistant `ready` was treated as Layer 2 completion | `ready` remains delivery state; only host-validated evidence or a structured blocker creates `DelegatedOutcomeV1` |
 | Orchestrator accepts text-only completion | runner narration was treated as action/result authority | adapter callbacks are wake-up hints; the host reloads canonical Run/action/packet/approval rows and finalizes the immutable requirement |
 | Multi-Agent succeeds before every required participant finishes | the set of materialized successful steps was treated as the required branch set | the accepted participant manifest and immutable graph define the set; one Completion Gate evaluates all required participants and fan-in policy |
 | Restart/reconnect loses or hides the result | process/transport lifetime was treated as workflow or publication ownership | daemon startup recomputes Layers 2-4 from SQLite; SSE/RPC only replay or snapshot the committed projection |
@@ -786,7 +786,7 @@ Rules:
 
 - the pending-reply lane key is `(workspaceId, channelId, conversationLineKey)`, never
   the entire Channel and never the selected teammate;
-- `activeRunId` means “queue behind this exact active reply Run” and is accepted only when
+- `activeRunId` means "queue behind this exact active reply Run" and is accepted only when
   the Run's persisted `requestSnapshot.sourceMessageId` resolves to the same line;
 - omitting `activeRunId` is allowed only for a rapid-submit predecessor whose Run has not
   linked yet; the line-scoped coordinator waits for that link. If no live predecessor lane
@@ -1619,7 +1619,7 @@ Prompt and policy precedence is explicit:
 
 Provider resolution follows
 [Conversation Model Binding And Creation Validation](plans/conversation-model-binding-and-creation-validation.md#workflow-participant-model-preflight).
-The participant manifest owns **who**, the model-binding resolver owns **which configured
+The participant manifest owns **who**, the model-binding resolver owns**which configured
 provider**, the graph/step owns the accepted effective binding snapshot, and the Run
 snapshot owns **what was actually executed**. These authorities must not be collapsed:
 
@@ -1932,7 +1932,7 @@ rows after the agent actually used tools; the model does not get to invent ids o
 an action successful. A provider-native structured blocker is accepted only after schema,
 participant, workflow-step, and missing-requirement validation. The host-generated
 `delegated_outcome_missing` blocker depends only on the absence of a valid terminal
-outcome, never on recognizing phrases such as “I will execute”.
+outcome, never on recognizing phrases such as "I will execute".
 
 The assistant-message delivery state `ready` means only that visible text is committed
 and renderable. The matrix is normative:
@@ -2225,8 +2225,8 @@ reconcileWorkflowFromCanonicalState(workflowId)
 ```
 
 Core startup recovery may repair leases, lost Runs, and low-level state-machine rows. It
-must not apply the old aggregate shortcut “all materialized steps succeeded, therefore
-workflow succeeded” to a manifest-backed workflow. That semantic decision belongs to the
+must not apply the old aggregate shortcut "all materialized steps succeeded, therefore
+workflow succeeded" to a manifest-backed workflow. That semantic decision belongs to the
 daemon kernel because it requires intent, graph, evidence, and report authorities. The
 same rule applies to post-step approval: approval changes authorization state, then the
 kernel revalidates evidence; approval never upgrades a Run or step by itself.
@@ -2450,10 +2450,10 @@ targets, dependency validity, tools, approvals, and whether the plan is executab
 - Backticks are content delimiters, not command authority. Every candidate still passes a
   daemon-owned parser, allowlist, workspace policy, tool policy, and runtime approval.
 - A required command request that contains neither an exact command nor an executable
-  identity must clarify. It cannot be materialized as “project command” and later be
+  identity must clarify. It cannot be materialized as "project command" and later be
   satisfied by an arbitrary successful bash action from the same Run.
-- A broad workspace objective such as “run the project tests” or “prepare the Git
-  publication workflow” is not a command-target operation. It may retain the existing
+- A broad workspace objective such as "run the project tests" or "prepare the Git
+  publication workflow" is not a command-target operation. It may retain the existing
   optional `targetKind="workspace"` marker with no command policy; delegated finalization
   still requires at least one successful `ExecutionAction`, but TerminalReport must not
   claim that any exact command was requested or verified. A future host-bound operation
@@ -2959,7 +2959,7 @@ work_units
 | A manifest-backed caller supplies another assignee or the teammate loses a required tool before start | commit one typed pre-Run participant blocker and create no Task/Run/approval; never substitute or widen tools |
 | Two distinct explicitly mentioned teammates have the same role | preserve both ids; compile both into the graph or block/clarify operation assignment; never de-duplicate by role |
 | An explicitly mentioned participant lacks a required tool | keep the named identity and publish `participant_required_tools_unavailable`; do not silently choose a tool-capable peer |
-| A delegated Agent returns “I will execute” with no tool action | keep the participant/Turn non-terminal and record a typed missing-outcome blocker; do not treat `ready` as success |
+| A delegated Agent returns "I will execute" with no tool action | keep the participant/Turn non-terminal and record a typed missing-outcome blocker; do not treat `ready` as success |
 | Natural-language `Node 调用...` is stored as exact command `Node` | reject that materialization; store executable identity `node` and validate the concrete single-command evidence |
 | An executable match sees a wrapper, chain, redirect, substitution, or unrelated command | fail closed with missing required-operation evidence; do not credit stdout or aggregate shell success |
 | Engineer finishes but required QA has no graph step | fail the manifest/graph consistency check with `required_participant_missing`; workflow cannot start or succeed |

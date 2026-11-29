@@ -22,8 +22,8 @@ tag 使用 `v<产品版本>`（如 `v0.1.2-alpha.2`），页面标题使用 `Lin
 
 ## 转给 Windows 同事的短版
 
-1. 在 **Windows x64** 测试机/虚拟机上准备 Git、x64 Node **22.22.1**、Corepack/pnpm **10.0.0**、
-   Rust **1.97.1 MSVC**、VS Build Tools 的 **C++ 与 Windows SDK**、**.NET 8 SDK**。
+1. 在 **Windows x64** 测试机/虚拟机上准备 Git、x64 Node**22.22.1**、Corepack/pnpm**10.0.0**、
+   Rust **1.97.1 MSVC**、VS Build Tools 的**C++ 与 Windows SDK**、**.NET 8 SDK**。
 2. 维护者提供已审核的 tag 或完整 SHA；新建干净 checkout，固定到它，不直接拿移动中的 `main`。
 3. 在 x64 Developer PowerShell 中依次运行 `corepack pnpm install --frozen-lockfile`、
    `corepack pnpm build`、`corepack pnpm --filter @ling-stack/desktop package:win`。
@@ -50,7 +50,7 @@ tag 使用 `v<产品版本>`（如 `v0.1.2-alpha.2`），页面标题使用 `Lin
 
 ## macOS Apple Silicon
 
-前提是原生 arm64 Mac、Node.js **22.22.1 或更新版本**、Corepack 管理的 pnpm **10.0.0**、
+前提是原生 arm64 Mac、Node.js **22.22.1 或更新版本**、Corepack 管理的 pnpm**10.0.0**、
 Xcode Command Line Tools，以及已安装的 Rust **1.97.1**。
 Office 原生打包还需要经过独立审核的本机编译器、macOS SDK、Node headers 和源码输入。
 源码构建不需要 Developer ID 账号。
