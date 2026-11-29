@@ -1,188 +1,188 @@
-# 共享 `.agents/skills` 方案 A 实施计划
+# Share `.agents/skills` Option A Implementation Plan
 
-状态：实现中（2026-10-27）。核心根解析、边界守卫、daemon preview/publish、contracts
-warning 码、API client、daemon API 测试与 Skill Library 组件（未提交）已在工作树；
-UI 测试/浏览器验收与发布证据分级仍待补。全部改动未提交、未创建 PR。
+Status: Implementing (2026-10-27). Core root resolution, boundary guard, daemon preview/publish, contracts
+The warning code, API client, daemon API test and Skill Library component (not submitted) are already in the working tree;
+UI testing/browser acceptance and release evidence grading are still to be completed. All changes have not been committed and no PR has been created.
 Owner: Skill source sync and Skill Library maintainers
 Date: 2026-10-27
 Last verified: 2026-10-27 against Main `77a2a859` plus the uncommitted shared-source slice
-行为契约（单一事实来源）：
+Behavioral contract (single source of truth):
 [External Agent Skill Discovery And Adoption](../external-agent-skill-discovery.md)
-代码锚点：`packages/core/src/skill-source-sync.ts`、`packages/core/src/skill-types.ts`、
-`packages/daemon/src/features/skills/routes.ts`、`packages/daemon/src/features/skills/schemas.ts`、
-`packages/contracts/src/skills.ts`、`packages/api-client/src/endpoints/skills.ts`、
+Code anchors: `packages/core/src/skill-source-sync.ts`, `packages/core/src/skill-types.ts`,
+`packages/daemon/src/features/skills/routes.ts`, `packages/daemon/src/features/skills/schemas.ts`,
+`packages/contracts/src/skills.ts`, `packages/api-client/src/endpoints/skills.ts`,
 `apps/web/src/features/settings/skill-library-view-models.ts`
 
-## 0. 目标与完成定义
+## 0. Goal and Definition of Accomplishment
 
-交付方案 A：自动发现 `<workspace>/.agents/skills` 与 `~/.agents/skills`，只生成可审阅候选；
-用户在 Skill Library 中显式选择并确认后才发布；发布物为用户自有技能与 source snapshot；
-发布本身不绑定 teammate、不改变工具/审批、不自动进入 runtime。官方 P16/gstack 链路保持独立。
+Delivery Plan A: Automatically discover `<workspace>/.agents/skills` and `~/.agents/skills`, and only generate reviewable candidates;
+Published only after the user explicitly selects and confirms it in the Skill Library; published items are the user's own skills and source snapshot;
+The release itself is not bound to teammate, does not change tools/approvals, and does not automatically enter the runtime. The official P16/gstack link remains independent.
 
-完成定义（全部满足才算交付）：
+Definition of completion (delivery is considered only when all are met):
 
-- 设计契约中的验收标准全部通过，或有明确记录的非阻塞例外；
-- `node scripts/check-markdown-links.mjs` 通过；
-- 核心、daemon、API client、web 的 focused tests 与 typecheck/build 由实现 owner 执行并留证；
-- 现有 DSH Web GUI 上完成候选、确认、已发布三态截图验收；
-- P16 官方源回归通过：官方 status/apply 行为不变，shared 操作不影响官方订阅与快照；
-- 本地 dirty worktree 上的截图/测试只登记为探索性证据，不冒充候选或正式发布证据（见 §10）。
+- The acceptance criteria in the design contract all pass, or there are clearly documented non-blocking exceptions;
+- `node scripts/check-markdown-links.mjs` passes;
+- The focused tests and typecheck/build of the core, daemon, API client, and web are executed by the implementation owner and the certificate is retained;
+- Complete the three-state screenshot acceptance of candidate, confirmation, and published on the existing DSH Web GUI;
+- P16 official source return passed: the official status/apply behavior remains unchanged, and the shared operation does not affect official subscriptions and snapshots;
+- Screenshots/tests on the local dirty worktree are only registered as exploratory evidence and do not pose as candidates or officially released evidence (see §10).
 
-## 1. 当前实现基线（已存在，未提交）
+## 1. Current implementation baseline (existing, not submitted)
 
-| 层 | 位置 | 行为 | 测试 |
+| Layer | Location | Behavior | Test |
 |---|---|---|---|
-| 核心根解析 | `packages/core/src/skill-source-sync.ts:54-58,155-185` | `SHARED_AGENTS_SKILL_SOURCE_ROOT_IDS`；`resolveSharedAgentsSkillSourceRoots()` 只从 workspace cwd 与 `os.homedir()` 派生，只保留存在目录，project 优先、同目录去重 | `packages/core/test/skill-source-shared-roots.test.mjs`（5 个用例） |
-| 核心预览守卫 | `packages/core/src/skill-source-sync.ts:64-70,235-296,1003-1006` | `snapshotSourceRoots` 只比较 root 内快照；`allowManagedSkillIdMatching:false` 把 builtin/gstack/workspace 目标判为 `blocked` 并追加 error 级 `skill_id_conflict`；无 definitionPreview | 由 daemon API 测试与后续 core 用例覆盖 |
-| 警告码 | `packages/core/src/skill-types.ts:61-65` | 新增 `skill_id_conflict` 警告码 | — |
-| daemon 路由 | `packages/daemon/src/features/skills/routes.ts:302-345` | `POST /skills/sync/shared/preview`、`POST /skills/sync/shared/publish`；publish 传 `enforceAutoSafePolicy:false` 与 pack `shared-skill-source-sync` | `packages/daemon/test/shared-skill-source-scan-api.test.mjs`（3 个用例） |
-| daemon 预览构造 | `packages/daemon/src/features/skills/routes.ts:1464-1490` | 固定 roots；传入 `snapshotSourceRoots: roots` 与 `allowManagedSkillIdMatching:false` | 同上 |
-| 发布参数化 | `packages/daemon/src/features/skills/routes.ts:1490-1570` | 抽取 `pack`（source/packId/name/description）与 `enforceAutoSafePolicy`；gstack 调用保持默认值 | 官方同步既有测试 |
-| 请求解析 | `packages/daemon/src/features/skills/schemas.ts:74-90,836-870` | `parseSharedSkillSourceScanRequest` / `parseSharedSkillSourcePublishRequest`；未知字段忽略，`selectedSkillIds` 非空，`allowNewSkills` 默认 false，`publishArtifacts` 默认 true | daemon API 测试 |
-| 路由准入 | `packages/daemon/src/server/router.ts:1339-1340` | 两个路径加入 skill 路由白名单 | — |
-| 契约 | `packages/contracts/src/skills.ts:131-134,1318-1347` | `SharedSkillSourceScan/PublishRequest/Response`；`skill_id_conflict` 已与 core 对齐 | — |
+| Core root analysis | `packages/core/src/skill-source-sync.ts:54-58,155-185` | `SHARED_AGENTS_SKILL_SOURCE_ROOT_IDS`; `resolveSharedAgentsSkillSourceRoots()` is only derived from workspace cwd and `os.homedir()`, only existing directories are retained, project priority, same directory deduplication | `packages/core/test/skill-source-shared-roots.test.mjs` (5 use cases) |
+| Core Preview Guard | `packages/core/src/skill-source-sync.ts:64-70,235-296,1003-1006` | `snapshotSourceRoots` only compares snapshots in root; `allowManagedSkillIdMatching:false` determines the builtin/gstack/workspace target as `blocked` and appends the error level `skill_id_conflict`; no definitionPreview | Tested and followed by daemon API core use case coverage |
+| Warning code | `packages/core/src/skill-types.ts:61-65` | Added `skill_id_conflict` warning code | — |
+| daemon routing | `packages/daemon/src/features/skills/routes.ts:302-345` | `POST /skills/sync/shared/preview`, `POST /skills/sync/shared/publish`; publish `enforceAutoSafePolicy:false` and pack `shared-skill-source-sync` | `packages/daemon/test/shared-skill-source-scan-api.test.mjs` (3 use cases) |
+| daemon preview construction | `packages/daemon/src/features/skills/routes.ts:1464-1490` | Fixed roots; pass in `snapshotSourceRoots: roots` and `allowManagedSkillIdMatching:false` | Same as above |
+| Publish parameterization | `packages/daemon/src/features/skills/routes.ts:1490-1570` | Extract `pack` (source/packId/name/description) and `enforceAutoSafePolicy`; gstack call keeps default value | Official synchronization of existing tests |
+| Request parsing | `packages/daemon/src/features/skills/schemas.ts:74-90,836-870` | `parseSharedSkillSourceScanRequest` / `parseSharedSkillSourcePublishRequest`; Unknown fields are ignored, `selectedSkillIds` is not empty, `allowNewSkills` defaults to false, `publishArtifacts` defaults to true | daemon API test |
+| Routing admission | `packages/daemon/src/server/router.ts:1339-1340` | Two paths are added to the skill routing whitelist | — |
+| contract | `packages/contracts/src/skills.ts:131-134,1318-1347` | `SharedSkillSourceScan/PublishRequest/Response`; `skill_id_conflict` is aligned with core | — |
 | API client | `packages/api-client/src/endpoints/skills.ts:174-189` | `previewSharedSkillSources` / `publishSharedSkillSources` | — |
-| Web 接线 | `apps/web/src/api/skills.ts:122-127`；`apps/web/src/features/settings/skill-library-view-models.ts:3`；`SkillLibraryNavigation.tsx`；`SkillLibrarySettingsPanel.tsx` | API 包装、`"local"` 分区、导航与面板挂载（未提交） | 待补 |
-| UI 组件 | `apps/web/src/features/settings/SharedSkillSourcesSection.tsx`、`shared-skill-sources-model.ts`、`apps/web/e2e/shared-skill-sources.spec.ts` | 第 4 分区、候选表、详情/确认、ignore、路径脱敏（未提交） | 待补（组件测试/e2e） |
+| Web wiring | `apps/web/src/api/skills.ts:122-127`; `apps/web/src/features/settings/skill-library-view-models.ts:3`; `SkillLibraryNavigation.tsx`; `SkillLibrarySettingsPanel.tsx` | API packaging, `"local"` partition, navigation and panel mounting (not submitted) | To be added |
+| UI components | `apps/web/src/features/settings/SharedSkillSourcesSection.tsx`, `shared-skill-sources-model.ts`, `apps/web/e2e/shared-skill-sources.spec.ts` | Partition 4, candidate list, details/confirmation, ignore, path desensitization (not submitted) | To be completed (component testing/e2e) |
 
-已由 `packages/daemon/test/shared-skill-source-scan-api.test.mjs` 覆盖的关键行为：
+Key behaviors already overridden by `packages/daemon/test/shared-skill-source-scan-api.test.mjs`:
 
-- 新候选 `new` → 无 `allowNewSkills` 时 409 → 显式确认后发布；
-- 发布产物的 `sourceKind`、`upstreamName`、pack、artifacts（`SKILL.md`、`references/*`）；
-- 重新扫描 `unchanged`，修改源文件后 `drifted` 且 diff 含 `sourceChecksum`；
-- `includeProjectRoot:false` / `includeUserRoot:false` 与 user root 探测；
-- 请求中注入 `skillRoots`/`gstackRepoRoots`/`codexSkillRoots`/`roots` 不会扩大扫描范围；
-- 无共享目录时返回空预览而非报错；
-- shared 发布后官方 `/skills/sync/gstack/status` 仍为 `ready` 且无 revision。
+- New candidate `new` → 409 without `allowNewSkills` → published after explicit confirmation;
+- Publish product's `sourceKind`, `upstreamName`, pack, artifacts (`SKILL.md`, `references/*`);
+- Rescan `unchanged`, modify the source file to `drifted` and diff contains `sourceChecksum`;
+- `includeProjectRoot:false` / `includeUserRoot:false` and user root detection;
+- Injecting `skillRoots`/`gstackRepoRoots`/`codexSkillRoots`/`roots` in the request will not expand the scanning range;
+- When there is no shared directory, an empty preview is returned instead of an error;
+- After shared is released, the official `/skills/sync/gstack/status` is still `ready` and has no revision.
 
-## 2. 对外契约（按当前实现）
+## 2. External contracts (according to current implementation)
 
-### 2.1 端点
+### 2.1 Endpoint
 
-| 方法 | 路径 | 请求 | 响应 |
+| method | path | request | response |
 |---|---|---|---|
-| POST | `/skills/sync/shared/preview?cwd=` | `includeProjectRoot?`、`includeUserRoot?`、`includeSkillIds?`、`excludeSkillIds?`、`maxSourceBytes?` | `{ cwd, scannedAt, preview: SkillSourceSyncPreviewReport }` |
-| POST | `/skills/sync/shared/publish?cwd=` | 上述字段 + `selectedSkillIds`（必填非空）、`allowNewSkills?`（默认 false）、`publishArtifacts?`（默认 true） | `{ cwd, publishedAt, preview, skills, snapshots, artifacts }` |
+| POST | `/skills/sync/shared/preview?cwd=` | `includeProjectRoot?`, `includeUserRoot?`, `includeSkillIds?`, `excludeSkillIds?`, `maxSourceBytes?` | `{ cwd, scannedAt, preview: SkillSourceSyncPreviewReport }` |
+| POST | `/skills/sync/shared/publish?cwd=` | The above fields + `selectedSkillIds` (required and not empty), `allowNewSkills?` (default false), `publishArtifacts?` (default true) | `{ cwd, publishedAt, preview, skills, snapshots, artifacts }` |
 
-两个端点都不接受 source root、路径、仓库或连接配置；roots 永远由 daemon 从 `cwd` 与运行时
-home 派生。`cwd` 查询参数必填；非 POST 返回 405；非 skill 路由不进入此 handler。
+Neither endpoint accepts a source root, path, repository, or connection configuration; roots are always represented by the daemon from `cwd` with the runtime
+home derived. `cwd` query parameters are required; non-POST returns 405; non-skill routing does not enter this handler.
 
-### 2.2 发布校验顺序与错误
+### 2.2 Release verification sequence and errors
 
-1. 选中 id 必须存在于当前预览：`400 skill_source_sync_selection_not_found`；
-2. `missing`/`orphaned`/`blocked`（含 `skill_id_conflict`）不可发布：
-   `409 skill_source_sync_not_publishable`；
-3. 语义 diff 有 error：`409 skill_source_sync_semantic_error`；
-4. 选中集含 `new` 且 `allowNewSkills !== true`：
-   `409 skill_source_sync_new_skills_require_confirmation`；
-5. 缺少 definition preview：`409 skill_source_sync_missing_definition`；
-6. `enforceAutoSafePolicy:false`：shared 显式发布不受 `auto-safe` 白名单拒绝。该模式仍属于官方
-   自动化语义，shared 没有自动化入口，因此显式人工发布不应被它挡住；
-7. 发布在单一事务中完成；失败回滚，不产生部分写入。
+1. The selected id must exist in the current preview: `400 skill_source_sync_selection_not_found`;
+2. `missing`/`orphaned`/`blocked` (including `skill_id_conflict`) cannot be published:
+   `409 skill_source_sync_not_publishable`;
+3. Semantic diff has error: `409 skill_source_sync_semantic_error`;
+4. The selected set contains `new` and `allowNewSkills !== true`:
+   `409 skill_source_sync_new_skills_require_confirmation`;
+5. Missing definition preview: `409 skill_source_sync_missing_definition`;
+6. `enforceAutoSafePolicy:false`: Shared explicit releases are not rejected by the `auto-safe` whitelist. This mode is still official
+   Automation semantics, shared has no automation entry, so explicit manual publishing should not be blocked by it;
+7. Publishing is completed in a single transaction; rollback on failure does not result in partial writes.
 
-`skill_id_conflict` 是 error 级 warning（`packages/core/src/skill-source-sync.ts:285-296`），
-出现在记录的 `warnings` 中，而不是单独的 blocked reason 字段；UI 必须把它显示为阻塞原因。
+`skill_id_conflict` is an error level warning (`packages/core/src/skill-source-sync.ts:285-296`),
+Appears in the record's `warnings` rather than as a separate blocked reason field; the UI must show this as the blocking reason.
 
-### 2.3 数据与 provenance
+### 2.3 Data and provenance
 
-- 不新增数据库表；ignore 是客户端 workspace 级状态（见 §4.3）。
-- 新发布技能：`source: "skill-directory"`、`packId: "shared-skill-source-sync"`、pack 名
-  **Shared .agents skills**；定义来自预览的 `definitionPreview`。
-- 快照：`sourceKind: "workspace-skill-directory"`，`upstreamName`/`upstreamSkillPath` 来自
-  shared root；raw `SKILL.md` 受现有快照字节上限约束；artifacts 只把 `references/` 与
-  `agents/openai.yaml` 纳入 runtime，脚本/资产只做审阅证据、不执行。
-- 更新：只归档旧 published snapshot 并写入新 snapshot；不覆盖用户编辑过的
-  `SkillDefinition`（与 [Skill Editing And Revision](../../agents/skill-editing-and-revision.md) 一致）。
-- 官方隔离：shared 预览只比较 shared roots 内快照；shared 发布不写官方订阅、不刷新官方缓存、
-  不写 `gstack` registry 条目。
+- No new database tables are added; ignore is the client workspace level status (see §4.3).
+- Newly released skills: `source: "skill-directory"`, `packId: "shared-skill-source-sync"`, pack name
+  **Shared .agents skills**; Definition of `definitionPreview` from preview.
+- Snapshot: `sourceKind: "workspace-skill-directory"`, `upstreamName`/`upstreamSkillPath` from
+  shared root; raw `SKILL.md` is subject to the existing snapshot byte limit; artifacts only combine `references/` with
+  `agents/openai.yaml` is included in the runtime. The script/assets are only used for review evidence and are not executed.
+- Update: only archive the old published snapshot and write the new snapshot; do not overwrite the ones edited by the user
+  `SkillDefinition` (consistent with [Skill Editing And Revision](../../agents/skill-editing-and-revision.md)).
+- Official isolation: shared preview only compares snapshots within shared roots; shared publishing does not write official subscriptions or refresh the official cache.
+  Do not write the `gstack` registry entry.
 
-## 3. 剩余工作（按优先级）
+## 3. Remaining work (by priority)
 
-### P0-A 契约类型对齐（已完成 2026-10-27）
+### P0-A contract type alignment (completed 2026-10-27)
 
-- `packages/contracts/src/skills.ts:133` 已包含 `skill_id_conflict`，与
-  `packages/core/src/skill-types.ts:65` 对齐。
-- 仍建议补一条类型/序列化断言测试，防止后续 warning 码再次漂移；`SkillSourceSyncRecordState`、
-  `SkillSourceScanRoot`、`SkillSourceSyncPreviewReport` 无需新增字段。
+- `packages/contracts/src/skills.ts:133` already contains `skill_id_conflict`, which is the same as
+  `packages/core/src/skill-types.ts:65` alignment.
+- It is still recommended to add a type/serialization assertion test to prevent subsequent warning codes from drifting again; `SkillSourceSyncRecordState`,
+  `SkillSourceScanRoot`, `SkillSourceSyncPreviewReport` No need to add new fields.
 
-完成标准：core/daemon 测试通过，web 能对 blocked 记录给出专门文案（UI 验收仍归 P0-B）。
+Completion criteria: The core/daemon test is passed, and the web can provide special copywriting for blocked records (UI acceptance is still P0-B).
 
-### P0-B Skill Library 界面（skills-ui owner）
+### P0-B Skill Library interface (skills-ui owner)
 
-- 第 4 分区 **Local skill folders**：`SkillLibrarySectionId` 已含 `"local"`；导航顺序
-  My skills → Local skill folders → AI evolution → Built-in skills；进入 Skill Library 仍默认
-  My skills，不写 localStorage 记住分区。
-- 数据控制器：进入分区或点击 **Refresh** 时调用 `previewSharedSkillSources(cwd,{})`；
-  请求失败显示可重试错误；发布成功后刷新 shared 预览与 `/skills` registry。
-- 候选表：按 root 分组（Workspace / Home + `.agents/skills` 标签）；列 `Skill / State /
-  Source / Updated / Actions`；选择框只对可发布记录启用；状态映射见设计文档。
-- 详情：状态原因、warnings（含 `skill_id_conflict`）、front matter/agent metadata、drift diff、
-  引用文件清单（path/kind/size）、有界源码预览。禁止渲染 `roots[].rootPath` 或
-  `record.sourcePath` 绝对路径；用 `sourceRootId` + `upstreamSkillPath` 生成相对展示。
-- 发布确认：点击 **Publish selected** 弹确认框，列出将新建/更新的技能名；仅当选择含 `new`
-  时把 `allowNewSkills` 置 true；`publishArtifacts` 传 true；blocked/unchanged 不可选。
-  409 错误按 code 映射产品文案（尤其 `skill_source_sync_new_skills_require_confirmation` 与
-  `skill_source_sync_not_publishable`）。
-- 发布后的用户认知：toast 说明“已发布到 My skills；绑定 teammate 仍需单独操作”，不自动跳转，
-  不自动绑定。
-- 空态：两个目录都不存在时显示已检查的安全位置与创建方法；不显示绝对路径。
-- badge：只能来自本会话最近一次预览的可操作数（new + drifted，排除 ignored/blocked/
-  unchanged）；没有预览时不显示数字，不引入后台扫描。
+- Partition 4 **Local skill folders**: `SkillLibrarySectionId` already contains `"local"`; navigation order
+  My skills → Local skill folders → AI evolution → Built-in skills; enter Skill Library and still default
+  My skills, don't write localStorage to remember the partition.
+- Data controller: `previewSharedSkillSources(cwd,{})` is called when entering a partition or clicking **Refresh**;
+  A retryable error is displayed if the request fails; the shared preview and `/skills` registry are refreshed after successful publishing.
+- Candidate table: grouped by root (Workspace/Home + `.agents/skills` tag); column `Skill/State/
+  Source / Updated / Actions`; the selection box is only enabled for publishable records; see the design document for status mapping.
+- Details: status reasons, warnings (including `skill_id_conflict`), front matter/agent metadata, drift diff,
+  Reference file list (path/kind/size), bounded source code preview. Disable rendering `roots[].rootPath` or
+  `record.sourcePath` absolute path; use `sourceRootId` + `upstreamSkillPath` to generate relative display.
+- Publish confirmation: Click **Publish selected** to pop up a confirmation box listing the skill names that will be created/updated; only if the selection contains `new`
+  When `allowNewSkills` is set to true; `publishArtifacts` is passed true; blocked/unchanged is not optional.
+  409 error mapping product copy by code (especially `skill_source_sync_new_skills_require_confirmation` and
+  `skill_source_sync_not_publishable`).
+- User perception after release: toast description "has been released to My skills; binding teammate still needs to be done separately", no automatic jump,
+  Not automatically bound.
+- Empty state: Displays the checked safe location and creation method when neither directory exists; does not display the absolute path.
+- badge: Operable numbers that can only come from the latest preview of this session (new + drifted, exclude ignored/blocked/
+  unchanged); no numbers are displayed when there is no preview, and background scanning is not introduced.
 
-完成标准：UI 在主流程中可完成 scan → inspect → confirm → publish → 在 My skills 看到条目；
-无绝对路径泄漏；无自动发布路径。
+Completion criteria: UI can complete scan → inspect → confirm → publish → see entries in My skills in the main process;
+No absolute path leakage; no automatic publishing of paths.
 
-### P0-C ignore / restore（客户端）
+### P0-C ignore/restore (client)
 
-- 存储：workspace 级 localStorage，建议 key
-  `ling-stack.skill-library.shared-ignored.v1:<cwd>`，值为 `"<rootId>:<skillId>"` 数组；
-  切换 workspace 不串数据；隐私模式/配额失败时退化为本次会话内存态，不阻塞主流程。
-- 语义：只允许忽略非已采纳记录；ignored 默认隐藏、不计入 badge、不可选择发布；
-  **Show ignored** 可查看并 Restore；刷新/重开仍生效；不删除 skill/snapshot。
-- 安全边界：ignore 不是服务端治理字段；清空站点数据即恢复，daemon 不读取该状态。
+- Storage: workspace-level localStorage, key recommended
+  `ling-stack.skill-library.shared-ignored.v1:<cwd>`, value is `"<rootId>:<skillId>"` array;
+  Switching workspace does not string data; when privacy mode/quota fails, it degrades to the memory state of this session and does not block the main process.
+- Semantics: Only non-adopted records are allowed to be ignored; ignored is hidden by default, not included in the badge, and cannot be published optionally;
+  **Show ignored** can be viewed and restored; refresh/restart will still take effect; skill/snapshot will not be deleted.
+- Security boundary: ignore is not a server-side management field; clearing the site data will restore it, and the daemon will not read this status.
 
-完成标准：忽略/恢复正常且跨刷新保留；已采纳技能只能通过 My skills 归档/删除；
-blocked 记录可忽略。
+Completion criteria: Ignore/revert to normal and retained across refreshes; adopted skills can only be archived/deleted through My skills;
+blocked records can be ignored.
 
-### P0-D daemon 测试补齐
+### P0-D daemon test completion
 
-当前 daemon 测试覆盖主路径，尚需补：
+The current daemon test covers the main path and needs to be supplemented:
 
-1. `skill_id_conflict`：在 registry 里放一个 builtin/gstack 同名技能，shared 预览该记录为
-   `blocked` 且 warnings 含 error 级 `skill_id_conflict`；publish 选中时 409。
-2. 官方快照隔离：预置一个官方 gstack source snapshot（或模拟 snapshot），shared 预览不得把它
-   标为 `missing`/`drifted`。
-3. `missing`：发布后删除共享目录，重扫为 `missing`，registry 与快照仍在。
-4. auto-safe：workspace policy 设为 `auto-safe` 时，显式 shared publish 仍可成功（验证
-   `enforceAutoSafePolicy:false`），并且不经过 `approvedRootIds` 白名单。
-5. 路径不可注入：已有测试覆盖 roots 注入，可加一条 `sourcePath` 伪造 body 字段被忽略。
-6. 审计：发布产生 `source_publish` control-plane 事件（可断言事件计数/类型）。
-7. 原子性：批量中一个记录 blocked 时整批 409 且无任何写入。
+1. `skill_id_conflict`: Put a builtin/gstack skill with the same name in the registry, and share the preview record as
+   `blocked` and warnings contain error level `skill_id_conflict`; 409 when publish is selected.
+2. Official snapshot isolation: Preset an official gstack source snapshot (or simulated snapshot), and the shared preview must not delete it
+   Marked as `missing`/`drifted`.
+3. `missing`: Delete the shared directory after publishing and rescan to `missing`. The registry and snapshot are still there.
+4. auto-safe: When the workspace policy is set to `auto-safe`, explicit shared publish can still succeed (verify
+   `enforceAutoSafePolicy:false`), and does not go through the `approvedRootIds` whitelist.
+5. The path cannot be injected: there is already a test covering roots injection, you can add a `sourcePath` to forge the body field to be ignored.
+6. Audit: Release produces `source_publish` control-plane events (assertable event count/type).
+7. Atomicity: When one record in the batch is blocked, the entire batch is 409 without any writing.
 
-完成标准：新增测试全绿；官方 gstack 既有测试不回归。
+Completion criteria: New tests are all green; existing tests on official gstack do not return.
 
-### P0-E i18n 与文案
+### P0-E i18n and copywriting
 
-- en-US 与 zh-CN 的 `apps/web/src/i18n/locales/*.ts` 新增 key：`Local skill folders`、
-  `Local skill folder`、`This folder belongs to another agent tool. Ling only reads it.`、
-  `Nothing here is available to teammates until you publish it.`、`Publish selected`、
-  `Update available`、`Up to date`、`Source missing`、`Ignore`、`Restore`、`Show ignored`、
-  `Blocked`、`This skill uses an id reserved by a built-in or official skill.` 等。
-- 若仓库要求同步 `packages/localization/catalogs/en-US.json` / `zh-CN.json`，按现有 i18n
-  流程补目录并跑 `corepack pnpm check:i18n`；其他 locale 走既有翻译/回退流程，不手改生成物。
-- 深链/长文案避免暴露 “shared source sync” 等内部术语；产品名统一为 **Local skill folders**。
+- `apps/web/src/i18n/locales/*.ts` for en-US and zh-CN New key: `Local skill folders`,
+  `Local skill folder`, `This folder belongs to another agent tool. Ling only reads it.`,
+  `Nothing here is available to teammates until you publish it.`, `Publish selected`,
+  `Update available`, `Up to date`, `Source missing`, `Ignore`, `Restore`, `Show ignored`,
+  `Blocked`, `This skill uses an id reserved by a built-in or official skill.`, etc.
+- If the repository requires synchronization of `packages/localization/catalogs/en-US.json` / `zh-CN.json`, follow the existing i18n
+  The process is to add the directory and run `corepack pnpm check:i18n`; other locales follow the existing translation/rollback process and do not manually change the generated product.
+- Deep links/long copy avoid exposing internal terms such as "shared source sync"; product names are unified into **Local skill folders**.
 
-### P0-F 文档与索引（本次 docs 变更）
+### P0-F documentation and index (this docs change)
 
-- 新设计文档：`docs/design/integrations/external-agent-skill-discovery.md`（行为契约）。
-- 本实施计划：`docs/design/integrations/plans/external-agent-skill-discovery-implementation-plan.md`。
-- 旧契约同步：P16、gstack skill source sync、Skill Library ownership、Skill Capability
-  Model、Skill Editing、P15、GStack upgrade lifecycle、AI Teammates and Skills。
-- 索引：`docs/design/README.md` 增加两条；
-  `docs/design/governance/implementation-status.md` 增加待决/推进项。
-- 校验：`node scripts/check-markdown-links.mjs` 通过。
+- New design document: `docs/design/integrations/external-agent-skill-discovery.md` (behavioral contract).
+- This implementation plan: `docs/design/integrations/plans/external-agent-skill-discovery-implementation-plan.md`.
+- Old contract synchronization: P16, gstack skill source sync, Skill Library ownership, Skill Capability
+  Model, Skill Editing, P15, GStack upgrade lifecycle, AI Teammates and Skills.
+- Index: `docs/design/README.md` Add two items;
+  `docs/design/governance/implementation-status.md` Add pending/advanced items.
+- Verification: `node scripts/check-markdown-links.mjs` passed.
 
-### P0-G 实现验收命令（实现 owner 执行，文档 owner 不跑到构建）
+### P0-G implements the acceptance command (realizes owner execution, and the document owner does not run to the build)
 
 ```bash
 corepack pnpm --filter @ling-stack/core build
@@ -193,233 +193,233 @@ corepack pnpm --filter @ling-stack/web typecheck
 node scripts/check-markdown-links.mjs
 ```
 
-浏览器验收：现有 DSH Web GUI 打开 Settings → Skill Library → Local skill folders，
-截取候选、确认框、发布后 My skills 三张图；确认无绝对路径、无自动发布。
+Browser Acceptance: Existing DSH Web GUI Open Settings → Skill Library → Local skill folders,
+Intercept three pictures of the candidate, confirmation box, and My skills after publishing; confirm that there is no absolute path and no automatic publishing.
 
-## 4. UI 详细契约（供 skills-ui 实现与测试）
+## 4. UI detailed contract (for skills-ui implementation and testing)
 
-### 4.1 状态与动作映射
+### 4.1 Status and action mapping
 
-| 代码状态 | UI 文案 | 可选择发布 | 其他动作 |
+| Code status | UI copywriting | Optional publishing | Other actions |
 |---|---|---|---|
-| `new` | New | 是（确认后 `allowNewSkills:true`） | 查看详情、忽略 |
-| `attachable`（本流程已采纳、缺活动快照） | Adopt source | 是 | 查看详情、忽略 |
-| `attachable`（其他 owner，含 managed 与其他用户自有） | Blocked | 否 | 查看原因（`skill_id_conflict`）、忽略 |
-| `drifted` | Update available | 是 | 查看 diff、忽略 |
-| `unchanged` | Up to date | 否 | 查看详情 |
-| `blocked` | Blocked | 否 | 查看原因、忽略 |
-| `missing` | Source missing | 否 | 去 My skills 管理 |
-| `orphaned` | 不展示（诊断） | 否 | — |
-| ignored（客户端） | Ignored | 否 | Restore |
+| `new` | New | Yes (after confirmation `allowNewSkills:true`) | View details, ignore |
+| `attachable` (This process has been adopted, missing activity snapshot) | Adopt source | Yes | View details, ignore |
+| `attachable` (other owners, including managed and other users) | Blocked | No | View reason (`skill_id_conflict`), ignore |
+| `drifted` | Update available | Yes | View diff, ignore |
+| `unchanged` | Up to date | No | View details |
+| `blocked` | Blocked | No | View reason, ignore |
+| `missing` | Source missing | No | Go to My skills Management |
+| `orphaned` | Do not display (diagnostics) | No | — |
+| ignored (client) | Ignored | No | Restore |
 
-### 4.2 路径展示
+### 4.2 Path display
 
-`preview.roots[].rootPath` 与 `record.sourcePath` 是绝对路径，仅用于本地逻辑；UI 只显示：
+`preview.roots[].rootPath` and `record.sourcePath` are absolute paths and are only used for local logic; the UI only displays:
 
-- root 标签：`Workspace · .agents/skills` / `Home · .agents/skills`；
-- 相对来源：优先 `record.upstreamSkillPath`，否则用现有 `record.sourcePath` 相对化后的
-  `.agents/skills/<dir>/SKILL.md`；
-- 详情里的引用文件只显示相对 path、kind、size。
+- root tag: `Workspace · .agents/skills` / `Home · .agents/skills`;
+- Relative source: Prioritize `record.upstreamSkillPath`, otherwise use the existing `record.sourcePath` after relativization
+  `.agents/skills/<dir>/SKILL.md`;
+- The referenced files in the details only show the relative path, kind, and size.
 
-建议加一个纯函数 `sharedSkillSourceDisplayLabel(record, roots)` 并单测，禁止组件内拼接绝对路径。
+It is recommended to add a pure function `sharedSkillSourceDisplayLabel(record, roots)` and test it individually to prohibit splicing absolute paths in components.
 
-### 4.3 ignore 存储键
+### 4.3 ignore storage key
 
 ```ts
 const key = `ling-stack.skill-library.shared-ignored.v1:${cwd}`;
-// value: string[]，元素 `${record.sourceRootId}:${record.skillId}`
+// value: string[]; each element is `${record.sourceRootId}:${record.skillId}`
 ```
 
-- 读取失败（隐私模式、坏 JSON）→ 空集合 + 会话内存回退；
-- 写入失败 → 不阻塞操作，toast 可提示“本次会话内忽略”；
-- workspace 切换重新读取；不清除已发布技能的任何服务端状态。
+- Read failed (private mode, bad JSON) → empty collection + session memory fallback;
+- Writing failure → No blocking operation, toast can prompt "Ignore this session";
+- workspace toggle reread; does not clear any server-side status of published skills.
 
-### 4.4 发布确认交互
+### 4.4 Release confirmation interaction
 
-- 选择集为空或只含不可发布记录 → 按钮禁用；
-- 确认框按 `new` / `drifted` 分组计数，列出名称；文案明确“发布不会授予工具或绑定 teammate”；
-- 确认后才调用 `publishSharedSkillSources`，`allowNewSkills = selection.hasNew`；
-- 成功后：toast + 刷新 shared 预览 + 刷新 registry；失败：保留选择，按错误码给可操作提示。
+- The selection set is empty or contains only unpublishable records → the button is disabled;
+- The confirmation box is grouped by `new` / `drifted` to list the names; the copy clearly states "Publishing does not grant tools or bindings to teammate";
+- Call `publishSharedSkillSources`, `allowNewSkills = selection.hasNew` after confirmation;
+- After success: toast + refresh shared preview + refresh registry; failure: keep the selection and give an actionable prompt according to the error code.
 
-## 5. 测试矩阵（目标态）
+## 5. Test matrix (target state)
 
-| 用例 | 层 | 预期 | 现状 |
+| Use Cases | Layers | Expectations | Current Situation |
 |---|---|---|---|
-| project/user root 探测、去重、include 开关、无目录 | core | 见现有 5 用例 | 已有 |
-| 任意路径/未知字段注入不扩大范围 | daemon | 只扫固定 roots | 已有 |
-| new 无确认 409，确认后发布 | daemon | 200 + registry/snapshot/artifacts | 已有 |
-| unchanged/drifted 与 checksum diff | daemon | 状态与 diff 正确 | 已有 |
-| 官方 status 不受 shared 发布影响 | daemon | ready 且无 revision | 已有（基础） |
-| managed id → blocked + `skill_id_conflict` + publish 409 | daemon/core | 不可发布 | 待补 |
-| 官方快照不被 shared 预览判 missing/drifted | daemon | 预览不含官方记录 | 待补 |
-| 删除源目录 → missing，条目保留 | daemon | missing | 待补 |
-| auto-safe 策略下显式 shared publish 仍成功 | daemon | 200；官方 auto-safe 语义不变 | 待补 |
-| 批量含 blocked → 409 且零写入 | daemon | 原子性 | 待补 |
-| contracts 含 `skill_id_conflict` | contracts | 类型检查 | 待补 |
-| 第 4 分区、状态、确认、ignore、路径脱敏 | web/view-model | 见 §4 | 待补 |
-| 浏览器三态截图 | e2e/人工 | 候选/确认/已发布 | 待做 |
+| project/user root detection, deduplication, include switch, no directory | core | see 5 existing use cases | existing |
+| Arbitrary path/unknown field injection does not expand the scope | daemon | Only scans fixed roots | Existing |
+| new No confirmation 409, release after confirmation | daemon | 200 + registry/snapshot/artifacts | already |
+| unchanged/drifted and checksum diff | daemon | state and diff correct | existing |
+| Official status is not affected by shared release | daemon | ready and no revision | existing (basic) |
+| managed id → blocked + `skill_id_conflict` + publish 409 | daemon/core | not publishable | to be added |
+| The official snapshot is not shared and the preview is judged to be missing/drifted | daemon | The preview does not contain official records | To be supplemented |
+| Delete source directory → missing, entries retained | daemon | missing | To be filled |
+| Explicit shared publish still succeeds under auto-safe strategy | daemon | 200; official auto-safe semantics remain unchanged | To be added |
+| Batch contains blocked → 409 and zero writes | daemon | atomicity | to be filled |
+| contracts containing `skill_id_conflict` | contracts | type checking | to be completed |
+| Section 4, status, confirmation, ignore, path desensitization | web/view-model | See §4 | To be added |
+| Browser three-state screenshot | e2e/manual | candidate/confirmed/released | to be done |
 
-## 6. 顺序与完成标准
+## 6. Sequence and completion standards
 
-1. **P0-A contracts 对齐**：类型补齐 + 测试。完成标准：core/daemon 编译与 focused tests 绿。
-2. **P0-B/C UI**：数据控制器 → 列表/详情 → 确认 → ignore → badge。完成标准：主流程可走通，
-   无自动发布，无绝对路径。
-3. **P0-D daemon 测试**：补齐上表。完成标准：新增测试与既有测试全绿。
-4. **P0-E i18n**：文案 + parity。完成标准：`check:i18n` 通过或记录既有例外。
-5. **P0-F docs**：本文档、设计文档、旧契约与索引。完成标准：docs check 通过。
-6. **P0-G 验收**：类型/构建/focused tests/截图。完成标准：§0 全部满足。
+1. **P0-A contracts alignment**: type completion + testing. Completion criteria: core/daemon compilation and focused tests green.
+2. **P0-B/C UI**: Data Controller → List/Details → Confirm → ignore → badge. Completion standard: The main process can be completed,
+   No automatic publishing, no absolute paths.
+3. **P0-D daemon test**: Complete the above table. Completion criteria: New tests and existing tests are all green.
+4. **P0-E i18n**: Copywriting + parity. Completion Criteria: `check:i18n` Pass or log existing exceptions.
+5. **P0-F docs**: This document, design documents, old contracts and index. Completion criteria: docs check passed.
+6. **P0-G Acceptance**: type/build/focused tests/screenshots. Completion Criteria: §0 All met.
 
-依赖关系：P0-A 与 P0-B 可并行（UI 先按 contracts 现状开发，warning 码跟进）；
-P0-D 依赖 P0-A；P0-G 最后执行。
+Dependency: P0-A and P0-B can be parallelized (the UI is first developed according to the current status of contracts, and the warning code is followed up);
+P0-D depends on P0-A; P0-G is executed last.
 
-## 7. 风险与缓解
+## 7. Risks and Mitigations
 
-| 风险 | 影响 | 缓解 |
+| Risk | Impact | Mitigation |
 |---|---|---|
-| contracts warning 码未同步 | UI/类型消费者丢失 `skill_id_conflict`，blocked 文案不专用 | P0-A 优先补齐并加断言 |
-| 绝对路径进入 UI | 隐私与 P16 口径不一致 | §4.2 纯函数 + 测试；后续 daemon 公共投影另立契约 |
-| localStorage 不可用/被清 | ignore 丢失或多端不一致 | 会话内存回退；文档声明非安全控制；服务端持久化列为未决 |
-| 自然名与 builtin/official 冲突 | 用户误以为可覆盖内置技能 | managed 目标 blocked + `skill_id_conflict`，UI 明确“保留内置技能” |
-| 两 root 同名 | 结果不确定 | project 优先；低优先级 blocked；测试覆盖 |
-| 大文件/截断源 | 发布被拒或快照受限 | 现有 256KB 快照上限与 truncated 拒绝；UI 显示 blocked 原因 |
-| 预览到发布之间源文件变化 | 发布陈旧内容 | publish 重新扫描并校验 checksum；变化时 409 |
-| auto-safe 语义混淆 | 误以为 shared 也自动更新 | shared 无自动入口；`enforceAutoSafePolicy:false` 只影响“显式发布被误挡”，不产生自动发布 |
-| 官方/共享快照串扰 | 官方技能被标 missing 或错误 drift | `snapshotSourceRoots` 过滤 + 隔离测试 |
+| contracts warning code is not synchronized | UI/type consumer is missing `skill_id_conflict`, blocked copywriting is not dedicated | P0-A is completed first and assertion is added |
+| Absolute path to enter the UI | Privacy is inconsistent with P16 standards | §4.2 Pure functions + testing; subsequent daemon public projections establish separate contracts |
+| localStorage is unavailable/cleared | ignore lost or multi-end inconsistent | session memory rollback; document states non-security control; server-side persistence listed as pending |
+| Natural name conflicts with builtin/official | User mistakenly believes that built-in skills can be overridden | managed target blocked + `skill_id_conflict`, UI clearly "preserves built-in skills" |
+| Two roots have the same name | The result is uncertain | project priority; low priority blocked; test coverage |
+| Large file/truncated source | Publishing denied or snapshot restricted | Existing 256KB snapshot cap with truncated denial; UI shows blocked reason |
+| Source file changes between preview and publish | Publish stale content | publish Rescan and verify checksum; 409 when changes |
+| auto-safe semantic confusion | mistakenly believe that shared is also automatically updated | shared has no automatic entry; `enforceAutoSafePolicy:false` only affects "explicit release is mistakenly blocked" and does not generate automatic release |
+| Official/shared snapshot crosstalk | Official skills marked as missing or wrong drift | `snapshotSourceRoots` Filter + Isolation Test |
 
-## 8. 验收清单
+## 8. Acceptance Checklist
 
-- [ ] `/skills/sync/shared/preview` 只扫固定 roots，未知字段不扩大范围；
-- [ ] 预览包含 root/候选/状态/diff/warnings，且不写 registry/snapshot；
-- [ ] managed 目标 blocked（`skill_id_conflict`），发布拒绝；
-- [ ] shared 预览不引用官方快照，`missing` 只针对 shared 源；
-- [ ] new 必须 `allowNewSkills` 确认；blocked/missing 不可发布；
-- [ ] 发布产物 `source=skill-directory`、pack `shared-skill-source-sync`，定义不被后续更新覆盖；
-- [ ] 官方 status/apply 行为不变，shared 不写官方缓存/订阅；
-- [ ] UI 第 4 分区、状态、详情、确认、ignore/restore、badge 符合 §4；
-- [ ] UI 不显示绝对路径；无自动发布/自动绑定入口；
-- [ ] i18n 与 docs check 通过；三态截图归档为验收证据；
-- [ ] 证据记录按 §10 分级：本地 dirty worktree 截图/构建只标为探索性，不写成 candidate/release；
-- [ ] 未创建 PR、未提交（按当前团队约定）。
+- [ ] `/skills/sync/shared/preview` only scans fixed roots, and unknown fields do not expand the scope;
+- [ ] The preview contains root/candidate/status/diff/warnings and does not write registry/snapshot;
+- [ ] managed target blocked (`skill_id_conflict`), release denied;
+- [ ] shared preview does not reference official snapshots, `missing` is only for shared sources;
+- [ ] new must be confirmed by `allowNewSkills`; blocked/missing cannot be published;
+- [ ] Publish product `source=skill-directory`, pack `shared-skill-source-sync`, the definition will not be overwritten by subsequent updates;
+- [ ] Official status/apply behavior remains unchanged, shared does not write official cache/subscription;
+- [ ] UI section 4, status, details, confirmation, ignore/restore, badge conform to §4;
+- [ ] UI does not display absolute paths; there is no automatic publishing/automatic binding entry;
+- [ ] i18n and docs check passed; three-state screenshots are archived as acceptance evidence;
+- [ ] Evidence records are classified according to §10: local dirty worktree screenshots/builds are only marked as exploratory, not candidate/release;
+- [ ] PR not created and not submitted (according to current team agreement).
 
-## 9. 未决问题
+## 9. Open issues
 
-- 是否将 ignore 决策服务端持久化（多客户端/桌面与 Web 同步）。
-- 是否为 shared 采纳引入独立 id 命名空间（当前复用自然名；managed 冲突以 blocked 处理）。
-- daemon 是否提供公共投影以彻底去除绝对路径字段。
-- 是否扩展 `~/.codex/skills` 或其他共享位置（需单独信任契约）。
-- badge 是否需要在无预览时显示上次会话计数（当前只允许会话内预览驱动）。
-- `scripts/release/desktop-prerequisites.mjs` 是否也应感知
-  `LING_PACKAGED_RELEASE_REVIEW_REQUIRED`：当前它无条件要求 selection，导致本地放宽档执行
-  `require` 也会失败；需 release owner 决定是本地跳过还是按严格开关分支。
+- Whether to persist ignore decisions server-side (multi-client/desktop and web synchronization).
+- Whether to introduce an independent id namespace for shared adoption (currently reusing natural names; managed conflicts are handled with blocked).
+- Whether the daemon provides a public projection to completely remove absolute path fields.
+- Whether to extend `~/.codex/skills` or other shared locations (requires separate trust contract).
+- Whether the badge needs to display the last session count when there is no preview (currently only in-session preview drivers are allowed).
+- Should `scripts/release/desktop-prerequisites.mjs` also be sensed
+  `LING_PACKAGED_RELEASE_REVIEW_REQUIRED`: Currently it requires selection unconditionally, causing local expansion file execution
+  `require` will also fail; the release owner needs to decide whether to skip locally or strictly switch branches.
 
-## 10. 本地 dirty worktree、Office 打包与正式发布 provenance
+## 10. Local dirty worktree, Office packaging and official release provenance
 
-本节是跨领域补充：方案 A 的验收证据来自本地工作树，而 Desktop/Office 打包有自己的发布
-入口。这里明确“本地探索性证据”与“严格正式发布”的界线，避免把 dirty worktree 上的构建或
-截图写成 candidate/release 证据。权威发布规则仍在 `docs/release/`。
+This section is a cross-cutting addition: the acceptance evidence for scenario A comes from the local working tree, while the Desktop/Office package has its own release
+Entrance. Here is a clear line between "local exploratory evidence" and "strict official release" to avoid putting builds or builds on dirty worktree into
+Screenshots are written as candidate/release evidence. The authoritative publishing rule remains at `docs/release/`.
 
-### 10.1 证据分级
+### 10.1 Grading of evidence
 
-| 级别 | 产生方式 | 可声称的范围 | 不可声称 |
+| Level | How to generate | Scope that can be claimed | Not claimed |
 |---|---|---|---|
-| L0 本地 dirty worktree | 当前工作树直接运行 `package:mac`/`package:win`、dev 运行、focused tests、UI 截图（本方案 P0-G 的截图属于此类） | “本地工程观察/探索性证据”，可附 `git rev-parse HEAD` 与完整 `git status --porcelain` 说明改动 | candidate、release、安装包验收、Office/发布 provenance |
-| L1 未签名候选 | `.github/workflows/desktop-prerelease.yml` 固定 `source_sha` 构建；或本地在干净 checkout 上按同一组 `DESKTOP_SOURCE_SHA`/`DESKTOP_RELEASE_TAG` 命令运行 | `unsigned_dev` + `development` + `releaseReady:false` 的 Actions artifact 或 Draft prerelease；安装/模型/Office 验收仍须另做 | 正式发布、签名/公证、clean-machine 验收 |
-| L2 正式发布 | 满足 `docs/release/desktop.md` 的 Developer ID/notarization、Authenticode/SmartScreen、clean-machine、分发材料等门禁 | 面向用户的受支持发行版 | —（不可由 L0/L1 推导） |
+| L0 local dirty worktree | The current work tree directly runs `package:mac`/`package:win`, dev run, focused tests, UI screenshots (the screenshots of P0-G of this plan belong to this category) | "Local engineering observation/exploratory evidence", can be attached with `git rev-parse HEAD` and complete `git status --porcelain` to explain the changes | candidate, release, installation package acceptance, Office/release provenance |
+| L1 unsigned candidate | `.github/workflows/desktop-prerelease.yml` Fixed `source_sha` build; or run locally on a clean checkout by the same set of `DESKTOP_SOURCE_SHA`/`DESKTOP_RELEASE_TAG` commands | `unsigned_dev` + `development` + Actions artifact or Draft prerelease of `releaseReady:false`; installation/model/Office acceptance must still be done separately | formal release, signature/notarization, clean-machine acceptance |
+| L2 officially released | Developer ID/notarization, Authenticode/SmartScreen, clean-machine, distribution materials, etc. that meet `docs/release/desktop.md` access control | Supported distribution for users | — (cannot be deduced from L0/L1) |
 
-本方案（共享 `.agents/skills`）不产生 Desktop 发布物，因此 §0 的三态截图只能是 L0；若要把
-某项验证变成可归属证据，需在干净 checkout 上重跑并记录 commit SHA 与完整 `git status` 输出。
+This solution (shared `.agents/skills`) does not generate Desktop publications, so the three-state screenshot of §0 can only be L0; if you want to
+For a verification to become attributable evidence, it needs to be rerun on a clean checkout and record the commit SHA and full `git status` output.
 
-### 10.2 正式发布入口的实际执行点
+### 10.2 The actual execution point of the official release entry
 
-| 执行点 | 位置 | 强制内容 |
+| execution point | location | mandatory content |
 |---|---|---|
-| 候选校验 | `scripts/release/desktop-release.mjs:37-49` | 完整 40 位 SHA；`HEAD` 必须等于该 SHA；`VERSION`/根 `package.json`/Desktop `package.json` 版本与 tag 一致；`git status --porcelain --untracked-files=no` 必须为空；`requireMain` 时校验 `origin/main` 祖先关系与 tag 不存在 |
-| candidate 命令 | `scripts/release/desktop-release.mjs:189-206` | `candidate`/`collect`/`assemble` 三个入口都先走 `readCandidate`；candidate 输出 `signingTier:"unsigned_dev"`、`distributionChannel:"development"`、`releaseReady:false`（`:29-30`） |
-| 前置检查 | `scripts/release/desktop-prerequisites.mjs:14` | 原生打包前再次执行同一候选校验；`require` 失败即阻断 |
-| 包体验证 | `scripts/release/verify-desktop-package.mjs:76` | 归档验证前再次候选校验；只证明归档结构与未签名开发包，不证明安装/运行时/发布就绪 |
-| 汇总/草稿 | `.github/workflows/desktop-prerelease.yml:37-330` | 只在手动 `create_draft` 且双平台成功后进入 `draft`；`assemble` 校验两平台 manifest/checksums；`create-desktop-draft.mjs:73-80` 重新 `readCandidate({requireMain:true})` 并校验 Draft/资产摘要，不覆盖已有 tag/Release |
-| 本地打包旁路 | `apps/desktop/package.json:50-51` | `package:mac`/`package:win` 是本地开发命令，不调用 `readCandidate`，因此不检查 SHA/tag/cleanliness；产物不可当作 L1/L2 证据 |
-| Office 固定通道 | `apps/desktop/scripts/package-macos-with-office.mjs:20-90`；`.github/workflows/desktop-prerelease.yml:252` | 固定 `darwin+arm64+unsigned_dev`、默认 ad-hoc signer、拒绝 Cua provider；要求 Office 审查文件存在，但不做 git clean/SHA 校验。工作流在 `package:mac` 前设置 `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`；本地 `package:mac` 不设置，走放宽档 |
-| gstack selection 依赖 | `apps/desktop/scripts/packaged-gstack-resources.mjs:12`；`apps/desktop/scripts/build-packaged-daemon.mjs:179` | selection 缺失时：严格档（`LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`）→ 失败；本地放宽档 → `required:false`，可无 bundled gstack 继续打包。`scripts/release/desktop-prerequisites.mjs:77` 仍无条件要求 selection |
+| Candidate Check | `scripts/release/desktop-release.mjs:37-49` | Full 40-bit SHA; `HEAD` must be equal to this SHA; `VERSION`/Root `package.json`/Desktop `package.json` Version consistent with tag; `git status --porcelain --untracked-files=no` Must be empty; `requireMain` is checked when `origin/main` ancestor relationship and tag do not exist |
+| candidate command | `scripts/release/desktop-release.mjs:189-206` | `candidate`/`collect`/`assemble` All three entrances go first `readCandidate`; candidate output `signingTier:"unsigned_dev"`, `distributionChannel:"development"`, `releaseReady:false` (`:29-30`) |
+| Pre-check | `scripts/release/desktop-prerequisites.mjs:14` | Execute the same candidate verification again before native packaging; `require` will be blocked if it fails |
+| Package body verification | `scripts/release/verify-desktop-package.mjs:76` | Candidate verification again before archive verification; only proves the archive structure and unsigned development package, does not prove installation/runtime/release readiness |
+| Summary/Draft | `.github/workflows/desktop-prerelease.yml:37-330` | Only enter `draft` after manual `create_draft` and dual platforms are successful; `assemble` to verify the manifest/checksums of both platforms; `create-desktop-draft.mjs:73-80` and re- `readCandidate({requireMain:true})` And verify Draft/asset summary, not overwriting existing tag/Release |
+| Local packaging bypass | `apps/desktop/package.json:50-51` | `package:mac`/`package:win` are local development commands and do not call `readCandidate`, so SHA/tag/cleanliness is not checked; the product cannot be used as L1/L2 evidence |
+| Office fixed channel | `apps/desktop/scripts/package-macos-with-office.mjs:20-90`; `.github/workflows/desktop-prerelease.yml:252` | Fixed `darwin+arm64+unsigned_dev`, default ad-hoc signer, reject Cua provider; require Office to review file existence, but do not perform git clean/SHA verification. The workflow sets `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1` before `package:mac`; the local `package:mac` is not set, and the relaxed file is used |
+| gstack selection dependency | `apps/desktop/scripts/packaged-gstack-resources.mjs:12`; `apps/desktop/scripts/build-packaged-daemon.mjs:179` | When selection is missing: strict file (`LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`) → fails; local relaxed file → `required:false`, you can continue packaging without bundled gstack. `scripts/release/desktop-prerequisites.mjs:77` still unconditionally requires selection |
 
-### 10.3 Office 打包的 provenance 现状与缺口
+### 10.3 Current status and gaps of provenance of Office packaging
 
-**Office 审查与 release 是两套绑定。** `native/office-local/reviewed-packaged-source-v1.json`
-是机器绑定的源码/工具链审查记录，审查说明绑定 reviewed source
-`37bbdf6de05c691fa6949543657d04e84dd17342`（`native/office-local/reviewed-packaged-source-v1-review.md:4`）。
-`apps/desktop/scripts/packaged-office-native-review.mjs:11,59` 在缺失时直接报
-`packaged_office_native_source_review_missing`；`native/office-local` 下 15 个原生输入和
-1,211 个打包输入由摘要清单约束。
+**Office review and release are two sets of bindings.** `native/office-local/reviewed-packaged-source-v1.json`
+It is the source code/tool chain review record of machine binding, and the review description binding reviewed source
+`37bbdf6de05c691fa6949543657d04e84dd17342`(`native/office-local/reviewed-packaged-source-v1-review.md:4`).
+`apps/desktop/scripts/packaged-office-native-review.mjs:11,59` reports directly when missing
+`packaged_office_native_source_review_missing`; 15 native input sums under `native/office-local`
+1,211 packed inputs are constrained by summary manifests.
 
-**严格/本地两档由 `LING_PACKAGED_RELEASE_REVIEW_REQUIRED` 控制：**
+**Strict/local two levels are controlled by `LING_PACKAGED_RELEASE_REVIEW_REQUIRED`:**
 
-- `packaged-office-native-review.mjs:86`：仅当该变量为 `1` 时校验编译工具链 profile 与审查记录
-  完全匹配；否则接受“当前主机观察到的工具链”。
-- `packaged-office-daemon-source-inputs.mjs:66`：仅当为 `1` 时用 `review.packagingSha256`
-  作为允许清单与期望摘要；否则允许清单中的所有路径只做“当前字节自校验”，不绑定审查摘要。
+- `packaged-office-native-review.mjs:86`: Verify the compilation tool chain profile and review records only when this variable is `1`
+  An exact match; otherwise accept "the toolchain observed by the current host".
+- `packaged-office-daemon-source-inputs.mjs:66`: Use `review.packagingSha256` only when `1`
+  As the allowed list and expected summary; otherwise, all paths in the allowed list only perform "current byte self-check" and are not bound to the review summary.
 
-**缺口（需要发布 owner 决定是否本轮修）：**
+**Gap (the owner needs to be released to decide whether to repair this round):**
 
-1. **严格开关已由 workflow 设置，但本地与 prerequisites 仍有缺口。**
-   `.github/workflows/desktop-prerelease.yml:252` 已在 `package:mac` 前设置
-   `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`，因此 L1 候选的 Office 打包会走严格档
-   （工具链 profile 与 `review.packagingSha256` 都绑定 review）。
-   本地 `package:mac`/`package:win` 不设置该变量，按设计走放宽档；但
-   `scripts/release/desktop-prerequisites.mjs:77` 在本地也**无条件**要求
-   `.ling-stack/build/gstack-desktop-selection.json`，即使放宽档允许无 bundled gstack。
-   因此本地若要可选化，必须避免执行该 prerequisites 命令，或由 owner 将 selection 检查
-   改为受严格开关/显式 bundled-gstack 需求控制。
-2. **clean 检查忽略 untracked。** `desktop-release.mjs:44` 使用
-   `--untracked-files=no`：未跟踪文件不会阻断发布，而 Electron Builder 的文件匹配可能把未跟踪
-   输入打进包。正式发布评审必须另行检查完整 `git status --porcelain`（含 untracked），或由
-   入口收紧；文档不能替代该检查。
-3. **Office 审查不等于 git provenance。** 摘要闭包只覆盖固定清单；闭包之外的 dirty/untracked
-   改动不会被 Office 审查发现，只能靠 clean-tracked 发布入口与人工审查拦截。
-4. **本地材料清单明确不可发布。** `apps/desktop/scripts/distribution/materials.mjs:137-141,277`
-   用 `git rev-parse HEAD` 记录 `sourceSha`，但 manifest 固定 `releaseEligible:false`；不要把本地
-   `distribution/` 与正式发布材料混用。
-5. **macOS 正式证据的 commit 绑定更强。** `docs/release/evidence/README.md:186-190` 说明 macOS
-   producer 同时记录工作文件 SHA-256 与 Git blob ID，并在采集时用 `git hash-object --path`
-   对齐 `<commit>:<path>`；“clean git status 只是额外守卫”。因此 dirty worktree 上生成的
-   harness/报告不能作为正式证据。
+1. **The strict switch has been set by workflow, but there is still a gap between local and prerequisites.**
+   `.github/workflows/desktop-prerelease.yml:252` has been set before `package:mac`
+   `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`, so the Office package of the L1 candidate will follow the strict file
+   (Toolchain profile and `review.packagingSha256` are both bound to review).
+   Local `package:mac`/`package:win` does not set this variable and uses the relaxed file as designed; however
+   `scripts/release/desktop-prerequisites.mjs:77` is also **unconditionally** required locally
+   `.ling-stack/build/gstack-desktop-selection.json`, even if the extension allows unbundled gstack.
+   Therefore, if you want to make selectable locally, you must avoid executing the prerequisites command, or the owner will check the selection
+   Governed by strict switch/explicit bundled-gstack requirement instead.
+2. **clean check ignores untracked.** `desktop-release.mjs:44` used
+   `--untracked-files=no`: Untracked files will not block publishing, and Electron Builder's file matching may block untracked files.
+   Enter the package. Formal release review must separately check the complete `git status --porcelain` (including untracked), or by
+   Access is tightened; documentation is not a substitute for this inspection.
+3. **Office review does not equal git provenance.** Summary closure only covers the fixed list; dirty/untracked outside the closure
+   Changes will not be discovered by Office review and can only be intercepted by the clean-tracked release portal and manual review.
+4. **Local materials list expressly not for release.** `apps/desktop/scripts/distribution/materials.mjs:137-141,277`
+   Use `git rev-parse HEAD` to record `sourceSha`, but the manifest is fixed to `releaseEligible:false`; do not put local
+   `distribution/` Mixed with official release material.
+5. ** macOS official evidence commit binding is stronger.** `docs/release/evidence/README.md:186-190` Description macOS
+   producer records the working file SHA-256 and Git blob ID at the same time, and uses `git hash-object --path` when collecting
+   Alignment `<commit>:<path>`; "clean git status is just an extra guard". Therefore, the dirty worktree generated
+   The harness/report cannot be used as formal evidence.
 
-### 10.4 建议的权威文档更新（本轮未改，需 release owner 授权）
+### 10.4 Recommended authoritative document updates (unchanged in this round, release owner authorization required)
 
-- `docs/release/development-packages.md`：在 macOS/Windows 两节前加统一的 **Provenance** 小节，
-  明确 L0/L1/L2、`git status --porcelain`（含 untracked）、Office 严格开关与本地候选不可发布。
-- `docs/release/desktop.md`：在“当前 worktree 本地矩阵”附近补“本地 dirty 证据 ≠ candidate/release
-  closure”的显式定义，并链接 Office 审查与严格开关。
-- `docs/design/integrations/office-documents-native-plugin.md` 的 **Release Gates**：补“Office source review、
-  strict flag、clean commit 三者缺一不可；本地 dirty 包不能作为 live Excel 验收”。
-- `docs/release/github-actions.md`：记录 L1 已在 `package:mac` 前设置
-  `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`（`.github/workflows/desktop-prerelease.yml:252`）；
-  本地放宽档不要设置该变量。
-- `docs/release/README.md`：在 Release Classes 中给“Local Desktop development candidate”补
-  dirty-worktree 的不可声称范围。
+- `docs/release/development-packages.md`: Add a unified **Provenance** section before the two macOS/Windows sections.
+  Clarify that L0/L1/L2, `git status --porcelain` (including untracked), Office strict switch and local candidates cannot be released.
+- `docs/release/desktop.md`: Add "local dirty evidence ≠ candidate/release" near "current worktree local matrix"
+  Explicit definition of "closure" and linking Office review with the strict switch.
+- **Release Gates** of `docs/design/integrations/office-documents-native-plugin.md`: add "Office source review,
+  Strict flag and clean commit are indispensable; the local dirty package cannot be accepted as live Excel."
+- `docs/release/github-actions.md`: Record L1 has been set before `package:mac`
+  `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`(`.github/workflows/desktop-prerelease.yml:252`);
+  Do not set this variable for local expansion files.
+- `docs/release/README.md`: Supplement "Local Desktop development candidate" in Release Classes
+  Unclaimable scope of dirty-worktree.
 
-### 10.5 本方案证据记录规则
+### 10.5 Rules for recording evidence in this plan
 
-- 任何本地截图/构建记录都标注：`local dirty worktree`、`git rev-parse HEAD`、完整
-  `git status --porcelain`（含 untracked）摘要、命令、时间；不得写“candidate verified”或
-  “release ready”。
-- 若需要可归属证据，在干净 checkout 上重跑并把 SHA 写入记录；仍不能替代 L2 的签名/公证/
-  clean-machine 门禁。
+- Any local screenshots/build records are marked: `local dirty worktree`, `git rev-parse HEAD`, complete
+  `git status --porcelain` (including untracked) summary, command, time; must not write "candidate verified" or
+  "release ready".
+- If attributable evidence is needed, rerun on a clean checkout and write the SHA to the record; still cannot replace L2's signature/notarization/
+  clean-machine access control.
 
-### 10.6 `.ling-stack/build/gstack-desktop-selection.json` 缺失的恢复路径
+### 10.6 `.ling-stack/build/gstack-desktop-selection.json` Missing recovery path
 
-**错误来源。** 该文件不是提交物，也没有独立生成脚本；它由
-`scripts/gstack/prepare-desktop-candidate.mjs` 在 `--stop-after complete` 时用
-`--selection <absolute path>` 写出 `{ root, identity }`（`prepare-desktop-candidate.mjs:38,137-143`）。
-消费方是 `apps/desktop/scripts/packaged-gstack-resources.mjs:12` 与
-`scripts/release/desktop-prerequisites.mjs:77`；缺失时严格档失败，本地放宽档若
-`required:false` 可继续（`build-packaged-daemon.mjs:179`）。若报错来自
-`desktop-prerequisites.mjs` 的 `bundled-gstack-resources`，则即使本地放宽档也会失败，因为该检查
-当前无条件要求 selection。
+**Source of error.** This file is not a commit and does not have a stand-alone build script; it is generated by
+`scripts/gstack/prepare-desktop-candidate.mjs` is used when `--stop-after complete`
+`--selection <absolute path>` writes out `{ root, identity }` (`prepare-desktop-candidate.mjs:38,137-143`).
+The consumer is `apps/desktop/scripts/packaged-gstack-resources.mjs:12` with
+`scripts/release/desktop-prerequisites.mjs:77`; strict file fails when missing, local relaxed file if
+`required:false` can continue (`build-packaged-daemon.mjs:179`). If the error is reported from
+`desktop-prerequisites.mjs` of `bundled-gstack-resources`, even local expansion will fail because the check
+Selection is currently unconditionally required.
 
-**最快恢复（复用现有已验证 bundle，仅本地）。** 如果本机已有完整的 managed gstack bundle
-（例如 `${GSTACK_BUNDLE_ROOT}` 指向的本地 bundle），
-不需要重跑数 GiB 的 native/resource 构建：`readExecutableBundle` 会按当前 `upstream-lock.json`
-重新验证 manifest、target、browser 与 receipt，然后可直接写出 selection。
+**Fastest recovery (reuse existing verified bundle, local only).** If the local machine already has a complete managed gstack bundle
+(e.g. the local bundle pointed to by `${GSTACK_BUNDLE_ROOT}`),
+No need to rerun GiB native/resource build: `readExecutableBundle` will be based on the current `upstream-lock.json`
+Re-verify the manifest, target, browser and receipt, and then write the selection directly.
 
 ```bash
 node --input-type=module -e '
@@ -436,7 +436,7 @@ console.log(bundle.identity.target, bundle.identity.manifestChecksum);
 '
 ```
 
-自检（会按严格模式验证 selection 指向的 bundle）：
+Self-check (the bundle pointed to by selection will be verified in strict mode):
 
 ```bash
 node --input-type=module -e '
@@ -448,25 +448,25 @@ console.log(identity.target, identity.manifestChecksum);
 '
 ```
 
-注意：这条快捷路径复用 **本机既有 bundle**，只适用于本地工程打包；bundle 的
-`executable-build.json` 仍是 `scope:"isolated-local-client"`、`releaseEligible:false`，不能作为
-L1/L2 发布证据。正式发布必须在 workflow 中从锁定上游重新生成 selection
-（`.github/workflows/desktop-prerelease.yml:203-214`）。
+Note: This shortcut path reuses **existing bundles on this machine** and is only suitable for local project packaging; bundle
+`executable-build.json` is still `scope:"isolated-local-client"`, `releaseEligible:false` and cannot be used as
+L1/L2 releases evidence. Official release must regenerate selection from locked upstream in workflow
+(`.github/workflows/desktop-prerelease.yml:203-214`).
 
-**从锁定上游重建（CI/正式路径）。** 若没有可复用的 bundle，使用完整构建：
+**Rebuild from locked upstream (CI/official path).** If there is no reusable bundle, use the full build:
 
-**生成前提（本地主机）：**
+**Build prerequisites (localhost):**
 
-- 原生 macOS arm64 / Windows x64 目标主机，已安装 `bun`、`bash`、`go`（shell parser）、
-  Xcode CLT（macOS）或 MSVC/.NET（Windows）。
-- **外部挂载卷**：本地 `initResourceWorkspace` 要求 `--mount` 指向与 home 不同设备的真实目录
-  （`scripts/gstack/resource-workspace.mjs:7,38-52,71`）；`--ci-ephemeral` 只接受
-  GitHub-hosted 身份（`hostedRunnerStorage`），本地不能用。
-- 预算：workspace 逻辑上限 12 GiB、剩余空间至少 20 GiB（`RESOURCE_LIMITS`）。
-- `--workspace` 必须是新目录；`--selection` 必须是绝对路径且文件尚不存在（写入用 `flag:"wx"`、
-  mode 0600），父目录会被创建。
+- Native macOS arm64 / Windows x64 target host, `bun`, `bash`, `go` (shell parser), installed
+  Xcode CLT (macOS) or MSVC/.NET (Windows).
+- **Externally mounted volumes**: local `initResourceWorkspace` requires `--mount` to point to a real directory on a different device than home
+  (`scripts/gstack/resource-workspace.mjs:7,38-52,71`); `--ci-ephemeral` only accepted
+  GitHub-hosted identity (`hostedRunnerStorage`), cannot be used locally.
+- Budget: The workspace logical upper limit is 12 GiB, and the remaining space is at least 20 GiB (`RESOURCE_LIMITS`).
+- `--workspace` must be a new directory; `--selection` must be an absolute path and the file does not yet exist (write with `flag:"wx"`,
+  mode 0600), the parent directory will be created.
 
-**可执行命令（在仓库根目录，替换 `<EXTERNAL_VOLUME>`）：**
+**Executable command (in the repository root directory, replace `<EXTERNAL_VOLUME>`):**
 
 ```bash
 export MOUNT="${EXTERNAL_VOLUME:?Set EXTERNAL_VOLUME to an external mount path}"
@@ -482,28 +482,28 @@ node scripts/gstack/prepare-desktop-candidate.mjs \
   --selection "$PWD/.ling-stack/build/gstack-desktop-selection.json"
 ```
 
-等价 workflow 步骤：`.github/workflows/desktop-prerelease.yml:203-214`（CI 用
-`--ci-ephemeral` 与 `$RUNNER_TEMP` workspace，不需要外部卷）。该命令默认执行
-source → native → resource → archives → inspection → model（跳过，运行时下载）→ assembly，
-耗时和磁盘占用都很大；中断会留下 `desktop-candidate-failure.json`，不得当作候选。
+Equivalent workflow step: `.github/workflows/desktop-prerelease.yml:203-214` (for CI
+`--ci-ephemeral` and `$RUNNER_TEMP` workspace, no external volumes required). This command is executed by default
+source → native → resource → archives → inspection → model (skip, download at runtime) → assembly,
+It takes a lot of time and disk usage; interruption will leave `desktop-candidate-failure.json` and should not be used as a candidate.
 
-**生成后自检：**
+**Self-check after generation:**
 
 ```bash
 node -e 'const s=require("./.ling-stack/build/gstack-desktop-selection.json"); console.log(s.root, s.identity.manifestChecksum)'
 test -d "$(node -p 'require("./.ling-stack/build/gstack-desktop-selection.json").root')"
 ```
 
-**随后两条路径：**
+**The next two paths:**
 
-1. **正式/严格（保持现状）**：保留
-   `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`，执行 `package:mac`。selection 必须存在且
-   `identity` 与打包目标一致；缺失即失败，这是 release 正确行为。
-2. **本地放宽（可选 bundled gstack）**：不设置严格变量，直接运行
-   `corepack pnpm --filter @ling-stack/desktop package:mac`；`build-packaged-daemon.mjs:179`
-   会以 `required:false` 跳过 selection，产物不含 bundled gstack，仅用于本地工程验证。
-   此时不要运行 `node scripts/release/desktop-prerequisites.mjs require`（它会无条件要求
-   selection，属待 owner 修复的本地可选化缺口），也不要把产物写成候选/发布证据。
+1. **Formal/Strict (Status quo)**: Reserved
+   `LING_PACKAGED_RELEASE_REVIEW_REQUIRED=1`, execute `package:mac`. selection must exist and
+   `identity` is consistent with the packaging target; if it is missing, it fails, which is the correct behavior of release.
+2. **Local relaxation (optional bundled gstack)**: run directly without setting strict variables
+   `corepack pnpm --filter @ling-stack/desktop package:mac`; `build-packaged-daemon.mjs:179`
+   The selection will be skipped with `required:false`. The product does not contain bundled gstack and is only used for local project verification.
+   Do not run `node scripts/release/desktop-prerequisites.mjs require` at this time (it will unconditionally ask
+   selection, local optionalization gaps to be fixed by the owner), and do not write the product as candidate/release evidence.
 
-**正式严格性不受影响：** workflow 的严格变量、selection 必需、clean tracked SHA、版本/tag
-校验均保留；本地放宽只是“不设置严格变量 + 不跑 prerequisites”，不改变 L1/L2 证据规则。
+**Formal strictness is not affected:** workflow strict variables, selection required, clean tracked SHA, version/tag
+All verifications are retained; local relaxation is just "not setting strict variables + not running prerequisites" and does not change the L1/L2 evidence rules.

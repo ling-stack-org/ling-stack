@@ -103,7 +103,7 @@ an explicit publish.
 - States: new, already-adopted shared entry missing its source snapshot, update available
   (drift), up to date, blocked, source missing, and client-side ignored.
 - Actions: inspect, select records, **Publish selected** with confirmation (new skills
-  require `allowNewSkills` confirmation), **Ignore** / **Restore** (workspace-scoped
+  require `allowNewSkills` confirmation), **Ignore** /**Restore** (workspace-scoped
   client state), and **Refresh**.
 - Publishing creates user-owned entries (`source: "skill-directory"`, pack
   `shared-skill-source-sync`). It never binds a teammate, grants tools, changes approval

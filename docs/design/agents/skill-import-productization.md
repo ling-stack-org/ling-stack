@@ -47,7 +47,7 @@ The source is inferred rather than selected:
 ## Interaction Contract
 
 - The dialog title is **Import skill**.
-- The main controls are **Choose file** and **Import**.
+- The main controls are **Choose file** and**Import**.
 - The selected filename is read-only metadata. Users do not type a source path.
 - The source text is not shown or edited in the import dialog.
 - Import runs the existing read-only preview first. If the preview has no blocking errors,

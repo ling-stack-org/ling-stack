@@ -27,7 +27,7 @@ MediaStream validation. Signed packaged candidates and native screen-reader/plat
 remain release gates rather than local V2 completion claims.
 
 The 2026-07-18 V2 matrix passes Desktop Node **337/338** with one environment-only unsigned-
-candidate skip, PiP renderer **25/25**, focused shared-Web Desktop bridge E2E **19/19**, both
+candidate skip, PiP renderer **25/25**, focused shared-Web Desktop bridge E2E**19/19**, both
 Desktop/Web typechecks, Web lint/i18n, real and fake smoke, and all **16** macOS arm64 Computer
 Use screenshot baselines. Structured IPC regressions cover Open-task owner replay and replacement.
 
@@ -247,43 +247,43 @@ surface:
 Rules:
 
 - Route or surface controllers report structured conversation ids. Desktop must not read
-  breadcrumbs, headings, CSS selectors, or transcript text to determine selection.
+ breadcrumbs, headings, CSS selectors, or transcript text to determine selection.
 - V2 route controllers also report the exact `surfaceKind + ownerId` deck boundary. For the
-  current channel, normal-conversation, and teammate-direct surfaces, `ownerId` is the
-  structured selected conversation id. Desktop supplies the already-authoritative workspace
-  identity; Web cannot choose another workspace. Absence clears the eligible deck just like
-  an absent selected conversation clears V1.
+ current channel, normal-conversation, and teammate-direct surfaces, `ownerId` is the
+ structured selected conversation id. Desktop supplies the already-authoritative workspace
+ identity; Web cannot choose another workspace. Absence clears the eligible deck just like
+ an absent selected conversation clears V1.
 - If `reportSelectedConversation()` and `reportSelectedDeckOwner()` disagree, Desktop fails
-  closed for V2 deck eligibility until the structured reports converge; it never guesses which
-  owner is authoritative from timing or rendered text.
+ closed for V2 deck eligibility until the structured reports converge; it never guesses which
+ owner is authoritative from timing or rendered text.
 - `open_conversation` intents are consumed by `useDesktopNavigationIntents`; the Web route
-  controller ACKs only after the conversation lookup and selection succeed. A missing or
-  failed target remains unacknowledged so a later renderer can retry it.
+ controller ACKs only after the conversation lookup and selection succeed. A missing or
+ failed target remains unacknowledged so a later renderer can retry it.
 - The current shared adapter covers channel branch root threads, normal conversation
-  threads, and AI-teammate direct threads. Settings or diagnostics views report no owner.
+ threads, and AI-teammate direct threads. Settings or diagnostics views report no owner.
 - Capability absence is normal browser behavior, not an error state.
 - The bridge reports the initial locale and every runtime locale change. Only exact
-  `en-US` and `zh-CN` values are accepted by Desktop main; browser-only surfaces safely
-  no-op because the capability is absent.
+ `en-US` and `zh-CN` values are accepted by Desktop main; browser-only surfaces safely
+ no-op because the capability is absent.
 - Locale changes update only renderer presentation state. They do not replace the session,
-  bump descriptor revision, reload the BrowserWindow, or reacquire `getDisplayMedia()`.
+ bump descriptor revision, reload the BrowserWindow, or reacquire `getDisplayMedia()`.
 - The shared Web application owns where the current-session Show/Hide control is mounted.
 - An accepted Stop request remains visibly pending until the authoritative projection enters
-  `stopping` or a terminal state. A route or session replacement invalidates late results.
+ `stopping` or a terminal state. A route or session replacement invalidates late results.
 - Show, Hide, and Stop suppress duplicate in-flight commands, fail with fixed safe copy, and
-  leave authority with the structured projection. A command that does not settle within ten
-  seconds becomes locally retryable; its eventual late result is ignored.
+ leave authority with the structured projection. A command that does not settle within ten
+ seconds becomes locally retryable; its eventual late result is ignored.
 - V2 PiP page activation and page close stay inside the isolated PiP preload boundary.
-  Shared Web reports only the structured owner scope and cannot provide descriptor ids,
-  native source ids, titles, or arbitrary page metadata.
+ Shared Web reports only the structured owner scope and cannot provide descriptor ids,
+ native source ids, titles, or arbitrary page metadata.
 - In V2, `ComputerUsePreviewSummary.sessionId` and its existing Stop action always refer to
-  the active deck page. The additive summary fields `activePageId` and `pageCount` let shared
-  UI show selection/count without duplicating deck order or thumbnails.
+ the active deck page. The additive summary fields `activePageId` and `pageCount` let shared
+ UI show selection/count without duplicating deck order or thumbnails.
 - Desktop main owns the effect of those commands.
 - The capability surface stays small. Do not expose generic IPC, `desktopCapturer`, raw
-  window handles, Node.js, filesystem, or shell access.
+ window handles, Node.js, filesystem, or shell access.
 - The main Web build and Desktop shell should be produced from the same repository
-  revision so contract drift cannot silently ship.
+ revision so contract drift cannot silently ship.
 
 ## Daemon Startup Compatibility
 
@@ -478,24 +478,24 @@ export interface ComputerUsePipDeckState {
 Rules:
 
 - `pageId` is a Desktop-local opaque identity derived one-to-one from `sessionId`. A
-  descriptor revision or same-session target update changes the existing page; it does not
-  append a new page.
+ descriptor revision or same-session target update changes the existing page; it does not
+ append a new page.
 - The deck contains at most five resident pages. A sixth open evicts the least-recently-used
-  inactive page from the resident deck. It never stops that page's session and never evicts
-  the active page.
+ inactive page from the resident deck. It never stops that page's session and never evicts
+ the active page.
 - `availablePageIds` contains every eligible session in the current scope. The renderer's
-  `View all` list shows metadata-only nonresident and dismissed pages. Explicitly opening one
-  clears its dismissal and applies the inactive-LRU rule when the resident deck is full.
+ `View all` list shows metadata-only nonresident and dismissed pages. Explicitly opening one
+ clears its dismissal and applies the inactive-LRU rule when the resident deck is full.
 - Closing a page adds it to memory-only `dismissedPageIds`; ordinary projection reconciliation
-  cannot immediately re-add it. Terminal/removal and exact scope replacement prune dismissal.
+ cannot immediately re-add it. Terminal/removal and exact scope replacement prune dismissal.
 - The deck scope is exact `workspaceId + surfaceKind + ownerId`. Pages never cross channel,
-  normal-conversation, or teammate-direct privacy boundaries.
+ normal-conversation, or teammate-direct privacy boundaries.
 - `activePageId` names the page whose source may own the single live capture stream.
-  `requestedPageId` represents a serialized switch that has not passed its first-frame gate.
+ `requestedPageId` represents a serialized switch that has not passed its first-frame gate.
 - Page ordering is most-recently-active first after a successful switch. A failed or stale
-  switch does not reorder the deck.
+ switch does not reorder the deck.
 - Inactive pages may own one downsampled last-frame thumbnail in renderer memory. They own
-  no source handle, media track, capture grant, retry loop, or terminal timer in Desktop main.
+ no source handle, media track, capture grant, retry loop, or terminal timer in Desktop main.
 
 ## Public Projection Contract
 
@@ -628,12 +628,12 @@ Rules:
 - Select only the latest active session for the selected conversation.
 - `waiting_for_approval`, `paused`, and `stopping` remain active.
 - `starting` and `waiting_for_approval` remain eligible for the shared current-session summary
-  even when `preview` is absent. In that state Desktop reports `visible: false`, destroys any
-  obsolete preview surface, and does not allocate a source generation, prepare capture, load a
-  preview renderer, or create an empty BrowserWindow.
+ even when `preview` is absent. In that state Desktop reports `visible: false`, destroys any
+ obsolete preview surface, and does not allocate a source generation, prepare capture, load a
+ preview renderer, or create an empty BrowserWindow.
 - `paused` is authoritative-only. Desktop and Web may display it only when the structured
-  daemon projection explicitly reports `paused`; missing run events, approval waits, capture
-  stalls, hidden windows, and local inactivity must never be relabeled as paused.
+ daemon projection explicitly reports `paused`; missing run events, approval waits, capture
+ stalls, hidden windows, and local inactivity must never be relabeled as paused.
 - Terminal sessions are eligible only for their terminal linger timer.
 - Application blur does not clear `selectedConversationId`.
 - An internal Ling route change does update `selectedConversationId`.
@@ -795,14 +795,14 @@ trades a short frozen-frame transition for a much smaller privacy and resource b
 1. A missing first frame or frame gap longer than 1 second marks the source `stalled`.
 2. Keep the last frame visible and show `Reconnecting`.
 3. Retry the adapter with bounded exponential delays: 250 ms, 500 ms, 1 second, and then
-   a 2-second cap that may repeat while time remains. Each prepare gets its own one-second
-   first-frame gate, but no retry may extend or replace the absolute recovery deadline.
+ a 2-second cap that may repeat while time remains. Each prepare gets its own one-second
+ first-frame gate, but no retry may extend or replace the absolute recovery deadline.
 4. If no frame arrives within 10 seconds from entering `stalled`, hide and release the
-   preview. Including the initial watchdog, first connect to final hide is about 11 seconds.
+ preview. Including the initial watchdog, first connect to final hide is about 11 seconds.
 5. Do not stop the Computer Use session.
 6. A valid frame before the deadline resumes presentation. After expiry, V1 recovers only
-   through an explicit user Show/Retry, a new descriptor identity, or an explicit Desktop
-   restart. It does not listen for resume/unlock/user-active and never wakes the display.
+ through an explicit user Show/Retry, a new descriptor identity, or an explicit Desktop
+ restart. It does not listen for resume/unlock/user-active and never wakes the display.
 
 The renderer reports decoded-frame activity at most every 250 ms. First-frame readiness is
 not allowed to depend solely on `loadeddata` or `requestVideoFrameCallback`, because hidden
@@ -900,12 +900,12 @@ For each corner:
 3. Detect overlap with padded obstacles.
 4. Generate translations above, below, left, and right of the first collision.
 5. Score candidates by:
-   - collision area;
-   - distance from the preferred corner;
-   - displacement from the previous stable location;
-   - whether the candidate covers the composer or approval surface.
+ - collision area;
+ - distance from the preferred corner;
+ - displacement from the previous stable location;
+ - whether the candidate covers the composer or approval surface.
 6. Choose the lowest score and animate only when host geometry, not user dragging,
-   caused the move.
+ caused the move.
 
 Composer and approval overlap receive effectively blocking weight. Ordinary dock or
 popover overlap receives a high but movable weight.
@@ -914,22 +914,22 @@ popover overlap receives a high but movable weight.
 
 - Dragging the preview sets `placementMode = manual` for the current display topology.
 - Every native `move` event replaces a single **180 ms** snap timer. The callback reads the
-  latest bounds when it fires, so continued dragging cancels the older candidate and the last
-  move wins. Native `resize` persists geometry but does not schedule a corner snap.
+ latest bounds when it fires, so continued dragging cancels the older candidate and the last
+ move wins. Native `resize` persists geometry but does not schedule a corner snap.
 - After drag end, choose the nearest of the four corners through the existing obstacle-aware
-  candidate scorer, animate to the winning bounds, and persist the winning
-  `previewPreferredCorner`, per-display normalized placement, and legacy bounds fallback.
+ candidate scorer, animate to the winning bounds, and persist the winning
+ `previewPreferredCorner`, per-display normalized placement, and legacy bounds fallback.
 - Manual placement stays fixed when the Ling app loses focus.
 - Resize preserves aspect ratio by default; holding the platform modifier may allow free
-  resize if the source supports it.
+ resize if the source supports it.
 - A display disconnect or work-area change clamps the window to the nearest remaining
-  display.
+ display.
 - `Reset position` clears any pending snap timer and returns to automatic corner placement.
 - Hide, Close, native window close, window destruction, coordinator disposal, and every reset
-  path clear the pending snap timer before releasing or replacing window state. A delayed drag
-  callback must never move or persist a hidden/replacement window.
+ path clear the pending snap timer before releasing or replacing window state. A delayed drag
+ callback must never move or persist a hidden/replacement window.
 - Persist width, preferred corner, and normalized manual position in Desktop-local
-  preferences keyed by display identity. Do not persist absolute coordinates only.
+ preferences keyed by display identity. Do not persist absolute coordinates only.
 
 ## BrowserWindow Contract
 
@@ -1141,12 +1141,12 @@ Default preview chrome:
 - platform-appropriate shadow;
 - black or near-black letterbox background;
 - ordinary live mode is content-first: title, live badge, and controls stay hidden until
-  hover or keyboard focus;
+ hover or keyboard focus;
 - authoritative paused, approval, reconnect, permission, terminal, and failure states keep their status
-  chrome visible;
+ chrome visible;
 - bottom-right resize affordance uses the operating-system window resize behavior;
 - no permanent red border or recording decoration beyond the required operating-system
-  recording indicator;
+ recording indicator;
 - reduced-motion mode disables cross-fade and animated repositioning.
 
 Control order:
@@ -1169,16 +1169,16 @@ idle -> pending -> runtime projection owns stopping/terminal
 
 - `pending` disables duplicate Stop requests.
 - An accepted command remains pending until the structured projection enters `stopping`
-  or a terminal status; the renderer does not invent a successful stop.
+ or a terminal status; the renderer does not invent a successful stop.
 - A transport result that says accepted but is not authoritatively acknowledged is treated as
-  not accepted. Reconcile the returned projection, preserve its active status and preview, clear
-  the pending lock, and make Stop retryable instead of leaving the UI stuck on `Stopping`.
+ not accepted. Reconcile the returned projection, preserve its active status and preview, clear
+ the pending lock, and make Stop retryable instead of leaving the UI stuck on `Stopping`.
 - A rejected or failed IPC result shows safe fixed copy and an assertive retry action;
-  raw internal reasons are never rendered.
+ raw internal reasons are never rendered.
 - Session changes and newer request identities invalidate stale asynchronous results.
 - A renderer-local typed catalog covers status labels/details, actions, window title,
-  permission/retry copy, and ARIA labels for `en-US` and `zh-CN`. Runtime target labels and
-  genuine provider/runtime detail remain opaque data and are not translated.
+ permission/retry copy, and ARIA labels for `en-US` and `zh-CN`. Runtime target labels and
+ genuine provider/runtime detail remain opaque data and are not translated.
 
 ## Accessibility
 
@@ -1187,20 +1187,20 @@ idle -> pending -> runtime projection owns stopping/terminal
 - Tab order reaches Open task, Hide, More, menu items, and failure recovery actions.
 - Escape closes an open menu or returns focus; it does not stop the session.
 - The window close shortcut destroys the preview window, releases media, suppresses the
-  current session until explicit Show, and does not stop the session. It is not an alias for Hide.
+ current session until explicit Show, and does not stop the session. It is not an alias for Hide.
 - Status changes use polite live-region announcements, except stop failure and permission
-  revocation, which use assertive announcements.
+ revocation, which use assertive announcements.
 - Preview content itself is decorative unless the runtime supplies a safe textual target
-  description.
+ description.
 - V2 page cards use real buttons with `aria-selected`, target label, runtime status, and
-  position in the resident deck. Left/Right moves focus; Enter/Space activates; Delete or a
-  labeled menu action closes the focused page without stopping its session.
+ position in the resident deck. Left/Right moves focus; Enter/Space activates; Delete or a
+ labeled menu action closes the focused page without stopping its session.
 - The `View all` control exposes the available-page count and a metadata-only list. It is
-  keyboard reachable, announces the active scope, and never exposes a thumbnail for a page
-  outside that scope.
+ keyboard reachable, announces the active scope, and never exposes a thumbnail for a page
+ outside that scope.
 - Reduced motion replaces card fan/reorder animation with an immediate state change. Focus
-  remains on the activated card after reordering and moves to the next eligible card after
-  close.
+ remains on the activated card after reordering and moves to the next eligible card after
+ close.
 
 ## Persistence
 
@@ -1230,7 +1230,7 @@ Memory-only state:
 - current source handle;
 - current frame and cursor position.
 - V2 deck scope, resident page order, active/requested page ids, switch generation, and up
-  to four inactive downsampled last-frame thumbnails.
+ to four inactive downsampled last-frame thumbnails.
 
 Never persist frame bytes, raw source identifiers, permission tokens, or cursor history.
 
@@ -1254,13 +1254,13 @@ The in-memory projection registry applies bounded retention rather than keeping 
 state forever:
 
 - terminal projections are retained for 5 minutes after `terminalAt` so a reconnecting
-  Desktop can consume the terminal event;
+ Desktop can consume the terminal event;
 - event history is retained for 10 minutes and capped at 2,000 events per workspace;
 - private descriptors start with a 15-minute lease, can slide while an authorized source
-  is actively resolved, and cannot exceed a 24-hour absolute lifetime;
+ is actively resolved, and cannot exceed a 24-hour absolute lifetime;
 - terminal projection updates and explicit removal revoke the associated private descriptor;
 - pruning is lazy at registry read/subscription boundaries and does not keep a daemon timer
-  alive solely for this feature.
+ alive solely for this feature.
 
 ## Privacy-Safe Local Telemetry
 
@@ -1286,14 +1286,12 @@ descriptor-matching source enumeration per activation, reuse of the loaded rende
 document, absence of a second post-acquisition `applyConstraints()` reconfiguration, a live
 track throughout steady capture, and complete release afterward. Churn and steady-state
 comparisons remain separate. The latest fake ownership/crash lane records **383.38 ms
-first-frame p95** and **11.32 ms page-switch p95**. It observes
+first-frame p95** and**11.32 ms page-switch p95**. It observes
 `maxActiveAdapterSources = 1` and zero process/window/renderer/listener/IPC/timer/subscription/
-source residue. The latest full real run records **153.73/164.31 ms** first-frame p50/p95,
-**1.39/6.76 ms** Hide p50/p95, **0.23%** 30-second incremental active CPU,
-**9,863,168 B** active working-set overhead, **4.9%** churn CPU, and **18,857,984 B** churn
+source residue. The latest full real run records **153.73/164.31 ms** first-frame p50/p95,**1.39/6.76 ms** Hide p50/p95,**0.23%** 30-second incremental active CPU,**9,863,168 B** active working-set overhead,**4.9%** churn CPU, and**18,857,984 B** churn
 working-set growth. Ten active samples each contain exactly one live track and every hidden
 sample contains zero. Its structural assertions record **12 activations = 12 source
-enumerations**, **1 renderer document**, **0 `applyConstraints()` calls**, and **0** final
+enumerations**,**1 renderer document**,**0 `applyConstraints()` calls**, and**0** final
 lifecycle residue. Signed packaged per-process CPU/working-set, visual-latency, and
 capture-indicator results remain separate G2/G3/G6 evidence.
 
@@ -1436,7 +1434,7 @@ Shared UI synchronization
 - Multiple simultaneous live capture streams.
 - Historical preview carousel, recorded frame history, or cross-surface deck sharing.
 - Treating browser tabs or URLs as pages without an authorized Computer Use session and
-  descriptor.
+ descriptor.
 - Cloud relay or off-device video streaming.
 - Frame recording, screenshots, or replay generated by the preview layer.
 - Native capture optimization in the first cross-platform slice.
@@ -1468,8 +1466,8 @@ pages, inactive memory-only thumbnails, exact owner-surface scoping, and inactiv
 eviction. No V2 product or architecture decision blocks implementation.
 
 - Exact Windows source/build lock and Ling distribution-revision advancement, including
-  public risk acceptance for a prerelease source pin.
+ public risk acceptance for a prerelease source pin.
 - Windows legal Publisher/signing service, minimum supported Windows build and
-  policy-pinned VM matrix, whether full UIAccess is required, and whether enterprise
-  distribution needs a separate per-machine artifact; the first standard candidate
-  remains per-user.
+ policy-pinned VM matrix, whether full UIAccess is required, and whether enterprise
+ distribution needs a separate per-machine artifact; the first standard candidate
+ remains per-user.

@@ -1,61 +1,61 @@
-# B009：check-run 故障事实在解析和持久化前统一脱敏
+# B009: Check-run fault facts are uniformly desensitized before parsing and persistence.
 
-状态：Root 已确认有效首 RED（9 项 1 pass / 8 fail、actual exit 1），完成单文件产品修复。
-fresh Core build、专用 9/9、四完整文件邻近 82/82 均 actual exit 0，零失败/取消/跳过。
-未实施者窄审 b009-a09-independent-narrow-review-20261016.md 无确认残留，approved=false。
-本项不启用或查询主 CI，不代替真实 App 或整包验收。
+Status: Root has confirmed the valid first RED (9 items 1 pass / 8 fail, actual exit 1), single file product repair completed.
+fresh Core build, dedicated 9/9, four complete files near 82/82 all actual exit 0, zero failures/cancels/skips.
+Non-implemented narrow review b009-a09-independent-narrow-review-20261016.md No confirmation residue, approved=false.
+This item does not enable or query the main CI, and does not replace the real App or the entire package acceptance.
 
-## 当前可达链与根因
+## Current reachable chain and root cause
 
-1. 实际 Daemon POST `external-work/ci-triage.ts:123–134` 用
-   `resolveExternalGitHubToken` 读取本次有效 secret，再传 Core `githubToken`。
-2. Core `external-work-ci-triage.ts:199–205` 传给 adapter `listFailures.token`；然而
-   `149` 调用 `buildCheckRunFailure` 不传 token。`658–695` 在原 check output 上
-   `parseLogEvidence`，保留原命令/path 和 `raw.checkRun`，仅 logExcerpt 做无 token 脱敏。
-3. `createTriageRecordForFailure:297–329` 只把 normalized artifact 脱敏，仍将原
-   `failure`、firstFailingCommand/reproductionCommand/suspectedSourcePath 交 Store。
-   `external-work-ci-triage-store.ts:26–135` 原样写字段与 failure_json，mapper 原样读出。
-4. `buildCiTriageSummary:526–547`、`buildCiFixTaskPrompt:498–522` 将这些原字段写摘要、
-   task/prompt artifact。`buildExternalWorkCiTriageView:243–257` 与实际 POST/list/detail
-   handler 复用 Store 事实，shared `writeJson` 直接 JSON.stringify，没有后置脱敏。
-5. workflow-job 在 `594` 已用本次 token 脱敏日志后再 parse，是明确正常反证；不能把
-   B009 概括为所有 CI 日志、自动执行命令或真实用户凭据已经泄漏。
+1. Actual Daemon POST `external-work/ci-triage.ts:123–134` use
+   `resolveExternalGitHubToken` Read this valid secret and then pass it to Core `githubToken`。
+2. Core `external-work-ci-triage.ts:199–205` passed to adapter `listFailures.token`;However
+   `149` call `buildCheckRunFailure` No token is passed.`658–695` on the original check output
+   `parseLogEvidence`, retain the original command /path and `raw.checkRun`, only logExcerpt does token-less desensitization.
+3. `createTriageRecordForFailure:297–329` Only desensitize the normalized artifact and still retain the original
+   `failure`, firstFailingCommand/reproductionCommand/suspectedSourcePath to Store.
+   `external-work-ci-triage-store.ts:26–135` Writing fields as is and failure_json, mapper reads it as it is.
+4. `buildCiTriageSummary:526–547`、`buildCiFixTaskPrompt:498–522` Write a summary of these original fields,
+   task/prompt artifact。`buildExternalWorkCiTriageView:243–257` vs actual POST/list/detail
+   handler reuses Store facts, shared `writeJson` Direct JSON.stringify, no post-desensitization.
+5. workflow-job in `594` After using this token to desensitize the log and then parse it, it is a clear and normal counter-evidence; it cannot be
+   B009 summarizes that any CI logs, automated commands, or real user credentials have been compromised.
 
-## 最小产品边界（已实施）
+## Minimum Product Boundary (implemented)
 
-- Core check builder 接收本次 token，先用现有 `redactSecrets` 脱敏完整 check/output，
-  再解析命令/路径；safe raw 与 safe 派生字段出自同一投影。不仅给 normalized/log 文件加过滤。
-- 在新建 record 的写入边界使用同一 safe candidate，统一交给 artifact、summary、Task、
-  Store；不让某个 sink 重新引用 raw input。Store 和 HTTP serializer 不应各造一套 token 规则。
-- 保持原 command/path 诊断、failureKey、幂等、head 校验、有限条目和 excerpt 上限。
-  含 secret 的路径不能继续作为原明文路径；合法普通路径仍准确。不为诊断恢复 secret。
-- 不新增表/服务，不读真实凭据，不迁移或清洗用户历史，不启动 Runner，不更改审批或 GitHub
-  mutation 门槛。新写入行的重复投影/稍后创建 Task 应继续安全。
+- Core check builder receives this token and first uses the existing `redactSecrets` Desensitization complete check/output,
+  Then parse the command/path; the safe raw and safe derived fields are from the same projection. Not only add filtering to the normalized/log file.
+- Use the same safe candidate at the write boundary of the new record and hand it over to artifact, summary, Task,
+  Store; prevents a sink from re-referencing raw input. Store and HTTP serializer should not create their own set of token rules.
+- Keep original command/path diagnostics, failureKey, idempotence, head validation, limited entries, and excerpt caps.
+  The path containing secret cannot continue to be the original plaintext path; the legal ordinary path is still accurate. Secrets are not restored for diagnostics.
+- No new tables/services, no reading of real credentials, no migration or cleaning of user history, no starting of Runner, no changes to approval or GitHub
+  mutation threshold. Repeated projections of newly written rows/later creation of the Task should continue to be safe.
 
-现 duplicate 分支 `209–222` 直接复用既有记录。此次只验证修复后新建的行；过去若已经存入
-raw 的历史记录不会自动被清洗，不能据新写入通过宣称历史泄漏已消除。真实历史处置不在本次
-授权范围，不静默修改日常数据库。
+Now duplicate branch `209–222` Directly reuse existing records. This time only the newly created rows after repair will be verified; if they have been saved in the past
+The raw history is not automatically cleaned, and new writes cannot be used to claim that history leaks have been eliminated. The real historical processing is not in this time
+Authorization scope, do not modify daily database silently.
 
-## 冻结 test-only 候选
+## Freeze test-only candidates
 
-`packages/daemon/test/external-work-ci-redaction.test.mjs`，9 项：
+`packages/daemon/test/external-work-ci-redaction.test.mjs`, 9 items:
 
-- 3 个 adapter case：secret-shaped command、当前非通用模式 dummy token、secret-shaped path。
-  走真实 adapter/check parser，检查完整 candidate（含 raw）而不是只看 logExcerpt。
-- 同 3 个 case 走真实 triage→SQLite→artifact→Task：先 createTask=false，再重复请求创建
-  Task，最后幂等请求；检查真实 SQL 行、重开 Store、所有 artifact 内容和完整返回投影。
-- 1 个大 output：bounded log 保留 64,000 上限，尾部合法命令/path 仍可诊断。
-- 1 个 workflow-job 正例：沿原先脱敏再 parse 的路径，合法命令/path、summary/task/Store
-  全部保留正确行为。
-- 1 个真实 Node loopback HTTP→生产 POST/list/detail handler→真实 Store/mapper 测试；由
-  fixture SecretResolver 返回已知 dummy，读取真实 WORKFLOW.md。GET 不再请求 GitHub/secret，
-  因而不能靠 GET 临时读取凭据掩盖不安全持久化。
+- 3 adapter cases: secret-shaped command, current non-universal mode dummy token, secret-shaped path.
+  Use the real adapter/check parser to check the complete candidate (including raw) instead of just looking at logExcerpt.
+- Follow the same three cases as triage→SQLite→artifact→Task: createTask=false first, then repeatedly request creation
+  Task, the last idempotent request; checks the real SQL line, reopens the Store, all artifact contents, and returns the complete projection.
+- 1 large output: bounded log retains an upper limit of 64,000, and legal commands/paths at the end can still be diagnosed.
+- 1 workflow-job positive example: along the path of original desensitization and then parse, legal commands /path, summary/task/Store
+  All retain correct behavior.
+- 1 real Node loopback HTTP → production POST/list/detail handler → real Store/mapper test; by
+  fixture SecretResolver Returns the known dummy, reading the real WORKFLOW.md. GET no longer requests GitHub/secret,
+  Therefore, you cannot rely on GET to temporarily read credentials to mask insecure persistence.
 
-所有 secret 都是源码明确的 synthetic fixture。GitHub fetch 为精确 URL/method 白名单的离线
-协议替身，不委托网络；唯一 socket 是测试自己的 loopback handler。SQLite/artifacts/WORKFLOW
-全部在显式临时 root，storage 配置 HOME/env-free，无默认 Store、日常数据或真实 App。
-safe 断言汇总被污染 sink 名称，不将 dummy 明文误当真实泄漏证据。代码没有 skip/todo，
-不修改现有测试 gate；执行成功必须由 Root 首跑后另报，不能预报通过。
+All secrets are synthetic fixtures with clear source code. GitHub fetch for precise URL/method whitelist offline
+Protocol double, does not delegate to the network; the only socket is the test's own loopback handler. SQLite/artifacts/WORKFLOW
+All in explicit temporary root, storage configuration HOME/env-free, no default Store, daily data or real apps.
+The safe assertion aggregates tainted sink names and does not mistake dummy plaintext for real leak evidence. The code has no skip/todo,
+Do not modify the existing test gate; successful execution must be reported after the first run of Root, and passing cannot be predicted.
 
-本文件与 test-only 作者均未实施产品修复；最终独审须由未实施该产品改动的人另行完成。
-未决判定：新写入修复无需新增用户决策；真实历史数据清洗明确不在本项，不冒称已经处理。
+Neither this document nor the test-only author implemented the product fix; the final independent review must be completed separately by someone who did not implement the product change.
+Pending determination: New write repair does not require new user decisions; real historical data cleaning is clearly not in this item, and does not pretend to have been processed.

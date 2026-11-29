@@ -288,7 +288,7 @@ evidence; no provider or UI behavior is inferred from undocumented external code
 
 ### Architecture finding F1
 
-**[P1 for dynamic activation] (confidence 9/10), Root and independent reader
+**P1 for dynamic activation (confidence 9/10), Root and independent reader
 `delegation_migration_adversarial`: root budget authority is not yet specified.**
 
 Motivating approved contract: the evaluation gap closure plan's Root Budget section says
@@ -345,28 +345,28 @@ Comparison grid:
 
 Question D1:
 
-D1 — 多 Agent 的根预算由谁作为权威？
+D1 — Who is the authority for the root budget of multiple agents?
 Project/branch/task: Ling / codex/e6-safe-continuation / H10 writer。
-ELI10: 多个子 Agent 同时接任务，必须从同一个账本预留额度。现在 Goal 只在任务结束后累计用量；如果直接拿它当并发预算，会出现各个 Agent 都看到同一份剩余额度的风险。
-Stakes if we pick wrong: 可能重复分配预算，或修改长期目标时意外改变正在执行任务的限额。
-Recommendation: A，因为 RootRun 专属的 Host 冻结快照能把执行权限和可编辑目标分开。
+ELI10: Multiple sub-Agents accept tasks at the same time and must reserve quotas from the same ledger. Now Goal only accumulates usage after the task is completed; if it is used directly as a concurrent budget, there is a risk that each Agent will see the same remaining balance.
+Stakes if we pick wrong: Possibly double-allocating budget, or accidentally changing limits for ongoing tasks when revising long-term goals.
+Recommendation: A, because RootRun's exclusive Host freeze snapshot can separate execution permissions and editable targets.
 Note: options differ in kind, not coverage — no completeness score.
 Pros / cons:
-A) RootRun 冻结快照（推荐）
-  ✅ 由 Host 在根任务准入时生成并持久化同一份不可变预算快照，所有子 Agent 从同一根账本预留，而不是自行声明总额度。
-  ✅ 保留现有 Goal 的用量和状态行为，后续修改长期目标不会隐式改写已经启动任务的预算来源，也便于重启后追溯原依据。
-  ❌ 需要补专用快照生产者和账本接线（human: ~1 day / CC: ~45 min，估算），数值默认、时间、价格和继承规则仍需分别落实。
-B) 先比较 Goal 权威
-  ✅ 先限定核对 Goal 创建、替换和更新对 RootRun 的绑定方式，复用现有额度入口的可行性会有具体源码依据而不是猜测。
-  ✅ 保留当前 Goal、已有静态协作以及其他已批准工作不变；这只是讨论本项来源，不撤销 H10，也不自动选择任何预算数值。
-  ❌ 本项仍未决定，动态委派不能据此启用（human: ~1 hour / CC: ~10 min，估算）；调查只比较来源，不实现或默认采用 Goal。
-Net: A 直接确定执行预算的权威边界；B 只进一步比较来源，不改变其他待决规则。
-Header: 根预算来源
+A) RootRun freeze snapshot (recommended)
+  ✅ The same immutable budget snapshot is generated and persisted by the Host when the root task is admitted, and all sub-agents are reserved from the same root ledger instead of declaring the total quota by themselves.
+  ✅ The usage and status behavior of the existing Goal are retained. Subsequent modification of the long-term goal will not implicitly rewrite the budget source of the already started task, and it is also easy to trace the original basis after restarting.
+  ❌ Need to add dedicated snapshot producer and ledger wiring (human: ~1 day / CC: ~45 min, estimated), value default, time, price and inheritance rules still need to be implemented separately.
+B) Compare Goal authority first
+  ✅ First check the binding method of Goal creation, replacement and update to RootRun. The feasibility of reusing the existing quota entry will be based on specific source code instead of guessing.
+  ✅ Keep the current Goal, existing static collaboration, and other approved work unchanged; this is just a discussion of the source, and does not revoke H10 or automatically select any budget values.
+  ❌ This item is still undecided and dynamic delegation cannot be enabled accordingly (human: ~1 hour / CC: ~10 minutes, estimated); the survey only compares sources and does not implement or default to Goal.
+Net: A directly determines the authority boundary of the execution budget; B only further compares the sources without changing other pending rules.
+Header: root budget source
 Options:
-A) RootRun 冻结快照（推荐）
-由 Host 在根任务准入时生成并持久化同一份不可变预算快照，所有子 Agent 从同一根账本预留，而不是自行声明总额度。保留现有 Goal 的用量和状态行为，后续修改长期目标不会隐式改写已经启动任务的预算来源，也便于重启后追溯原依据。需要补专用快照生产者和账本接线（human: ~1 day / CC: ~45 min，估算），数值默认、时间、价格和继承规则仍需分别落实。
-B) 先比较 Goal 权威
-先限定核对 Goal 创建、替换和更新对 RootRun 的绑定方式，复用现有额度入口的可行性会有具体源码依据而不是猜测。保留当前 Goal、已有静态协作以及其他已批准工作不变；这只是讨论本项来源，不撤销 H10，也不自动选择任何预算数值。本项仍未决定，动态委派不能据此启用（human: ~1 hour / CC: ~10 min，估算）；调查只比较来源，不实现或默认采用 Goal。
+A) RootRun freeze snapshot (recommended)
+The same immutable budget snapshot is generated and persisted by the Host when the root task is admitted, and all sub-agents are reserved from the same root ledger instead of declaring the total quota by themselves. The usage and status behavior of the existing Goal are retained. Subsequent modification of the long-term goal will not implicitly rewrite the budget source of the already started task, and it is also easy to trace the original basis after restarting. Need to add dedicated snapshot producer and ledger wiring (human: ~1 day / CC: ~45 min, estimated), value default, time, price and inheritance rules still need to be implemented separately.
+B) Compare Goal authority first
+First, check the binding method of Goal creation, replacement and update to RootRun. The feasibility of reusing the existing quota entry will have specific source code basis rather than guesswork. Leave the current goals, existing static collaborations, and other approved work unchanged; this is just a discussion of this source and does not undo H10 or automatically select any budget values. This item is still undecided and dynamic delegation cannot be enabled accordingly (human: ~1 hour / CC: ~10 minutes, estimated); the survey only compares sources and does not implement or default to Goal.
 
 State: pending
 Actual answer: unanswered

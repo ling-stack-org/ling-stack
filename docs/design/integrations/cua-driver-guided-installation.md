@@ -1,105 +1,105 @@
-# Cua Driver 自动检测与安装引导
+# Cua Driver automatic detection and installation guidance
 
 ## Status
 
-本文记录已经实现的 external provider 接入与安装引导。它继续适用于 standalone
-daemon、Web/CLI、source/dev Desktop 和显式 `external_local` override。
+This article records the implemented external provider access and installation guidance. it continues to work on standalone
+daemon, Web/CLI, source/dev Desktop and explicit `external_local` override.
 
-Packaged macOS 和 Windows Desktop 的默认目标已由
-[Bundled Embedded Cua Driver](cua-driver-bundled-embedded.md) 取代；细节见
-[Bundled Embedded Cua Driver Detailed Design](cua-driver-bundled-embedded-detailed-design.md)。
-当前代码尚未实现新目标，因此本文同时描述现有行为和后续 fallback 行为。
+The default targets for Packaged macOS and Windows Desktop have been
+[Bundled Embedded Cua Driver](cua-driver-bundled-embedded.md) replaces it; see
+[Bundled Embedded Cua Driver Detailed Design](cua-driver-bundled-embedded-detailed-design.md).
+The current code does not yet implement the new goals, so this article describes both the existing behavior and the subsequent fallback behavior.
 
 ## Summary
 
-Ling 只向用户展示一个 `Cua Driver`。在 external 模式下，它是用户电脑上的
-外部本地驱动；Ling 负责检测、配置 MCP、同步工具和展示安装引导，但不静默
-下载或执行外部安装脚本。Packaged Desktop 的 bundled embedded 模式不走
-本安装流程，provider 随 Ling release 提供。
+Ling only displays one `Cua Driver` to the user. In external mode, it is on the user's computer
+External local driver; Ling is responsible for detecting, configuring MCP, synchronization tools and display installation boot, but is not silent
+Download or execute an external installation script. The bundled embedded mode of Packaged Desktop does not work
+For this installation process, the provider is provided with Ling release.
 
-产品规则：
+Product rules:
 
-- 检测到 `cua-driver` 时不显示安装提示。
-- 检测到但未接入时，Ling 静默创建禁用的 MCP 配置。
-- 用户必须明确点击启用，Ling 才能获得电脑控制能力。
-- macOS 未检测到时显示安装引导、官方链接、复制命令、指定路径和重新检测；
-  Windows 当前不返回不适用的 Bash guide，仍保留 missing 状态和显式绝对路径 connect
-  能力。
-- 辅助功能、屏幕录制权限是安装后的独立状态，不伪装成“未安装”。
+- Do not show installation prompt when `cua-driver` is detected.
+- When detected but not connected, Ling silently creates a disabled MCP configuration.
+- The user must explicitly click enable before Ling can gain control of the computer.
+- When macOS is not detected, the installation guide, official link, copy command, specified path and re-detection are displayed;
+  Windows currently does not return unavailable Bash guides, which still retain the missing status and explicit absolute path connect
+  ability.
+- Accessibility functions and screen recording permissions are independent states after installation and are not disguised as "not installed".
 
 ## External Fallback User Flow
 
 ```text
-打开插件管理
-  -> 检测本地 cua-driver
-     -> 已检测
-        -> 已接入：显示已连接或已启用
-        -> 未接入：静默创建禁用 MCP 配置，显示待启用
-     -> 未检测
-        -> macOS 显示安装引导；Windows 显示未检测到外部 provider
-        -> 用户从平台适用的官方渠道安装，或通过显式配置/API 指定绝对路径
-        -> 重新检测
-        -> 自动接入为禁用状态
-     -> 平台不支持
-        -> 显示不可用，不展示安装按钮
+Open Plugin Manager
+  -> Detect local cua-driver
+     -> Detected
+        -> Connected: show connected or enabled
+        -> Not connected: silently create a disabled MCP configuration and show pending enablement
+     -> Not detected
+        -> macOS shows installation guidance; Windows shows that no external provider was detected
+        -> User installs from the platform's official channel, or supplies an absolute path through explicit configuration/API
+        -> Detect again
+        -> Automatically connect in the disabled state
+     -> Platform unsupported
+        -> Show unavailable and hide the installation button
 ```
 
 ## External Fallback Visible States
 
-| State | 用户可见状态 | 主操作 | 安装引导 |
+| State | User visible state | Main operation | Installation guide |
 | --- | --- | --- | --- |
-| `missing` | 未检测到外部 Cua Driver | macOS 安装引导；Windows 重新检测/显式路径 | 仅存在 platform guide 时显示 |
-| `detected` | 已检测，正在接入 | 无 | 隐藏 |
-| `connected` | 已检测，待启用 | 启用 | 隐藏 |
-| `ready` | 已启用 | 停用 | 隐藏 |
-| `unsupported` | 当前平台不支持 | 无 | 隐藏 |
+| `missing` | External Cua Driver not detected | macOS installation boot; Windows redetect/explicit path | only shown if platform guide exists |
+| `detected` | Detected, accessing | None | Hide |
+| `connected` | Detected, to be enabled | Enable | Hide |
+| `ready` | Enabled | Disabled | Hidden |
+| `unsupported` | Not supported by current platform | None | Hide |
 
 ## External Fallback Installation Guidance
 
-- 官方文档：<https://cua.ai/docs/cua-driver>
-- 官方安装命令：
+- Official document: <https://cua.ai/docs/cua-driver>
+- Official installation command:
 
   ```bash
   /bin/bash -c "$(curl -fsSL https://cua.ai/driver/install.sh)"
   ```
-- 该命令只作为 macOS guide 返回。Windows 在官方提供专用安全安装命令前不复用 Bash
-  文案；高级用户通过显式绝对路径接入。
+- This command is only returned as a macOS guide. Windows will not reuse Bash until it officially provides dedicated safe installation commands.
+  Copywriting; Advanced users access via explicit absolute paths.
 
-External 模式只允许用户主动复制命令或打开官方文档，不自动执行命令，不请求
-`sudo`，也不把安装成功等同于系统权限已授权。Bundled embedded provider 只在
-Ling 的受控构建/release 流程中获取、校验和打包，不在用户运行时下载。
+External mode only allows users to actively copy commands or open official documents. It does not automatically execute commands or request
+`sudo` does not equate successful installation with authorized system permissions. Bundled embedded provider only in
+It is obtained, verified and packaged in Ling's controlled build/release process and is not downloaded when the user runs.
 
 ## Single Entry Rule
 
-- 可见 canonical id 固定为 `trusted-local:cua-driver`。
-- `bundled:cua-driver` 是历史插件壳，只保留直接 API 和已保存记录兼容，不进入
-  `/plugins` 默认列表。
-- 已存在的 `mcp_cua_driver` 直接复用，不重复创建。
-- 旧 bundled 记录产生的 MCP 服务可被 canonical 条目识别并重新建立关联。
+- It can be seen that the canonical id is fixed to `trusted-local:cua-driver`.
+- `bundled:cua-driver` is a historical plug-in shell that only retains direct API and is compatible with saved records and does not enter
+  `/plugins` Default list.
+- The existing `mcp_cua_driver` is directly reused without repeated creation.
+- MCP services resulting from old bundled records can be identified and re-associated with canonical entries.
 
 ## Safety Boundaries
 
-- 自动接入只能创建或修复禁用状态的 MCP 配置。
-- 自动检测和自动接入不能启用插件、调用工具或授予权限。
-- 启用失败必须回滚插件、贡献和 MCP 服务为禁用状态。
-- GUI 输入、屏幕捕获和应用控制继续服从现有 approval policy。
-- 不记录安装脚本内容、屏幕数据或系统隐私权限结果到普通产品日志。
+- Auto-attachment can only create or repair MCP configurations in a disabled state.
+- Automatic detection and automatic access cannot enable plug-ins, call tools, or grant permissions.
+- Failure to enable must roll back plugins, contributions, and MCP services to a disabled state.
+- GUI input, screen capture, and app control continue to be subject to the existing approval policy.
+- Do not log installation script content, screen data, or system privacy permission results to the normal product log.
 
 ## Non-goals
 
-- 不在用户运行时下载 provider、执行公开 installer 或独立升级 bundled provider。
-- 不把 external 安装引导扩展成 packaged Desktop 的默认路径。
-- 不在本 fallback 文档中实现 packaged macOS/Windows provider；Linux 仍不支持。
-- 不创建插件市场或任意第三方安装能力。
-- 不改变 MCP 工具审批语义。
-- 不做移动端适配。
+- Do not download providers at user runtime, execute public installers, or upgrade bundled providers independently.
+- Do not expand the external installation guide to the default path of packaged Desktop.
+- The packaged macOS/Windows provider is not implemented in this fallback document; it is still not supported on Linux.
+- Does not create a plug-in market or any third-party installation capabilities.
+- Does not change MCP tool approval semantics.
+- No mobile adaptation.
 
 ## Acceptance Criteria
 
-- Packaged macOS/Windows Desktop 使用 bundled embedded 状态与平台修复引导，不显示本安装抽屉。
-- 插件管理只有一个 Cua Driver。
-- 驱动存在时不出现安装文案或安装按钮。
-- macOS 驱动缺失时安装引导清楚说明外部来源并支持重新检测；Windows missing 不展示
-  不适用的 Bash 命令。
-- 自动接入保持禁用，只有用户启用后才同步和暴露工具。
-- 旧接口和旧记录不导致第二个可见条目或重复 MCP 服务。
+- Packaged macOS/Windows Desktop uses bundled embedded status and platform repair boot, and does not display the installation drawer.
+- There is only one Cua Driver for plug-in management.
+- When the driver exists, the installation text or install button does not appear.
+- When the macOS driver is missing, the installation guide clearly indicates the external source and supports re-detection; Windows missing is not displayed.
+  Bash commands not applicable.
+- Automatic access remains disabled and tools are synchronized and exposed only when enabled by the user.
+- Old interfaces and old records do not result in second visible entries or duplicate MCP services.

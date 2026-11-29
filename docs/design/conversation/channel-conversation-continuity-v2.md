@@ -341,7 +341,7 @@ The approved decisions are:
     Explicitly requested participants cannot disappear when a proposal is compiled into
     a workflow or when one participant returns an incomplete reply.
 16. Delegated work ends only through a typed `DelegatedOutcomeV1`. A normal assistant
-    message with delivery state `ready`, including text such as “I will execute”, is not
+    message with delivery state `ready`, including text such as "I will execute", is not
     delegated completion and cannot close an execution Turn.
 17. Multi-Agent success passes one deterministic `WorkflowCompletionGate`: required
     participant coverage, required operation evidence, dependency order, and fan-in
@@ -381,7 +381,7 @@ The approved decisions are:
     including a single requested participant with one step. Its Run must carry
     `workflowStepId`; Ling does not maintain a direct delegated-execution completion
     branch beside the workflow finalizer and Completion Gate.
-27. A ready acknowledgement such as “开始处理” is progress narration, not a final result.
+27. A ready acknowledgment such as "begin processing" is progress narration, not a final result.
     For an `execute` Turn it may remain as an ordinary assistant Item, but only a published
     TerminalReport Item plus compatible source-Turn settlement closes the user task.
 28. Participant identity is fixed before capability fallback. After intent selects
@@ -504,7 +504,7 @@ The four reported failures are violations at these boundaries:
 
 | Failure | Incorrect collapse | Required boundary |
 | --- | --- | --- |
-| Delegated Agent stops at “I will execute” | visible assistant `ready` was treated as Layer 2 completion | `ready` remains delivery state; only host-validated evidence or a structured blocker creates `DelegatedOutcomeV1` |
+| Delegated Agent stops at "I will execute" | visible assistant `ready` was treated as Layer 2 completion | `ready` remains delivery state; only host-validated evidence or a structured blocker creates `DelegatedOutcomeV1` |
 | Orchestrator accepts text-only completion | runner narration was treated as action/result authority | adapter callbacks are wake-up hints; the host reloads canonical Run/action/packet/approval rows and finalizes the immutable requirement |
 | Multi-Agent succeeds before every required participant finishes | the set of materialized successful steps was treated as the required branch set | the accepted participant manifest and immutable graph define the set; one Completion Gate evaluates all required participants and fan-in policy |
 | Restart/reconnect loses or hides the result | process/transport lifetime was treated as workflow or publication ownership | daemon startup recomputes Layers 2-4 from SQLite; SSE/RPC only replay or snapshot the committed projection |
@@ -597,7 +597,7 @@ multi-Agent fan-in, restart recovery, and reconnect-driven refresh.
 GitHub issue [#421](https://github.com/ling-stack-org/ling-stack/issues/421)
 shows the immediate product failure:
 
-- a conversational continuation such as `需要，开始吧` is interpreted as
+- a conversational continuation such as `Yes, start` is interpreted as
   `direct_workflow/file_create`;
 - file target validation then asks for a path that the user never intended to provide;
 - the generic clarification becomes recent context and influences later unrelated turns;
@@ -786,7 +786,7 @@ Rules:
 
 - the pending-reply lane key is `(workspaceId, channelId, conversationLineKey)`, never
   the entire Channel and never the selected teammate;
-- `activeRunId` means “queue behind this exact active reply Run” and is accepted only when
+- `activeRunId` means "queue behind this exact active reply Run" and is accepted only when
   the Run's persisted `requestSnapshot.sourceMessageId` resolves to the same line;
 - omitting `activeRunId` is allowed only for a rapid-submit predecessor whose Run has not
   linked yet; the line-scoped coordinator waits for that link. If no live predecessor lane
@@ -1217,11 +1217,11 @@ Examples:
 
 | Turn | Result |
 | --- | --- |
-| `先别修，继续分析 #421` | continue the issue segment |
-| `还有一个问题，最近 8 条是不是会失忆` | new context-architecture segment, linked back to #421 by source ref |
-| `方案 B 就这样定` | continue the context-architecture segment |
-| `回到 #421，现在直接修` | switch to the existing issue segment |
-| `为上下文架构正式建一个 Topic` | create a child thread, not another hidden segment |
+| `Do not fix it yet; continue analyzing #421` | continue the issue segment |
+| `One more question: will the latest eight messages be forgotten?` | new context-architecture segment, linked back to #421 by source ref |
+| `Use plan B` | continue the context-architecture segment |
+| `Return to #421 and fix it now` | switch to the existing issue segment |
+| `Create an official Topic for the context architecture` | create a child thread, not another hidden segment |
 
 ## Shared Context Projection
 
@@ -1292,7 +1292,7 @@ different 30-message window.
 
 Local file target validation runs only when the validated intent outcome requests a local
 file or workspace side effect. A conversation subject such as an article is not promoted
-to a filesystem target merely because the user said `写` or `开始`.
+to a filesystem target merely because the user said `write` or `start`.
 
 ## Rolling Summaries
 
@@ -1619,7 +1619,7 @@ Prompt and policy precedence is explicit:
 
 Provider resolution follows
 [Conversation Model Binding And Creation Validation](plans/conversation-model-binding-and-creation-validation.md#workflow-participant-model-preflight).
-The participant manifest owns **who**, the model-binding resolver owns **which configured
+The participant manifest owns **who**, the model-binding resolver owns**which configured
 provider**, the graph/step owns the accepted effective binding snapshot, and the Run
 snapshot owns **what was actually executed**. These authorities must not be collapsed:
 
@@ -1932,7 +1932,7 @@ rows after the agent actually used tools; the model does not get to invent ids o
 an action successful. A provider-native structured blocker is accepted only after schema,
 participant, workflow-step, and missing-requirement validation. The host-generated
 `delegated_outcome_missing` blocker depends only on the absence of a valid terminal
-outcome, never on recognizing phrases such as “I will execute”.
+outcome, never on recognizing phrases such as "I will execute".
 
 The assistant-message delivery state `ready` means only that visible text is committed
 and renderable. The matrix is normative:
@@ -2225,8 +2225,8 @@ reconcileWorkflowFromCanonicalState(workflowId)
 ```
 
 Core startup recovery may repair leases, lost Runs, and low-level state-machine rows. It
-must not apply the old aggregate shortcut “all materialized steps succeeded, therefore
-workflow succeeded” to a manifest-backed workflow. That semantic decision belongs to the
+must not apply the old aggregate shortcut "all materialized steps succeeded, therefore
+workflow succeeded" to a manifest-backed workflow. That semantic decision belongs to the
 daemon kernel because it requires intent, graph, evidence, and report authorities. The
 same rule applies to post-step approval: approval changes authorization state, then the
 kernel revalidates evidence; approval never upgrades a Run or step by itself.
@@ -2443,17 +2443,17 @@ targets, dependency validity, tools, approvals, and whether the plan is executab
   content and escapes; normalization is limited to line-ending and outer-whitespace
   normalization. It does not collapse whitespace inside quoted program text.
 - `executable` is used when the executable is explicit but the runner must choose the
-  arguments, for example `Node 调用 formatProof("7319")`. The daemon canonicalizes the
+  arguments, for example `Node calls formatProof("7319")`. The daemon canonicalizes the
   allowlisted identity to `node`. A bare runtime name without an execution verb or bounded
-  objective is discussion, not executable authority, so `介绍 Node` and `Node 是什么`
+  objective is discussion, not executable authority, so `Explain Node` and `What is Node`
   remain `reply`.
 - Backticks are content delimiters, not command authority. Every candidate still passes a
   daemon-owned parser, allowlist, workspace policy, tool policy, and runtime approval.
 - A required command request that contains neither an exact command nor an executable
-  identity must clarify. It cannot be materialized as “project command” and later be
+  identity must clarify. It cannot be materialized as "project command" and later be
   satisfied by an arbitrary successful bash action from the same Run.
-- A broad workspace objective such as “run the project tests” or “prepare the Git
-  publication workflow” is not a command-target operation. It may retain the existing
+- A broad workspace objective such as "run the project tests" or "prepare the Git
+  publication workflow" is not a command-target operation. It may retain the existing
   optional `targetKind="workspace"` marker with no command policy; delegated finalization
   still requires at least one successful `ExecutionAction`, but TerminalReport must not
   claim that any exact command was requested or verified. A future host-bound operation
@@ -2919,7 +2919,7 @@ work_units
 | Summary completes after assignment correction | reject late result by assignment/projection version |
 | Agent returns against stale projection | accept only if changed refs are unrelated; otherwise rebase or rerun |
 | Explicit local write has no target | structured clarify with `missingFields=["target"]` |
-| Conversational article continuation says `开始` | remain `reply`; do not call file TargetResolver |
+| Conversational article continuation says `start` | remain `reply`; do not call file TargetResolver |
 | Root reply is active while a Branch message arrives | reject cross-line queueing; run Branch intent/reply independently |
 | `activeRunId` is stale, terminal, or belongs to another line | ignore the queue relation and continue normal intent selection |
 | New unrelated root request follows bad clarification | assign/switch segment before intent; do not inherit clarification as task state |
@@ -2959,8 +2959,8 @@ work_units
 | A manifest-backed caller supplies another assignee or the teammate loses a required tool before start | commit one typed pre-Run participant blocker and create no Task/Run/approval; never substitute or widen tools |
 | Two distinct explicitly mentioned teammates have the same role | preserve both ids; compile both into the graph or block/clarify operation assignment; never de-duplicate by role |
 | An explicitly mentioned participant lacks a required tool | keep the named identity and publish `participant_required_tools_unavailable`; do not silently choose a tool-capable peer |
-| A delegated Agent returns “I will execute” with no tool action | keep the participant/Turn non-terminal and record a typed missing-outcome blocker; do not treat `ready` as success |
-| Natural-language `Node 调用...` is stored as exact command `Node` | reject that materialization; store executable identity `node` and validate the concrete single-command evidence |
+| A delegated Agent returns "I will execute" with no tool action | keep the participant/Turn non-terminal and record a typed missing-outcome blocker; do not treat `ready` as success |
+| Natural-language `Node call...` is stored as exact command `Node` | reject that materialization; store executable identity `node` and validate the concrete single-command evidence |
 | An executable match sees a wrapper, chain, redirect, substitution, or unrelated command | fail closed with missing required-operation evidence; do not credit stdout or aggregate shell success |
 | Engineer finishes but required QA has no graph step | fail the manifest/graph consistency check with `required_participant_missing`; workflow cannot start or succeed |
 | Required branch reaches terminal state without verified operation evidence | keep fan-in blocked with `required_participant_evidence_missing` |

@@ -1003,7 +1003,7 @@ Docs:
 
 - [x] update `docs/daemon-api.md`,
 - [x] update `docs/design/agents/ai-teammates-and-skills.md`,
-- [x] update `docs/design/clients/ui/00-UI2.0整体升级方案.md`,
+- [x] update `docs/design/clients/ui/00-ui-overall-upgrade-plan.md`,
 - [x] update `README.md` current status.
 
 ### Slice 6: Private Data Lifecycle

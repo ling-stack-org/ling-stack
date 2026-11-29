@@ -1,355 +1,355 @@
-# Office local directory native v2：固定图与接线契约
+# Office local directory native v2: fixed diagram and wiring contract
 
-日期：2026-10-05。
+Date: 2026-10-05.
 
-状态：**事实图、纯 replay、原 Core 原子 pair、固定 lease/Tracker 和 consumer 接线已分步定向验证；真实默认启动的 Keychain 受控域及 packaged 验收未完成，不是整体安全凭证。** 最新阶段边界见 [Tracker/consumer checkpoint](../../maintenance/records/integrations/office-tracker-consumer-checkpoint-2026-10-07.md)。本文基于当前 Core v1
-binary facts / terminal / replay 与 frozen `native/office-local` protocol 2 的只读核对。
-独立 Core v2 types/parsers、migration152、历史存储、Daemon facts/graph、typed runtime、
-fixed adapter 和事实终态已落。native protocol 2不等于完整 Core binary protocol v2
-安全能力；逐项证据见接续入口及本轮 checkpoint。
+Status: **Fact map, pure replay, original Core atomic pair, fixed lease/tracker and consumer wiring have been verified step by step; the Keychain controlled domain and packaged acceptance of the real default startup have not been completed and are not overall security credentials.** See [Tracker/consumer checkpoint](../../maintenance/records/integrations/office-tracker-consumer-checkpoint-2026-10-07.md) for the latest stage boundaries. This article is based on the current Core v1
+Read-only check of binary facts / terminal / replay with frozen `native/office-local` protocol 2.
+Independent Core v2 types/parsers, migration152, historical storage, Daemon facts/graph, typed runtime,
+fixed adapter and the fact that the final state has been dropped. native protocol 2 is not equal to full Core binary protocol v2
+Security capabilities; for detailed evidence, see the connection entrance and this round of checkpoint.
 
-**2026-10-06 实际进度**：fixed adapter 和完整事实图 replay 已
-接通，但只返回 `published_native_only / graph_verified_only / coreSafe:false`。
-新增精确初始 mkdirat/exclusive-open 失败 guard 的 Core43/43、相邻 Core196/196 与
-Daemon29/29、真实 addon adapter12/12 均通过；真实 nested DOCX/XLSX/PPTX、原
-mkdirat EEXIST、cancel/COMMIT/ACK/安装后投影丢失已验。全 original launcher coverage、
-live scope、absolute canonical/window、原 pair safe settlement、six routes 与 packaged
-验收仍未闭环，不能由上述事实通过推导产品成功。证据见
-`output/e6-20260928/OFFICE-CREATE-FAILURE-ACCEPTANCE-20261006.md`。
+**2026-10-06 Actual progress**: fixed adapter and complete fact map replay has been
+Connects, but only returns `published_native_only / graph_verified_only / coreSafe:false`.
+Added exact initial mkdirat/exclusive-open failure guard for Core43/43, adjacent Core196/196 and
+Daemon29/29, real addon adapter12/12 all passed; real nested DOCX/XLSX/PPTX, original
+mkdirat EEXIST, cancel/COMMIT/ACK/Projection loss after installation verified. Full original launcher coverage,
+live scope, absolute canonical/window, original pair safe settlement, six routes and packaged
+The acceptance loop is still not closed, and the success of the product cannot be deduced from the above facts. See evidence
+`output/e6-20260928/OFFICE-CREATE-FAILURE-ACCEPTANCE-20261006.md`.
 
-当前 native primitive 的 `scopeBinding=unbound`、`protectedStageVerified=false`、
-`coreSafe=false`；本机构建证据不等于 packaged binary / 最终 app identity。当前受控
-typed actor 的保护域仍未完成全 actor coverage，不能由某一条 denied actor 测试推断
-所有受控入口都已隔离。真实 Full Access / manual external / 其他不受限同 UID actor 不在隔离承诺内；legacy/raw 是 transport，不自动取得这个豁免。
-目前没有 native/Core 安全放行；本文的全 actor coverage 缺项是后续 bound issuer 接入
-所必需的 gate，不是将本次尚未接入产品的切片标成产品 RED。
+The current native primitive's `scopeBinding=unbound`, `protectedStageVerified=false`,
+`coreSafe=false`;Native build evidence is not equal to packaged binary/final app identity. currently controlled
+The protection domain of a typed actor has not yet completed full actor coverage and cannot be inferred from a denied actor test.
+All controlled entrances have been isolated. Real Full Access / manual external / Other unrestricted actors with the same UID are not included in the isolation commitment; legacy/raw is a transport and does not automatically obtain this exemption.
+There is currently no native/Core security release; the missing item in this article's full actor coverage is subsequent bound issuer access
+The required gate is not to mark the slices that have not been connected to the product this time as product RED.
 
-本文不授权更改 native freeze、放宽旧 verifier、改写历史 receipt、重试未知 native
-效果、安装服务、调整 ACL/权限、或将新的 native API 直接暴露给不可信 caller。
+This article does not authorize changing native freeze, relaxing old verifier, rewriting history receipt, retrying unknown native
+effects, install services, adjust ACLs/permissions, or expose new native APIs directly to untrusted callers.
 
-## 1. 目标与明确不支持的范围
+## 1. Goals and clear unsupported scope
 
-目标是给 **missing-subtree-no-replace** 分支建立完整的 Core / Host 闭环：在真实
-受保护私域中创建整棵缺失目录 subtree、写入完整 OOXML、用原 FD 验证内容、一次
-no-replace 安装到原 existing destination parent，最后核验 publication 可见性、全部
-原资源 closure 与原 journal pair。
+The goal is to establish a complete Core / Host closed loop for the **missing-subtree-no-replace** branch: in real
+Create the entire missing directory subtree in the protected private domain, write the complete OOXML, and verify the content with the original FD, once
+no-replace installs to the original existing destination parent, and finally checks publication visibility, all
+The original resource closure and the original journal pair.
 
-首个固定图仅支持：
+The first fixed image only supports:
 
-- 一个完整的新建 OOXML 文件，输出大于 0 且不超过 50 MiB。
-- 目标 absent，且目标父路径至少存在一层缺失目录。
-- existing destination parent 之下的 first missing component 整体安装一次。
-- 不覆盖、不 merge、不 copy、不使用普通 rename fallback。
+- A complete new OOXML file with output greater than 0 and no larger than 50 MiB.
+- The target is absent, and there is at least one missing directory level in the target parent path.
+- The first missing component under the existing destination parent is installed as a whole.
+- No overwriting, no merge, no copy, no normal rename fallback.
 
-例：`workspace/existing/new-a/new-b/report.docx` 中 `existing` 已存在、`new-a` 首先缺失，
-则 destination parent 是 `existing`，安装名称是 `new-a`，私域 subtree 内部包含
-`new-b/report.docx`。实际 staging top basename 可以不同于 canonical 的 `new-a`。
+Example: `existing` in `workspace/existing/new-a/new-b/report.docx` already exists, `new-a` is missing first,
+Then the destination parent is `existing`, the installation name is `new-a`, and the private domain subtree contains
+`new-b/report.docx`. The actual staging top basename can be different than canonical's `new-a`.
 
-以下是独立分支，不由这个图顺带支持：
+The following are independent branches and are not incidentally supported by this diagram:
 
-- existing parent 下仅新增一个 leaf 文件。
-- overwrite、edit、recovery/backup。
-- 任意目录树、任意 effect sequence、跨设备 copy 或 merge。
-- Full Access actor 的同 UID 隔离。
+- Only one leaf file is added under existing parent.
+- overwrite, edit, recovery/backup.
+- Any directory tree, any effect sequence, cross-device copy or merge.
+- Same-UID isolation of Full Access actors.
 
-不能只以 `input.state === "absent"` 选此分支。native `installTree` 当前安装的是
-created-directory root，不是 existing parent 下的新 leaf 文件。旧 v1 的 existing-parent
-链与历史验证应独立保留；不得把 genuine nested 正例改成预期 blocked 来宣称支持完成。
+This branch cannot be selected with just `input.state === "absent"`. native `installTree` is currently installed
+created-directory root, not a new leaf file under existing parent. existing-parent of old v1
+Chain and history verification should be kept independently; genuine nested examples should not be changed to expected blocked to claim support for completion.
 
-## 2. 已核实的 v1 阻断点
+## 2. Verified v1 blocking points
 
-以下路径均相对仓库根目录，行号用于定位本次核对基线，后续应以函数名为准。
+The following paths are all relative to the repository root directory. The line number is used to locate the baseline for this verification. The function name should prevail in the future.
 
-| 文件 / 函数 | 当前约束 | v2 不能省略的改变 |
+| File/Function | Current constraints | v2 changes that cannot be omitted |
 | --- | --- | --- |
-| `packages/core/src/host-office-local-types.ts` | schema1 / `ling-office-local-binary-v1`；mkdir 无 resource lifetime；NativeResult 无 success/errno | 独立 v2 discriminated types，不 cast v1 |
-| `storage/sqlite/host-office-local-records.ts:120` / `validateOfficeLocalEffect` | exact effect keys；资源效果仅 temporary/recovery | capture、directory creator、原 read、tree install、batch close 专用 validator |
-| `storage/sqlite/host-office-local-observations.ts:66` / `validateOfficeLocalObservationPayload` | first original fstat 的 observedAt 在 outer native returnedAt 之后 | 接纳真实 native 内部 monotonic 窗口，不用返回后 Date() 假造 first fstat 时间 |
-| `storage/sqlite/host-office-local-terminal-payload.ts:70` / `validateOfficeLocalTerminalPayload` | 明确拒 directory resource | 包含两条祖先链、stage/destination parents、created directories/files 的完整 roster |
-| `storage/sqlite/host-office-local-terminal-records.ts` / `validateOfficeLocalTerminalSeal` | open/close effect 与 v1 file/member roster 绑定 | 批量 capture/close 内部每一真实 syscall 的精确 callRef 与集合检查 |
-| `storage/sqlite/host-office-local-replay.ts:47` / `assertWriterMembers` | 固定 tmp→link/rename→unlink 图；initial-absent directory 被拒 | 独立 directory/install replay，不放宽 v1 图 |
-| `storage/sqlite/host-office-local-replay-resources.ts:56` / `OfficeReplayResources` | effect inode blanket uniqueness；read 用 path-reopen member_read roster | 区分 logical slot / physical lifetime / node；合法重复 existing ancestor inode；same-original-FD read 图 |
-| `storage/sqlite/host-office-local-migration.ts` / terminal migration | SQL CHECK 仅 schema1/protocol-v1 | 新版本 append-only 存储与 dispatcher，不能只扩大 TS union |
-| `packages/daemon/src/features/office-documents/office-local-writer.ts:259` / `nativeResult` | 任何正常 return 都转成简单 v1 result | 不得复用；native normal return 也可能 success=false |
+| `packages/core/src/host-office-local-types.ts` | schema1 / `ling-office-local-binary-v1`; mkdir none resource lifetime; NativeResult none success/errno | Standalone v2 discriminated types, not cast v1 |
+| `storage/sqlite/host-office-local-records.ts:120` / `validateOfficeLocalEffect` | exact effect keys; resource effects are only temporary/recovery | capture, directory creator, original read, tree install, batch close dedicated validator |
+| `storage/sqlite/host-office-local-observations.ts:66` / `validateOfficeLocalObservationPayload` | observedAt of first original fstat after outer native returnedAt | Adopt real native internal monotonic window without returning Date() fake first fstat time |
+| `storage/sqlite/host-office-local-terminal-payload.ts:70` / `validateOfficeLocalTerminalPayload` | Explicitly deny directory resource | Full roster including two ancestor chains, stage/destination parents, created directories/files |
+| `storage/sqlite/host-office-local-terminal-records.ts` / `validateOfficeLocalTerminalSeal` | open/close effect bound to v1 file/member roster | Accurate callRef and set check of each real syscall inside batch capture/close |
+| `storage/sqlite/host-office-local-replay.ts:47` / `assertWriterMembers` | Fixed tmp→link/rename→unlink diagram; initial-absent directory rejected | Independent directory/install replay, not relaxed v1 diagram |
+| `storage/sqlite/host-office-local-replay-resources.ts:56` / `OfficeReplayResources` | effect inode blanket uniqueness; read uses path-reopen member_read roster | to distinguish logical slot / physical lifetime / node; legal duplication of existing ancestor inode; same-original-FD read diagram |
+| `storage/sqlite/host-office-local-migration.ts` / terminal migration | SQL CHECK only schema1/protocol-v1 | New version append-only storage and dispatcher, cannot only expand TS union |
+| `packages/daemon/src/features/office-documents/office-local-writer.ts:259` / `nativeResult` | Any normal return is converted to a simple v1 result | It cannot be reused; native normal return may also have success=false |
 
-表内 `storage/sqlite/` 路径均位于 `packages/core/src/` 下。
+The `storage/sqlite/` paths in the table are all located under `packages/core/src/`.
 
-## 3. 最小固定图
+## 3. Minimum fixed graph
 
-每次 native API invocation 在一个真实同步 Core effect gate 中执行。一次 API 内部的
-多个 syscall 是该 effect 的 **内部 call batch**，不是事后拼出的多个独立 admission。
+Each native API invocation is executed in a real synchronous Core effect gate. Once inside the API
+Multiple syscalls are the **internal call batch** of the effect, not multiple independent admissions spelled out afterwards.
 
-| 顺序 | Core 图阶段 | 必须保留的实际事实 / 状态 |
+| Sequence | Core Diagram Phases | Actual facts/status that must be preserved |
 | --- | --- | --- |
-| 0 | 原 pair/source/permission/scope admission | 原 tracker/store/reservation/ticket/factory 与真实保护 scope；首次 native 进入前闭合绑定 |
-| 1 | capture parents | `openSession` 的 stage、destination 两条完整 root→parent open/openat/fstat 链；每个 acquired lifetime |
-| 2 | create missing directories | 每层一次 mkdirat→openat→first original fstat；父 lifetime、basename、creator effect/callRef |
-| 3 | create final file | 原 parent FD 的 O_RDWR/O_CREAT/O_EXCL/O_NOFOLLOW/O_CLOEXEC open 与 first fstat；initial size=0 |
-| 4 | bounded write | 原 FD 的连续 offset、请求量、实际返回量、有限 attempts；累计 output.sizeBytes |
-| 5 | file fsync | 原 file lifetime 的实际 fsync return 0 |
-| 6 | original FD readback | 50 MiB 上限、预算恰为 expected+1、实际 EOF、before/after full identity 与 Host 本次 bytes hash |
-| 7 | original file close | 单次 explicit close return 0；close entry 前 tombstone；无整数重试 |
-| 8 | bottom-up directory fsync | 所有 created directories 在最后一次修改之后 fsync，install 时仍 retained |
-| 9 | install once | 原 stage parent / source basename → 原 destination parent / first missing name；一次 RENAME_EXCL |
-| 10 | parent durability | 原 stage parent 与 destination parent 的 post-install fsync 实际 return 0 |
-| 11 | canonical visibility | 下文第 6 节的充分证据，不能用 pre-install read 代替 |
-| 12 | explicit close batch | 所有原 acquired lifetime 的完整、精确、实际 closure；未知状态保持 blocker |
-| 13 | terminal / pair settlement | 完整 immutable terminal、原 live pair 原子 settlement、独立 public history verification |
+| 0 | Original pair/source/permission/scope admission | Original tracker/store/reservation/ticket/factory and real protection scope; close the binding before native entry for the first time |
+| 1 | capture parents | `openSession`'s stage and destination two complete root→parent open/openat/fstat chains; each acquired lifetime |
+| 2 | create missing directories | Once per layer mkdirat→openat→first original fstat; parent lifetime, basename, creator effect/callRef |
+| 3 | create final file | O_RDWR/O_CREAT/O_EXCL/O_NOFOLLOW/O_CLOEXEC open and first fstat of original parent FD; initial size=0 |
+| 4 | bounded write | The original FD's continuous offset, request amount, actual return amount, limited attempts; cumulative output.sizeBytes |
+| 5 | file fsync | actual fsync of original file lifetime return 0 |
+| 6 | original FD readback | 50 MiB upper limit, budget exactly expected+1, actual EOF, before/after full identity and Host this time bytes hash |
+| 7 | original file close | single explicit close return 0; tombstone before close entry; no integer retry |
+| 8 | bottom-up directory fsync | All created directories retained during fsync and install after the last modification |
+| 9 | install once | original stage parent / source basename → original destination parent / first missing name; once RENAME_EXCL |
+| 10 | parent durability | post-install fsync actual return of original stage parent and destination parent 0 |
+| 11 | canonical visibility | Sufficient evidence for section 6 below, cannot be replaced by pre-install read |
+| 12 | explicit close batch | Complete, accurate, actual closure of all original acquired lifetimes; unknown state retention blocker |
+| 13 | terminal / pair settlement | complete immutable terminal, original live pair atomic settlement, independent public history verification |
 
-图不含 link/unlink/rmdir/path cleanup。失败图只允许保留真实失败/partial facts，并释放
-同一原 session 的 still-retained 资源。unknown、未获得 cap、残留或缺失原返回事实
-不能通过 reopen/path observation 恢复执行或安全判定。
+The image does not include link/unlink/rmdir/path cleanup. The failure graph is only allowed to retain real failure/partial facts and release them
+still-retained resources of the same original session. unknown, cap not obtained, residual or missing original return fact
+Execution or safety determination cannot be resumed via reopen/path observation.
 
-`openSession` 和 `closeSession` 当前 native `operationId` 为空，且包含多个 syscall。
-adapter 必须用原 invocation envelope 将整个返回 batch 绑定到该 Core effect；不能
-把 batch close 包装成一个 v1 file close，也不能假称每条内部 call 单独经过 Core gate。
+`openSession` and `closeSession` currently native `operationId` is empty and contains multiple syscalls.
+The adapter must use the original invocation envelope to bind the entire return batch to the Core effect; it cannot
+Wrapping the batch close into a v1 file close cannot pretend that each internal call passes through the Core gate independently.
 
-## 4. v2 数据与资源契约
+## 4. v2 data and resource contract
 
-### 4.1 Prepared：逻辑图不是资源权限
+### 4.1 Prepared: Logical diagram is not a resource permission
 
-建议新协议常量 `ling-office-local-binary-v2`，schemaVersion=2，固定 graph discriminator
-例如 `missing_subtree_no_replace_v1`。这些名称是拟议契约，不是现有 API。
+Suggested new protocol constant `ling-office-local-binary-v2`, schemaVersion=2, fixed graph discriminator
+For example `missing_subtree_no_replace_v1`. These names are proposed contracts, not existing APIs.
 
-Prepared 至少固定：
+Prepared is at least fixed:
 
-- original source 五元组、executionId、parentOperationId、producerOperationId、toolCallId。
-- workspace / 已存在 destination chain 的历史 identity，不能验证历史时再查今天磁盘。
-- tool/format、requestDigest、policyDigest、output bytesSha256/sizeBytes。
-- existing destination parent、first missing component、canonical directory/file member 链。
-- 实际 stage root / top basename / relative creator chain 与 canonical path 的显式对应。
-- 由真实 Host 原 scope 发行路径绑定的 scope 引用；仅 digest/serialized payload 不授予 live authority。
+- original source five-tuple, executionId, parentOperationId, producerOperationId, toolCallId.
+- workspace / The historical identity of the destination chain already exists. If the history cannot be verified, check today's disk again.
+- tool/format, requestDigest, policyDigest, output bytesSha256/sizeBytes.
+- existing destination parent, first missing component, canonical directory/file member chain.
+- Explicit correspondence of actual stage root / top basename / relative creator chain with canonical path.
+- A scope reference bound by the original scope release path of the real Host; only digest/serialized payload does not grant live authority.
 
-目标目录 members 与 namespace / ancestor resources 分开：祖先可能位于 workspace
-之外，不能硬塞入 v1 的“所有 member 都 inside workspace”约束。
+Target directory members separate from namespace / ancestor resources: ancestors may be in workspace
+In addition, v1's "all members are inside workspace" constraint cannot be shoehorned in.
 
-### 4.2 Logical slot、native lifetime、callRef 三层分开
+### 4.2 Logical slot, native lifetime and callRef are separated into three layers
 
-native 真实 lifetime ID 在 capture/create 返回后才知道。因此：
+The real native lifetime ID is known after capture/create returns. therefore:
 
-1. prepared 使用预定的 `resourceSlotId` 表达逻辑图。
-2. actual observation 记录真实 `nativeLifetimeId` 与 acquisition callRef。
-3. adapter 私有 WeakMap 绑定 slot→原 opaque cap；后续 effect 精确引用已获得的 slot/lifetime。
+1. prepared expresses logic diagrams using a predetermined `resourceSlotId`.
+2. actual observation records actual `nativeLifetimeId` with acquisition callRef.
+3. adapter private WeakMap binds slot→original opaque cap; subsequent effects accurately reference the obtained slot/lifetime.
 
-不能由 caller 指定 native nonce/lifetime 来取得资源，不能从 sealed roster、matching
-inode、数字 FD、结构 clone 或 persisted row 恢复 cap。
+The caller cannot specify native nonce/lifetime to obtain resources, and cannot obtain resources from sealed roster or matching.
+inode, numeric FD, structure clone or persisted row restore cap.
 
-每个 resource 至少记录：kind、basename、parent lifetime、slot、native lifetime、
-acquisition effect/callRef、first original identity/window、状态及对应原 explicit close。
-状态保留 `not_acquired | retained | closed | unknown`。真实 fstat EBADF 所致 unknown
-须与 close-entered unknown 分开表达，不能为它制造并未发生的 close effect。
+Each resource records at least: kind, basename, parent lifetime, slot, native lifetime,
+acquisition effect/callRef, first original identity/window, status and corresponding original explicit close.
+Status retained `not_acquired | retained | closed | unknown`. real fstat EBADF caused by unknown
+Must be expressed separately from close-entered unknown, and cannot create a close effect for it that has not occurred.
 
-两条祖先链可能以不同 lifetime 合法持有同一 existing inode，例如各自打开 `/`。
-必须拒 duplicate lifetime / duplicate acquisition callRef，但不能 blanket 拒同 inode。
-新 created nodes 的所有权检查与 existing ancestor alias 是不同规则；安装前后同一
-created node 的 logical location 变化也不是新 lifetime。
+Two ancestor chains may legally hold the same existing inode with different lifetimes, such as each opening `/`.
+Duplicate lifetime / duplicate acquisition callRef must be rejected, but the same inode cannot be blanket rejected.
+Ownership check for newly created nodes is different from existing ancestor alias; same before and after installation
+Changes in the logical location of a created node are not new lifetimes either.
 
-### 4.3 Native invocation 与 syscall facts
+### 4.3 Native invocation and syscall facts
 
-外层 Host invocation 保存 wall-clock called/returned/completed 与原 Core effect/source
-绑定；内部每条 call 保存 effectId、ordinal、native lifetime、parent lifetime、syscall、
-actual return state/value、success、errno、native monotonic window，以及 I/O offset/request。
+The outer Host invocation saves wall-clock called/returned/completed and the original Core effect/source
+Binding; internally each call saves effectId, ordinal, native lifetime, parent lifetime, syscall,
+actual return state/value, success, errno, native monotonic window, and I/O offset/request.
 
-- outer `nativeOutcome=returned` 不代表 aggregate success。
-- call success 仅表示 syscall 非负返回。例如 write return 0 不证明进度；fstat return 0
-  也可能随后出现 size/node mismatch，aggregate packet 仍失败。
-- 允许有限 EINTR/short-I/O call traces，但累计 bytes、offset、预算及最后结果必须一致。
-- fstat/fsync/close/install 的失败 errno 不得抹除或转换成成功。
-- `fsyncReturned`、`closed` snapshot 必须与具体原 trace 相符，不能单独授予安全。
-- 非 read API 的 Result.calls 当前不是 Session 中可恢复的完整历史。marshalling
-  异常后缺失原 trace 时只能表达 unknown，不能从 phase/synced 补造返回事实。
+- outer `nativeOutcome=returned` does not represent aggregate success.
+- call success only means that syscall returns non-negatively. For example, write return 0 does not prove progress; fstat return 0
+  It is also possible that a subsequent size/node mismatch occurs and aggregate packet still fails.
+- Limited EINTR/short-I/O call traces are allowed, but the accumulated bytes, offset, budget and final result must be consistent.
+- Failure errno of fstat/fsync/close/install shall not be erased or converted to success.
+- `fsyncReturned`, `closed` snapshot must match the specific original trace and cannot be granted security alone.
+- Result.calls for non-read APIs currently do not have the full retrievable history in the Session. marshalling
+  When the original trace is missing after an exception, only unknown can be expressed, and facts cannot be returned from phase/synced.
 
-native monotonic 不是 epoch。v2 必须验证内部顺序，并将整个 batch 绑定到实际 Host
-invocation；不能把 monotonic 数字转换成虚构 wall-clock，也不能用 N-API 返回之后
-的 Date() 充当早已发生的 first fstat 观察窗口。
+native monotonic is not epoch. v2 must verify the internal order and bind the entire batch to the actual Host
+invocation; cannot convert a monotonic number into a fictional wall-clock, nor can it be returned after using the N-API
+The Date() acts as a viewing window for the first fstat that has already occurred.
 
-### 4.4 Readback 的内容证明
+### 4.4 Content proof of Readback
 
-必须是同一 still-retained 原 created-file FD，发生于 file fsync 之后、原 close之前。
-expected≤50 MiB、budget=expected+1；连续 bounded pread 后有真正一字节 EOF probe
-且返回 0，before/after full identity 相等，节点仍匹配 acquired initial dev/inode/type。
+It must be the same still-retained original created-file FD, which occurs after file fsync and before the original close.
+expected≤50 MiB, budget=expected+1; there is a real one-byte EOF probe after the continuous bounded pread
+And returns 0, before/after full identity is equal, the node still matches acquired initial dev/inode/type.
 
-Host 对该次实际返回 Buffer 计算 hash，并将 hash/bytes count 绑定到原 read effect、
-expected output、native session/lifetime、完整 call roster。不接受 caller digest 自证。
-read snapshot 不缓存/重发 payload，不恢复原票或重做 read/write。
+The Host calculates the hash of the actual returned Buffer and binds the hash/bytes count to the original read effect,
+expected output, native session/lifetime, full call roster. Caller digest self-certification is not accepted.
+read snapshot does not cache/resend the payload, restore the original ticket or redo read/write.
 
-file 必须有实际 explicit close return 0 才能进入 install。EBADF/unknown tombstone
-保留为 blocker，不伪装为成功 close；析构永远不是 explicit close proof。
+file must have an actual explicit close return 0 to enter install. EBADF/unknown tombstone
+Retained as a blocker, does not pretend to be a successful close; destruction is never an explicit close proof.
 
-## 5. Host 保护与原 authority
+## 5. Host protection and original authority
 
-adapter 应持一个不可替换的私有 frame：原 tracker/store/reservation/Office ticket、
-original source/pair、原 registered factory、owned permission authority/signal、真实
-protected scope、原 native session/caps。外部只可得到非权限性的历史事实。
+The adapter should hold an irreplaceable private frame: original tracker/store/reservation/Office ticket,
+original source/pair, original registered factory, owned permission authority/signal, true
+protected scope, original native session/caps. Only non-authorized historical facts are available externally.
 
-每次 forward 的实际同步 callback 内重新检查 current source/fencing、owner、
-permission、signal、factory 与保护 scope。cleanup 仅释放同一原 session 的原 retained
-资源，不用当前继任 source、reopened store 或相同字段借权。
+Each time the actual synchronization callback of forward is rechecked, current source/fencing, owner,
+permission, signal, factory and protection scope. cleanup only releases the original retained data of the same original session
+Resources, do not use the current successor source, reopened store or the same field borrowing rights.
 
-保护必须覆盖 stage root、每个可改名祖先、继承 FD/IPC/debug 等影响 namespace 的
-边界，并持续覆盖所有依赖它的 native 创建、原节点观察及安装窗口。0700、nonce、
-opaque cap、一次 fstat、manifest hash 均不能替代 kernel 隔离。
+Protection must cover the stage root, each renameable ancestor, inherited FD/IPC/debug, etc. that affect the namespace
+boundary, and continues to cover all native creation, native node observation and installation windows that depend on it. 0700, nonce,
+Neither opaque cap, one-time fstat, nor manifest hash can replace kernel isolation.
 
-当前受控 typed actor coverage 尚未闭环。Host 必须根据实际发行/注册的执行入口给出
-coverage roster 与证据，逐项核对那些入口及其继承/子进程路径；不能从一个示例 actor
-或一个 helper 成功推断全域。本文不猜测尚未核实的具体入口已接通。
+The currently controlled typed actor coverage has not closed the loop. Host must be given based on the actual issued/registered execution entry
+coverage roster and evidence, itemizing those entries and their inheritance/subprocess paths; cannot start from a sample actor
+or a helper to successfully infer the universe. This article does not speculate that the specific entrance has been opened that has not yet been verified.
 
-### 5.1 已核实的 all-actor coverage 接缝
+### 5.1 Verified all-actor coverage seams
 
-- `packages/daemon/src/runtime/sandbox/platform-native.ts` 的
-  `buildMacosSandboxProfile` 当前允许 `/tmp` 与 `/private/tmp` 的 file-write；不能把
-  该旧通用 profile 与 Host staging 排除策略等同。
-- 同文件的 readiness 使用配置 `policyVerified === true`，这不是原 issuer 观察到的
-  kernel stage 保护事实；不能把该配置字段借给 v2 `protectedStageVerified`。
-- `packages/daemon/src/features/runs/orchestrator.ts` 的
-  `maybePreparePlatformNativeSandboxBinding` 检查 capability/readiness 后返回给 runner
-  profile/manifest/sessionRef。该返回本身不证明 runner 的每个实际执行入口已采用保护。
-- 当前 `packages/runner-pi/src` 的 sandbox 检索仅落在 `types.ts` 的绑定类型处；不能由
-  runner label、capability 或类型存在宣称 Office stage 的实际 actor 覆盖已接通。
-- 当前 `ProtectedHostStageRegistry` 接线位于固定 typed
-  `NativeRestrictedCommandRuntime`；这不是所有 Ling 受控执行域的覆盖证明。
+- `packages/daemon/src/runtime/sandbox/platform-native.ts`
+  `buildMacosSandboxProfile` currently allows file-write of `/tmp` and `/private/tmp`; cannot
+  This old generic profile is equivalent to the Host staging exclusion policy.
+- The readiness of the same file uses the configuration `policyVerified === true`, which is not what the original issuer observed.
+  Kernel stage protection fact; this configuration field cannot be lent to v2 `protectedStageVerified`.
+- `packages/daemon/src/features/runs/orchestrator.ts`
+  `maybePreparePlatformNativeSandboxBinding` checks capability/readiness and returns to runner
+  profile/manifest/sessionRef. This return by itself does not prove that every actual execution entry of the runner has adopted protection.
+- The current sandbox retrieval for `packages/runner-pi/src` only falls at the binding type of `types.ts`; it cannot be used by
+  A runner label, capability, or type exists to declare that the Office stage's actual actor override is turned on.
+- The current `ProtectedHostStageRegistry` wiring is at fixed typed
+  `NativeRestrictedCommandRuntime`;This is not a proof of coverage for all Ling controlled execution domains.
 
-未来 bound issuer 必须由 Supervisor 持有全相关受控 actor 的真实覆盖关系与原发行
-证据，或对未覆盖/未知 actor fail closed。stage注册成功、旧config policyVerified、
-runner label与某个typed helper成功都不足以跳过这项gate。扩大实际接线前必须核对
-所有相关actor是否能写stage或可改名祖先，以及继承资源/子进程是否沿用同一保护。
+The future bound issuer must be held by the Supervisor and have a true coverage relationship with the original issuer for all related controlled actors.
+evidence, or fail closed for uncovered/unknown actors. Stage registration is successful, old config policyVerified,
+The success of the runner label and a typed helper is not enough to skip this gate. Must be checked before expanding actual wiring
+Whether all related actors can write to the stage or rename ancestors, and whether inherited resources/child processes inherit the same protection.
 
-真实 Full Access / manual external / 其他不受限同 UID actor 始终明确排除；普通受控会话的
-legacy/raw transport 仍属于受控入口，不能用启动方式代替持久化 Full Access 授权。
-不得在 UI、文档或 receipt 中表述为隔离不受限进程。scope 证据必须绑定实际 backend/policy、原发行对象、
-作用窗口、stage namespace 与最终 native/app identity，不接受 caller `verified:true`。
+True Full Access / manual external / Other unrestricted actors with the same UID are always explicitly excluded; for normal controlled sessions
+The legacy/raw transport is still a controlled entry and cannot be used to replace persistent Full Access authorization.
+MUST NOT be represented in the UI, documentation, or receipts as isolating unrestricted processes. The scope evidence must be bound to the actual backend/policy, original issue object,
+The role window, stage namespace and final native/app identity do not accept caller `verified:true`.
 
-## 6. Publication canonical 可见性是独立门槛
+## 6. Publication canonical Visibility is the threshold of independence
 
-当前原 FD readback 在 close/install 前，仅证明原 created inode 的内容。原 directory
-fstat 仅证明所持节点，不能证明该节点仍位于 logical canonical workspace 路径。
-同理 `installationEntered` 是原进入 latch，不是成功或 Host ACK。
+Currently, the original FD readback only proves the contents of the original created inode before close/install. original directory
+fstat only proves that the node is held, not that the node is still in the logical canonical workspace path.
+Similarly, `installationEntered` is the original entry latch, not success or Host ACK.
 
-canonical proof 必须有充分事实之一：
+Canonical proof must have one of the sufficient facts:
 
-- 原 destination-parent-relative 的 post-install 只读 canonical chain/entry 观察，
-  核对安装后的目录链与最终 file original node，并提供需要的完整 final read/identity
-  窗口。新观察只用于验证，不提供 creator adoption、replay 或 cleanup authority。
-- 实际连续保护 destination entry、全部可改名祖先及内容所需窗口，证明在原 parent
-  的 kernel RENAME_EXCL 成功结果持续对应 canonical namespace；必须有真实 scope
-  issuance/coverage/window 证据，而不是 adapter 填写的布尔值。
+- The post-install read-only canonical chain/entry observation of the original destination-parent-relative,
+  Check the installed directory chain with the final file original node, and provide the required complete final read/identity
+  window. New observations are for validation only and do not provide creator adoption, replay or cleanup authority.
+- The actual continuous protection of the destination entry, all renameable ancestors, and the window required for the content is proven to be in the original parent
+  The successful result of kernel RENAME_EXCL continues to correspond to the canonical namespace; it must have a real scope
+  issuance/coverage/window evidence, not the boolean filled in by the adapter.
 
-只保护 stage 不满足第二种形式；仅原 FD identity 相同、digest 相同或当前 canonical
-文件“看起来正确”也不满足。实现须明确提供所采用形式的完整事实与反例测试；该项
-尚未实现/发行时，Core 不得把 pre-install read 升格成 terminal canonical success。
+Only the protected stage does not satisfy the second form; only the original FD identity is the same, the digest is the same or the current canonical
+Nor is it satisfied that the file "looks correct". Implementations MUST explicitly provide complete factual and counterexample testing in the form used; this
+Core must not upgrade pre-install read to terminal canonical success when not yet implemented/released.
 
-once install 的 envelope 必须固定 source parent/lifetime/basename、destination
-parent/lifetime/name、RENAME_EXCL flags 与 actual callRef。当前 native install trace
-不单独输出完整 destination/name tuple，adapter 必须从原私有 invocation frame 记录
-其真实参数绑定，不能事后从 logical target path 猜测。
+The envelope of once install must be fixed source parent/lifetime/basename, destination
+parent/lifetime/name, RENAME_EXCL flags and actual callRef. Current native install trace
+Instead of outputting the complete destination/name tuple separately, the adapter must record from the original private invocation frame
+Its real parameter binding cannot be guessed from the logical target path afterwards.
 
-## 7. Native outcome 与 Host ACK 分层
+## 7. Native outcome and Host ACK layering
 
-| 情况 | 保留的真相 | 允许 / 禁止 |
+| Situation | Preserved Truth | Allowed / Disallowed |
 | --- | --- | --- |
-| 正常 packet，success=false | native 已返回的实际失败、errno、partial facts | callback 正常返回并保留 facts，随后停止 forward、关闭原 retained 资源；不能默认成功或改为 native threw |
-| native 返回后 SQL COMMIT ACK 丢失 | 原物理结果不被改写，Host 为 unconfirmed | 原 ticket 对同一 artifact/claim 做许可范围内的持久化 reconciliation；禁止重做 syscall |
-| syscall/N-API reply异常，完整返回未知 | 真实进入 latch与尚存事实；缺项保持 unknown | 不从 inspect phase/synced 补造成功；不从 nonce/path 恢复 session/cap |
-| close 已进入、返回失败或未知 | original slot unknown/-1，整数不再使用 | 不 retry/check/adopt后来复用该整数的 foreign FD |
-| terminal/settlement ACK 未知 | immutable published/native facts与原 retained intent | 不把 published改failed来掩盖 ACK；不制造新 terminal或替换 claim |
+| Normal packet, success=false | The actual failure, errno, and partial facts returned by native | callback returns normally and retains the facts, then stops forwarding and closes the original retained resource; it cannot default to success or change to native threw |
+| SQL COMMIT ACK is lost after native returns | The original physical result is not overwritten, and the Host is unconfirmed | The original ticket performs persistence reconciliation within the permission range for the same artifact/claim; redoing syscall is prohibited |
+| syscall/N-API reply exception, complete return unknown | Really enter the latch and remaining facts; missing items remain unknown | Do not rebuild successfully from inspect phase/synced; do not restore session/cap from nonce/path |
+| close has been entered, the return failed or unknown | original slot unknown/-1, the integer is no longer used | foreign FD that does not retry/check/adopt and later reuses the integer |
+| terminal/settlement ACK unknown | immutable published/native facts and original retained intent | Do not change published to failed to cover up ACK; do not create a new terminal or replace claim |
 
-原 Core `uncertainLaunch`、tracker unknown-outcome 禁止升级与双 role atomic settlement
-规则应保留。读到 persisted rows 不意味着可以清掉未知 launch 或重获执行权。
-原 pair同一 settlement intent的 reconciliation不等于 syscall retry。
+Original Core `uncertainLaunch`, tracker unknown-outcome prohibits upgrade and double role atomic settlement
+The rules should remain. Reading persisted rows does not mean that unknown launches can be cleared or execution rights can be regained.
+The reconciliation of the same settlement intent of the original pair is not equal to the syscall retry.
 
-no-start 不由 failed manifest、空 effects、success=false 或不存在日志推断。最小 v2
-图将 capture作为真实 gated阶段；capture实际进入后不能按“没有写文件”冒称未启动。
-若需要 readonly-capture 后的独立 closure/no-start 分支，应另行完整定义，不能借用
-v1 member_read receipt或忽略祖先资源。
+no-start is not inferred from failed manifest, empty effects, success=false or no logs. min v2
+The figure shows capture as the real gated stage; after capture actually enters, you cannot press "No file written" to pretend that it is not started.
+If you need an independent closure/no-start branch after readonly-capture, it should be completely defined separately and cannot be borrowed.
+v1 member_read receipt or ignore ancestor resources.
 
-## 8. 版本化存储与最小模块路由
+## 8. Versioned storage and minimal module routing
 
-建议新增 v2 append-only execution/effect/terminal tables，保留 migration148/149 的
-v1表、CHECK及历史语义。统一 reader根据实际 schema/protocol dispatch；execution ID
-跨版本碰撞必须拒绝，原 pair不得在另一个版本再次绑定。只新增 union不解决 SQL
-约束、FK、immutable triggers、domain identity与历史 reader的问题。
+It is recommended to add v2 append-only execution/effect/terminal tables and retain migration148/149
+v1 table, CHECK and historical semantics. Unify reader dispatch based on actual schema/protocol; execution ID
+Cross-version collisions must be rejected, and the original pair must not be bound again in another version. Only adding union does not solve SQL
+Issues with constraints, FK, immutable triggers, domain identity and history readers.
 
-拟议模块边界：
+Proposed module boundaries:
 
-1. **Core types**：新增 `packages/core/src/host-office-local-directory-v2-types.ts`，
-   定义 prepared graph、slot/lifetime/call、scope、visibility、native与terminal unions。
-   `index.ts`、`run-types.ts`、`storage/sqlite-run-store.ts` 只加薄接口/转发。
-2. **Core persistence/validation**：新增 v2 migration、records、observations、terminal
-   模块，exact keys与原 source/effect/immutable seal绑定；terminal重新比对完整 effects、
-   内部calls与所有资源集合，不仅比较count。
-3. **Core replay**：新增独立 `verifyOfficeLocalDirectoryReplayV2` 与资源状态机；
-   `host-office-local-journal-evidence.ts` 的 `verifyHostOfficeReceipt` 按协议 dispatch。
-   原 v1 `verifyOfficeLocalReplay` 与 `OfficeReplayResources` 不扩大为任意图执行器。
-4. **Core original gate**：原 `HostOfficeLocalJournalGate` 的 owner/pair/atomic fan-in
-   机制可复用，但类型、reader、domain digest、表查询与版本路由必须精确升级。
-5. **Daemon adapter**：新增 `office-local-native-adapter.ts`，负责私有 frame/caps、
-   固定 API调用、即时 raw packet latch、checked类型转换、失败停止及原 cleanup。
-6. **Daemon preparation/terminal**：`office-local-authority.ts` 加显式v2 preparation
-   分支及独立 terminal assembler；不改变旧 v1 member语义或复用 `nativeResult()`。
-7. **Tracker**：`attempt-host-operation-tracker.ts` 加 typed v2路由，沿用原 source/
-   owner/pair与同步 gate，不暴露可替换的 caller callback来绕过 fixed adapter。
+1. **Core types**: Added `packages/core/src/host-office-local-directory-v2-types.ts`,
+   Define prepared graph, slot/lifetime/call, scope, visibility, native and terminal unions.
+   `index.ts`, `run-types.ts`, `storage/sqlite-run-store.ts` only add thin interface/forwarding.
+2. **Core persistence/validation**: Added v2 migration, records, observations, terminal
+   module, the exact keys are bound to the original source/effect/immutable seal; the terminal re-compares the complete effects,
+   Internal calls are compared to all resource sets, not just count.
+3. **Core replay**: Added independent `verifyOfficeLocalDirectoryReplayV2` and resource state machine;
+   `host-office-local-journal-evidence.ts` of `verifyHostOfficeReceipt` is dispatched by protocol.
+   Original v1 `verifyOfficeLocalReplay` and `OfficeReplayResources` were not extended to arbitrary graph executors.
+4. **Core original gate**: original owner/pair/atomic fan-in of `HostOfficeLocalJournalGate`
+   The mechanism can be reused, but the type, reader, domain digest, table query and version routing must be accurately upgraded.
+5. **Daemon adapter**: Added `office-local-native-adapter.ts`, responsible for private frames/caps,
+   Fixed API calls, instant raw packet latch, checked type conversion, failure stop and original cleanup.
+6. **Daemon preparation/terminal**: `office-local-authority.ts` Add explicit v2 preparation
+   Branched and independent terminal assembler; does not change old v1 member semantics or reuse `nativeResult()`.
+7. **Tracker**: `attempt-host-operation-tracker.ts` Add typed v2 routing, use the original source/
+   owner/pair and synchronization gate, do not expose replaceable caller callback to bypass the fixed adapter.
 
-原 identity中的size为number、native2的size/纳秒为decimal string。v2 parser须精确
-验证范围与转换；不能静默Number大整数、删掉mode/type或伪造时间。大文件/非法identity
-及不符合固定图的packet失败，不靠cast让编译通过。
+The size in the original identity is number, and the size/nanosecond in native2 is decimal string. v2 parser must be accurate
+Verify range and conversion; cannot mute Number large integer, delete mode/type or forge time. Large file/illegal identity
+And packets that do not conform to the fixed graph will fail, and the compilation will pass without relying on cast.
 
-## 9. 实施顺序与每步 exit gate
+## 9. Implementation sequence and each step of exit gate
 
-### A. 完成原 Host scope / actor coverage
+### A. Complete the original Host scope / actor coverage
 
-先闭合实际 source/factory/scope issuance与受控actor矩阵，列明Full Access排除边界。
-exit：原 live对象绑定、revocation/stale source、namespace祖先变化及逃逸边界有实际
-证据；Supervisor持有全相关受控actor覆盖关系，或对未覆盖/未知actor fail closed；
-typed actor覆盖域不再以局部例子、policyVerified配置或runner label推断。未完成时
-native仍为unbound primitive，不发行Core安全放行。
+First close the actual source/factory/scope issuance and controlled actor matrix, and list the Full Access exclusion boundaries.
+exit: original live object binding, revocation/stale source, namespace ancestor changes and escape boundaries are actual
+Evidence; Supervisor holds all related controlled actor coverage relationships, or fails closed for uncovered/unknown actors;
+Typed actor coverage is no longer inferred from local examples, policyVerified configuration, or runner labels. unfinished
+Native is still unbound primitive, and Core is not issued for safe release.
 
-### B. 定义 v2 schema 与 append-only persistence
+### B. Define v2 schema and append-only persistence
 
-先落实上述固定prepared图、slot/lifetime/call-batch、独立clock domain、return/ACK
-unions及版本dispatch，再实现存储validator。
-exit：非法/额外字段、跨版本ID/原pair复用、错误source/effect/hash、缺/额外call/resource
-被拒；原v1历史verifier、旧receipt与迁移数据未改义。
+First implement the above fixed prepared map, slot/lifetime/call-batch, independent clock domain, return/ACK
+unions and version dispatch, and then implement storage validator.
+exit: illegal/extra fields, cross-version ID/original pair reuse, wrong source/effect/hash, missing/extra call/resource
+Rejected; the original v1 historical verifier, old receipt and migration data have not been modified.
 
-### C. 接专用 fixed adapter，先只发行 facts
+### C. Connect to the dedicated fixed adapter and only issue facts first.
 
-在原同步gate中调用native2，保留raw packet与实际cap关系，不借v1 writer路径读写。
-exit：normal-return-false、first-fstat-before-NAPI-return、batchcapture/batchclose、
-marshalling/COMMIT unknown、cancel/revocation及原resource closure可准确表达；不能重发。
+Call native2 in the original synchronization gate, retain the relationship between raw packet and actual cap, and do not use the v1 writer path to read and write.
+exit: normal-return-false, first-fstat-before-NAPI-return, batchcapture/batchclose,
+marshalling/COMMIT unknown, cancel/revocation and the original resource closure can be expressed accurately; they cannot be reissued.
 
-### D. 实现固定 directory/install replay
+### D. Implement fixed directory/install replay
 
-逐slot消耗真实原事实，验证 creator chain、bounded write/read、explicitclose、目录与
-parent fsync、一次no-replace provenance。
-exit：完整missing-subtree正例通过；错parent/name/order/identity、EEXIST/EXDEV/ENOTSUP、
-缺祖先/close、unknown、fake cap/packet不能赚取safe；无fallback或pathcleanup。
+Consume the real facts slot by slot, verify creator chain, bounded write/read, explicitclose, directory and
+parent fsync, no-replace provenance.
+exit: complete missing-subtree positive example passed; wrong parent/name/order/identity, EEXIST/EXDEV/ENOTSUP,
+Safe cannot be earned if ancestor/close, unknown, fake cap/packet is missing; there is no fallback or pathcleanup.
 
-### E. 补 publication canonical proof 与原 terminal/pair
+### E. Supplement publication canonical proof and original terminal/pair
 
-落实第6节的充分证明与真实保护窗口；terminal消耗完整原roster。再经原pair原子settle，
-公开getter独立reverify。不得以raw native success或terminal文本代替safe receipt。
-exit：stage-only保护不能伪通过canonical终态；leaf/ancestor ABA、protected-window gap、
-lostACK、额外/未settled children及unknown不能被隐藏；原pair同intent持久化reconcile
-不重做native效果。
+Implement the full proof and true protection window of Section 6; the terminal consumes the complete original roster. Then settle through the original pair atoms,
+Public getter independent reverify. Raw native success or terminal text may not be used instead of safe receipt.
+exit: stage-only protection cannot pass canonical final state; leaf/ancestor ABA, protected-window gap,
+lostACK, extra/unsettled children and unknown cannot be hidden; the original pair is the same as the intent persistence reconcile
+Do not redo native effects.
 
-### F. Packaged runtime 与完整产品验收
+### F. Packaged runtime and complete product acceptance
 
-最后接显式build-time native资源、最终app/binary identity、目标arch与Electron N-API，
-不runtime首次编译。验证完整产品nested写入与实际受控actor，保留fresh输入/输出证据。
-exit：真实packaged能力、保护scope、Core graph与产品routing是同一实现；局部primitive
-测试、本机Node build或unsigned输出不能替代这一门槛。
+Finally, connect the explicit build-time native resources, final app/binary identity, target arch and Electron N-API.
+No runtime compilation for the first time. Verify that the complete product nested write corresponds to the actual controlled actor, retaining fresh input/output evidence.
+exit: real packaged capabilities, protection scope, Core graph and product routing are the same implementation; local primitive
+Tests, native Node builds, or unsigned output cannot replace this threshold.
 
-## 10. 必须保留的反例与最终 verdict
+## 10. Counterexamples and final verdict that must be retained
 
-契约测试至少覆盖：returned success=false与errno；缺/额外ancestor/open/fsync/close；
-同existing inode的合法不同lifetime；伪slot/cap/source/pair；read预算与真实EOF；
-protected-window gap；install wrongparent/name；EEXIST等失败无fallback；原read不等于
-canonical final；lostACK不重发syscall；unknown不能safe；v1历史与genuine nested正例
-意图不被重写。具体fresh结果由各实现切片记录，本文不预先宣称这些测试通过。
+The contract test covers at least: returned success=false and errno; missing/extra ancestor/open/fsync/close;
+Legally different lifetime from existing inode; pseudo slot/cap/source/pair; read budget and real EOF;
+protected-window gap; install wrongparent/name; EEXIST and other failures have no fallback; the original read is not equal to
+canonical final; lostACK does not resend syscall; unknown cannot be safe; v1 history and genuine nested positive example
+Intents are not overridden. The specific fresh results are recorded by each implementation slice, and this article does not declare in advance that these tests have passed.
 
-最终完成条件是：受控actor范围与原Host authority → v2历史事实 → fixedgraph → canonical
-visibility → 全部原closure → 原pair settlement → packaged产品能力完整闭合。
+The final completion conditions are: controlled actor scope and original Host authority → v2 historical facts → fixedgraph → canonical
+visibility → all original closures → original pair settlement → packaged product capabilities are completely closed.
 
-当前未完成实现前提为：真实Host coverage/window、publication absolute canonical
-证明、原 pair safe settlement、生产接线与 packaged runtime。v2存储与clock/call绑定已有
-独立定向证据，不再把它们重复列为未实现。剩余前提不是可省略的taste选择；任何一项延后，都必须保持该分支
-未达产品safe，不发行完成声明。本文无需新增用户决策gate，也不授予跨出既定边界的权限。
+The current unfinished implementation prerequisites are: real Host coverage/window, publication absolute canonical
+Proof, original pair safe settlement, production wiring and packaged runtime. v2 storage is already bound to clock/call
+Independently directed evidence, no longer list them as unrealized repeatedly. The remaining premises are not omissible taste options; if any one is postponed, the branch must be maintained
+If the product is not safe, no completion statement will be issued. This article does not require adding a new user decision gate, nor does it grant permissions beyond established boundaries.

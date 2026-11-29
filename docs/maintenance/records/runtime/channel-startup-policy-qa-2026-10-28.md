@@ -13,7 +13,7 @@ This is not a full packaged acceptance completion or release record.
   command. One Run/tool start/end; exit 0; exact output
   `CHANNEL_POLICY_AUTO_GUI_OK_20261027 sum=73`.
 - `CP-ASK-20261028-01`: a separate negative/control case explicitly says
-  “请先询问该目录，收到我的回答后再继续原任务”. The screenshot's directory
+  "Please ask about this directory first and receive my answer before continuing with the original task." The screenshot's directory
   question is therefore expected, not an automatic-scope regression. The saved
   Host snapshot contains one clarify decision, the frozen operation/QA manifest
   and one project-input-root slot, with zero resolutions, Runs or tool effects.
@@ -83,7 +83,7 @@ does not contain these new Shell bytes.
 ## Remaining work, not replaced by this checkpoint
 
 CP-ASK slot-only continuation is complete within the limits above. The native
-single-file negative case failed: Host misread “执行前…不要询问扩大授权” as a
+single-file negative case failed: Host misread "Do not ask for extended authorization before execution..." as a
 positive ask-first request and created a directory question, with zero Runs or
 tool events. No answer or retry was submitted. Its source guard is now repaired;
 new regression reproduced 6 failures before the fix and the rebuilt affected

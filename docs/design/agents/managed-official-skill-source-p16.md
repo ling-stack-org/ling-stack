@@ -34,7 +34,7 @@ User clicks Sync updates
   -> Ling records the source revision and reports the result
 ```
 
-The normal UI calls this feature `Official skill updates` (Chinese: `官方技能更新`).
+The normal UI calls this feature `Official skill updates` (the Chinese localized label is `官方技能更新`).
 `gstack` remains an implementation and provenance identifier, not primary product copy.
 
 ## Problem
@@ -173,10 +173,10 @@ it does not remove existing skill registry entries, snapshots, bindings, or hist
 
 The Source Sync tab retains a deliberately compact shape:
 
-- title: `Official skill updates` / `官方技能更新`;
+- title: `Official skill updates` (localized label: `官方技能更新`);
 - status: latest official version or a concise unavailable state, plus last successful
   workspace sync time when known;
-- one action: `Sync updates` / `同步更新`;
+- one action: `Sync updates` (localized label: `同步更新`);
 - after success: `Synced N` and `Unchanged N`.
 
 There is no `Connect gstack`, local-source count, source path, local checkout version,

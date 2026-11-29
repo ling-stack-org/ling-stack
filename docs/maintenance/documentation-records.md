@@ -2,7 +2,7 @@
 
 Status: current date-bearing documentation index
 Owner: repository maintainers
-Last verified: 2026-11-28
+Last verified: 2026-11-29
 Document type: governance index
 Code and test anchors: the docs tree and corepack pnpm check:docs
 
@@ -17,10 +17,10 @@ current implementation state, merge status, deployment, or release readiness.
 
 | Measure | Count |
 | --- | ---: |
-| Dated files under docs | 162 |
-| Dated Markdown records and indexes | 144 |
+| Dated files under docs | 163 |
+| Dated Markdown records and indexes | 145 |
 | Dated JSON record artifacts | 18 |
-| Dated Markdown files containing CJK text | 79 |
+| Dated Markdown files containing CJK text | 5 |
 | Record data files under docs/maintenance/records | 124 |
 
 Date-bearing paths use YYYY-MM-DD or YYYYMMDD. Each path describes the capability or
@@ -29,11 +29,12 @@ identifiers when they are required to trace the original snapshot.
 
 ## Language Migration Signals
 
-The maintained portal, indexes, and new canonical contracts use English. The dated tree still
-contains Chinese in historical explanations, user quotations, fixtures, product copy, and
-evidence transcripts. The CJK count is a review signal rather than an automatic translation
-list. Translate normative text when a retained record is revised, while preserving paths,
-identifiers, and evidence required to reproduce its snapshot.
+All authored prose, headings, tables, navigation labels, and link labels in the dated tree use
+English. Remaining CJK matches are intentional literals only: fenced code, commands, paths,
+identifiers, hashes, structured fixture values, captured logs, or user quotations preserved to
+reproduce the recorded snapshot. Each retained literal must have an English explanation in its
+surrounding text. A CJK scan is an exception audit, not permission to leave authored prose
+untranslated.
 
 ## Reading Order
 
@@ -220,7 +221,8 @@ identifiers, and evidence required to reproduce its snapshot.
 - [docs/release/evidence/windows-dev-20261009/lifecycle-test.json](../release/evidence/windows-dev-20261009/lifecycle-test.json)
 - [docs/release/evidence/windows-dev-20261009/manifest.json](../release/evidence/windows-dev-20261009/manifest.json)
 - [docs/release/evidence/windows-dev-20261009/tool-versions.json](../release/evidence/windows-dev-20261009/tool-versions.json)
-- [docs/release/evidence/windows-dev-20261009/功能测试结果.md](../release/evidence/windows-dev-20261009/功能测试结果.md)
+- [docs/release/evidence/windows-dev-20261009/functional-test-results.md](../release/evidence/windows-dev-20261009/functional-test-results.md)
+- [original-fidelity functional-test-results.md](../release/evidence/windows-dev-20261009/功能测试结果.md) (original-fidelity artifact)
 - [docs/release/evidence/windows-distribution-20261010/BOOTSTRAP_REVIEW.md](../release/evidence/windows-distribution-20261010/BOOTSTRAP_REVIEW.md)
 - [docs/release/evidence/windows-distribution-20261010/INSTALLER_REPLACEMENT.md](../release/evidence/windows-distribution-20261010/INSTALLER_REPLACEMENT.md)
 - [docs/release/evidence/windows-distribution-20261010/README.md](../release/evidence/windows-distribution-20261010/README.md)

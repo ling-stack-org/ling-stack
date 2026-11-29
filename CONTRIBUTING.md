@@ -244,13 +244,13 @@ Run the documentation-only validation commands above after changing translations
 ## Documentation Language And Lifecycle
 
 The [documentation portal](docs/README.md), design index, implementation status index,
-release policy, governance pages, and new canonical contracts use English. Legacy design,
-research, testing, and evidence records may remain in Chinese while they are being
-migrated.
+release policy, governance pages, canonical contracts, and retained historical records use
+English for authored prose, headings, tables, navigation, and link labels.
 
-- Translate maintained headings, navigation, and normative explanations when revising a
-  Chinese document. Preserve code, paths, identifiers, user quotations, fixture data, and
-  evidence whose original language is needed for fidelity.
+- Translate all authored documentation text when adding or revising a document. Preserve
+ fenced code, commands, paths, identifiers, hashes, structured fixture values, captured
+  logs, and user quotations only when their original bytes are required for fidelity; add an
+  English explanation or gloss next to any retained literal.
 - Use [Documentation Records](docs/maintenance/documentation-records.md) to find dated
   checkpoints and reviews. Add a new dated record only when it preserves an unresolved
   safety, recovery, implementation, or release boundary.

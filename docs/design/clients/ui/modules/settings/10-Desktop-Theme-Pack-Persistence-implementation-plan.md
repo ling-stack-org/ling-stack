@@ -1,21 +1,21 @@
-# Desktop Theme Pack Persistence Release Plan（已停用）
+# Desktop Theme Pack Persistence Release Plan (Retired)
 
 Status: retired by the 2026-10-23 official-only theme decision; historical implementation reference only
 Owner: Theme system, Desktop and release maintainers
-Last verified: 2026-08-03；当前产品不再提供主题包导入、修复或 Theme Studio 入口
+Last verified: 2026-08-03; The current product no longer provides theme package import, repair or Theme Studio entrance
 Document type: protected platform implementation plan
 
 ## Owning Contracts
 
 - [Settings UI2 Contract](README.md)
-- [Theme Product Model](../../themes/01-独立主题包产品模型.md)
-- [Theme Schema And Token Contract](../../themes/02-主题包Schema与Token合同.md)
-- [Theme Resource Safety](../../themes/05-主题资源导入与安全.md)
-- [Desktop Release Checklist](../../release/01-Desktop跨平台发布验收清单.md)
+- [Theme Product Model](../../themes/01-standalone-theme-package-product-model.md)
+- [Theme Schema And Token Contract](../../themes/02-theme-package-schema-and-token-contract.md)
+- [Theme Resource Safety](../../themes/05-theme-asset-import-and-security.md)
+- [Desktop Release Checklist](../../release/01-desktop-cross-platform-release-acceptance-checklist.md)
 
 ## Current Boundary
 
-当前产品决策已改为只提供官方内置主题。本计划描述的 `.ling-theme` 原生发布、重导入、删除和修复不再是产品能力；仅保留历史兼容参考，不能作为当前开发依据。
+The current product decision has been changed to only provide official built-in themes. The `.ling-theme` native release, re-import, deletion and repair described in this plan are no longer product capabilities; only historical compatibility references are retained and cannot be used as a basis for current development.
 
 Theme package parsing, validation, Web storage, Desktop native repository, journaled
 publish/delete/reimport, startup bootstrap, first-frame resolution, IPC capabilities and

@@ -20,12 +20,12 @@ Related docs:
 
 ## 2026-08-30 Supersession Notice
 
-本文保留早期 OperationCell、协作摘要和 Codex 对照的背景，但不再是新实现的渲染
-契约。`OperationCell` 在 typed transcript 中只对应 `TimelineFactRow`；
-`ConversationTimeline` 是普通会话、队友私聊、频道和子 Agent 的唯一 feed renderer。
-本文中“再追加 coordinator summary”“父 WorkCell 拥有完成状态”或“route-local
-activity row”的段落均视为历史方案，不能据此新增 UI owner。事实完成、fan-in、审批
-和恢复必须以 typed transcript 设计及其 atomic evidence 规则为准。
+This article retains the context of earlier OperationCell, collaboration summaries, and Codex comparisons, but is no longer a rendering of the new implementation
+contract. `OperationCell` only corresponds to `TimelineFactRow` in typed transcript;
+`ConversationTimeline` is the only feed renderer for normal conversations, teammate private chats, channels and sub-Agents.
+In this article, "Append coordinator summary" "Parent WorkCell has completion status" or "route-local"
+Activity row" paragraphs are considered historical solutions, and new UI owners cannot be added based on them. Fact completion, fan-in, approval
+and recovery must be subject to typed transcript design and its atomic evidence rules.
 
 ## Summary
 
@@ -192,7 +192,7 @@ Rules:
 - Blocks can mutate while active, then commit once at terminal state.
 - Block order comes from the projector's semantic ordering, not component mount order or
   raw event arrival order.
-- Component code must not check message text such as `确认需求`, `完成`, `Product:`, or
+- Component code must not check message text such as `Confirm requirements`, `Completed`, `Product:`, or
   `QA:` to decide the layout.
 
 ### Conditional Composition
@@ -385,13 +385,13 @@ Use inline feedback first. Toasts are for cross-surface or background events.
 
 | Event | Feedback surface | Copy |
 | --- | --- | --- |
-| copy code/diff/output | inline label near the action | `已复制` for 1200-1800ms |
-| open local file/artifact | inline label if action succeeds | `已打开` |
-| download artifact | inline label or browser download affordance | `已开始下载` |
-| retry failed operation | owning operation row | `已重新排队` |
-| queued follow-up | active operation row and composer status | `已加入队列` |
-| background task completes while user is elsewhere | toast plus turn anchor action | `{task} 已完成` + `查看` |
-| background task fails or blocks | toast only if user is not viewing the turn | `{task} 需要处理` + `查看` |
+| copy code/diff/output | inline label near the action | `Copied` for 1200-1800ms |
+| open local file/artifact | inline label if action succeeds | `Opened` |
+| download artifact | inline label or browser download affordance | `Download started` |
+| retry failed operation | owning operation row | `Requeued` |
+| queued follow-up | active operation row and composer status | `Queued` |
+| background task completes while user is elsewhere | toast plus turn anchor action | `{task} completed` + `View` |
+| background task fails or blocks | toast only if user is not viewing the turn | `{task} needs attention` + `View` |
 
 Rules:
 
@@ -399,7 +399,7 @@ Rules:
 - Do not show a toast for events already visible in the active turn.
 - Toasts appear bottom-right on desktop and above the composer on mobile.
 - Toast actions focus the owning conversation turn, not a drawer.
-- Error toasts include one action at most: `查看`.
+- Error toasts include one action at most: `View`.
 
 #### Keyboard Shortcut Discoverability
 
@@ -445,14 +445,14 @@ Empty states should be quiet and task-oriented, not marketing panels.
 Channel with no messages:
 
 ```text
-开始一个任务或问题
+Start a task or ask a question
 ```
 
 Optional compact suggestions:
 
-- `让 Ling 检查这个项目`
-- `上传文件并总结`
-- `创建一个执行计划`
+- `Ask Ling to inspect this project`
+- `Upload a file and summarize it`
+- `Create an execution plan`
 
 Rules:
 
@@ -518,8 +518,8 @@ Default inline limits:
 
 | Output type | Default inline limit | Expansion |
 | --- | --- | --- |
-| successful command output | 5 lines or 800 chars | `展开输出` |
-| failed command output | 12 lines or 1600 chars, prioritizing error tail | `展开完整错误` |
+| successful command output | 5 lines or 800 chars | `Expand output` |
+| failed command output | 12 lines or 1600 chars, prioritizing error tail | `Expand full error` |
 | build/test summary | summary lines plus failed test names | link to artifact/raw detail |
 | install logs | hidden unless failed or user asked | raw/debug detail |
 | watch/server logs | latest 5 meaningful lines while active | raw/debug detail |
@@ -761,38 +761,38 @@ that user-facing shape. Do not pad every turn into the same set of headings.
 For single-agent work, a possible rendering is:
 
 ```text
-User: 创建一个 login.html...
+User: Create a login.html...
 
 Ling Agent
-可以，先创建 login.html，并做一次基础检查。
+Sure, I will create login.html and run a basic check first.
 
-读取项目结构和现有入口 ˅
-创建 login.html ˅
-运行 2 条检查命令 ˄
+Read the project structure and existing entry points ˅
+Create login.html ˅
+Run 2 check commands ˄
   Searched for login.html | package.json | src in workspace
   Read package.json
   $ node --check login.html
 
-login.html 已创建，检查通过。
-产物 login.html · 变更 1 个文件 · 检查 2 项通过
+login.html created; checks passed.
+Artifact login.html · 1 file changed · 2 checks passed
 ```
 
 For serial multi-agent work, a possible rendering is:
 
 ```text
 Ling Agent
-这个任务交给 Engineer 实现，QA 做验收。
+Engineer will implement this task, and QA will validate it.
 
 Engineer
-  查看项目结构 ˅
-  修改 login.html ˅
-  运行检查 ˄
+  Inspect the project structure ˅
+  Edit login.html ˅
+  Run checks ˄
 
 QA
-  验证页面 ˅
-  截图检查 ˅
+  Validate the page ˅
+  Review the screenshot ˅
 
-login.html 已创建，检查通过。协作队友：Engineer、QA。
+login.html created; checks passed. Collaborators: Engineer and QA.
 ```
 
 For parallel multi-agent work, the default feed shows one compact branch per active
@@ -800,13 +800,13 @@ teammate and only the latest active row for each branch:
 
 ```text
 Ling Agent
-拆成两个并行任务：Engineer 实现，QA 准备验收。
+Split into two parallel tasks: Engineer implements, and QA prepares validation.
 
 Engineer
-  正在修改 login.html
+  Editing login.html
 
 QA
-  正在准备检查清单
+  Preparing the validation checklist
 ```
 
 The user's default reading path is the coordinator narrative and the latest state. When
@@ -815,7 +815,7 @@ visible under the corresponding `AgentActivitySpan` without a second disclosure 
 
 These examples are illustrative only. They must not become string templates or parser
 rules. The UI structure comes from the semantic projection, not from matching phrases
-such as `确认需求` or `完成`.
+such as `Confirm requirements` or `Completed`.
 
 ### Requirement Shaping Presentation
 
@@ -991,10 +991,10 @@ Normalizer rules:
 | user message committed | `UserMessageCell` | user text | attachments and referenced files | original message metadata |
 | coordinator text delta/final | `CoordinatorMessageCell` | natural reply or final result | related operation link | raw model item when debug is enabled |
 | intent/router decision | evidence on turn | hidden | route rationale only if user asked | classifier scores, candidates, payload |
-| workflow created/updated | `OperationCell` / `plan` row | `已规划 N 步` | semantic steps | workflow JSON, ids |
+| workflow created/updated | `OperationCell` / `plan` row | `N steps planned` | semantic steps | workflow JSON, ids |
 | requirement shaping started/updated | proposal evidence | proposal summary status; actual unanswered question only | task confirmation or editor | contribution packets, participant records, raw selector metadata |
 | run started/progress/completed | active `OperationCell` mutation | current task state | row history | run events, attempt ids |
-| tool call start/output/end | `OperationRow` | `读取文件`, `运行检查`, `搜索文档` | command/tool summary and bounded output | full stdout/stderr, tool JSON |
+| tool call start/output/end | `OperationRow` | `Read files`, `Run checks`, `Search docs` | command/tool summary and bounded output | full stdout/stderr, tool JSON |
 | file read/context packet | `read` row or evidence ref | hidden unless it explains action | file names, snippets if useful | packet payload, context ids |
 | file write/patch/artifact | `edit` row plus `ArtifactStrip` | changed file summary | inline changed-file summary; full preview/diff can open result review | raw patch, artifact metadata |
 | approval requested/resolved | `ApprovalCell` | waiting/approved/denied state | command/action and risk context | policy payload, request ids |
@@ -1126,7 +1126,7 @@ The accepted visual target is:
 
 - design system: `Ling Stack Strict Daylight UX v3 - Channel Drawer v1.24`;
 - Stitch project: `projects/3112180709682189824`;
-- Stitch screen reference: `频道会话 - Strict Codex Transcript v1`;
+- Stitch screen reference: `Channel conversation - Strict Codex Transcript v1`;
 - style: Strict Daylight, pure white surfaces, Inter typography, monochrome hierarchy;
 - sidebar: the locked v3 Chinese Ling Stack sidebar;
 - conversation body: borderless transcript, not a dashboard or card stack.
@@ -1207,13 +1207,13 @@ coordinator terminal text.
 Default shape:
 
 ```text
-产物 1 · 变更 3 个文件 · 检查 4 项通过
+1 artifact · 3 files changed · 4 checks passed
 
-产物
-  login.html  HTML · 已创建
-  login-preview.png  图片 · 1280×720
+Artifacts
+  login.html  HTML · Created
+  login-preview.png  Image · 1280×720
 
-变更
+Changes
   apps/web/src/login.html  +86 -0
   apps/web/src/styles/login.css  +24 -0
 ```
@@ -1353,15 +1353,16 @@ describe the UI system itself.
 
 Core rules:
 
-- Use concise Chinese first. Keep English only for product, file, command, model, provider,
-  and teammate names.
+- Use concise localized copy first. Keep English only for product, file, command, model,
+  provider, and teammate names when the locale requires it.
 - First-person wording is allowed when it is the most natural user-facing sentence.
 - Do not use empty self-announcement or explain the UI mechanism, for example
-  `细节放在折叠证据里`, `主会话会同步状态`, or `查看右侧抽屉了解完整细节`.
+  `Details belong in folded evidence`, `The main conversation synchronizes status`, or
+  `View the right drawer for full details`.
 - Do not expose internal nouns in default copy: `workflow`, `run`, `work-unit`, `packet`,
   `attempt`, `raw event`, selector ids, provider metadata, token budgets, or JSON.
-- Use active, observable verbs: `确认`, `拆分`, `交给`, `读取`, `修改`, `运行`, `检查`,
-  `等待`, `完成`, `阻塞`, `取消`, `中断`.
+- Use active, observable verbs: `Confirm`, `Split`, `Delegate`, `Read`, `Edit`, `Run`,
+  `Check`, `Wait`, `Complete`, `Block`, `Cancel`, `Interrupt`.
 - Keep status text stable while active cells mutate. Prefer replacing the row body over
   appending new near-duplicate lines.
 - If a fact already appears in an operation row, coordinator copy should add judgement or
@@ -1371,15 +1372,15 @@ Message examples, not required prefixes:
 
 | Situation | Pattern | Example |
 | --- | --- | --- |
-| Scope context | natural acknowledgement or plan, only when useful | `可以，先创建 login.html，并做一次基础检查。` |
-| Safe delegation | natural delegation sentence | `实现交给 Engineer，验收交给 QA。` |
-| Parallel split | compact split sentence | `拆成两个并行任务：Engineer 实现，QA 准备验收。` |
-| Clarification | direct question | `登录页是否要接入真实 API？` |
-| Blocked | reason plus next action | `缺少写入权限。批准后继续修改文件。` |
-| Waiting approval | action that needs authority | `等待审批：运行 pnpm install。` |
-| Completed | result and useful verification | `login.html 已创建，检查通过。` |
-| Interrupted | what changed and what follows | `已按新的方向停止当前处理。` |
-| Cancelled | cancellation result | `已取消，未继续运行检查。` |
+| Scope context | natural acknowledgement or plan, only when useful | `Sure, I will create login.html and run a basic check first.` |
+| Safe delegation | natural delegation sentence | `Engineer implements it; QA validates it.` |
+| Parallel split | compact split sentence | `Split into two parallel tasks: Engineer implements, QA prepares validation.` |
+| Clarification | direct question | `Should the login page use the real API?` |
+| Blocked | reason plus next action | `Write access is missing. Approve it before editing the file.` |
+| Waiting approval | action that needs authority | `Waiting for approval: run pnpm install.` |
+| Completed | result and useful verification | `login.html created; checks passed.` |
+| Interrupted | what changed and what follows | `Stopped this work in the new direction.` |
+| Cancelled | cancellation result | `Cancelled; checks did not continue.` |
 
 No implementation may parse these strings to decide whether a message is start,
 terminal, delegated, or blocked. That structure must come from turn/cell metadata.
@@ -1388,15 +1389,15 @@ Operation row copy:
 
 | Operation kind | Running | Succeeded | Failed/blocked |
 | --- | --- | --- | --- |
-| `plan` | `规划步骤` | `已规划 {n} 步` | `规划受阻：{reason}` |
-| `read` | `读取项目结构` | `已读取 {target}` | `无法读取 {target}` |
-| `edit` | `修改 {file}` | `已修改 {count} 个文件` | `修改失败：{reason}` |
-| `run_command` | `运行 {command}` | `检查通过` or `命令完成` | `检查失败：{command}` |
-| `search` | `搜索 {target}` | `已搜索 {target}` | `搜索失败：{reason}` |
-| `approval` | `等待审批：{action}` | `审批已通过` | `审批被拒绝` |
-| `verify` | `检查 {target}` | `{count} 项检查通过` | `{count} 项检查失败` |
-| `handoff` | `{agent} 处理中` | `{agent} 完成` | `{agent} 阻塞：{reason}` |
-| `watch` | hidden by default | hidden by default | `监控发现问题：{summary}` |
+| `plan` | `Plan steps` | `{n} steps planned` | `Plan blocked: {reason}` |
+| `read` | `Read project structure` | `Read {target}` | `Unable to read {target}` |
+| `edit` | `Edit {file}` | `{count} files edited` | `Edit failed: {reason}` |
+| `run_command` | `Run {command}` | `Checks passed` or `Command completed` | `Checks failed: {command}` |
+| `search` | `Search {target}` | `Searched {target}` | `Search failed: {reason}` |
+| `approval` | `Waiting for approval: {action}` | `Approval granted` | `Approval denied` |
+| `verify` | `Check {target}` | `{count} checks passed` | `{count} checks failed` |
+| `handoff` | `{agent} working` | `{agent} completed` | `{agent} blocked: {reason}` |
+| `watch` | hidden by default | hidden by default | `Monitor found an issue: {summary}` |
 
 Surface-specific copy rules:
 
@@ -1410,7 +1411,7 @@ Surface-specific copy rules:
 | Explicit raw/debug detail | technical labels and exact payloads | folded sections | repeated coordinator summary |
 | Approval modal | action + scope + consequence | title plus options | vague `continue?` prompts |
 
-Approval copy must be explicit, for example `等待审批：运行 pnpm install`.
+Approval copy must be explicit, for example `Waiting for approval: run pnpm install`.
 
 Pending runtime approval decisions are owned by a shared blocking dialog outside the
 Composer and virtual transcript. `ApprovalCell` owns only the compact pending marker and
@@ -1428,29 +1429,29 @@ rule. Complete data remains available in explicit Run detail and audit surfaces.
 Bad approval copy:
 
 ```text
-是否继续？
-处理权限请求
-执行操作
+Continue?
+Handle the permission request
+Run the operation
 ```
 
 Examples to reject in review:
 
 ```text
-主agent：主会话会同步关键状态和最终结果。
-协作记录：workflow run work-unit 已完成。
-查看右侧抽屉了解完整细节。
-当前 raw event packet 已写入。
+Lead agent: The main conversation synchronizes key status and the final result.
+Collaboration record: workflow run work-unit completed.
+View the right drawer for full details.
+The current raw event packet has been written.
 Agent finished task successfully.
 ```
 
 Accepted replacements:
 
 ```text
-Ling Agent：可以，先创建 login.html。
-Engineer：正在修改 login.html。
-QA：等待实现完成后验收。
-Ling Agent：login.html 已创建，检查通过。协作队友：Engineer、QA。
-产物 login.html · 变更 1 个文件 · 检查 2 项通过
+Ling Agent: Sure, I will create login.html first.
+Engineer: Editing login.html.
+QA: Waiting to validate after implementation.
+Ling Agent: login.html created; checks passed. Collaborators: Engineer and QA.
+Artifact login.html · 1 file changed · 2 checks passed
 ```
 
 Copy regression rules:
@@ -1586,14 +1587,14 @@ Operation kind icon table:
 
 | Kind | Suggested icon | Example label |
 | --- | --- | --- |
-| `plan` | `ListChecks` | `规划 3 步` |
-| `read` | `FileSearch` | `读取项目结构` |
-| `edit` | `PencilLine` | `修改 login.html` |
-| `run_command` | `Terminal` | `运行 pnpm typecheck` |
-| `search` | `Search` | `搜索相关文件` |
-| `approval` | `ShieldCheck` | `等待审批：运行 pnpm install` |
-| `verify` | `BadgeCheck` | `检查通过` |
-| `handoff` | `Users` | `Engineer 处理中` |
+| `plan` | `ListChecks` | `Plan 3 steps` |
+| `read` | `FileSearch` | `Read project structure` |
+| `edit` | `PencilLine` | `Edit login.html` |
+| `run_command` | `Terminal` | `Run pnpm typecheck` |
+| `search` | `Search` | `Search related files` |
+| `approval` | `ShieldCheck` | `Waiting for approval: run pnpm install` |
+| `verify` | `BadgeCheck` | `Checks passed` |
+| `handoff` | `Users` | `Engineer working` |
 | `watch` | `Activity` | hidden unless it changes next action |
 
 Chevron rules:
@@ -1643,22 +1644,22 @@ Command detail shape:
 File detail shape:
 
 ```text
-  修改 login.html
-  新增 apps/web/src/login.html
+  Edit login.html
+  Add apps/web/src/login.html
 ```
 
 Check detail shape:
 
 ```text
-  检查通过 pnpm typecheck
-  检查失败 pnpm test --filter login
+  Checks passed: pnpm typecheck
+  Checks failed: pnpm test --filter login
 ```
 
 Update behavior:
 
 - `running` mutates the same row text and status icon.
 - Running labels and terminal labels are two states of the same row. Example:
-  `正在连接浏览器` becomes `已连接浏览器`; it must not append a second row.
+  `Connecting to the browser` becomes `Browser connected`; it must not append a second row.
 - New semantic actions append under the same `OperationCell` only when they are new
   user-visible steps.
 - Raw stdout chunks do not append rows. They update bounded command output in expanded
@@ -1717,12 +1718,12 @@ State table:
 
 | Agent status | Default text | Visibility |
 | --- | --- | --- |
-| queued | `{agent} · 等待开始` | visible only if parallel plan was announced |
+| queued | `{agent} · Waiting to start` | visible only if parallel plan was announced |
 | running | `{agent} · {latest action}` | visible and mutable |
-| waiting_for_approval | `{agent} · 等待审批` | visible until resolved |
-| blocked | `{agent} · 阻塞：{reason}` | visible and emphasized |
-| failed | `{agent} · 失败：{summary}` | visible until coordinator handles it |
-| cancelled | `{agent} · 已取消` | visible only if user initiated or affects result |
+| waiting_for_approval | `{agent} · Waiting for approval` | visible until resolved |
+| blocked | `{agent} · Blocked: {reason}` | visible and emphasized |
+| failed | `{agent} · Failed: {summary}` | visible until coordinator handles it |
+| cancelled | `{agent} · Cancelled` | visible only if user initiated or affects result |
 | succeeded | `{agent} · {result summary}` | visible whenever the parent work cell is expanded |
 
 Latest-action update rules:
@@ -1743,10 +1744,10 @@ Latest-action update rules:
 History folding:
 
 ```text
-Engineer · login.html 已创建
-  查看项目结构
-  修改 login.html
-  检查通过
+Engineer · login.html created
+  Inspect the project structure
+  Edit login.html
+  Checks passed
 ```
 
 Lifecycle:
@@ -1754,22 +1755,22 @@ Lifecycle:
 ```text
 running:
 Engineer
-  正在修改 login.html
+  Editing login.html
 
 completed, parent collapsed:
-已处理 2m 18s
+Handled for 2m 18s
 
 completed, parent expanded:
 Engineer
-  查看项目结构
-  修改 login.html
-  运行检查
+  Inspect the project structure
+  Edit login.html
+  Run checks
 ```
 
 Coordinator message projection:
 
 - Start and terminal coordinator messages are semantic display bodies in the default
-  transcript. Generated request text such as `开始 workflow: ... Smoke ID: ...` is not
+  transcript. Generated request text such as `Start workflow: ... Smoke ID: ...` is not
   repeated back to the user.
 - Start copy confirms scope and delegation.
 - Terminal copy reports the result and, when applicable, the teammate names.
@@ -1787,7 +1788,7 @@ History limits:
 Parallel behavior:
 
 - Sort active agents by coordinator-declared order, not event arrival order.
-- If more than 3 agents are active, show the first 3 plus `另有 {n} 个队友处理中`.
+- If more than 3 agents are active, show the first 3 plus `{n} more teammates working`.
 - The floating run popover summarizes the coordinator state, not every agent.
 
 ## Floating Run Popover Micro-Spec
@@ -1859,7 +1860,7 @@ not a conversation drawer, root tab, or second timeline.
 Result detail structure:
 
 ```text
-结果详情
+Result details
   Files / Links
   Diff / Preview
   Checks
@@ -1883,7 +1884,7 @@ Field rules:
 
 Copy rules:
 
-- Detail titles use nouns: `文件变更`, `预览`, `审核`, `审批详情`, `Raw detail`.
+- Detail titles use nouns: `File changes`, `Preview`, `Review`, `Approval details`, `Raw detail`.
 - Internal ids may appear only inside folded raw sections.
 - Detail should not repeat the final result sentence if the main feed already has the
   final summary.
@@ -1917,15 +1918,15 @@ The main feed maps implementation events into stable semantic rows:
 
 | Lower-level input | Operation row | Default copy |
 | --- | --- | --- |
-| workflow compiled | `plan` | `已规划 3 步` |
-| file read / context packet | `read` | `已读取项目上下文` |
-| file write / patch artifact | `edit` | `已修改 README.md` |
-| command start/end | `run_command` | `已运行 pnpm typecheck` |
-| web/search/tool lookup | `search` | `已搜索文档` |
-| approval requested | `approval` | `等待审批` |
-| approval resolved | `approval` | `审批已通过：写入 README.md` |
-| test/check artifact | `verify` | `检查通过：web typecheck` |
-| specialist step started | `handoff` branch row | `Docs 正在审阅` |
+| workflow compiled | `plan` | `3 steps planned` |
+| file read / context packet | `read` | `Project context read` |
+| file write / patch artifact | `edit` | `README.md edited` |
+| command start/end | `run_command` | `pnpm typecheck ran` |
+| web/search/tool lookup | `search` | `Documentation searched` |
+| approval requested | `approval` | `Waiting for approval` |
+| approval resolved | `approval` | `Approval granted: write README.md` |
+| test/check artifact | `verify` | `Checks passed: web typecheck` |
+| specialist step started | `handoff` branch row | `Docs under review` |
 | watcher/monitor event | `watch` | hidden unless it changes next action |
 
 Default row text must be user-readable and short. Raw command strings, stdout, JSON,
@@ -1948,13 +1949,13 @@ Ling should follow the same rule in localized product copy:
 
 | Internal lifecycle | Default transcript copy | Meta/status chip |
 | --- | --- | --- |
-| queued/open | `等待开始：{semantic action}` only when no better action exists | hidden by default |
-| running/claimed | `正在{semantic action}` or the latest action text | hidden by default |
-| waiting_for_approval | `等待审批：{approval/action}` | visible until resolved |
-| blocked | `阻塞：{reason/action}` | visible |
-| failed | `未完成：{reason/action}` | visible |
-| cancelled/superseded | `已停止：{action}` | visible only when it affects outcome |
-| succeeded/skipped | `{semantic action}` or `已完成：{action}` when no action verb exists | hidden by default |
+| queued/open | `Waiting to start: {semantic action}` only when no better action exists | hidden by default |
+| running/claimed | `Running {semantic action}` or the latest action text | hidden by default |
+| waiting_for_approval | `Waiting for approval: {approval/action}` | visible until resolved |
+| blocked | `Blocked: {reason/action}` | visible |
+| failed | `Incomplete: {reason/action}` | visible |
+| cancelled/superseded | `Stopped: {action}` | visible only when it affects outcome |
+| succeeded/skipped | `{semantic action}` or `Completed: {action}` when no action verb exists | hidden by default |
 
 Implementation rules:
 
@@ -2002,9 +2003,9 @@ specific product UI.
 Default branch row:
 
 ```text
-Docs       完成       已审阅 README 文案
-Engineer   运行中     正在修改 API client
-QA         等待       等待实现完成后验收
+Docs       Completed  README copy reviewed
+Engineer   Running    Editing the API client
+QA         Waiting    Waiting to validate after implementation
 ```
 
 Expanded branch detail:
@@ -2156,7 +2157,7 @@ Do not show:
 - a coordinator completed message plus a legacy collaboration completion surface plus a
   raw run terminal row with the same summary;
 - a right drawer button that duplicates an inline evidence disclosure;
-- subagent completion reminders when the branch row already shows `完成`;
+- subagent completion reminders when the branch row already shows `Completed`;
 - blank completed shell/code execution rows.
 
 Keep visible:
@@ -2268,8 +2269,8 @@ Acceptance:
 - multi-agent completion does not add duplicate completion reminders;
 - default feed copy contains no visible `workflow`, `run`, `work-unit`, `packet`,
   `attempt`, `selector`, or `raw event` labels;
-- coordinator fixtures contain no UI-mechanism phrasing such as `主会话会同步状态` or
-  `查看右侧抽屉了解完整细节`;
+- coordinator fixtures contain no UI-mechanism phrasing such as `The main conversation synchronizes status` or
+  `View the right drawer for full details`;
 - conversation detail/preview fixtures do not repeat the coordinator final summary.
 
 ### P7. OperationCell Microstructure

@@ -457,313 +457,313 @@ The preserved main merge is still uncommitted; no new push or main merge here.
 
 <a id="remaining-objectives-and-execution-plan"></a>
 
-### packaged acceptance 剩余目标与执行计划 — 2026-10-23
+### packaged acceptance remaining goals and execution plan — 2026-10-23
 
 
-状态：剩余工作计划，不是验收通过、合并或发布记录。
+Status: Remaining work plan, not acceptance, merge, or release record.
 
-本计划依据当前实现分支、最新真实退出回执和具体 QA 批准整理，取代
-2026-10-19 检查点作为执行顺序的用途。旧记录保留，不再从其历史“未实现”段落重新开工。
+This plan is compiled based on the current implementation branch, the latest real exit receipt and specific QA approval, replacing
+2026-10-19 The use of checkpoints as an execution sequence. Old records are retained and are no longer reopened from "unrealized" sections of their history.
 
-## 1. 唯一基线与已有成果
+## 1. The only baseline and existing results
 
-- 唯一实施树：`ling-e6-continuation/ling-stack`；分支 `codex/e6-safe-continuation`。
-- 资源重建/首次打包基线：`7b648dfd541bde9e8a94bba566ff65b972fe5aa5`；
-  P1 与首轮复制修复已保存为本地 checkpoint `69a7a32a`，不是 push/PR/merge。
-- 此次只读核查未刷新远端；本地记录显示已整合 `main@9014741d`（#578），
-  不能据此宣称当前远端没有更新。最终提交/合并前再核对一次，不在验收中途无条件滚动基线。
-- 前述验收文档、已批准 Office manifest、四个测试夹具已随 checkpoint 保存；
-  当前追加差量为 P2 冷资源 bootstrap/服务 readiness 分层修复与对应记录。
-  宏路径修复已获具体批准并真实打包；原 untracked crash report 保留且不纳入提交。
-- 最新 Core 完整回归 4431/4431、Runner 567/567、Office source closure 1343/1343
-  已有 exit0 证据；Daemon 完整回归 7419 项中 7407 通过、12 既有 skip、零失败/取消，
-  actual exit0，`sourceUnchanged=true`。不要因编写新计划而重跑。
-- 当前输入的合成 SQLite/scheduler 性能已通过原五项门槛；不是 GUI 或真实模型性能证明。
-- 问答/审批恢复、动态委派的预算与持久权威、整树暂停恢复和收尾、T13B 投影/保留/停机
-  已有实现及隔离验证。它们不再列为“从零实现”；仍需当前 packaged 组合证据，
-  也不能把测试中启用的能力说成已对普通生产 Run 全面开启。
-- 原具体 Office QA packet 已由用户批准并通过正式 reader，仅限隔离 arm64/ad-hoc QA。
-  不重复请求同一批准；受审输入改变时仅补受影响差量审阅和新的具体批准。
+- The only implementation tree:`ling-e6-continuation/ling-stack`;branch `codex/e6-safe-continuation`。
+- Resource reconstruction/first packaging baseline:`7b648dfd541bde9e8a94bba566ff65b972fe5aa5`；
+  P1 and the first round of replication repairs have been saved as local checkpoints `69a7a32a`, not push/PR/merge.
+- This read-only verification did not refresh the remote end; the local record shows that it has been integrated `main@9014741d` (#578),
+  It cannot be claimed based on this that there are currently no updates to the remote end. Check again before final submission/merging, and do not unconditionally roll the baseline during acceptance.
+- The aforementioned acceptance documents, approved Office manifest, and four test fixtures have been saved with checkpoint;
+  The current additional difference is P2 cold resource bootstrap/service readiness layered repair and corresponding records.
+  The macro path repair has been specifically approved and actually packaged; the original untracked crash report is retained and will not be included in the submission.
+- The latest Core complete return 4431/4431, Runner 567/567, Office source closure 1343/1343
+  Evidence of exit0 already; Daemon fully returned 7407 passed, 12 existing skips, zero failures/cancellations out of 7419 entries,
+  actual exit0，`sourceUnchanged=true`. Don’t rerun by writing a new plan.
+- Synthetic SQLite/scheduler performance for the current input has passed the original five thresholds; not a GUI or real model performance demonstration.
+- Q&A/Approval Recovery, Dynamic Delegated Budgeting and Persistent Authority, Whole Tree Pause Recovery and Closure, T13B Projection/Retention/Downtime
+  Already implemented and isolated verification. They are no longer listed as "implemented from scratch"; evidence of the current packaged combination is still required,
+  Nor can capabilities enabled in testing be said to be fully enabled for normal production runs.
+- The original specific Office QA packet was user approved and passed official readers, isolated arm64/ad-hoc QA only.
+  Do not request the same approval repeatedly; when the input under review changes, only the affected difference review and new specific approval will be supplemented.
 
-## 2. 五个剩余目标
+## 2. Five remaining goals
 
-### P1 — 可重建的 GStack 打包资源链
+### P1 — Rebuildable GStack packaged resource chain
 
-当前状态：下列构建准备缺口已实现并通过真实重建；P1 通过，不代表 P2–P5 完成。
+Current status: The following build readiness gaps have been implemented and passed for real rebuild; P1 passed, does not mean P2–P5 completed.
 
-工作：
+Work:
 
-1. 固定现有上游版本，获取源码、锁定依赖、模型及浏览器资源；不升级用户全局 GStack。
-2. 复用 managed 构建入口，保留容量预算、单写入者、缓存/临时目录归属、失败清理、
-   不覆盖既有 generation 和完整校验。下载可访问性不代替完整下载及校验回执。
-3. 收口 fresh 构建与已审来源的绑定：原 source manifest pin、旧 resource-stage checksum、
-   固定 ffmpeg 路径都要核对实际来源与可复现性。不能删掉 hash guard、接受任意新 hash，
-   或用全局安装/fixture 冒充已审可执行资源。
-4. 提供清晰的获取→构建→校验→选择步骤；完整 bundle 验证通过后才生成
-   `.ling-stack/build/gstack-desktop-selection.json`，失败不发布半成品选择。
-5. 定向覆盖损坏/缺失、平台错误、构建输入变化、中断及重复执行；完成必要差量独审。
+1. Fix the existing upstream version, obtain source code, lock dependencies, models and browser resources; do not upgrade the user's global GStack.
+2. Reuse managed build entry, retain capacity budget, single writer, cache/temporary directory ownership, failure cleanup,
+   Does not overwrite existing generation and full validation. Download accessibility does not replace a complete download and verification receipt.
+3. Close the fresh build and the binding to the reviewed source: original source manifest pin, old resource-stage checksum,
+   When fixing ffmpeg paths, check the actual source and reproducibility. You cannot delete the hash guard or accept any new hash.
+   Or use global installation/fixture to impersonate audited executable resources.
+4. Provide clear acquisition → build → verification → selection steps; the complete bundle will be generated only after passing the verification
+   `.ling-stack/build/gstack-desktop-selection.json`, failure does not release the semi-finished product selection.
+5. Directed coverage of damage/missing, platform errors, build input changes, interruptions and repeated executions; complete independent review of necessary differences.
 
-存储决策已确定：用户选择显式的 `local-bounded` 受限本地构建目录。原外部卷模式仍为
-默认，不自动降级；本地模式使用独立私有缓存父目录，不改全局安装或普通工作区。
-保留 12GiB logical budget、至少 20GiB 空余、同父目录/target 的跨进程单写入者、
-canonical 路径与目录身份检查、最多两代及中断残留阻断。监督器检查不是 OS 硬配额，
-也不承诺防御不受限的同 UID 进程；发现身份/路径异常时拒绝继续，不主动删除未知内容。
-本地模式已完成定向回归和独立边界审阅；后续新增模块仍需差量审阅。
+Storage decision made: user choice explicit `local-bounded` Restricted local build directory. The original external volume mode remains
+By default, there is no automatic downgrade; local mode uses an independent private cache parent directory and does not change the global installation or normal workspace.
+Reserve 12GiB logical budget, at least 20GiB free, cross-process single writer in same parent directory/target,
+canonical path and directory identity checking, up to two generations, and interrupt residual blocking. Supervisor checks are not OS hard quotas,
+It also does not promise to defend against unrestricted processes with the same UID; it refuses to continue when identity/path abnormalities are found, and does not proactively delete unknown content.
+The local mode has completed directed regression and independent boundary review; subsequent new modules still require differential review.
 
-### P1 当前实际检查点
+### P1 current actual checkpoint
 
-- 独立私有目录：用户缓存目录中的 `ling-gstack-e6-20261023/resources`（本机绝对路径仅保存在本地 QA 记录）。
-- 固定上游 GStack `1.91.101.0@47d639abffa882b8cbb641d7d1dedf08ecada9ec` 源码已获取，
-  3714 文件/57 技能完整验证。旧 source manifest 通过精确字节重建恢复，未更新 reviewed pin；
-  当前 recipe 与恢复产物的区别保存在资源目录 `artifacts/report/source-reconstruction.json`。
-- TestSavant 固定 7 文件、116117227 bytes 已全部下载且 SHA 匹配；不等于 redistribution 批准。
-- 原生依赖已真实构建 exit0，native receipt：
+- Independent private directory: in the user cache directory `ling-gstack-e6-20261023/resources`(Native absolute paths are only saved in local QA records).
+- Fixed upstream GStack `1.91.101.0@47d639abffa882b8cbb641d7d1dedf08ecada9ec` The source code has been obtained,
+  3714 File/57 Skills Complete Verification. Old source manifest restored via byte-accurate reconstruction, reviewed pin not updated;
+  The difference between the current recipe and the restored product is saved in the resource directory `artifacts/report/source-reconstruction.json`。
+- TestSavant fixed 7 files, 116117227 bytes all downloaded and SHA matched; not equal to redistribution approval.
+- The native dependencies have been actually built exit0, native receipt:
   `sha256:9d84d9c113892c6f23ee26de9639928a74c84a286a054424a1cd582a6eaaa921`。
-  使用本机 thin arm64 Node 24.15.0 与 Bun 1.4.4；universal Node 被正确拒绝，未放松 target 校验。
-- Shell AST helper 已真实构建 exit0：
-  `sha256:81aa775f018be99d99d9754e6ef13d73234d39e3946ca491383087f82fd0a03a`；新增 helper 的差量独审已完成。
-- 平台资源首次 exit1 的原因已精确确认：五组 inputs 图全部与旧审阅相同，只有 compiler 不同。
-  已在 lease scratch 获取并核对原 Bun 1.4.2 的完整 SHA，原 native/resource builder 重建
-  真实 exit0（session59206，148829ms），没有更新任何 reviewed pin 或全局 Bun。
-  新 resource stage：`sha256:58dff1d02f2839af8acdb180cdd75ff0bed4576e0ae1a997351aeed76c8bde93`，
+  Using native thin arm64 Node 24.15.0 with Bun 1.4.4; universal Node is correctly rejected and target validation is not relaxed.
+- Shell AST helper has actually built exit0:
+  `sha256:81aa775f018be99d99d9754e6ef13d73234d39e3946ca491383087f82fd0a03a`;The independent review of the newly added helper has been completed.
+- The reason for the platform resource's first exit1 has been precisely confirmed: all five sets of inputs diagrams are the same as the old review, only the compiler is different.
+  The complete SHA of the original Bun 1.4.2 has been obtained and verified in the lease scratch, and the original native/resource builder has been rebuilt
+  True exit0 (session59206, 148829ms), no reviewed pin or global Bun updated.
+  New resource stage:`sha256:58dff1d02f2839af8acdb180cdd75ff0bed4576e0ae1a997351aeed76c8bde93`，
   retained native receipt：`sha256:b6dae2d466f8e995a64dca93579028fb03afc7300a804806334bdd6fae0a0ba7`。
-  当前 root 4134885777 bytes，未超预算；不是 executable/package/GUI 完成证据。
-- assembler 已去除丢失本机目录的硬编码依赖，要求 detached stage SHA；定向测试 3/3。
-  browser composite 和首次 selection 已实现；最终相关9文件组合34/34，无skip，差量独审剩余finding=0。
-- browser首次因隔离HOME缺少gh登录配置实际exit1，失败保留；修为固定公开元数据读取后，
-  session79852真实exit0（192819ms）。固定浏览器版本154.0.8037.97、transport/inventory
-  精确匹配既有pin，三官方archive完整校验，只读挂载正常卸载；root使用4742812128 bytes。
-  executable session76789真实exit0（65488ms），29635文件、1296949186 bytes；完整bundle
+  The current root size is 4134885777 bytes, which is within the budget; it is not evidence of executable/package/GUI completion.
+- assembler has removed hard-coded dependencies missing local directories, requiring detached stage SHA; directed testing 3/3.
+  Browser composite and first selection have been implemented; the final related 9-file combination is 34/34, no skip, and the remaining finding=0 for independent review.
+- For the first time, the browser failed to retain the actual exit1 due to the lack of gh login configuration in the isolation HOME; after the fix was fixed, the public metadata was read.
+  session79852 true exit0 (192819ms). Fixed browser version 154.0.8037.97, transport/inventory
+  Exactly matches the existing pin, complete verification of the three official archives, normal uninstallation of read-only mount; root uses 4742812128 bytes.
+  executable session76789 real exit0 (65488ms), 29635 files, 1296949186 bytes; complete bundle
   manifest SHA`42e8edca5d7f7ba275d462756fc8ab85e1c9638b69f9811994bafb895b034d00`。
-  select-executable session37198真实exit0（9612ms），正式首次selection已发布且reused=false；
-  root使用6425116095 bytes，未超12GiB预算。P1真实闭环，不是fixture或全局安装替代。
-- P1 产物和实现已本地提交保存；没有成功的新 macOS QA 包、GUI 验收、模型评估、推送或合并。
+  select-executable session37198 real exit0 (9612ms), the official first selection has been released and reused=false;
+  Root uses 6425116095 bytes, which does not exceed the 12GiB budget. P1 is a real closed loop, not a fixture or global installation replacement.
+- P1 artifacts and implementations have been submitted locally; there have been no successful new macOS QA packages, GUI acceptances, model evaluations, pushes, or merges.
 
-完成标准：从明确的固定输入重建出真实 bundle；模型/浏览器/manifest/identity 全部匹配；
-选择清单可被正式 Desktop reader 接受，不再依赖那一份已丢失的本机旧 stage。
+Completion criteria: Reconstruct the real bundle from clear fixed input; model/browser/manifest/identity all match;
+The selection list can be accepted by the official Desktop reader, no longer relying on the old and lost native stage.
 
-### P2 — 生成并核验新的隔离 macOS QA 包
+### P2 — Generate and verify new quarantined macOS QA packages
 
-依赖：P1。
+Dependencies: P1.
 
-历史复制故障：P1已通过，原命令的真实打包session55530已exit1；当时日志为
+Historical replication failure: P1 has passed, and the real package session55530 of the original command has exit1; the log at that time was
 `output/e6-20260928/human-qa-package-resource-restored-20261023.log`。
-完整校验在afterPack拒绝：Builder walker漏复制清单内一项`.gitkeep`。根因已复现，
-已从已验证manifest增加精确单文件映射，真实Builder复制回归RED→GREEN；原邻接72/72。
-独审随后发现 Builder 会把字面路径中的 `${…}` 当宏展开。现对所有输出映射的 from/to
-在返回配置前拒绝宏语法；真实 expandMacro 回归在修前五场景全失败，修后邻接78/78、无skip。
-此一项差量已独审并获用户具体批准。后继session36004真实打包exit0，身份与codesign
-均已读回匹配；完整产物指纹见`output/e6-20260928/p2-packaged-identity-readback-20261023.md`。
+Complete verification rejected in afterPack: Builder walker missed an item in the copy list`.gitkeep`. The root cause has reappeared,
+Exact single file mapping has been added from verified manifest, real Builder copy returns RED→GREEN; original adjacency 72/72.
+Independent review later found that Builder will replace the literal path `${…}` When the macro is expanded. Now for all output mapping from/to
+Macro syntax is rejected before returning to the configuration; the real expandMacro regression fails in all five scenarios before repairing, and after repairing, the adjacency is 78/78, and there is no skip.
+This difference has been independently reviewed and specifically approved by the user. Successor session36004 real package exit0, identity and codesign
+All have been read back and matched; the complete product fingerprint can be found in`output/e6-20260928/p2-packaged-identity-readback-20261023.md`。
 
-已修复的冷启动阻碍：正确隔离启动上述旧包后，真实界面显示本地服务20秒启动超时；已保留截图并
-正常退出，未进行会话或模型调用。完整固定资源认证/保留先于listen/FD3，实测原保留34.2s，
-8worker候选保留24.3s；不能只优化或扩大HTTP probe时限就宣布完成。
+Fixed cold start obstruction: After correctly isolating and starting the above old package, the real interface shows that the local service has started timed out in 20 seconds; the screenshot has been retained and
+Exited normally, no session or model calls were made. Complete fixed resource authentication/retention precedes listen/FD3, and the actual retention time is 34.2s.
+8worker candidates are retained for 24.3s; you cannot just optimize or expand the HTTP probe time limit and declare it completed.
 
-冷启动补充契约（实现、差量独审、具体批准及新包真实GUI冷启动复测已完成）：
+Cold start supplementary contract (implementation, differential review, specific approval and new package real GUI cold start retest completed):
 
-1. 普通/开发服务readiness仍为20s；packaged资源准备另有固定60s绝对预算，不由活动续期。
-2. Desktop只从自己spawn的child继承FD4读取单个有界记录，严格核schema/phase/pid并等待EOF。
-   Daemon在完整资源认证/保留后才写`resources_ready`并关闭FD4，之后才启动服务；不信日志、
-   文件、HTTP或模型文本来宣称资源成功。完整资源缺失/损坏仍失败关闭，不切回旧builtins。
-3. FD3引擎权威保留独立校验与PID/endpoint绑定，读取总预算涵盖资源阶段；取消或child终止
-   时立即撤销两个reader，不能因原20s早到而丢失真实权威。排队IO错误必须安全排空到close，
-   不允许Promise虽拒绝但Desktop因未处理error崩溃。
-4. verifier最多8个worker，保留原inventory/path/inode/stat/SHA256守卫；首次错误停止新准入，
-   等已打开句柄全部关闭后拒绝，lazy读取仍重新校验。不是缓存跳过验证。
-5. 资源阶段成功后才开始普通20s readiness；缺失/伪造/错误PID/超时/退出/取消都不产生连接成功。
-   不自动重放任务，不接管未知stale writer；失败QA缓存经精确核验后仅可恢复隔离，不删历史。
-6. 固定Office审核清单显式纳入新协议和Main阶段控制器。独审与新具体用户批准后才重打QA包，
-   不能沿用Builder-copy批准覆盖本轮新源码；正式发布仍禁止。
+1. The readiness of general/development services is still 20s; packaged resource preparation has a fixed absolute budget of 60s, which is not renewed by activities.
+2. Desktop only inherits FD4 from its own spawn child to read a single bounded record, strictly checks schema/phase/pid and waits for EOF.
+   Daemon writes after complete resource authentication/preservation`resources_ready`And close FD4 before starting the service; don’t believe the logs,
+   File, HTTP, or model text to declare the resource successful. Even if complete resources are missing/corrupted, the shutdown still fails and does not switch back to the old builtins.
+3. The FD3 engine authoritatively retains independent verification and is bound to PID/endpoint, and the total budget read covers the resource stage; canceled or terminated by child
+   The two readers will be revoked immediately, and the real authority cannot be lost due to the original arrival 20s early. Queued IO errors must be safely drained to close,
+   The Promise is not allowed, but Desktop crashes due to an unhandled error.
+4. The verifier has a maximum of 8 workers and retains the original inventory/path/inode/stat/SHA256 guard; the first error stops new access.
+   After all open handles are closed and then rejected, the lazy read will still be re-verified. Not cache skipping validation.
+5. Normal 20s readiness starts after the resource phase is successful; missing/forged/wrong PID/timeout/exit/cancel will not result in successful connection.
+   Do not automatically replay tasks, do not take over unknown stale writers; failed QA cache can only be restored to isolation after accurate verification, and the history will not be deleted.
+6. Fixed Office audit checklist to explicitly incorporate new protocols and Main phase controllers. The QA package will be re-printed only after independent review and approval by new specific users.
+   Builder-copy approval cannot be used to cover this round of new source code; official release is still prohibited.
 
-当前完整资源bootstrap（production准备函数、真实App资源、独立cache）实测27.4s退出0，
-仅证明资源路径可在候选预算内完成，不是新包GUI通过。
-最终相关12文件组合1497/1497、零失败/取消/跳过、actual exit0；Core/Daemon/Desktop Main
-编译与diff-check通过。两独立差量审阅均已完成，选定输入未解决finding=0，报告位于
-`output/e6-20260928/p2-cold-preflight-independent-review-20261023.md`和
+The current complete resource bootstrap (production preparation function, real App resources, independent cache) is measured to exit 0 in 27.4s.
+It only proves that the resource path can be completed within the candidate budget, not the new package GUI.
+Final relevant 12-file combination 1497/1497, zero failures/cancels/skips, actual exit0; Core/Daemon/Desktop Main
+Compilation and diff-check passed. Two independent delta reviews have been completed, the selected input has unresolved finding=0, and the report is located
+`output/e6-20260928/p2-cold-preflight-independent-review-20261023.md`and
 `output/e6-20260928/p2-bootstrap-independent-review-20261023.md`。
-用户已批准新具体packet5927e6e5。session92413新包actual exit0，严格codesign和ASAR
-身份校验通过；真实Main36013/Daemon36023隔离启动，资源28168ms、随后服务174ms后就绪，
-内置Cua已看到实际主窗口/初始化页。证据见
+User has approved new specific packet5927e6e5. session92413 new package actual exit0, strict codesign and ASAR
+Identity verification passed; the real Main36013/Daemon36023 started in isolation, the resource was ready after 28168ms, and then the service was ready after 174ms.
+Built-in Cua has seen the actual main window/initialization page. See evidence
 `output/e6-20260928/p2-cold-bootstrap-packaged-readback-20261023.md`。
-P2完成，直接继续P3；不重复既有长套、P1重建或旧CPA调查。此处不代表P3/H09或总目标完成。
+After P2 is completed, continue directly to P3; do not repeat the existing long set, P1 reconstruction or old CPA investigation. This does not represent the completion of P3/H09 or the overall goal.
 
-- 冻结最终输入并检查是否改变既有批准的 closure；未变输入复用原审阅，新增变化单独审阅。
-- 如改变受审输入，展示新具体 packet 请求批准；不重新审阅全部已确认未变内容，
-  不让旧批准自动覆盖新字节。
-- 执行原 `LING_DESKTOP_PACKAGE_HUMAN_QA=1 ... package:mac` 路径；保留真实退出码及日志。
-- 核验包 hash、资源 identity、签名状态、Daemon 与源码对应关系。
-- 使用原独立 QA profile/workspace、端口 17928；启动后读回 PID/argv/目录归属，
-  不 reset/reseed 历史、不动日常客户端数据。
-- GUI 操作首选 Codex 内置 Computer Use；仅遇到明确能力限制时使用备用 `cua-driver`。
+- Freeze the final input and check whether the existing approved closure has been changed; unchanged input is reused for the original review, and new changes are reviewed separately.
+- If the input under review is changed, the new specific packet will be displayed to request approval; all confirmed unchanged content will not be re-reviewed.
+  Don't let old approvals automatically overwrite new bytes.
+- execution original `LING_DESKTOP_PACKAGE_HUMAN_QA=1 ... package:mac` Path; keep the real exit code and log.
+- Verify the relationship between package hash, resource identity, signature status, Daemon and source code.
+- Use the original independent QA profile/workspace and port 17928; read back the PID/argv/ directory ownership after startup.
+  Do not reset/reseed history and do not move daily client data.
+- Codex built-in Computer Use is preferred for GUI operations; only use fallback when clear capacity constraints are encountered `cua-driver`。
 
-完成标准：确实产出并运行同一冻结输入的新 QA 客户端；不是只有编译成功或旧包截图。
+Completion criteria: Do produce and run the new QA client with the same frozen input; not just successful compilation or screenshots of the old package.
 
-### P3 — 当前包的真实行为、UI 与可靠性联合验收
+### P3 — Joint acceptance of the current package’s true behavior, UI, and reliability
 
-依赖：P2。按下列顺序执行，用户可在客户端重开历史检查。
+Dependencies: P2. Follow the following sequence and the user can restart the history check on the client.
 
-| 批次 | 案例 | 核心验收目标 |
+| batch | Case | core acceptance goals |
 | --- | --- | --- |
-| 基础会话与小项目 | N-01/N-02/N-03/P-01/B-01/T-01/V-01/E-01/J-01 | 三种会话共享展示；连续上下文；真实写代码/运行测试/修错；batch 边界；文件增删统计与逐文件 diff 跳转；完整 turn 复制；单一有效结果 |
-| 频道与动态委派 | C-01/C-02/C-03/C-04/F-01 | 至少两个真实 required participants；子 Agent 叙述和工具可追溯；partial 不成功；预算/权限/optional 随父停止；真实结果汇合 |
-| 审批与恢复 | A-01/R-01/R-02/R-03 | Allow once/similar/deny/expiry；问答恢复；真实 retry、SSE 断线、Daemon 重启；工具不重复执行、旧 writer 不越界、未知效果不冒成功 |
-| 长历史与规模 | H-01/H-02 | 三种会话首尾可达、滚动/焦点/折叠稳定；单一 root window；密集 child 数量/延迟实测 |
+| Basic sessions and small projects | N-01/N-02/N-03/P-01/B-01/T-01/V-01/E-01/J-01 | Three types of session sharing display; continuous context; real code writing/running tests/bug fixes; batch boundaries; file addition and deletion statistics and file-by-file diff jumps; complete turn copy; single valid result |
+| Channels and dynamic delegation | C-01/C-02/C-03/C-04/F-01 | At least two real required participants; child Agent narrative and tool traceability; partial unsuccessful; budget/permissions/optional stopped with parent; real results converged |
+| Approval and recovery | A-01/R-01/R-02/R-03 | Allow once/similar/deny/expiry; Q&A recovery; real retry, SSE disconnection, Daemon restart; tools will not be executed repeatedly, old writers will not cross the boundary, and unknown effects will not risk success. |
+| Long history and scale | H-01/H-02 | The three types of sessions are reachable from beginning to end, and scrolling/focus/folding are stable; single root window; dense number of children/latency measured |
 
-- 完整断言仍以 [原验收矩阵 §6.3](../../../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#63-packaged-macos-完整案例清单)
-  为准；K/U/S 和 Office 原生增量不删减，按现有明细补证。
-- H10–H12：在真实授权 workflow 下验证持久预算、权限继承、启动/控制/恢复、
-  required fan-in、optional 停止和真实排空；不从模型“已完成”文本推断终态。
-- T13B：真实客户端路径补证投影重建、recovery/audit pin 和统一停机恢复；GC 默认不删，
-  只在临时隔离数据上验证显式 Host 期限，不对用户历史做清理实验。
-- 已验时长格式、R03 restore/collapse/copy 不无故重做；仅在输入适用且范围匹配时引用旧证据，
-  当前包尚缺的联合行为单独补验，不能直接把整项涂绿。
-- 500-child 若来自合成数据，单列 `simulation=true`，不代替真实 C-01/F-01。
-- 每案关联包身份、执行中/终态截图、semantic state、Thread/Run/Attempt/action lineage、
-  脱敏日志与真实产物；区分 pass/fail/not_run/simulation。
+- The complete assertion still ends with [Original Acceptance Matrix §6.3](../../../design/conversation/plans/conversation-codex-style-transcript-implementation-plan.md#63-packaged-macos-complete-case-list)
+  shall prevail; the native increments of K/U/S and Office will not be deleted and will be supplemented according to the existing details.
+- H10–H12: Verify persistent budget, permission inheritance, launch/control/recovery,
+  required fan-in, optional stopping and true draining; final states are not inferred from model "finished" text.
+- T13B: Real client path verification projection reconstruction, recovery/audit pin and unified shutdown recovery; GC is not deleted by default.
+  Explicit Host expiration is only verified on temporary isolation data, and user history cleaning experiments are not performed.
+- Validated duration format, R03 restore/collapse/copy Do not redo without reason; only reference old evidence if the input is applicable and the range matches,
+  The joint behaviors that are currently missing in the package need to be checked separately, and the entire item cannot be directly colored green.
+- 500-child if from synthetic data, single column `simulation=true`, does not replace real C-01/F-01.
+- Each case is associated with package identity, execution/final state screenshots, semantic state, Thread/Run/Attempt/action lineage,
+  Desensitization logs and real products; distinguish pass/fail/not_run/simulation。
 
-完成标准：20 个基础 case 及必需增量逐项有判定；未触发工具/缺能力明确保留未验，
-不能用 API-only、预置历史或静态截图当真实 Agent 执行。交付客户端内可检查的会话索引。
+Completion standards: 20 basic cases and necessary increments are judged one by one; untriggered tools/lack of capabilities are clearly left untested.
+API-only, preset history or static screenshots cannot be used as real Agent execution. Delivers an inspectable session index within the client.
 
-### P4 — H09 受预算的真实评估闭环
+### P4 — H09 Budget-restricted true evaluation closed loop
 
-可在 P1/P2 准备期间推进 Provider 能力条件；真实 source 和客户端认证依赖 P2/P3。
-此问题不应阻止其它不依赖 H09 pilot 的案例继续验收。
+Provider capability conditions can be advanced during P1/P2 preparation; true source and client authentication rely on P2/P3.
+This issue should not prevent other cases that do not rely on the H09 pilot from proceeding with acceptance.
 
-- 现有 CPA Codex chat route 的硬输出上限缺口已核查并落文档，不重复调查同一源码。
-- 在已授权服务中选择有可证明硬输出 cap 的 Provider/model/API 路径；若必须修改 CPA、
-  切换未授权 Provider 或凭据，另取对应授权，不自行改共享代理。
-- 通过同一隔离 QA workspace 的真实 Host 执行建立 source；不把原 synthetic Run 改成真实。
-- 冻结脱敏的案例/基线/候选产物，沿现有单次任务与计费路径执行 pilot。
-- 沿用每批最多 3 次、24 小时最多 12 次、并发 1、retry 0；未知用量/结果停止，
-  不虚构零费用、硬输出 cap 或退款。
-- 真实人工提交、纠正、撤回、审计读回由用户本人完成系统认证；自动点击不是本人认证。
-- 可信报告不直接变成已校准的自动 promotion；未满足门槛不擅自启用 enforcement。
+- The hard output upper limit gap of the existing CPA Codex chat route has been verified and documented, and the same source code will not be investigated repeatedly.
+- Select the Provider/model/API path with provable hard output cap in the authorized service; if the CPA must be modified,
+  Switch the unauthorized provider or credentials and obtain the corresponding authorization. Do not change the shared proxy yourself.
+- Execute the creation source through the real Host of the same isolated QA workspace; do not change the original synthetic Run to real.
+- Freeze the desensitized cases/baselines/candidate products and execute the pilot along the existing single task and billing path.
+- Continue to use maximum 3 times per batch, maximum 12 times in 24 hours, concurrency 1, retry 0; unknown usage/result stop,
+  No fictitious zero fees, hard output caps, or refunds.
+- Real manual submission, correction, withdrawal, and audit readback require system authentication by the user himself; automatic clicks are not personal authentication.
+- Trusted reports do not directly become calibrated automatic promotion; enforcement is not enabled without authorization if the threshold is not met.
 
-完成标准：真实来源、受限模型调用、预算/用量回执、用户认证与纠正/撤回历史完整闭环。
+Completion criteria: true source, restricted model call, budget/usage receipt, complete closed loop of user authentication and correction/withdrawal history.
 
-### P5 — 修复验收新发现并交付可合并结果
+### P5 — Repair, accept new findings and deliver mergeable results
 
-依赖：P3/P4；发现失败即进入修复，不必等所有案例跑完。
+Dependency: P3/P4; if failure is found, repair will begin without waiting for all cases to be completed.
 
-- 对真实失败先保留证据、定位根因，补最小完整链路与回归；不靠改文案/压制错误过关。
-- 只重跑受影响验证；仅在共享基础或冻结输入变化确实使旧全套失效时重跑相应全套。
-- 受审输入变化后补差量独审/具体批准，并在新包复测受影响场景；旧失败不覆盖。
-- 汇总“需求→实现→自动验证→真实案例→遗留项”；明确代码已提交、PR、已合并和发布的区别。
-- 完成最终差异核对、文档/public/license/security 等适用本地检查；按届时授权提交、推送、
-  更新或创建 PR、合并后核验远端 main。不得把主 CI 停用说成 CI 通过。
+- For real failures, first retain evidence, locate the root cause, and supplement the minimum complete link and regression; do not rely on copywriting/suppression of errors to pass.
+- Only rerun affected validations; only rerun the corresponding full set if the shared base or freeze input changes actually invalidated the old full set.
+- After the input changes are reviewed, the differences will be reviewed/specifically approved, and the affected scenarios will be retested in the new package; old failures will not be covered.
+- Summarize "Requirements→Implementation→Automatic Verification→Real Cases→Legacy Items"; clarify the difference between code submitted, PR, merged and released.
+- Complete final difference verification, document/public/license/security and other applicable local checks; submit, push,
+  Update or create PR, verify remote main after merging. Do not refer to primary CI deactivation as CI passing.
 
-完成标准：当前范围的必需项无未解释的 fail/not_run；用户能检查真实 App 案例及产物，
-代码和证据已安全保存；若仍有外部阻碍，具名列出，不能宣称总目标完成。
+Completion criteria: No unexplained fail/not for required items in the current scope_run; users can check real App cases and products,
+The code and evidence have been safely stored; if there are still external obstacles, name them and cannot claim that the overall goal has been achieved.
 
-## 3. 顺序、边界与不再重复的工作
+## 3. Sequence, boundaries and non-repetitive work
 
-主线：P1 → P2 → P3 → P5；P4 的 capability 准备可穿插，最终与 P3 一起进入 P5。
+Main line: P1 → P2 → P3 → P5; P4’s capability preparation can be interspersed, and finally enters P5 together with P3.
 
-不变边界：Windows、全局 GStack 升级、主 CI 启用、正式签名/公证发布不在这轮。
-GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于发布批准。
-没有确定的新根因不重复 Codex 源码查询、已通过测试、原全量独审、时长格式或历史复制验证。
+Immutable boundaries: Windows, global GStack upgrades, master CI enablement, and officially signed/notarized releases are not included in this round.
+GStack fixed version resource reconstruction does not equal a global upgrade; macOS QA approval does not equal release approval.
+There is no confirmed new root cause that does not duplicate the Codex source code query, has passed the test, the original full volume independent review, duration format or historical copy verification.
 
-本计划不生成新 Goal、不自动提交/合并代码，也不表示上述 P1–P5 已执行完成。
+This plan does not generate new goals, automatically submit/merge code, nor does it mean that the above P1–P5 have been executed.
 
-### packaged acceptance 本地 WIP 保存点（更新至 2026-10-06）
+### packaged acceptance local WIP savepoint (updated to 2026-10-06)
 
 
-此提交是用户要求的**代码防丢保存点**，不是可发布版本，不代表整个目标通过。
+This submission was requested by a user**Code loss prevention save point**, is not a releasable version and does not mean that the entire goal is passed.
 
-## 当前合并与验收边界（2026-10-06）
+## Current merge and acceptance boundaries (2026-10-06)
 
-用户已授权处理 PR、整合代码并继续原目标；以下旧 checkpoint 中的“不合并”仅描述当时的保存请求，不覆盖本次授权。所有旧提交、已有实现和历史 WIP 保留，不重写分支历史。
+The user has been authorized to process the PR, integrate the code and continue with the original goal; "Do not merge" in the following old checkpoint only describes the save request at that time and does not cover this authorization. All old commits, existing implementations and historical WIP are retained, branch history is not rewritten.
 
-- 已正常合入 main 的 PR：#501 (`c4ebdc90`)、#508 (`56d8d347`)、#510 (`753848ee`)、#505 (`474421c4`)。已核实际 merge commit 和远端 main；没有客户端发布或 packaged GUI 验收。
-- packaged acceptance 从已保存的 `4e0c24bc` 整合 main `474421c4`。模型发现保留 packaged acceptance `fetchProvider`/dispatcher 和 main 的分页、共享 10 秒 deadline；55 个 catalog 保留双方文案，只有两个同名新标签沿用 main 的翻译措辞。保留 packaged acceptance sidebar/titlebar selectors、workspace capability mock 和 main 新增模型发现场景，不整文件覆盖。
-- 新合并输入的 14-package build:ci、Web TypeScript/Vite build 实际 exit 0；provider/HTTP 定向回归 44/44、Web selector/payload/workflow 11/11、55 语言 6608 个键审计均通过。公共扫描 4252 文件、Markdown 289 文件通过。Playwright 仅完成 27 个测试的 discovery，不是 UI 或 packaged GUI 通过。
-- macOS source-placement 测试夹具新增精确 dyld observer：仅固定路径、自己产生的负虚拟 FD 和 exact sentinel 摘要；其他 FS/hash 原样转发。生产 reviewed hash、OS/platform、native guard 未变。原两文件 12/12，强制宿主 profile 未审核场景由旧夹具 2 红 / 2 绿变为 12/12；边界 8/8。此模拟不提供物理 OS/profile/FD/kernel/descendant 证据。邻域 84/86 的 Git borrowed-actor 子测试及父级在关闭新 observer 的基线同栈失败，未隐藏。
-- 旧 packaged acceptance CI `37427829699` 对应 `e9a6389c`，不是本次候选：构建、类型、Web/unit、公共检查和真实 macOS helper/Seatbelt通过；Linux 合同、Daemon shards 1/2/3 失败。Linux HTTP 夹具 decision action 已在 `4e0c24bc` 修正，仍待实际新 Linux lane。其他 source/bootstrap 夹具、审批恢复和 Office 真实 SDK 写入失败须分别收口，不把定向通过拼成完整 CI 全绿。
-- #502 已请求同步最新 main，仍需 fresh CI 和另一维护者正常审批；#503 含旧行为回退/冲突，保留而不硬合；#509 的 EPL-2.0 许可、OfficeParserAST.toText 和大版本迁移仍阻塞。#507 仍 Draft，缺完整 fresh CI、组合 review 和正常维护者审批，不绕过保护规则。
+- PR that has been merged into main normally: #501 (`c4ebdc90`)、#508 (`56d8d347`)、#510 (`753848ee`)、#505 (`474421c4`). Actual merge commit and remote main checked; no client release or packaged GUI acceptance.
+- packaged acceptance from saved `4e0c24bc` Integrate main `474421c4`. Model discovery retains packaged acceptance `fetchProvider`The paging and sharing of /dispatcher and main have a 10-second deadline; 55 catalogs retain the copywriting of both parties, and only two new tags with the same name follow the translated wording of main. Retain packaged acceptance sidebar/titlebar selectors, workspace capability mock and main. Add new model discovery scenarios without full file coverage.
+- Newly merged input 14-package build:ci, Web TypeScript/Vite build actual exit 0; provider/HTTP directed regression 44/44, Web selector/payload/workflow 11/11, 55 languages 6608 key audits all passed. Public scan 4252 files, Markdown 289 files passed. Playwright only completed 27 tests for discovery, not UI or packaged GUI passes.
+- macOS source-placement test fixture adds exact dyld observer: only fixed paths, self-generated negative virtual FDs, and exact sentinel digests; other FS/hash forwarded unchanged. Production reviewed hash, OS/platform, native guard remain unchanged. The original two files are 12/12, and the forced host profile unaudited scene has changed from the old fixture 2 red / 2 green to 12/12; the boundary is 8/8. This simulation provides no physical OS/profile/FD/kernel/descendant evidence. The Git borrowed-actor child test and parent of neighborhood 84/86 failed to close the new observer's baseline stack and were not hidden.
+- old packaged acceptance CI `37427829699` correspond `e9a6389c`, not a candidate this time: build, type, Web/unit, public inspection and real macOS helper/Seatbelt passed; Linux contract, Daemon shards 1/2/3 failed. Linux HTTP fixture decision action is here `4e0c24bc` Fix, still pending actual new Linux lane. Other source/bootstrap fixtures, approval recovery, and Office real SDK write failures must be closed separately, and the directional pass will not be combined into a complete CI full green.
+- #502 has requested synchronization of the latest main, which still requires normal approval by fresh CI and another maintainer; #503 contains old behavior rollbacks/conflicts, which are retained without hardening; #509's EPL-2.0 license, OfficeParserAST.toText and large version migration are still blocked. #507 is still Draft, lacking complete fresh CI, combined review and normal maintainer approval, and does not bypass protection rules.
 
-公开 U gate、受控进程保护边界和 contract gate/implementation stages/U/T/Harness 总目标不变。Full Access / 其他不受限同 UID 程序不承诺隔离，raw transport 不是授权。继续原 inventory/scope/canonical/Office route、live/restart/问答/ACK/recovery/API/UI 与 fresh packaged macOS 验收；已完成时长、R03 和旧切片不重复。
+The overall goal of exposing U gate, controlled process protection boundaries and contract gate/implementation stages/U/T/Harness remains unchanged. Full Access / other unrestricted UID programs do not promise isolation, and raw transport is not authorized. Continue the original inventory/scope/canonical/Office route, live/restart/Q&A/ACK/recovery/API/UI and fresh packaged macOS acceptance; the completed duration, R03 and old slices are not repeated.
 
-## 本次 checkpoint 增量（2026-10-05；Office pair 验真与 rollback 隔离）
+## This checkpoint increment (2026-10-05; Office pair verification and rollback isolation)
 
-用户重新要求向既有 Draft PR #507 保存一次。上一保存点 `970f8de8c03ad8da2f401463968e272fba860bbf` 及历史完整保留；仅追加本轮 10 个源码/测试文件和本记录，不合并、不升版本、不改根 checkout、真实数据库或其他工作区。
+User is asked to re-save to existing Draft PR #507. last save point `970f8de8c03ad8da2f401463968e272fba860bbf` And the history is completely retained; only the 10 source code/test files of this round and this record will be appended, without merging, version upgrade, root checkout, real database or other workspaces.
 
-- generic launch/continue 对 Office 两种证据显式拒绝，物理效果只能进入原 pair 的 typed roster；有效反例 RED 0/10 → GREEN 10/10。
-- public consumer 验证完整 committed pair、对端精确持久行、相同 settledAt、kind/signature、parent digest 与 required children/grandchildren。settlement 使用独立 candidate 入口，在同一事务写完 producer/parent 后才验两边；不提前公开单边 safe，不新增递归回环。consumer 完整文件 67/67。
-- owned transaction 的 ROLLBACK 失败关闭共享 DatabaseSync，令旧 Statement/其他引用一并失效。BEGIN 失败不接管 caller 事务；精确 no-active 错误必须经捕获的原 native executor 确认，不能仅相信 wrapped error。close 抛错时保留原 close 后备和所有错误。最终 isolation 22/22，含精确伪 no-active 反例。
-- migration150/147/149 矩阵 195/195；只修 JOIN view 夹具，不改迁移产品源码。Core/Daemon 构建实际 exit 0。最终 Daemon full 2872/2872、exit 0；保存前重新核验其 1292 项 consumed source 和 1585 项 dist 指纹全部一致，唯一后改的 facts 测试不被 Daemon 引用。
-- Core 首次 full 1890/1896、exit 1：6 项旧错误码断言被更早的 pair gate 拒绝。测试已按精确新边界更新，保留零副作用与旧 hash 校验，并新增 fresh unbound pair 反例；最终 facts 文件 160/160、exit 0。**修改后的 Core full 尚未复跑，不称完整 Core 全绿。**
-- 真实 Office no-start 反例仍为 0/1、exit 1：callback/native/effect/resource 全零且 pair 原行未变，但现有 settlement 抛 `host_office_local_launch_unknown`，留下 blocker。必须补原票 closed/noStart、独立 receipt 与原子 known_no_start，不把 failed terminal 改 safe。creator-bound directory receipt、固定 production route、live/restart/answer recovery 和 fresh packaged macOS 联验仍待完成。
+- generic launch/continue explicitly rejects both Office evidence, and physical effects can only enter the typed roster of the original pair; valid counterexample RED 0/10 → GREEN 10/10.
+- The public consumer verifies the complete committed pair, the exact persistent row of the peer, the same settledAt, kind/signature, parent digest and required children/grandchildren. Settlement uses an independent candidate entrance, and checks both sides after the producer/parent is written in the same transaction; it does not expose unilateral safe in advance, and does not add recursive loopbacks. consumer full file 67/67.
+- The ROLLBACK of the owned transaction failed to close the shared DatabaseSync, invalidating the old Statement/other references. BEGIN failure does not take over the caller transaction; precise no-active errors must be confirmed by the original native executor that was caught, and wrapped errors cannot be trusted alone. When close throws an error, the original close fallback and all errors are retained. Final isolation 22/22, with exact pseudo-no-active counterexample.
+- migration150/147/149 matrix 195/195; only the JOIN view fixture is repaired, and the source code of the migrated product is not changed. Core/Daemon build actual exit 0. In the end, the Daemon was full 2872/2872 and exit 0; before saving, the 1292 consumed source and 1585 dist fingerprints were re-checked and all were consistent. The only fact test that was later changed was not referenced by the Daemon.
+- Core first full 1890/1896, exit 1: 6 old error code assertions were rejected by the earlier pair gate. The test has been updated to the exact new boundary, retaining zero side effects and old hash verification, and adding a fresh unbound pair counterexample; final facts file 160/160, exit 0.**The modified Core full has not yet been re-run and is not called a complete Core full green.**
+- The real Office no-start counterexample is still 0/1, exit 1: callback/native/effect/resource is all zero and the original line of pair is unchanged, but the existing settlement is thrown `host_office_local_launch_unknown`, leaving the blocker behind. The original ticket must be replaced closed/noStart, independent receipt and atomic known_no_start, do not change failed terminal to safe. Creator-bound directory receipt, fixed production route, live/restart/answer recovery and fresh packaged macOS validation are still to be completed.
 
-本次仅防丢 WIP；公开 U gate 继续关闭，完整 contract gate/implementation stages、U/T、Harness 目标 active。忽略的 output、日志、截图、安装包、QA 数据库或密钥不上传；branch/PR HEAD 读回后才确认远端保存。
+This time only WIP is prevented from being lost; the public U gate continues to be closed, and the complete contract gate/implementation stages, U/T, and Harness targets are active. Ignored output, logs, screenshots, installation packages, QA databases or keys are not uploaded; remote saving is confirmed after branch/PR HEAD is read back.
 
-## 前次 checkpoint 增量（2026-10-05；Office journal pair 未验证 WIP）
+## Last checkpoint increment (2026-10-05; Office journal pair has not verified WIP)
 
-用户要求再向既有 Draft PR #507 保存一次。上一远端保存点 `50a61fbe491bc1bc9f213618f84a3136cf9c073b` 及全部历史保留；本次仅追加 Office journal pair 源码、测试和本记录，不合并、不升版本、不改根 checkout 或真实数据库。
+The user requested another save to the existing Draft PR #507. Previous remote savepoint `50a61fbe491bc1bc9f213618f84a3136cf9c073b` And all history is retained; this time, only the Office journal pair source code, tests and this record will be added. No merging, version upgrade, root checkout or real database modification will be done.
 
-- migration150、两种 Office evidence/settlement、原票 pair gate、同事务 producer/parent settlement、RunStore/SQLite facade 和 Tracker 接线已写入；新 consumer/迁移/真实 SDK pair 故障回归源码一并保存。
-- 所有并行作者已冻结。当前源码与测试尚未统一构建或运行，不能称为 GREEN、safe receipt 验收完成或可合并候选。五个新增 `.mjs` 文件仅 Node 22.22.1 语法检查通过；本次 `git diff --check` 通过。旧测试结果不证明本增量。
-- 待修：generic `launchHostOperation` / `continueHostOperationEffect` 仍可绕过 Office effect roster/封口；consumer 的公开整 pair 状态/settlement 验真未补齐；通用事务 ROLLBACK 失败后隔离连接待处理。保留这些已知风险，不为备份隐藏或宣称解决。
-- Office `known_no_start` 的独立零效果证明仍待实现，缺证明时 consumer 拒绝安全完成；creator-bound directory receipt、固定 production route、live/restart/answer recovery、fresh packaged macOS 和最终联合门禁仍待完成。
+- Migration150, two types of Office evidence/settlement, original ticket pair gate, same transaction producer/parent settlement, RunStore/SQLite facade and Tracker wiring have been written; the new consumer/migration/real SDK pair fault regression source code is also saved.
+- All concurrent authors have been frozen. The current source code and tests have not been built or run uniformly, and cannot be called GREEN, safe receipt acceptance completed or merge candidates. five new `.mjs` The file only passed the syntax check of Node 22.22.1; this time `git diff --check` pass. Old test results do not justify this increment.
+- To be repaired: generic `launchHostOperation` / `continueHostOperationEffect` The Office effect roster/sealing can still be bypassed; the consumer's public pair status/settlement verification is not completed; the isolation connection is pending after the general transaction ROLLBACK fails. These known risks remain and are not hidden or claimed to be addressed by backups.
+- Office `known_no_start` Independent zero-effect proofs are still to be implemented, and the consumer refuses to safely complete in the absence of proofs; creator-bound directory receipt, fixed production route, live/restart/answer recovery, fresh packaged macOS, and finally federated access control are still to be completed.
 
-仅保存防丢 WIP，公开 U gate 继续关闭，完整 contract gate/implementation stages、U/T、Harness 目标保持 active。不上传忽略的 output、日志、截图、安装包、QA 数据库或密钥。
+Only the anti-lost WIP is saved, the public U gate continues to be closed, and the complete contract gate/implementation stages, U/T, and Harness targets remain active. Do not upload ignored output, logs, screenshots, installation packages, QA databases or keys.
 
-## 前次 checkpoint 增量（2026-10-05；terminal 时间夹具修复）
+## Last checkpoint increment (2026-10-05; terminal time fixture repair)
 
-用户再次要求向现有 Draft PR #507 推送保存。上一保存点 `46b3f458157728ce71a89fe61a1c118bafa7c108` 及全部先前历史保留；仅追加测试修复和本记录，不合并 main、不升版本、不改根 checkout、真实数据库或同事 WIP。
+The user again requested a push save to existing Draft PR #507. last save point `46b3f458157728ce71a89fe61a1c118bafa7c108` And all previous history is retained; only test fixes and this record are appended, and main, version upgrade, root checkout, real database or colleague WIP are not merged.
 
-- 上一 Core 329/330 的唯一失败已定位为测试夹具时间顺序错误：延迟 target read 的 close 后，后续 temporary 观察仍可能晚于人为设置的 terminal completedAt。严格 `boundedTime` 拒绝是正确行为，不是生产 parser 漏洞。
-- 仅将 closeAt 改为原 manifest 完成时间之后，并同步后续固定 writer 成员观察的时间；生产校验与两条原断言保留，没有删除、跳过或放宽测试。
-- 同一递增 Date preload 下，修复前定向 **0/1、exit 1**；修复后定向 **1/1、exit 0**，整个 terminal 文件 **77/77、exit 0**，fail/cancel/skip/todo 均为 0。原 RED/GREEN 日志分别为 `U-office-terminal-timing-incrementing-red-20261005.log`、`U-office-terminal-timing-incrementing-green-20261005.log`、`U-office-terminal-timing-full-green-20261005.log`，保留在忽略的 `output/e6-20260928/`，不上传。
-- 这是测试夹具修复及本地 Core 验证，不代表当前 Core 全套、safe settlement、迁移 150、daemon restart 或 packaged GUI 已验收。原 32 项输入清单中的 terminal 测试已改变，不再宣称原整份清单全匹配。
-- 下一实施片为 role-specific evidence/settlement、闭合 schema 与原 parent/producer 原子 safe/fan-in。迁移 150 在本保存前尚未落盘，不包含在此提交内；creator-bound directory receipt、固定 production route、live/restart/answer recovery 及 fresh packaged macOS 联验仍待完成。
+- The only failure of the previous Core 329/330 has been located as a test fixture chronological error: after delaying the close of the target read, subsequent temporary observations may still be later than the artificially set terminal completedAt. strict `boundedTime` Rejection is correct behavior and is not a production parser vulnerability.
+- Only change closeAt to after the completion time of the original manifest, and synchronize the time observed by subsequent fixed writer members; production verification and the two original assertions are retained, and no tests are deleted, skipped or relaxed.
+- Under the same increment Date preload, fix the pre-direction **0/1、exit 1**; Orientation after repair **1/1、exit 0**, the entire terminal file **77/77、exit 0**, fail/cancel/skip/todo are all 0. The original RED/GREEN logs are `U-office-terminal-timing-incrementing-red-20261005.log`、`U-office-terminal-timing-incrementing-green-20261005.log`、`U-office-terminal-timing-full-green-20261005.log`, retained in the ignored `output/e6-20260928/`, not uploaded.
+- This is a test fixture repair and local Core verification. It does not mean that the current Core full set, safe settlement, migration 150, daemon restart or packaged GUI have been accepted. The terminal test on the original 32-item input list has been changed and no longer claims a full match for the entire original list.
+- The next piece of implementation is role-specific evidence/settlement, closure schema and original parent/producer atom safe/fan-in. Migration 150 has not yet been deployed before this save and is not included in this submission; creator-bound directory receipt, fixed production route, live/restart/answer recovery and fresh packaged macOS verification are still to be completed.
 
-公开 U gate 仍关闭，contract gate/implementation stages、U/T、Harness 完整目标仍 active。远端保存完成以正常 push 终态及 branch/PR HEAD 独立读回为准；保存不等于合并或正式交付。
+The public U gate is still closed, and the contract gate/implementation stages, U/T, and Harness complete targets are still active. The completion of remote saving is subject to the normal push final state and independent readback of branch/PR HEAD; saving does not equal merging or formal delivery.
 
-## 前次 checkpoint 增量（2026-10-05；Office terminal manifest 与历史 replay WIP）
+## Last checkpoint increment (2026-10-05; Office terminal manifest and history replay WIP)
 
-用户要求将当前进展追加保存到既有 Draft PR #507。上一远端保存点 `47b0c332baf70416bef54f6b9cea4308c2f49ba6` 保留；本次仅保存源码、测试和本记录，不合并 main、不改版本、不重写历史。**这是包含已知失败的 WIP 备份，不是发布或可合并候选。**
+User requested to append current progress to existing Draft PR #507. Previous remote savepoint `47b0c332baf70416bef54f6b9cea4308c2f49ba6` Reserved; this time only the source code, tests and this record will be saved. Main will not be merged, versions will not be changed, and history will not be rewritten.**This is a WIP backup that contains known failures and is not a release or merge candidate.**
 
-- 新增严格 terminal manifest 类型、完整 effects/member/resource/readRef/workspace 事实校验，以及 `sealHostOfficeLocalTerminal` / `getHostOfficeLocalTerminal` 接口。原 ticket 与原 parent/producer pair 才能封口；有效 claim 在写入前锁存，rollback 或 COMMIT 返回丢失后不重新开放 effects，只允许原票相同 claim 重试。
-- Daemon 从原 execution owner 与 SQLite effects 全集生成独立 terminal artifact，不用 writer 文本作为安全证据。最终 root 独立检查原 dev/inode、目录与非 symlink；同 hash 外部文件节点替换不能返回成功。物理 `published` 与 `terminalSealConfirmed` 分轴保留，不篡改真实发布事实。
-- 新增纯 Core `verifyOfficeLocalReplay`，只消费 sealed 历史、不读取当前磁盘、不重新打开 FD。覆盖实际短写、offset、fsync/close、recovery/temporary/publication、原节点身份、完整只读资源及最终成员顺序。它返回验证数据，不颁发 capability 或 journal safe settlement；失败、unknown、Host unconfirmed 仍拒绝安全完成。
-- 真实 SDK/create/short-write/overwrite 测试在最终 target 被改写并删除、SQLite 重新打开后验证历史；这不是 daemon restart recovery 或 packaged GUI 验收。initial-absent directory 的 creator-bound receipt 尚未实现，不能永久删去该功能或凭 post-mkdir lstat 授权 cleanup/safe。
-- 已收取冻结输入的两个最终测试进程：Core terminal/replay/facts **329/330、exit 1**；Daemon writer/resources/snapshot/open-resource-clock/Tracker **104/104、exit 0**。32 项 source/test/dist 输入再次 `shasum -c` 全部一致，结果不能标成全绿。
-- 唯一已知 Core 失败为 `host-office-local-terminal.test.mjs` 的 “Office final member content observation precedes close; readRef completion need not equal member observation”，抛出 `host_office_local_evidence_invalid`。原因尚未确认；原失败测试和日志保留，本次不删除、跳过或放宽断言来制造通过。
-- 本次保存前 Core、Daemon TypeScript `--noEmit` 均实际 exit 0；迁移 149 的既有实现不在本增量内。详细本地日志为 `U-office-terminal-replay-core-final-20261005.log`、`U-office-terminal-replay-daemon-final-20261005.log`，输入清单为 `U-office-terminal-replay-inputs-20261005.sha256`，均在忽略的 `output/e6-20260928/` 内，不上传。
+- Added strict terminal manifest type, full effects/member/resource/readRef/workspace fact checking, and `sealHostOfficeLocalTerminal` / `getHostOfficeLocalTerminal` interface. Only the original ticket and the original parent/producer pair can be sealed; valid claims are latched before writing, and the effects will not be reopened after the rollback or COMMIT return is lost. Only claims with the same original ticket are allowed to retry.
+- The daemon generates a standalone terminal artifact from the original execution owner and the full set of SQLite effects, without using writer text as security evidence. Finally, root independently checks the original dev/inode, directory and non-symlink; the same hash external file node replacement cannot return success. physics `published` and `terminalSealConfirmed` The separate axes are retained and the actual published facts are not tampered with.
+- Add pure Core `verifyOfficeLocalReplay`, only consumes sealed history, does not read the current disk, and does not reopen FD. Covers the actual short write, offset, fsync/close, recovery/temporary/publication, original node identity, complete read-only resources and final member order. It returns verification data, does not issue a capability or journal safe settlement; fails, unknown, Host unconfirmed still refuses safe completion.
+- Real SDK/create/short-write/overwrite tests verify history after the final target is overwritten and deleted, and SQLite is reopened; this is not daemon restart recovery or packaged GUI acceptance. The creator-bound receipt of initial-absent directory has not yet been implemented, and this function cannot be permanently deleted or authorized with post-mkdir lstat cleanup/safe.
+- Two final test processes that received frozen input: Core terminal/replay/facts **329/330、exit 1**；Daemon writer/resources/snapshot/open-resource-clock/Tracker **104/104、exit 0**. 32 items source/test/dist input again `shasum -c` If they are all consistent, the result cannot be marked all green.
+- The only known Core failure is `host-office-local-terminal.test.mjs` "Office final member content observation precedes close; readRef completion need not equal member observation", throws `host_office_local_evidence_invalid`. The reason has not yet been confirmed; the original failed test and logs are retained, and assertions will not be deleted, skipped or relaxed this time to create a pass.
+- Before this save Core, Daemon TypeScript `--noEmit` Both actually exit 0; migrating the existing implementation of 149 is not included in this increment. The detailed local log is `U-office-terminal-replay-core-final-20261005.log`、`U-office-terminal-replay-daemon-final-20261005.log`, the input list is `U-office-terminal-replay-inputs-20261005.sha256`, are all ignored `output/e6-20260928/` within, not uploaded.
 
-**下一实际入口：** 先解决并验证上述 Core 失败 → role-specific Office evidence/settlement、新闭合 schema 与 typed journal consumer → 原 parent/producer 同 `BEGIN IMMEDIATE` safe/fan-in → creator-bound directory receipt → 固定 production Office route → live executor、retained restart、answer continuation/ACK/delivery/recovery/API/UI → fresh packaged macOS Computer Use 联验、最终全套源码门禁与正式 combined review/CI/merge。
+**Next actual entrance:** First solve and verify the above Core failure → role-specific Office evidence/settlement, the new closed schema is the same as the typed journal consumer → original parent/producer `BEGIN IMMEDIATE` safe/fan-in → creator-bound directory receipt → fixed production Office route → live executor, retained restart, answer continuation/ACK/delivery/recovery/API/UI → fresh packaged macOS Computer Use joint review, final full set of source code access control and official combined review/CI/merge.
 
-公开 U gate 仍关闭；contract gate/implementation stages、U/T、Harness 完整目标仍 active。本次不修改根 checkout、同事 WIP、真实数据库或历史，不上传密钥、安装包、截图或忽略的 output；保留本分支所有先前保存点。远端保存成功需推送后的 branch 与 PR HEAD 独立读回，不能仅凭本地提交声称完成。
+The public U gate is still closed; the contract gate/implementation stages, U/T, and Harness complete targets are still active. The root checkout, colleague WIP, real database or history will not be modified this time, and keys, installation packages, screenshots or ignored output will not be uploaded; all previous save points of this branch will be retained. Successful remote saving requires independent reading of the pushed branch and PR HEAD, which cannot be accomplished solely by local submission.
 
-## 前次 checkpoint 增量（2026-10-04；原始身份、资源与 terminal migration149）
+## Last checkpoint increment (2026-10-04; original identity, resources and terminal migration149)
 
-提交推送前的远端保存点为 `c46084ef6f6884f6b37746c2ca705e35db4a0ec3`；用户授权将本节增量追加保存到现有 Draft PR #507。仅正常快进，不合并 main、不改版本、不重写历史，保留所有已有保存点。
+The remote save point before submitting the push is `c46084ef6f6884f6b37746c2ca705e35db4a0ec3`;User authorizes incremental append saving of this section to existing Draft PR #507. Only normal fast forwarding, no main merge, no version change, no history rewriting, and all existing save points are retained.
 
-- 所有 refresh/final read FD 在首次 fstat 前进入原 execution owner；read 有独立 lifetime/readId 与 close 返回事实，不伪造 Host effect，也不进入 effect cleanup。未知 close 不重试、不 fstat，最终观察失败不得返回 `published`。
-- Prepared seal 必填捕获的 `workspaceIdentity`，ledger 不采纳后来替换的 root。原 write open 的首次 FD identity/time 通过 `openResource` 进入不可变 effect observation；首次 fstat 失败只保留实际 native 返回，后续 cleanup 不回填原 seal。
-- 三个真实墙钟回拨反例已经修复：读 open 后、读 finally close 前，以及原 write FD 首次身份采样。只让 Host 观察时间不倒退，不改 primitive native 返回时间，不放宽 Core 的严格校验。
-- 新合同定向 **48/48**、完整 Office facts **159/159**、完整 Core **1473/1473**，实际 exit 0，1171 个 Core 输入指纹前后一致；这些是 migration149 接线之前的输入，不冒称新 migration 的完整 Core 门禁。
-- Daemon 全套 **2828/2828**、实际 exit 0，输入指纹已核对；它在最后一项 write-open clock 修复之前完成，不能冒称证明最终增量。最终该反例 **1/1**、Office/Tracker 完整相关矩阵 **92/92**，实际 exit 0，20 个消费输入指纹一致。最终整体 Daemon 门禁仍留到下一联合候选收口，不重复旧测试冒充进展。
-- 独立审查所发现的 clock 缺口均已真实 RED→GREEN；最后 changed-lines 复核无新增确认 finding。这不是 whole-file safe verifier 或整个 packaged acceptance 验收。
-- migration149 已完成源码、统一 Core 构建及新测试 **51/51**，实际 exit 0、fail/cancel/skip/todo 均为 0，12 项 source/support/dist 输入指纹前后一致。独立 append-only terminal 表及封口后 effect INSERT/UPDATE 屏障覆盖 replacement、跨 execution 冲突、recursive_triggers off/on、rollback 和原 147/148 保留；不重建旧表、不合成 terminal 或授予 safe。这是隔离 schema/真实 fresh-store 注册测试，不是 live Office terminal 验收。
-- 本次保存前 Core、Daemon TypeScript `--noEmit` 检查均实际 exit 0。只读增量审查未确认误删、无关 WIP 或凭据混入；只审查 checkpoint 保存风险，不冒称全仓正式 pre-landing review。
+- All refresh/final read FDs enter the original execution owner before the first fstat; read has independent lifetime/readId and close return facts, does not forge Host effects, and does not enter effect cleanup. Unknown close No retry, no fstat, no return after final observation failure `published`。
+- Prepared seal required to capture `workspaceIdentity`, the ledger does not adopt the root that was later replaced. The first FD identity/time pass of the original write open `openResource` Enter immutable effect observation; the first fstat failure only retains the actual native return, and subsequent cleanups do not backfill the original seal.
+- Three real wall clock ringback counterexamples have been fixed: after the read open, before the read finally close, and the original write FD first identity sample. It only allows the Host to observe the time without going backwards, without changing the primitive native return time, and without relaxing Core's strict verification.
+- New contract orientation **48/48**, complete Office facts **159/159**, complete Core **1473/1473**, the actual exit 0, 1171 Core input fingerprints are consistent; these are the inputs before migration149 is wired, and do not pretend to be the complete Core access control of the new migration.
+- Daemon full set **2828/2828**, actual exit 0, the input fingerprint has been checked; it is completed before the last write-open clock fix, and cannot pretend to prove the final increment. Finally, the counterexample **1/1**, Office/Tracker complete correlation matrix **92/92**, actual exit 0, 20 consumer input fingerprints are consistent. In the end, the overall Daemon gate control will be left until the next joint candidate is closed, and old tests will not be repeated to pretend to be progress.
+- The clock gaps discovered by the independent review have all been RED→GREEN; the last changed-lines review did not confirm any new findings. This is not a whole-file safe verifier or a whole packaged acceptance.
+- migration149 has completed the source code, unified Core build and new tests **51/51**, the actual exit 0, fail/cancel/skip/todo are all 0, and the 12 input fingerprints of source/support/dist are consistent. Independent append-only terminal table and sealed effect INSERT/UPDATE barrier covering replacement, cross-execution conflicts, recursive_triggers off/on, rollback, and original 147/148 are retained; no old tables are rebuilt, terminals are synthesized, or safe is granted. This is an isolated schema/real fresh-store registration test, not a live Office terminal acceptance.
+- Before this save Core, Daemon TypeScript `--noEmit` Check both for actual exit 0. The read-only incremental review does not confirm accidental deletion, irrelevant WIP or credential mixing; it only reviews checkpoint preservation risks and does not risk calling the full warehouse a formal pre-landing review.
 
-**直接下一项：** typed complete terminal manifest、原 ticket/pair 持久封口 API、纯 Core whole-file replay verifier、role-specific evidence/settlement、原 parent/producer 同事务 safe/fan-in、固定 route。migration149 不重复实现或重跑；最终联合 full suite 仍须绑定后续最终源码。
+**Directly next item:** typed complete terminal manifest, original ticket/pair persistent sealing API, pure Core whole-file replay verifier, role-specific evidence/settlement, original parent/producer same transaction safe/fan-in, fixed route. Migration149 does not repeat implementation or re-run; the final combination with the full suite must still bind the subsequent final source code.
 
-公开 U gate 继续关闭。created directory 的 creator-bound receipt、live executor/restart、answer continuation/ACK/recovery 及 fresh packaged macOS Computer Use 联验仍须完成；不靠 writer 最终 hash/成功文字洗成 safe，不改真实数据库，不改根 checkout。这次只追加本次授权的新增保存点，不上传密钥、真实数据库、安装包、截图或忽略的 output。完整本地证据索引：`output/e6-20260928/U-OFFICE-IMMUTABLE-IDENTITY-READ-CLOSE-GREEN-20261004.md`、`output/e6-20260928/U-OFFICE-TERMINAL-MIGRATION-149-20261004.md`。
+Public U gate remains closed. The creator-bound receipt, live executor/restart, answer continuation/ACK/recovery and fresh packaged macOS Computer Use verification of the created directory must still be completed; the final hash/success text is washed into safe without relying on the writer, the real database is not changed, and the root checkout is not changed. This time, only the new save points authorized by this authorization will be added. Keys, real databases, installation packages, screenshots, or ignored output will not be uploaded. Complete local evidence index:`output/e6-20260928/U-OFFICE-IMMUTABLE-IDENTITY-READ-CLOSE-GREEN-20261004.md`、`output/e6-20260928/U-OFFICE-TERMINAL-MIGRATION-149-20261004.md`。
 
-## 前次增量保存（2026-10-04；close-return / Host COMMIT 回归）
+## Last incremental save (2026-10-04; close-return / Host COMMIT return)
 
-用户要求继续向现有 Draft PR #507 推送一次防丢保存。上一保存点 `586707fa4cb6482e463a9a12f27cdcd8925c105b` 保留；只追加测试及本记录，不改生产源码、不合并 main、不改版本、不重写历史。
+User requested to continue pushing an anti-lost save to existing Draft PR #507. last save point `586707fa4cb6482e463a9a12f27cdcd8925c105b` Reserved; only add tests and this record, do not change the production source code, do not merge main, do not change the version, do not rewrite history.
 
-- `office-local-writer.test.mjs` 新增两例：真实 native close 返回后，SQLite COMMIT rollback，以及 COMMIT 实际完成后抛错。测试增量为 76 新增、0 删除。
-- 原生 FD 真正 close 后，由 OS 重新打开同一 inode 并复用同一数字 FD；断言失败清理不重复 close、借用 FD 仍可读完整 SDK 字节。close 实际调用和 effect row 均为 1。
-- native returned 与 Host unconfirmed/EIO 分轴保留，resource 保持 closed；原 parent/producer 仍 launched、无 settledAt、保留两个 blocker，不获得 no-start/safe，不发布 target，不允许原 plan 重跑。
-- Node 22.22.1 命令：`node --test --test-concurrency=1 --test-name-pattern='Office close-return Host COMMIT' packages/daemon/test/office-local-writer.test.mjs`。实际 **2/2 GREEN、exit 0**，fail/cancel/skip/todo 均为 0。作者测试已结束，无待收取 handle；Root 与独立只读审计核对 TAP 和当前六项指纹一致，复用本次冻结证据，不重跑旧矩阵。
-- 本次没有产品 RED，因此没有为备份修改生产实现。未新增 null/undefined throw 回归，不称该故障输入已验收。
-- 两份详细本地证据 `U-OFFICE-CLOSE-RETURN-HOST-FAULT-20261004.md` / `U-office-close-return-host-fault-20261004.log` 位于忽略的 `output/e6-20260928/`；这里只保存摘要，不上传真实数据库、安装包、日志或密钥。
+- `office-local-writer.test.mjs` Two new examples are added: SQLite COMMIT rollback after the real native close returns, and an error thrown after the COMMIT is actually completed. The test increment is 76 new additions and 0 deletions.
+- After the native FD is actually closed, the OS reopens the same inode and reuses the same number of FDs; if the assertion fails and cleans up, there will be no repeated closes, and the borrowed FD can still read the complete SDK bytes. The actual call to close and the effect row are both 1.
+- The native returned and Host unconfirmed/EIO axis are retained, and the resource remains closed; the original parent/producer is still launched, has no settledAt, and retains two blockers. No-start/safe is not obtained, the target is not released, and the original plan is not allowed to be re-run.
+- Node 22.22.1 command:`node --test --test-concurrency=1 --test-name-pattern='Office close-return Host COMMIT' packages/daemon/test/office-local-writer.test.mjs`. actual **2/2 GREEN、exit 0**, fail/cancel/skip/todo are all 0. The author's test has ended, and there is no handle to be collected; Root and the independent read-only audit check that the TAP is consistent with the current six fingerprints, reuse the frozen evidence, and do not rerun the old matrix.
+- There is no production RED at this time, so the production implementation is not modified for backup. There is no new null/undefined throw regression, and the fault input is not said to have been accepted.
+- Two pieces of detailed local evidence `U-OFFICE-CLOSE-RETURN-HOST-FAULT-20261004.md` / `U-office-close-return-host-fault-20261004.log` located in ignored `output/e6-20260928/`;Only the summary is saved here, the real database, installation package, log or key is not uploaded.
 
-已核对的输入 SHA-256：
+Checked input SHA-256:
 
 ```text
 94779fb8cddfee4545fdcffa2d8e3057d8ced1f7d4f6a6dfba5c656b3ddd95f0  packages/daemon/test/office-local-writer.test.mjs
@@ -774,338 +774,338 @@ GStack 固定版本资源重建不等于全局升级；macOS QA 批准不等于�
 05a91951083ae3bebb800b29552d3ef41200b2b7e27a4b2d2ed9d004ca6183a8  packages/core/dist/storage/sqlite/host-office-local-store.js
 ```
 
-**未完成边界：** 相关完整 Daemon suite、完整 terminal verifier、原 pair 原子 safe 封口/fan-in、固定 production route、restart/drain 和 fresh packaged macOS GUI 仍未完成。公开 U gate 关闭，总目标 active，备份不等于发布验收。
+**Unfinished borders:** The related complete Daemon suite, complete terminal verifier, original pair atomic safe blocking/fan-in, fixed production route, restart/drain and fresh packaged macOS GUI are still not completed. The public U gate is closed, the overall goal is active, and backup does not equal release acceptance.
 
-本轮只读 terminal 接点审查指出，实施前须补原 open FD identity 的不可变事实、受 owner 管理的 final readback lifetime/close-returned、prepared workspace root identity；最终 hash 或 writer `published` 文本不能代替这些事实。terminal 应独立不可变存储，封口后拒绝追加 effect，原 parent/producer 必须同事务完成。旧 patch verifier 不放宽。不存在 creator-bound receipt 的 absent directory safe 策略及 readback owner 具体接法仍是实现决策，不把审查建议冒称已落代码。
+This round of read-only terminal contact point review points out that the immutable fact of the original open FD identity, the final readback lifetime/close-returned managed by the owner, and the prepared workspace root identity must be supplemented before implementation; the final hash or writer `published` Text is no substitute for these facts. The terminal should be stored independently and immutably. After sealing, additional effects are refused. The original parent/producer must be completed with the transaction. The old patch verifier is not relaxed. There is no creator-bound receipt of the absent directory safe policy and readback owner. The specific connection method is still to implement the decision, and do not pretend that the review suggestions have been coded.
 
-下一实际入口：补齐上述事实链与 terminal 合同 → 纯 Core whole-file replay verifier → 原 pair 原子封口/fan-in → 固定 route与相关完整测试 → 原总计划后续真实验收。不重做已验收切片。
+The next actual entrance: complete the above fact chain and terminal contract → pure Core whole-file replay verifier → original pair atomic seal/fan-in → fixed route and related complete tests → follow-up real experiments of the original master plan. Accepted slices are not redone.
 
-## 前一次增量保存（2026-10-04；586707fa writer clock 与资源回归）
+## Previous incremental save (2026-10-04; 586707fa writer clock and resource regression)
 
-用户要求再次推送现有 Draft PR #507 保存。只追加代码防丢检查点，不合并 main、不改版本、不重写历史；上一保存点 `759e1cc2ccb338715d470612a0e45b3bb4ec46a0` 完整保留。
+User asked to push existing Draft PR #507 again to save. Only add code loss prevention checkpoints, do not merge main, do not change versions, do not rewrite history; last save point `759e1cc2ccb338715d470612a0e45b3bb4ec46a0` Keep it intact.
 
-- 本增量仅包含 writer、writer 回归、新 resource owner 回归及本记录。没有新增全文件删除，也没有新增兼容 fallback；旧 fixtures 直接改为 `resources`、同一 `resourceLifetimeId` 和 native/Host 分轴合同。
-- 已复现 seal 时间顺序缺陷：递增 Date 的真实 SQLite/SDK 回归在原代码 **0/1、exit 1**。writer 改为一次采样 `completedAt`，同时用于 effect artifact `createdAt`；不放宽 Core 校验，不改 native 实际返回时间。
-- 当前 writer/snapshot/Tracker 联合矩阵实际 **51/51 GREEN、exit 0**，fail/cancel/skip/todo 均 0；运行前后 writer source/test/dist SHA 相同，保存前再次读回相同。
-- 新 resource owner 真实 FD 回归实际 **11/11 GREEN、exit 0**，fail/cancel/skip/todo 均 0；覆盖同 inode 同数字 FD 复用、unknown close 禁重试/fstat/cleanup、首次 fstat 失败保留持有、clone/跨 owner 借权拒绝和三终态 lifetime 不复用。运行前后 source/test/dist SHA 相同，保存前再次读回相同。
-- Daemon TypeScript 构建、两测试文件 Node 22.22.1 语法检查与 diff check exit 0。只读窄审查未发现阻止 Draft 保存的 P1/P2；这不是全仓正式 pre-landing review。
-- 早期七项矩阵 **7/8** 和首个联合矩阵 **50/51** 的失败日志仍保留；失败项是错误 message/code 断言未对齐，已使用实际 `attempt_host_operation_launched_no_start` code。首个联合命令的尾部 shasum exit 不作为 suite 成功，最终矩阵独立保存真实 suite exit。
-- **真实 writer close-return 后 COMMIT rollback/post-COMMIT 故障联测、相关完整 Daemon suite、restart/drain、完整 terminal verifier、safe 封口和固定 production route 尚未完成。** resource owner 的 Host callback 单测不冒称 COMMIT 集成。
-- 本次没有 fresh packaged macOS/GUI 验收。公开 U gate 仍关闭，整个 contract gate/implementation stages、U/T、Harness 目标仍 active。密钥、真实数据库、安装包、截图和忽略的 output 不上传。
-- 推送前正常执行凭据扫描及既有 pre-push，推送后独立读回 branch/PR HEAD；未读回前不声称远端保存成功。
+- This increment only includes writers, writer returns, new resource owner returns, and this record. There is no new full file deletion, and no new compatible fallback; the old fixtures are directly changed to `resources`,same `resourceLifetimeId` and native/Host split-axis contracts.
+- The seal time order defect has been reproduced: the real SQLite/SDK regression of incrementing Date is in the original code **0/1、exit 1**. writer changed to one sample `completedAt`, also used for effect artifacts `createdAt`;Do not relax Core verification and do not change the actual return time of native.
+- Current writer/snapshot/Tracker union matrix actual **51/51 GREEN、exit 0**, fail/cancel/skip/todo are all 0; the writer source/test/dist SHA is the same before and after running, and the same is read back before saving.
+- New resource owner real FD return to real **11/11 GREEN、exit 0**, fail/cancel/skip/todo are all 0; covering the same inode and the same number FD reuse, unknown close disabling retry/fstat/cleanup, retaining the hold after the first fstat failure, clone/cross-owner borrowing rejection and three final states lifetime not reusing. The source/test/dist SHA is the same before and after running, and the same when read back again before saving.
+- Daemon TypeScript build, two test files Node 22.22.1 syntax check and diff check exit 0. The read-only narrow review found no P1/P2 that prevented Draft from being saved; this is not an official pre-landing review of the full position.
+- Early seven-term matrix **7/8** and the first joint matrix **50/51** The failure log is still maintained; the failure item is the error message/code assertion is not aligned and the actual `attempt_host_operation_launched_no_start` code. The tail shasum exit of the first joint command does not succeed as a suite, and the final matrix holds the true suite exit independently.
+- **Real writer close-return post-COMMIT rollback/post-COMMIT failure joint testing, related complete Daemon suite, restart/drain, complete terminal verifier, safe sealing and fixed production route have not yet been completed.** The resource owner's Host callback unit test does not pretend to be a COMMIT integration.
+- There is no fresh packaged macOS/GUI acceptance this time. The public U gate is still closed, and the entire contract gate/implementation stages, U/T, and Harness targets are still active. Keys, real databases, installation packages, screenshots and ignored outputs are not uploaded.
+- Perform credential scanning and existing pre-push normally before pushing, and independently read back branch/PR HEAD after pushing; do not claim that the remote save was successful before reading back.
 
-下一实际入口：补真实 writer close-return/Host COMMIT 故障回归 → 相关完整 Daemon suite 及窄审查 → complete terminal manifest/纯 Core whole-file verifier → 原 parent+producer pair 原子封口/fan-in → 固定 route → 原总计划后续真实验收。不重复已验收切片。
+Next actual entry: Supplement real writer close-return/Host COMMIT fault regression → Related complete Daemon suite and narrow review → complete terminal manifest/pure Core whole-file verifier → Original parent+producer pair atomic seal/fan-in → Fixed route → Acceptance of the original master plan for subsequent real experiments. Accepted slices are not repeated.
 
-## 前一次增量保存（2026-10-04；759e1cc2 native writer/resource WIP）
+## Previous incremental save (2026-10-04; 759e1cc2 native writer/resource WIP)
 
-用户再次授权将当前新增代码推送到现有 Draft PR #507。仅追加防丢检查点，不合并 main、不改版本、不重写历史，不把保存成功当作实现完成。
+The user reauthorized pushing the current new code to the existing Draft PR #507. Only add anti-loss checkpoints, do not merge main, do not change versions, do not rewrite history, and do not regard successful saving as implementation completion.
 
-- 上一远端保存点：`a06e20138e76db0a96ac9c2d9657aa128ca926f3`，已有 ancestry 保留。
-- 本次仅保存 Core facts 测试语义修正、Daemon native writer、独立 resource owner 和本记录。原 Descriptor 逻辑迁入 resource owner，不是删除功能；没有新增全文件删除。
-- Core 新合同已经统一构建，原严格反例 **15/15 GREEN**、完整 facts **111/111 GREEN**，均 exit 0、无 fail/cancel/skip/todo；source/test/dist 指纹前后一致。Core 测试文件指纹本次再次读回一致，复用既有证据，不重复跑相同套件。
-- Daemon writer 已落原 native 返回点锁存、实际短写/零进展失败及 native/Host 分轴；resource owner 已落原对象能力、强持有、open/close effect lineage、unknown close 不重放。保存前 Daemon TypeScript 构建实际 exit 0；测试语法检查、diff check exit 0。
-- **Daemon 新合同故障联测和资源模块全集尚未执行**；Tracker/旧 fixtures、restart/drain 接线、完整 terminal verifier、safe 封口及固定 production route 未完成。旧 2780/2780 不用于证明本次实现。
-- 独立只读审查指出尚待处理的时间顺序风险：effect seal 先取 `createdAt`、payload 后取 `completedAt`，跨毫秒可能被严格 Core 拒绝。本次忠实保存 WIP，不隐藏该缺口，不为了备份改动生产逻辑。
-- 公开 U gate 仍关闭，无 safe receipt、新包或本次 packaged GUI 验收；整个 contract gate/implementation stages、U/T、Harness 目标仍 active。新密钥、真实数据库、安装包、截图及忽略的 output 不纳入本增量。
-- 推送前扫描当前增量，正常执行 pre-push；推送后读取远端 branch/PR HEAD 校验完整 SHA。实际终态写入本地接续入口，不提前声称远端保存成功。
+- Previous remote savepoint:`a06e20138e76db0a96ac9c2d9657aa128ca926f3`, already reserved by ancestry.
+- This time only the Core facts test semantic correction, Daemon native writer, independent resource owner and this record are saved. The original Descriptor logic is moved into the resource owner, not the deletion function; there is no new full file deletion.
+- Core's new contract has been unifiedly constructed, and the original strict counterexample **15/15 GREEN**, complete facts **111/111 GREEN**, all exit 0, no fail/cancel/skip/todo; source/test/dist fingerprints are consistent. The core test file fingerprints are read back to be consistent again this time, reusing existing evidence and not running the same package repeatedly.
+- Daemon writer has landed native return point latch, actual short write/zero progress failure and native/Host split axis; resource owner has landed object capability, strong holding, open/close effect lineage, unknown close and no replay. Daemon TypeScript builds actual exit 0 before saving; tests syntax check, diff check exit 0.
+- **Daemon's new contract failure joint testing and the complete set of resource modules have not yet been executed.**; Tracker/old fixtures, restart/drain wiring, full terminal verifier, safe sealing and fixed production route are not completed. Old 2780/2780 are not used to prove this implementation.
+- Independent read-only review points to pending chronological risk: effect seal first take `createdAt`, retrieve after payload `completedAt`, spanning milliseconds may be rejected by strict Core. This time, WIP will be saved faithfully, the gap will not be hidden, and the production logic will not be changed for backup.
+- The public U gate is still closed, and there is no safe receipt, new package or packaged GUI acceptance; the entire contract gate/implementation stages, U/T, and Harness targets are still active. New keys, real databases, installation packages, screenshots, and ignored outputs are not included in this increment.
+- Scan the current increment before pushing and execute pre-push normally; after pushing, read the remote branch/PR HEAD to verify the complete SHA. The actual final state is written into the local connection entry, and the remote save is not announced in advance.
 
-下一实际入口：修正 seal 时间顺序并运行 Daemon 七项故障合同与资源回归 → fixtures/Tracker/restart-drain → 相关完整套件及独立窄审查 → 完整终态/纯 Core verifier → 原 pair 原子封口/fan-in → 固定 route及总计划剩余真实验收。不重做已验收切片。
+Next actual entry: Correct the seal time sequence and run Daemon's seven fault contracts and resource regression → fixtures/Tracker/restart-drain → Related complete suite and independent narrow review → Complete final state/pure Core verifier → Original pair atomic seal/fan-in → Fixed route and the remaining real experiment collection of the master plan. Accepted slices are not redone.
 
-## 前一次增量保存（2026-10-04；a06e2013）
+## Previous incremental save (2026-10-04; a06e2013)
 
-用户要求将当前进展再次推送到现有 Draft PR #507。本轮只追加 WIP 防丢保存，不合并 main、不发版、不重写历史；已有保存点不重复推送。
+The user requested that the current progress be pushed again to existing Draft PR #507. This round only adds WIP anti-lost saves, and does not merge main, release versions, or rewrite history; existing save points will not be pushed repeatedly.
 
-- 上一远端保存点：`90d9af8969fd131d85610fa54065d1d0b56414b7`。
-- 新增范围为四个源码/测试路径及本记录：Core `host-office-local-records.ts`、新纯校验模块 `host-office-local-observations.ts`、`host-office-local-facts.test.mjs`，以及 Daemon `office-local-writer.test.mjs`。
-- Core 严格校验已落源码：resource lifetime、native/Host 分轴、实际 bytesWritten、immutable seal 的 lineage/时间/精确字段边界；直接拒绝旧单轴格式，不新增兼容回退。新模块只验证事实，不赋予 safe/settlement 权威。
-- 本轮保存前两个测试文件的 Node 22.22.1 语法检查及 `git diff --check` 实际 exit 0；**没有统一构建新 Core/Daemon，也没有新源码 GREEN 或 packaged GUI 验收**。
-- 已收取旧构建反例终态：Core 的 15 项严格合同反例 **0/15、exit 1**（均是应拒绝而未拒绝）；Daemon 的 7 项 native-return/短写/COMMIT/首次 fstat 反例 **0/7、exit 1**（目标断言失败）。这些 RED 留作后续修复证据，不改成通过。
-- Daemon writer/Tracker/resource consumer 尚未适配。本轮增加的 Daemon 测试描述目标行为，不表示实现已完成；旧 2780/2780 仍只覆盖 `1d19a401`，不覆盖本保存点。
-- 未纳入真实数据库、密钥、安装包、截图或忽略的 output 产物；没有删 WIP、没有改根 checkout。PR 保持 Draft，公开 U gate 保持关闭，无 safe receipt、固定 production route 或整体 packaged acceptance 完成声明。
-- 推送后由远端 branch 和 PR HEAD 双读回确认，再把完整 commit hash 记录到本地 `output/e6-20260928/CONTINUE-HERE.md`；未读回前不声称远端保存成功。
+- Previous remote savepoint:`90d9af8969fd131d85610fa54065d1d0b56414b7`。
+- The new scope is four source code/test paths and this record: Core `host-office-local-records.ts`, New Pure Verification Module `host-office-local-observations.ts`、`host-office-local-facts.test.mjs`, and Daemon `office-local-writer.test.mjs`。
+- Core strictly verifies the source code: resource lifetime, native/Host axis, actual bytesWritten, lineage/time/precise field boundary of immutable seal; it directly rejects the old single-axis format and does not add a new compatible fallback. The new module only verifies facts and does not give authority to safe/settlement.
+- This round saves the Node 22.22.1 syntax check and `git diff --check` actual exit 0;**There is no unified build of new Core/Daemon, and there is no GREEN or packaged GUI acceptance of new source code.**。
+- Old Build Counterexamples Collected Final State: 15 Strict Contract Counterexamples for Core **0/15、exit 1**(Both should be rejected but not rejected); Daemon’s 7 native-return/shorthand/COMMIT/first fstat counterexamples **0/7、exit 1**(Target assertion failed). These REDs are retained as evidence for subsequent repairs and will not be changed to pass.
+- Daemon writer/Tracker/resource consumer has not been adapted yet. The Daemon test added in this round describes the target behavior and does not mean that the implementation has been completed; the old 2780/2780 still only covers `1d19a401`, does not overwrite this save point.
+- Real databases, keys, installation packages, screenshots, or ignored output products are not included; WIP is not deleted and root checkout is not changed. The PR remains in Draft, the public U gate remains closed, and there is no safe receipt, fixed production route, or overall packaged acceptance statement of completion.
+- After pushing, the remote branch and PR HEAD double read back for confirmation, and then the complete commit hash is recorded locally. `output/e6-20260928/CONTINUE-HERE.md`;Do not claim that the remote save was successful before reading back.
 
-接续不变：统一构建并核验 Core 严格 parser/fixtures → Daemon native 返回点锁存、短写和强持有 resource lifetime → 完整终态及纯 Core verifier → 原 parent+producer pair 原子封口/fan-in → 固定 route。总目标仍 active，不重做已验收切片。
+The continuity remains unchanged: unified construction and verification Core strict parser/fixtures → Daemon native return point latch, short write and strong holding resource lifetime → complete final state and pure Core verifier → original parent+producer pair atomic sealing/fan-in → fixed route. The overall goal is still active and accepted slices are not redone.
 
-## 前一次增量保存（2026-10-04；90d9af89）
+## Previous incremental save (2026-10-04; 90d9af89)
 
-用户再次要求推送到现有远端 Draft PR 保存一次；继续使用 `codex/e6-safe-continuation` 和 PR #507，不合并 main、不改版本、不重写历史。
+User again asks to push to existing remote Draft PR Save once; continue using `codex/e6-safe-continuation` And PR #507, don’t merge main, don’t change the version, don’t rewrite history.
 
-- 上一远端保存点：`76600b95676552b98614955f022b3bc02f2265dc`。
-- 本次追加已本地提交的 `1d19a401a41288aeac76e0e6ce7da9e168839205`：Office 成员清理、固定预算读取、FD close ownership 和目录残留策略。该提交的定向 **24/24**、独立 Tracker **1/1**、Daemon **2780/2780** 证据见 [Office writer verification handoff](../../development-handoffs.md#office-writer-verification-2026-10-04)；下方旧 writer RED 状态仅作为历史记录，不再作为当前修复状态。
-- 另保存当前 `host-office-local-types.ts` 的**未完成合同升级**：增加 Host `resourceLifetimeId`，将 native syscall 结果与 Host transaction outcome 分轴，并定义实际 `bytesWritten`。Core records/parser、测试夹具、Daemon Tracker/writer consumer 尚未适配；不能称合同已接通、可构建或验收通过，旧 2780/2780 不覆盖这份新合同。
-- 本次新增保存范围仅上述源码/测试/文档；未纳入新的真实凭据、数据库、安装包、截图或忽略的本地运行产物。没有删除 WIP，不改真实数据库或历史，不跳过 pre-push 凭据检查。
-- PR 保持 WIP/Draft；本次仅防丢备份，不构成安全完成证明、production route 上线或整个 packaged acceptance 完成。公开 U gate 继续关闭，未知效果不标为 safe。
-- 推送成功必须由远端 branch SHA 和 PR HEAD 双读回确认；最终 hash 写入本地 `output/e6-20260928/CONTINUE-HERE.md`。该本地证据目录仍不在远端备份范围。
+- Previous remote savepoint:`76600b95676552b98614955f022b3bc02f2265dc`。
+- This addition has been submitted locally `1d19a401a41288aeac76e0e6ce7da9e168839205`: Office member cleanup, fixed budget reads, FD close ownership, and directory residual policies. Targeting for this submission **24/24**, independent Tracker **1/1**、Daemon **2780/2780** See evidence [Office writer verification handoff](../../development-handoffs.md#office-writer-verification-2026-10-04);The old writer RED status below is for historical purposes only and is no longer the current repair status.
+- Also save the current `host-office-local-types.ts` of**Contract upgrade not completed**: Add Host `resourceLifetimeId`, separate the native syscall result from the Host transaction outcome, and define the actual `bytesWritten`. Core records/parser, test fixture, Daemon Tracker/writer consumer have not yet been adapted; the contract cannot be said to be connected, buildable or accepted. The old 2780/2780 does not cover this new contract.
+- This new save scope is only the above source code/tests/documents; new real credentials, databases, installation packages, screenshots or ignored local running products are not included. No WIP is deleted, no changes to the real database or history, no pre-push credential checks are skipped.
+- PR remains WIP/Draft; this is only an anti-loss backup and does not constitute proof of safe completion, production route online, or completion of the entire packaged acceptance. Public U gate remains closed and unknown effects are not marked as safe.
+- Successful push must be confirmed by double readback of remote branch SHA and PR HEAD; the final hash is written locally `output/e6-20260928/CONTINUE-HERE.md`. The local evidence directory is still outside the scope of the remote backup.
 
-保存后直接继续：严格 Core parser/fixtures → Daemon native-return latch、实际短写和 resource lifetime → complete terminal/纯 Core verifier → 原 parent+producer pair 原子封口/fan-in → 固定 route。既有时长/H2/R03/MCP/Media/Reviewer 切片不重复执行。
+Continue directly after saving: strict Core parser/fixtures → Daemon native-return latch, actual shorthand and resource lifetime → complete terminal/pure Core verifier → original parent+producer pair atomic seal/fan-in → fixed route. Existing duration/H2/R03/MCP/Media/Reviewer slices are not executed repeatedly.
 
-- 实施分支：`codex/e6-safe-continuation`。
-- 提交前 HEAD：`3ffd26818bb399c5bf7350ed38a14e6db0d26ed1`。
-- 保存范围：该专用工作树当前全部非忽略源码、测试、设计、语言目录、锁文件及已有 tracked 证据图片。原清点 572 路径，其中 203 个新文件；另加入本记录。
-- 本地保存步骤未改根 checkout、未更换分支、未合并 main、未推送/创建 PR、未改真实数据库/历史。用户随后另行授权远端草稿 PR 备份，见下方补充。
-- 唯一既有文件删除是旧 `apps/web/e2e/ui2-channel-proposal-input-migration.spec.ts`；它在本次保存请求前已处于删除状态，本次没有额外删代码。旧版本仍可从父提交恢复。
+- Implementation branch:`codex/e6-safe-continuation`。
+- HEAD before submission:`3ffd26818bb399c5bf7350ed38a14e6db0d26ed1`。
+- Saving scope: The dedicated working tree currently ignores all source codes, tests, designs, language directories, lock files and existing tracked evidence images. Original inventory of 572 paths, including 203 new files; this record is also added.
+- The local save step does not change the root checkout, does not change branches, does not merge main, does not push/create PR, and does not change the real database/history. The user then separately authorizes remote draft PR backup, see supplement below.
+- The only existing files deleted are the old ones `apps/web/e2e/ui2-channel-proposal-input-migration.spec.ts`; It was already in the deleted state before this save request, and no additional code was deleted this time. Older versions can still be restored from the parent commit.
 
-## 已核对的最新证据
+## Latest evidence checked
 
-- Office local Core facts：Node 22.22.1，完整 **41/41**，0 fail/cancel/skip，exit 0。
-- Office preparation：作者隔离构建，真实 SDK **115/115**，0 fail/cancel/skip，exit 0。
-- Snapshot reader：此前 **12/12**，本次独立静态窄复核无剩余确认 finding。
-- Office typed enum 与同步 pre-effect 合同：分别真实 RED → GREEN **5/5** 和 **3/3**；原失败日志保留。
-- 本次 Daemon TypeScript build exit 0；`git diff --check` 通过。
-- 上述是不同源码范围的证据，不能拼成当前全仓完整验收。当前安装 QA 包不含这些最新 U 增量；本次没有新包或 GUI 验收。
+- Office local Core facts: Node 22.22.1, complete **41/41**，0 fail/cancel/skip，exit 0。
+- Office preparation: author isolation build, real SDK **115/115**，0 fail/cancel/skip，exit 0。
+- Snapshot reader: previously **12/12**, this independent static narrow review has no remaining confirmation finding.
+- Office typed enum and synchronized pre-effect contracts: respectively true RED → GREEN **5/5** and **3/3**;The original failure log is retained.
+- This time Daemon TypeScript build exit 0;`git diff --check` pass.
+- The above is evidence of different source code ranges and cannot be combined into a complete acceptance of the current full warehouse. The current installation of QA packages does not contain these latest U increments; there are no new packages or GUI acceptances at this time.
 
-## 必须继续处理的当前 Office writer WIP
+## Current Office writer WIP that must continue processing
 
-新增 fixed writer / private reservation / member ledger / Tracker 接线仅到观察层。未接 production route，未颁发 safe receipt，公开 U gate 仍关闭。
+Added fixed writer / private reservation / member ledger / Tracker wiring only to the observation layer. The production route is not connected, the safe receipt is not issued, and the public U gate is still closed.
 
-1. Member ledger 将外部替换 inode 误收编，故障清理可能删除外部文件；实际隔离文件反例已 RED。
-2. 写后 member 读取使用 path `readFileSync`，缺硬预算；禁止无界读取反例已 RED。需固定 descriptor/bounded read。
-3. Tracker caller `mode` 与 Core descriptor 未绑定的反例已 RED。修复已落盘，但**尚未运行该修复 GREEN**。首次该反例缺 required kind 是夹具错误，另保留纠正后的实际 RED。
-4. 原 FD 的 open 后 observation/fstat 失败、close 抛错后的不重放、retained lifetime/资源清理仍须补齐。
-5. 实际 `bytesWritten`、FD lifetime、完整 member finalization、纯 Core whole-file verifier、原 pair 原子封口/fan-in、精确 route 仍须实现。
-6. Node path 检查不等于抵御 hostile ABA 的 descriptor-relative OS 原语，不可在验证前声称原子路径安全。
+1. Member ledger mistakenly included external replacement inodes, and fault cleanup may delete external files; the actual isolation file counterexample has been RED.
+2. After writing, member is read using path `readFileSync`, lack of hard budget; the counterexample of prohibiting unbounded reads has been RED. Need to fix descriptor/bounded read.
+3. Tracker caller `mode` Counterexample not bound to Core descriptor has been RED. The fix has been shipped, but**The fix has not been run yet GREEN**. The first time this counterexample is missing the required kind is a fixture error, and the corrected actual RED is retained.
+4. The original FD's observation/fstat failure after open, non-replay after close throw error, retained lifetime/resource cleanup still need to be completed.
+5. actual `bytesWritten`, FD lifetime, complete member finalization, pure Core whole-file verifier, original pair atomic sealing/fan-in, and precise route must still be implemented.
+6. Node path checks are not equivalent to descriptor-relative OS primitives against hostile ABA, and atomic paths cannot be claimed to be safe before validation.
 
-当前 writer 初始矩阵 **2/4 pass、2 fail**，不是 GREEN；新增 Tracker mode 实际反例 **0/1**。本保存提交包含这些尚未收口代码和失败测试，不能作为合并/发布候选。
+Current writer initial matrix **2/4 pass、2 fail**, not GREEN; add Tracker mode practical counterexample **0/1**. This saved commit contains these unfinished code and failed tests and is not a merge/release candidate.
 
-## 后续执行顺序及禁止重做项
+## Subsequent execution sequence and prohibited redo items
 
-接续先处理上述已复现缺口 → 完整 Office local writer/verifier/route → live Office/Cua/Chrome receiver enforcement 与借用资源隔离 → retained restart → answer continuation/ACK/delivery/recovery/API/UI → fresh packaged macOS Computer Use 联合验收 → combined review/PR/CI/merge。
+Continue to deal with the above-mentioned recurring gaps → complete Office local writer/verifier/route → live Office/Cua/Chrome receiver enforcement and isolation of borrowed resources → retained restart → answer continuation/ACK/delivery/recovery/API/UI → fresh packaged macOS Computer Use joint acceptance → combined review/PR/CI/merge.
 
-时长、H2、R03、历史 diff、Media、ordinary MCP HTTP、tracked stdio、Reviewer 已验收切片不得重复当作新进展。三种会话统一组件和原始 evidence 边界保持。总体 contract gate/implementation stages、U/T、Harness 目标仍 active。
+Duration, H2, R03, historical diff, Media, ordinary MCP HTTP, tracked stdio, Reviewer Accepted slices may not be repeated as new progress. Three session unified components and original evidence boundaries maintained. The overall contract gate/implementation stages, U/T, and Harness goals are still active.
 
-## 本地证据位置
+## local evidence location
 
-详细入口是本工作树 `output/e6-20260928/CONTINUE-HERE.md`，并参照 `U-OFFICE-LOCAL-FACTS-20261004.md`、`U-OFFICE-PREPARATION-FROZEN-20261004.md`、`U-OFFICE-TERMINAL-VERIFIER-CONTACT-20261004.md`。
+The detailed entry is this working tree `output/e6-20260928/CONTINUE-HERE.md`, and refer to `U-OFFICE-LOCAL-FACTS-20261004.md`、`U-OFFICE-PREPARATION-FROZEN-20261004.md`、`U-OFFICE-TERMINAL-VERIFIER-CONTACT-20261004.md`。
 
-`output/` 内日志、截图、打包产物等仍保留在本地，按原忽略规则**不纳入这次代码提交**。不能把此 Git 保存点称为所有本地数据/测试数据库/安装包的备份。
+`output/` Internal logs, screenshots, packaged products, etc. are still retained locally and are ignored according to the original rules.**Not included in this code submission**. This Git savepoint cannot be called a backup of all local data/test databases/installation packages.
 
-仓库安全扫描的 4 个命中已逐项核验为测试假值或 `Users` Unicode 正则误报：两处 getter 第二次读取 sentinel、一处顺序字符构造的脱敏测试假 key、一处 `Users` 正则。本地保存步骤未放宽扫描器或改动冻结夹具；没有把运行凭证写入提交。该历史扫描不能标为 GREEN；后续收口验证单独记录。
+4 hits from the warehouse security scan were individually verified as test false or `Users` Unicode regular false positives: two getters reading sentinel for the second time, one desensitization test fake key constructed with sequential characters, and one `Users` Regular. The local save step did not relax the scanner or modify the frozen fixture; it did not write the running credentials to the commit. This historical scan cannot be marked as GREEN; subsequent closure verification is recorded separately.
 
-## 后续授权：远端 Draft PR 备份
+## Subsequent authorization: remote Draft PR backup
 
-- 原本地保存提交 `c051c30ef0d747a8046eb98807cc4f9fad3b186a` 保留，不 amend/reset。
-- 用户授权推送同一实施分支并创建 Draft PR；不合并、不改 main、不改版本、不作为发布候选。
-- 第一次推送被 pre-push 凭证扫描拦住，远端没有创建分支。两个命中均为测试合成值：带密码 URL 的拒绝夹具，以及 sealed snapshot/public diff 的脱敏假 key。
-- 用明确的 `PLACEHOLDER`/`EXAMPLE` 假值替代，保持非空 URL 凭证拒绝和 OpenAI-shaped redaction 测试语义；不放宽扫描器、不加入 allowlist、不跳过 hook。
-- 测试夹具清理只覆盖这两个测试文件。不会改变上述 Office writer 缺陷、生产 route 或 GUI 验收状态。
-- Node 22.22.1 的这两个测试文件定向回归实际 **29/29**，0 fail/cancel/skip，exit 0；`git diff --check` 通过。这不是全仓门禁或最新 packaged GUI 验收。
-- 推送/PR 的真实结果、完整 head hash 与 focused test 日志在本地接续入口读回记录；没有远端读回前不声称已备份。
+- Save submission locally `c051c30ef0d747a8046eb98807cc4f9fad3b186a` Reserved, not amend/reset.
+- Users are authorized to push the same implementation branch and create Draft PR; no merging, no main changes, no version changes, and no release candidates.
+- The first push was blocked by pre-push credential scanning, and no branch was created on the remote end. Both hits are test synthetic values: the deny fixture with the password URL, and the masked fake key of the sealed snapshot/public diff.
+- use clear `PLACEHOLDER`/`EXAMPLE` False value substitution, maintain non-empty URL credential rejection and OpenAI-shaped redaction test semantics; do not relax scanners, do not add allowlist, do not skip hooks.
+- Test fixture cleanup only covers these two test files. Does not change the Office writer defect, production route, or GUI acceptance status mentioned above.
+- These two test files of Node 22.22.1 are directed to return to actual **29/29**，0 fail/cancel/skip，exit 0；`git diff --check` pass. This is not full warehouse access or latest packaged GUI acceptance.
+- The actual results of push/PR, complete head hash and focused test logs are read back at the local connection portal; no backup is claimed before being read back from the remote end.
 
-### packaged acceptance 全量独审后的修复状态
+### packaged acceptance Repair status after full independent review
 
 
-日期：2026-10-13。实施分支：`codex/e6-safe-continuation`。
-本记录区分局部修复、独立复核、远端备份、完整验收及合并，不替代正式审核批准。
+Date: 2026-10-13. Implementation branch:`codex/e6-safe-continuation`。
+This record distinguishes partial repair, independent review, remote backup, complete acceptance and merger, and does not replace formal review and approval.
 
-## 最新状态覆盖：2026-10-14 checkpoint 保存与 A11 增量测试
+## Latest status coverage: 2026-10-14 checkpoint saving and A11 incremental testing
 
-本段覆盖下方较早的 PR 保存阻断与 A11 未验状态，不改写其历史执行记录。授权 checkpoint 已正常推送到 #533 的 `1a2046c86c659fd40b62fc762bfa7a6583540589`；原 `815e307c` 和 `8e185a8c` 有本地备份 refs，新提交 tree 精确等于原 `815e307c`，未 force-push 或改 main 历史。PR 读回仍 OPEN/draft、未合并。最新远端 main 为 `4a6480196b0656e733b11376f088494f168ad47f`，本 checkpoint 只整合到 `dfb61aca`，不能称已追平 main。
+This section covers the earlier PR save blocking and A11 unverified status below, and does not overwrite its historical execution records. Authorization checkpoint has been pushed to #533 normally `1a2046c86c659fd40b62fc762bfa7a6583540589`;Original `815e307c` and `8e185a8c` There are local backup refs, and the newly submitted tree is exactly equal to the original `815e307c`, without force-push or changing main history. PR readback is still OPEN/draft and not merged. The latest remote main is `4a6480196b0656e733b11376f088494f168ad47f`, this checkpoint is only integrated into `dfb61aca`, cannot be said to have tied main.
 
-A11 的四个新增 test/support 文件已完成限定验证与未参与实现者的最终增量独审：
+The four new test/support files of A11 have completed limited verification and final incremental independent review by those who did not participate in the implementation:
 
-- 真实 Daemon REST、隔离 SQLite、owned native socket 最终矩阵 16/16，fail/cancel/skip 0，actual exit 0。覆盖 check/analyze/import 的预执行拒绝、submit/poll/collect 失败与成功；核对 Job/WorkUnit/Attempt 三层终态、真实 semaphore 获取和释放、submitted handle/recovery 与调度解绑、配置/source/input 保留，以及第二下载失败时第一 artifact 的真实 row/file/bytes 保留。
-- 实际默认 30 秒 deadline 为 parent 4/4（一个容器与 DNS/headers/body 三场景）；IPv6 HTTP/TLS 与 mapped-private 拒绝为 4/4。两组 actual exit 0、零 fail/cancel/skip，未缩短生产 timer，未重跑既有已验事项。
-- 四个完整相邻文件为 84 tests / 83 pass / 0 fail/cancel / 1 skip，actual exit 0；唯一 skip 是既有 child 父占位，不能称 84/84 或零 skip。不累计历史重跑或 child 数量。
-- 独审报告 `output/e6-20260928/a11-public-http-final-incremental-review-20261014.md`，SHA `be5363f8d550bcd894635dde1721ccbf7384cc5a20aa3fdfb3de0460390734a1`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`；四新增文件与八组 source/dist SHA 匹配，范围内无新确认 P1/P2。独审者只读源码/日志，未本人重跑测试或 build。
+- Real Daemon REST, isolated SQLite, owned native socket final matrix 16/16, fail/cancel/skip 0, actual exit 0. Cover the pre-execution rejection of check/analyze/import, submit/poll/collect failure and success; check the Job/WorkUnit/Attempt three-layer final state, real semaphore acquisition and release, submitted handle/recovery and scheduling unbinding, configuration/source/input retention, and the real row/file/bytes retention of the first artifact when the second download fails.
+- The actual default 30-second deadline is parent 4/4 (three scenarios of one container and DNS/headers/body); IPv6 HTTP/TLS and mapped-private rejection is 4/4. Two sets of actual exit 0, zero fail/cancel/skip, the production timer is not shortened, and the existing verified items are not rerun.
+- Four complete adjacent files are 84 tests / 83 pass / 0 fail/cancel / 1 skip, actual exit 0; the only skip is the existing child parent placeholder, which cannot be called 84/84 or zero skip. Does not accumulate historical reruns or number of children.
+- independent review report `output/e6-20260928/a11-public-http-final-incremental-review-20261014.md`，SHA `be5363f8d550bcd894635dde1721ccbf7384cc5a20aa3fdfb3de0460390734a1`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`;Four new files match eight sets of source/dist SHA, no new confirmation P1/P2 in range. The independent reviewer only reads the source code/log and does not re-run tests or builds himself.
 
-这组新增仅测试和状态文档，产品源码/依赖未改。100ms 观察不证明 restart、长期恢复或跨轮 exactly-once；测试视频 bytes 不冒可播放模型生成媒体。公开 API 仍使用既有 generic error envelope，未新增网络细分错误码；exact packaged Electron/source 对应、真实 GUI、具体 Office 审核记录批准、最新 main 整合与适用 CI 仍有各自门槛。总目标继续 active。
+This set of new additions only has test and status documents, and the product source code/dependencies have not been changed. 100ms observation does not prove restart, long-term recovery or cross-round exactly-once; test video bytes does not compromise playable model generated media. The public API still uses the existing generic error envelope, and no new network segmentation error codes are added; exact packaged Electron/source correspondence, real GUI, specific Office audit record approval, the latest main integration and applicable CI still have their own thresholds. The overall goal remains active.
 
-## 最新状态覆盖：A21 已保存，A09 后继验证与独审已收口
+## Latest status coverage: A21 has been saved, A09 subsequent verification and independent review has been closed
 
-本段优先于下方早期候选记录。A21 的普通进度 checkpoint/head、Core activation、Runner context 安装和 Daemon producer/recovery 已完成具名局部验证及独审，并保存到本地和远端 `26a3cbd53a13c794c3ad50ead923ec2b523445ab`；不再按旧段重新实施。最终独审与实际执行回执分别是 `output/e6-20260928/office-full-content-review-20261010/a21-daemon-ordinary-progress-final-independent-review-20261013.md`、`a21-root-daemon-final-receipt-20261013.md`，不代表完整 Office/packaged acceptance/GUI 批准。
+This paragraph takes precedence over earlier candidate records below. A21's normal progress checkpoint/head, Core activation, Runner context installation and Daemon producer/recovery have completed named partial verification and independent review, and have been saved locally and remotely. `26a3cbd53a13c794c3ad50ead923ec2b523445ab`; No longer re-implemented according to the old paragraph. The final independent review and actual execution receipts are respectively `output/e6-20260928/office-full-content-review-20261010/a21-daemon-ordinary-progress-final-independent-review-20261013.md`、`a21-root-daemon-final-receipt-20261013.md`, does not represent full Office/packaged acceptance/GUI approval.
 
-当前 A09 后继使用单一 Core recurrence domain：Daemon API/调度与 SQLite author admission 共用纯计算；Draft 的 RRULE 进入现有 `draft_json` 及 canonical CAS，不新增表。确认事务先验证已确认事实、fresh snapshot/source，再按实际确认时间校验可运行性，写 thread 前拒绝不可运行规则。历史坏定义仅 typed recurrence calculation error 单项隔离；due 清理或重新注册的数据库错误仍走 workspace failEntry，不改已完成 Run/AutomationRun 事实。密集 DST gap 和第二 fold 均真实 RED→GREEN，最终八个完整文件 184/184、打包源码回归 296/296、两层类型检查通过，fail/skip 0；16 个冻结源码/测试哈希已逐项核验。最终增量独审与限定保存状态见接续入口，不称完整 packaged acceptance 完成。
+Currently A09 successor uses a single Core recurrence domain: Daemon API/scheduling and SQLite author admission share pure computing; Draft's RRULE enters the existing `draft_json` and canonical CAS, no new tables are added. The confirmation transaction first verifies the confirmed fact and fresh snapshot/source, then verifies the runnability according to the actual confirmation time, and rejects the unrunnable rule before writing the thread. The historical bad definition is only a single isolation of typed recurrence calculation error; due to cleaning or re-registering the database error, the workspace failEntry will still go through, and the fact that the Run/AutomationRun has been completed will not be changed. The dense DST gap and the second fold are both true RED→GREEN. The final eight complete files are 184/184, the packaged source code returns 296/296, the two-layer type check is passed, fail/skip 0; 16 frozen source codes/test hashes have been verified one by one. The final independent review and limited save status of the increment can be found in the connection entry, which is not called complete packaged acceptance.
 
-PR 的最近实时处置以 `output/e6-20260928/pr-merge-live-disposition-20261013-0635.md` 为准：main 为 `dfb61aca41dfb1ab9e91df028debb2c5f732c433`；#527 已关闭未合并，#528–531 和 #537 已外部合并；#533 仍 draft 且锁文件冲突，#538–542 缺当前 head 测试/审查通过证据，全部 HOLD。主 CI 仍停用；本轮没有 merge、发布、启用 CI 或管理员绕过。
+The most recent real-time disposition of the PR starts with `output/e6-20260928/pr-merge-live-disposition-20261013-0635.md` Whichever: main is `dfb61aca41dfb1ab9e91df028debb2c5f732c433`; #527 has been closed and not merged, #528–531 and #537 have been externally merged; #533 is still in draft and the lock file conflicts, #538–542 lacks the current head test/review passing evidence, all HOLD. The main CI is still disabled; there are no merges, releases, CIs enabled, or admin bypasses this cycle.
 
-Office required authored inventory 已补入本次两个 recurrence 模块和此前 A21 的八个漏列运行源码。完整 real-esbuild/缺失输入/changed bytes 回归取得 296/296、fail/skip 0；Native 编译和 codesign 仅 synthetic fixture，不是新包执行或真实 GUI。最终未实施者增量独审 `a09-final-independent-review-20261013.md` SHA `13379c8cf5c2a0e400a647fc8087529b6d2641a24f5d2be72499b734c2078a95`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`；16/16 精确冻结输入一致，范围内无剩余已确认 finding。限定 commit/远端保存另见接续入口；不能继承旧 approved。
+Office required authored inventory has been added to the two recurrence modules this time and the eight missing column running source codes of the previous A21. Full real-esbuild/missing input/changed bytes regression achieved 296/296, fail/skip 0; Native compilation and codesign only synthetic fixtures, not new package execution or real GUI. Incremental independent review for those who have not been implemented in the end `a09-final-independent-review-20261013.md` SHA `13379c8cf5c2a0e400a647fc8087529b6d2641a24f5d2be72499b734c2078a95`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`;16/16 Exact freeze input is consistent, no remaining within the range confirmed finding. See also the connection entry for limited commit/remote save; old approval cannot be inherited.
 
-## 已完成的局部闭环
+## Completed local closed loop
 
-| 根因 | 修复边界 | 实际回归 | 独立复核 |
+| root cause | fix borders | actual return | independent review |
 | --- | --- | --- | --- |
-| B003 | External-work 准入与取消使用原子状态 CAS 和精确 lease；Host 投影失败保留真实发送/执行事实，返回 503，不伪造执行失败或授予重发权限 | Core 完整 45/45；Host 完整 25/25；build、直接类型检查及限定 diff check 通过 | 原独立审阅者复核其发现的 Host 收尾缺口，无剩余已确认严重问题 |
-| A08 | Draft 确认在同连接事务内建立 thread、definition 和 source pointer；反向 update/discard 不能覆写已确认终态；重复 discard 不改变原终态时间 | Core 完整 10/10；新 HTTP 与原 API 完整 12/12；build、直接类型检查及限定 diff check 通过 | 原独立审阅者复核真实双连接 RED→GREEN，反向 writer 候选关闭 |
-| A22 | Parser 接受 exact primitive `approve/deny/manual`；Coordinator、Host、Core 各有独立权限守卫；畸形判词保持人工审批，不隐式写 deny | 新回归 55/55；五文件完整邻近 164/164；合法批准的真实命令仅执行一次，重复恢复不重放；build、直接类型检查及限定 diff check 通过 | 未参与实现的独立审阅者核对十个最终源码 SHA、控制流和日志，无已确认 finding |
-| A09 长定时器/失败收口 | Node 单段 timer 有界；唤醒重读真实 due；首次、refresh 和异步收尾持久故障进入可恢复 error；旧 entry/generation 不能撤销后继 | 产品矩阵 21/21，随后独立旧 entry 隔离 1/1，原 API 5/5；build、类型检查及限定 diff check 通过。不是拼成一次 22/22 | 原未实施者复核同一异步收尾 finding 的真实 RED→GREEN，限定源码字节范围关闭 |
-| A11 实际连接/事实边界 | 一次审核 DNS 全答案并固定到实际 socket；不可变审核集合内的连接回退保 Host/SNI/TLS；redirect 每跳重审；绑定不可克隆/复用；清理先于 completed，COMMIT 后不重发 | 三组分别 6 tests/5 pass/1 skip、25/24/1 skip、4/4/0 skip，均 0 fail/exit 0；HTTP/TLS fallback 直接 child 各 1/1、0 skip。两个 suite skip 是防递归 child 占位入口，不能称零跳过；最新 build、直接 tsc/diff check 通过 | 未参与 A11 实现的审阅者核对十个最终源码 SHA、真实 child 接线和控制流，PASS_SCOPED_WITH_LIMITS，无新确认 P1/P2；上层真实 API/packaged/GUI 不在此结论中 |
-| A33 readonly Attempt 血缘 | Core 在原 captured-owner 准入下对新 `tool_start/update/end` 缺失 Attempt 作精确 stamp，显式错配在 durable insert/JSONL 前拒绝；原 SQL fence 和既有审批历史不变 | 主最终 9/9、邻近 9/9、Core 全文件 8/8，均 exit 0、0 skip；26 次执行、19 个独立用例。真实 SDK read 只证明 start/end；Core update、单 read、主动重投旧 callback 不冒充 SDK update、跨 Attempt batch 或自然迟到 | 未参与实现者核对三文件、八份原始日志和真实 producer/consumer，PASS_SCOPED_WITH_LIMITS，无新确认 P1/P2；approved=false，不批准完整 packaged acceptance |
-| B004/B005 Memory Markdown | fence-aware 结构解析仅剥一个 framing EOL，保 Body 字节、末尾 LF/CR、CRLF 和候选权威；skipped title 复用共享脱敏并正确计 aggregate；GET 与文件输出同源 | 最终 fresh build 后完整导入 16/16（7 parents+9 children）、导出 4/4、API 3/3；相邻 Core 24/24、Daemon 14/14，均 exit 0、fail/skip 0；Core/Daemon build、直接类型及限定检查通过 | 未参与实现者核对五 owned、24 份原始日志 SHA 和 API/SQLite 消费者链，PASS_SCOPED_WITH_LIMITS，无新确认 P1/P2；新 CRLF API 用例仅 dryRun，不冒实际持久化运行、GUI/packaged 或完整 packaged acceptance 批准；approved=false |
-| A21 前置 Task 去重准入 | 仅真实同 Run 的 durable continuation 可以复用原 Task claim；同步快照重读实际 Task/Run/unit/source/target/claim，保留旧去重事实、资源和 semaphore 限制 | 最终准入20/20、相邻恢复2/2，零fail/skip；三条Task快照竞态增量RED3/3失败后GREEN；Daemon-only编译与限定diff-check通过 | 未参与实现者核四冻结文件、Host-only请求边界、Core fence及真实日志，PASS_SCOPED_WITH_LIMITS；不覆盖完整A21或新包GUI，approved=false |
+| B003 | External-work admission and cancellation use atomic state CAS and precise lease; Host projection failure retains the real sending/execution fact, returns 503, does not fake execution failure or grant resend permission | Core complete 45/45; Host complete 25/25; build, direct type check and restricted diff check passed | The original independent reviewer reviewed the Host closing gaps he found, and no serious issues were left. |
+| A08 | Draft confirms the establishment of thread, definition and source pointer within the same connection transaction; reverse update/discard cannot overwrite the confirmed final state; repeated discard does not change the original final state time | Core complete 10/10; new HTTP and original API complete 12/12; build, direct type checking and limited diff check passed | The original independent reviewer reviews the true dual connection RED→GREEN, and the reverse writer candidate is closed |
+| A22 | Parser accepts exact primitive `approve/deny/manual`; Coordinator, Host, and Core each have independent permission guards; abnormal judgments must be manually approved and do not implicitly write deny | New regression 55/55; five files complete and adjacent 164/164; legally approved real commands are only executed once, repeated recovery will not be replayed; build, direct type check and limited diff check passed | An independent reviewer not involved in the implementation checked ten final source code SHAs, control flows and logs, and found no confirmed findings |
+| A09 long timer/failure to close | Node single-segment timer is bounded; wake up and reread the real due; first, refresh and asynchronous end persistent failures enter recoverable errors; old entries/generations cannot revoke successors | Product matrix 21/21, then independent old entry isolation 1/1, original API 5/5; build, type check and limited diff check passed. Not spelled once 22/22 | The original implementer reviewed the real RED→GREEN of the same asynchronous end finding, and limited the source code byte range to close |
+| A11 Actual connection/fact boundary | Audit the full DNS answer at once and fix it to the actual socket; the connection fallback guarantee Host/SNI/TLS in the immutable audit set; redirect is reviewed every hop; binding cannot be cloned/reused; cleanup precedes completed, and does not resend after COMMIT | The three groups are respectively 6 tests/5 pass/1 skip, 25/24/1 skip, 4/4/0 skip, all with 0 fail/exit 0; HTTP/TLS fallback direct child each has 1/1, 0 skip. The two suite skips are anti-recursion child placeholder entries and cannot be called zero skips; the latest build and direct tsc/diff check pass | Reviewer not involved in A11 implementation checks ten final source code SHAs, real child wiring and control flow, PASS_SCOPED_WITH_LIMITS, no new confirmation P1/P2; the upper real API/packaged/GUI is not included in this conclusion |
+| A33 readonly Attempt Bloodline | Core checks the new one under the original captured-owner permission. `tool_start/update/end` Missing Attempt for precise stamping, explicit mismatch is rejected before durable insert/JSONL; original SQL fence and existing approval history remain unchanged | Main final 9/9, adjacent 9/9, Core full file 8/8, all exit 0, 0 skip; 26 executions, 19 independent use cases. Real SDK read only proves start/end; Core update, single read, active re-investment of old callbacks do not pretend to be SDK update, cross Attempt batch or are naturally late. | Those who have not participated in the implementation check three files, eight original logs and the real producer/consumer, PASS_SCOPED_WITH_LIMITS, no new confirmation P1/P2; approved=false, complete packaged acceptance is not approved |
+| B004/B005 Memory Markdown | fence-aware structure parsing only strips a framing EOL, preserving the Body bytes, end LF/CR, CRLF and candidate authority; skipped title reuses shared desensitization and correctly calculates aggregate; GET has the same origin as the file output | After the final fresh build, complete import 16/16 (7 parents+9 children), export 4/4, API 3/3; adjacent Core 24/24, Daemon 14/14, both exit 0, fail/skip 0; Core/Daemon build, direct type and limit check passed | Non-implementation check five owned, 24 original log SHA and API/SQLite consumer chain, PASS_SCOPED_WITH_LIMITS, no new confirmed P1/P2; new CRLF API use case dryRun only, no risk of actual persistence run, GUI/packaged or full packaged acceptance approval; approved=false |
+| A21 pre-Task deduplication access | Only durable continuations of the same real Run can reuse the original Task claim; synchronous snapshots reread the actual Task/Run/unit/source/target/claim, retaining the old deduplication facts, resources, and semaphore constraints | Final admission 20/20, adjacent recovery 2/2, zero fail/skip; three Task snapshots race to increment RED3/3 GREEN after failure; Daemon-only compilation and limited diff-check passed | Core 4 frozen files, Host-only request boundaries, Core fence and real logs of non-participating implementers, PASS_SCOPED_WITH_LIMITS; does not cover full A21 or new package GUI, approved=false |
 
-B003/A08/A22/A09 上述回归均零跳过；A11 的两个 child 入口 skip 如上明确保留。各自实际执行者取得 exit 0。独立审阅者读取执行日志与源码，未重复执行测试；不能把继承的执行结果写成审阅者本人运行。
+The above regressions of B003/A08/A22/A09 are all skipped; the two child entry skips of A11 are explicitly reserved as above. The respective actual executors get exit 0. The independent reviewer reads the execution log and source code, and does not repeatedly execute the test; the inherited execution results cannot be written and run by the reviewer himself.
 
-A11 后继 TLS fixture 已移除固定 synthetic key/cert，改为 Node crypto 运行时随机 P-256、短期自签 CA/SAN certificate；随机 key 仅在 native TLS 测试 API 内存 export，不落盘/记录、不关闭验证。初次真实 socket setup 因 Node 不接受 KeyObject 失败，日志保留；修正 API 边界后三组最终为 7/6/0/1、26/25/0/1、4/4/0/0（tests/pass/fail/skip），均 exit 0，四个直接 TLS child 各 1/1、无 skip。Root 对两文件完整新增 diff/helper/native 接线及实际日志作限定复核，未发现新确认 P1/P2。此后继不是全历史 secret scan 通过；已提交 synthetic fixture 仍存在历史，不改写、不绕 hook，正常 push 与远端 head 另行核验。
+The A11 successor TLS fixture has removed the fixed synthetic key/cert and replaced it with random P-256 and short-term self-signed CA/SAN certificate during Node crypto runtime; the random key is only exported in the native TLS test API memory, and is not placed/recorded or verified. The first real socket setup failed because Node did not accept KeyObject, and the log was retained; after correcting the API boundaries, the three groups ended up as 7/6/0/1, 26/25/0/1, 4/4/0/0 (tests/pass/fail/skip), all with exit 0, four direct TLS children each with 1/1, and no skip. Root performed a limited review of the complete new diff/helper/native wiring and actual logs of the two files, and no new confirmation P1/P2 was found. This successor does not pass the full history secret scan; the submitted synthetic fixture still has history, is not rewritten, and does not bypass hooks. Normal push and remote head will be separately verified.
 
-A22 首次 54 例的 43 个失败中，34 个是产品行为 RED，9 个是 fixture 血缘不足。修正 fixture 后，旧产品的 9 条真实链为合法 manual/deny 2 条通过、畸形判词 7 条失败。首轮 GREEN 的 approve 正例曾因 fixture 缺频道归属被生产准入正确拒绝；仅修正 fixture producer 后，最终 55/55 通过。失败记录保留，不声称首次即全绿。
+Of the 43 failures in the first 54 cases of A22, 34 were product behavior RED and 9 were fixture insufficient bloodlines. After fixing the fixture, 9 real chains of the old product are legal manual/deny, 2 pass, and 7 malformation judgments fail. The first round of GREEN's approve cases were correctly rejected by production because the fixture lacked channel ownership; after only fixing the fixture producer, it finally passed 55/55. Failure records are retained, and no claim is made that the first time it is all green.
 
-## 正在处理，不能据此认定完成
+## It is being processed and cannot be deemed completed based on this.
 
-- A09 RRULE/anchor 的本轮源码、完整实测与后继独审已完成，保存状态另列；上表旧长定时器证据不证明 error-entry restart 时旧 Run 仍 in-flight 的所有重叠执行边界，不能扩大为完整 packaged 验收。设计和失败保留见 `automation-recurrence-admission-2026-10-13.md`。
-- A11 的上层 Comfy connection-check/analyze/import/submit/poll/collect 真实 API 失败回归与 IPv6 实际 socket 已按顶部 2026-10-14 限定记录完成；现有公开 envelope 仍用 generic code，不能称网络错误细分已全链统一。Electron packaged/GUI、restart/长期恢复等仍未验收。原 sanity/旧 sender RED/ambient 逐字日志未保存，不用最终 GREEN 补造原 RED。
-- A11 两次早期未隔离 fixture 进入 store 初始化栈；defaultWorkspaceCwd 确认是实施树，实际 opened DB 文件及 before/after 未证。不能扩称用户日常 DB 被改或未改，不为补证重开/重置数据库。后继全部产品 Node 入口使用 fresh home 与默认 workspace 双隔离。
-- A21 普通进度恢复已由 `26a3cbd5` 保存并完成具名局部独审：Core checkpoint/head/CAS 与 activation、Runner 普通 view context、Daemon producer/recovery 已接通验证。原 schema 缺失 RED 和 fixture 故障仍保存在 output，最终以具体 commit-port 失败/真实 worker crash/收尾矩阵及最终独审为准，不重复旧实施。Transport 是 loopback 替身，不冒真实 Provider/GUI；全量独审其他具名剩余项继续。
+- A09 RRULE/anchor's current round of source code, complete actual testing and subsequent independent review have been completed, and the save status is listed separately; the old long timer evidence in the above table does not prove that all overlapping execution boundaries of the old Run are still in-flight when error-entry restart, and cannot be expanded to complete packaged acceptance. Design and failure retention see `automation-recurrence-admission-2026-10-13.md`。
+- A11's upper layer Comfy connection-check/analyze/import/submit/poll/collect real API failure regression and IPv6 actual socket have been recorded according to the top 2026-10-14 limit; the existing public envelope still uses generic code, and it cannot be said that the network error breakdown has been unified across the entire chain. Electron packaged/GUI, restart/long-term recovery, etc. have not yet been accepted. The original sanity/old sender RED/ambient verbatim logs are not saved, so there is no need to restore the original RED with final GREEN.
+- A11 Two early unisolated fixtures entered the store initialization stack; defaultWorkspaceCwd was confirmed to be an implementation tree, but the actual opened DB file and before/after were not verified. The user's daily DB cannot be expanded or changed, and the database cannot be reopened/reset for certificate renewal. The Node entrance of all subsequent products uses fresh home and default workspace dual isolation.
+- A21 normal progress recovery has been `26a3cbd5` Save and complete the named partial independent review: Core checkpoint/head/CAS and activation, Runner common view context, Daemon producer/recovery have been verified. The original schema is missing RED and fixture faults are still saved in the output. The final commit-port failure/real worker crash/closing matrix and final independent review shall prevail, and the old implementation will not be repeated. Transport is a stand-in for loopback and does not pretend to be the real Provider/GUI; all other named remaining items are continued independently.
 
-## 不变的验收与合并门槛
+## Unchanged acceptance and merge thresholds
 
-1. 原完整输入阅读已到 EOF，不重复全文阅读；阅读覆盖不等于内容批准。后继变更必须重新绑定精确输入并完成受影响独立复核。
-2. Office 的具体审核记录仍须用户批准；本记录不生成 `approved` 或 `contentReviewComplete`，不授权正式发布。
-3. 后继 fresh packaged macOS、真实客户端案例、问答/恢复/沙盒/Harness 联合矩阵仍未全部完成。上述局部回归不是新包 GUI 验收。
-4. packaged acceptance PR 保持草稿；备份不是验收通过。主 CI 停用且无 checks 的 PR 不能当成通过；有冲突、已确认缺口或未达到原验收门槛的 PR 不合并，不使用 admin bypass。
-5. 最近已核 #527 关闭未合并，#528–531 与 #537 外部合并；#538–542 缺当前 head 实测/审查通过证据，全部 HOLD。完整状态以顶部实时处置记录为准，不把外部 merge 当本轮操作或测试 GREEN。
-6. 已完成的首次 main `6ddd5e6b75e314cc0fbeee370991c70c7383a0ff` 整合不代表 packaged acceptance 已合入 main；后继 `dfb61aca` 尚待锁文件受控整合。旧 main/packaged acceptance 的审核输入计数都不能覆盖本次新增 recurrence 与 A21 补列输入；不会自动刷新 approved，同事范围审阅不替代本分支具体用户批准。
+1. The original complete input reading has reached EOF, and the full text reading will not be repeated; reading coverage does not mean content approval. Subsequent changes must rebind the exact input and complete an independent review of the impact.
+2. Office specific audit records still require user approval; this record is not generated `approved` or `contentReviewComplete`, not authorized for official release.
+3. The subsequent fresh packaged macOS, real client cases, Q&A/Recovery/Sandbox/Harness joint matrix are still not all finished. The above mentioned partial regression is not a new package GUI acceptance.
+4. The packaged acceptance PR remains a draft; the backup is not an acceptance pass. PRs with the main CI deactivated and no checks cannot be regarded as passed; PRs with conflicts, confirmed gaps or that have not reached the original acceptance threshold will not be merged and admin bypass will not be used.
+5. Recently verified, #527 is closed and unmerged, #528–531 and #537 are externally merged; #538–542 lacks the actual test/review evidence of the current head, and all are HOLD. The complete status is based on the top real-time processing record. Do not treat external merge as this round of operations or test GREEN.
+6. Completed first main `6ddd5e6b75e314cc0fbeee370991c70c7383a0ff` Integration does not mean that packaged acceptance has been merged into main; successor `dfb61aca` Pending controlled integration of lock files. The audit input count of the old main/packaged acceptance cannot cover this new recurrence and A21 supplementary input; approval will not be automatically refreshed, and colleague-wide review does not replace the specific user approval of this branch.
 
-## main 整合候选的新验证与剩余门
+## main integrates candidate new verification and residual gates
 
-- 保 Pi 两包 exact 1.1.0、SDK57/RN0.86.3、Daemon/Runner Undici7.30.0、cache4.3，并入 main 的 image-size2.0.4/Forge/Braces/sprintf 两版本补丁及两侧测试并集。Metro0.84.5 没有 image-size 消费边：畸形图片 fixture 已校准到真实 Daemon→PPTX→image-size，RN/Expo 两条 Metro 资产正例独立保留，不移植 Metro0.87 patch。
-- 离线 lock-only 和首 frozen install exit0，但实际安全首轮为14/16：braces 安装路径有 patch_hash，文件无防护。pnpm10 的 installDeps 先按 workspace-state 返回 Already up to date，原 force 命令仍未重import。仅将 exact 生成 cache `.pnpm-workspace-state.json` recoverable 移入 ignored 证据目录后，同一 frozen/force/side-effects-cache=false 真重import 1,293 个包、exit0；未删除用户数据、不改 manifests/lock/onlyBuiltDependencies 或 pnpm 安装源码。
-- 最终安全42/42（Mobile/tooling16、Daemon2、downloader/formatting24），全部 fail/skip0；许可证、Mobile typecheck、Runner/Daemon fresh build:ci exit0。Pi1.1/SDK压缩邻近31/31、fail/skip0，是此次依赖整合后重新执行，不重做旧迁移设计。
-- public 首轮6条告警均为固定 synthetic 测试 token 未明确带 test 标签；仅将三测试文件的合成字面明确命名为 test fixture，不改 scanner/allowlist、不编码或隐藏真实密钥。最终源码检查 exit0，当前4,576文件；两Memory完整文件7/7和A11实际Comfy native parent1/1均 exit0/skip0。这不是全历史 secret scan；历史 synthetic TLS key 限制保持。
-- Expo install --check exit1，具体仅 expo57.0.27→~57.0.28、expo-dev-client57.0.19→~57.0.20 的新SDK57补丁要求；下一独立兼容步骤补齐，不升级SDK58，不把本次typecheck当配套检查全通过或真机验收。
-- 三冲突及消费锚点的独立静态复核报告 `main-merge-scoped-review-20261013.md` SHA `e74f4266c85543925155647e91d4d550f77a8d2c7b5c3ca35c8d1b1d07834924`，STATIC_SCOPED_PASS_WITH_UNVERIFIED_RUNTIME/approved=false；独审没有亲自执行上述运行验证。原始日志位于 `output/e6-20260928/main-merge-*-20261013.log`，首失败保留。
-- 审批恢复实际SQLite reopen/HTTP/SSE四个具名邻近4/4、exit0/skip0；Markdown链接334文件检查通过。以上 Root 的 tee 日志仅保存原始 stdout，进程 exit0 来自实际 exec/write_stdin 回执，不伪装日志本身含 command/exit 或独审亲自执行；后继合成fixture限定复核据此分开注明来源。
-- 三测试命名增量独审 `synthetic-fixture-name-review-20261013.md` SHA `6ffc26c23ab95857ad033e13298c2d41ff7e401e6c1be8a22e72e91b25328198`，PASS_SCOPED_WITH_LIMITS/approved=false。三个新测试 SHA 与日志已冻结；旧 B004/B005/A11 的产品结论不变，但原整文件测试 SHA 不冒包含本增量。
+- Pi has two packages of exact 1.1.0, SDK57/RN0.86.3, Daemon/Runner Undici7.30.0, and cache4.3, and is merged into main's image-size2.0.4/Forge/Braces/sprintf two-version patch and the union of tests on both sides. Metro0.84.5 does not have an image-size consumer side: the malformed image fixture has been calibrated to the real Daemon→PPTX→image-size, and the two Metro asset positive examples of RN/Expo are retained independently, and the Metro0.87 patch will not be transplanted.
+- Offline lock-only and first frozen install exit0, but the actual safe first round is 14/16: the braces installation path has patch_hash, the file is unprotected. The installDeps of pnpm10 first presses workspace-state to return to Already up to date, and the original force command has not been re-imported yet. Only exact will be generated cache `.pnpm-workspace-state.json` After recoverable is moved into the ignored evidence directory, the same frozen/force/side-effects-cache=false re-imports 1,293 packages and exit0; user data is not deleted, manifests/lock/onlyBuiltDependencies or pnpm installation source code is not changed.
+- Final security 42/42 (Mobile/tooling16, Daemon2, downloader/formatting24), all fail/skip0; license, Mobile typecheck, Runner/Daemon fresh build: ci exit0. Pi1.1/SDK compression is adjacent to 31/31 and fail/skip0. It is re-executed after the dependency integration, and the old migration design is not redone.
+- The six public alarms in the first round are all fixed. The synthetic test token does not explicitly carry the test label; only the synthetic literal of the three test files is explicitly named test fixture, and the scanner/allowlist is not changed, nor is the real key encoded or hidden. Final source code check exit0, currently 4,576 files; two Memory complete files 7/7 and A11 actual Comfy native parent1/1 both exit0/skip0. This is not a full history secret scan; historical synthetic TLS key restrictions remain.
+- Expo install --check exit1, specifically only expo57.0.27→~57.0.28、expo-dev-client57.0.19→~The new SDK57 patch requirements of 57.0.20; the next independent compatibility step will be completed, SDK58 will not be upgraded, and this typecheck will not be regarded as complete supporting inspection or real machine acceptance.
+- Independent static review report of three conflicts and consumption anchor points `main-merge-scoped-review-20261013.md` SHA `e74f4266c85543925155647e91d4d550f77a8d2c7b5c3ca35c8d1b1d07834924`，STATIC_SCOPED_PASS_WITH_UNVERIFIED_RUNTIME/approved=false; the independent reviewer did not personally perform the above operation verification. The original log is located at `output/e6-20260928/main-merge-*-20261013.log`, the first failure is retained.
+- Approval and recovery of the actual SQLite reopen/HTTP/SSE four signatures adjacent to 4/4 and exit0/skip0; Markdown link 334 file check passed. The root's tee log above only saves the original stdout, process exit0 comes from the actual exec/write_stdin receipt, do not pretend that the log itself contains command/exit or perform independent review; subsequent synthetic fixture limited review will indicate the source accordingly.
+- Three test named increments independent review `synthetic-fixture-name-review-20261013.md` SHA `6ffc26c23ab95857ad033e13298c2d41ff7e401e6c1be8a22e72e91b25328198`，PASS_SCOPED_WITH_LIMITS/approved=false. The three new test SHAs and logs have been frozen; the product conclusions of the old B004/B005/A11 remain unchanged, but the original full file test SHA does not contain this increment.
 
-## Dependabot 兼容子集与菜单回归后继
+## Dependabot compatible subset and menu regression successor
 
-本组不接收 #527/#528 整组升级。只处理 Daemon MCP SDK exact1.32.1、六项 Radix exact patch、Expo~57.0.28 与 Dev Client~57.0.20；保 Pi1.1.0、RN0.86.3、Mobile React19.2.3、Daemon/Runner直接Undici7.30及安全补丁。Expo配套check现已通过；前节首次exit1保留为历史，不重复迁移SDK58或Pi。
+This group does not receive #527/#528 group upgrades. Only handles Daemon MCP SDK exact1.32.1, six Radix exact patches, Expo~57.0.28 with Dev Client~57.0.20; guaranteed Pi1.1.0, RN0.86.3, Mobile React19.2.3, Daemon/Runner Direct Undici7.30 and security patches. The Expo package check has now been passed; the first exit1 in the previous section is retained as history, and SDK58 or Pi will not be migrated again.
 
-四文件闭包独审发现 focus-scope1.2/slot1.4 真正传递minor，另有合法范围内的Expo json-file/env解析回落；没有把全部lock差异描述为升级。实际验证为MCP完整协议44/44、HTTP/SSE三层facade3/3、Pi/MCP/压缩三个完整文件34/34，全部fail/skip0；模型transport为测试替身，不使用真实Provider。Mobile类型与Expo配套、Runner/Daemon/ui/Web构建通过；不代表Mobile真机或新macOS包通过。
+An independent review of the four file closures found that focus-scope1.2/slot1.4 actually passed the minor, and the Expo json-file/env parsing fell back within the legal range; all lock differences were not described as upgrades. The actual verification is MCP complete protocol 44/44, HTTP/SSE three-layer facade3/3, Pi/MCP/compression three complete files 34/34, all fail/skip0; the model transport is a test stand-in and does not use the real Provider. The Mobile type is compatible with Expo, and the Runner/Daemon/ui/Web build is passed; it does not mean that the Mobile real machine or the new macOS package is passed.
 
-原浏览器运行先因缺匹配Chromium失败，未进入产品页面。将精确headless1243装入本QA ignored目录后，六选例实际4pass/2fail：sidebar空态fixture误含Engineering，菜单Escape未关闭。只在sidebar该空态case设channels=[]、增加初始可见与无Engineering断言，保全局factory和所有原断言；后继完整两例通过。
+The original browser failed to run due to lack of matching Chromium and did not enter the product page. After loading the exact headless1243 into this QA ignored directory, the six selection examples actually 4pass/2fail: the sidebar empty fixture mistakenly contains Engineering, and the menu Escape is not closed. Only set channels=[] in the empty case of the sidebar, add initial visible and no Engineering assertions, and preserve the global factory and all original assertions; the two subsequent examples pass.
 
-菜单根因是默认IconButton Tooltip保留窗口与双Radix dismissal模块栈竞争Escape。Tooltip/Dialog/Popover上游exact1.1.19，Menu/Toast exact1.1.20；原真实trace和Vite双模块支持诊断，未实跑旧HEAD依赖baseline，不宣称已证明为本升级新引入。仅禁用closed Tooltip动画的临时反证使原例1/1通过，随后撤除，不提交CSS探针、不给wrapper强制close。
+The root cause of the menu is that the default IconButton Tooltip retains the window and competes with the dual Radix dismissal module stack for Escape. Tooltip/Dialog/Popover upstream is exact1.1.19, Menu/Toast is exact1.1.20; the original real trace and Vite dual modules support diagnosis, the old HEAD dependency baseline is not implemented, and it is not claimed to be proven and newly introduced for this upgrade. The temporary counter-evidence of only disabling the closed Tooltip animation made the original example 1/1 pass, and then removed it without submitting the CSS probe or forcing the wrapper to close.
 
-最终根修是根pnpm精准override `@radix-ui/react-dismissable-layer@1.1.19`→`1.1.20`。这是**主动覆盖上游exact patch pin**，不是合法range dedupe。两版API/层栈核心相同，含primitive2.1.10→2.1.11闭包。新增单例回归从每个真实consumer锚点核CJS/ESM realpath，旧安装1fail→后继1pass；不是用root hoisting冒充实际消费。
+The ultimate root repair is root pnpm precise override `@radix-ui/react-dismissable-layer@1.1.19`→`1.1.20`. This is**Actively cover the upstream exact patch pin**, is not a legal range dedupe. The API/layer stack core of the two versions is the same, including primitive2.1.10→2.1.11 closure. New singleton regression core CJS/ESM realpath from each real consumer anchor point, old installation 1fail → subsequent 1pass; instead of using root hoisting to pretend to be actual consumption.
 
-后继fresh frozen/offline/force/side-effects-cache=false实际重import1301包、exit0。最新证据：
+Subsequent fresh frozen/offline/force/side-effects-cache=false actually re-imports the import1301 package and exit0. Latest evidence:
 
-- 单例回归及原primitives完整34/34，零fail/skip；后继安全42/42，零fail/skip。
-- 七完整spec 21/21、零fail/skip/exit0，其中20个mock浏览器真实DOM案例、1个viewport纯逻辑案例；无CSS探针/重试，含原菜单、Dialog忙碌禁止关闭/外点/Escape/焦点、Popover、Toast、Tabs、Switch、toggle-group、sidebar及三种会话反馈。不是真实Daemon/model或packagedGUI验收。
-- fresh ui/Web build及Web typecheck exit0，原chunk/dynamic-import警告仍保留。许可证1211版本/23families通过，不替代binary notice审批。
-- 五类consumer在当前实际Vite模块图同import `dist-C2VXoZer.js`，browserHash25122564；没有声称Desktop packaged图已核。
+- Singleton regression and original primitives are complete 34/34, with zero fail/skip; successor safety is 42/42, with zero fail/skip.
+- Seven complete specs 21/21, zero fail/skip/exit0, including 20 real DOM cases of mock browsers and 1 pure logic case of viewport; no CSS probe/retry, including original menu, Dialog busy prohibit closing/outside point/Escape/focus, Popover, Toast, Tabs, Switch, toggle-group, sidebar and three kinds of session feedback. Not real Daemon/model or packagedGUI acceptance.
+- fresh ui/Web build and Web typecheck exit0, the original chunk/dynamic-import warning remains. License version 1211/23families is approved and does not replace binary notice approval.
+- The current actual Vite module diagram of the five types of consumers is the same as import `dist-C2VXoZer.js`, browserHash25122564; No claim that the Desktop packaged image has been cored.
 
-四测试隔离变更仅涉及fresh绝对cwd/first-run identity同源、strictPort和显式禁止复用、Switch焦点+Space及sidebar局部fixture。独立限定静态审阅无已确认越界；其旧NOT_GREEN判词与原4pass/2fail保持历史，后继21pass另绑日志，不回写旧报告。
+The four test isolation changes only involve fresh absolute cwd/first-run identity homology, strictPort and explicit prohibition of reuse, Switch focus + Space and sidebar local fixtures. Independent Limited Static Review None Confirmed Out of Bounds; Its Old NOT_The GREEN judgment keeps the history with the original 4pass/2fail, and the subsequent 21pass is tied to a separate log, and the old report will not be written back.
 
-原始日志在 `output/e6-20260928/dependabot-patch-*-20261013.log` 与 `dependabot-dismissal-*-20261013.log`。后继DOM日志自身包含启动隔离参数与DOM_EXIT；早期tee未保存完整命令/exit的日志由Root真实工具回执索引注明，不伪装独审者本人执行。
+The original log is at `output/e6-20260928/dependabot-patch-*-20261013.log` and `dependabot-dismissal-*-20261013.log`. The subsequent DOM log itself contains startup isolation parameters and DOM_EXIT; In the early days, tee did not save the complete command/exit log, which was noted by the root real tool receipt index and was not executed by pretending to be a sole reviewer.
 
-当前完整E6、nested Menu/父Dialog交叠回归、后继具体Office批准、新macOS客户端联合验收和适用CI仍未全部满足。原#527/#528还含范围外major/API/许可/Native或安装门，不能因兼容子集通过而合并整组。#533继续draft备份；未通过不合并、不启用CI、不管理员bypass。
+The current complete E6, nested Menu/parent Dialog overlap return, subsequent specific Office approval, joint acceptance of the new macOS client, and applicable CI are still not all met. The original #527/#528 also contains out-of-scope major/API/permission/Native or installation gates, and the entire group cannot be merged due to the passing of the compatible subset. #533 Continue draft backup; do not merge, do not enable CI, and do not allow administrator bypass if failed.
 
-## 证据定位与保全
+## Evidence location and preservation
 
-本地完整执行记录位于实施树的 `output/e6-20260928/office-full-content-review-20261010/`：
+The local complete execution record is located in the implementation tree `output/e6-20260928/office-full-content-review-20261010/`：
 
 - `b003-core-red-green.md`、`b003-host-red-green.md`、`b003-independent-review.md`。
 - `a08-confirmation-red-green.md`、`a08-independent-review.md`。
 - `a22-exact-verdict-red-green.md`、`a22-final-source-sha256.txt`、`a22-independent-review.md`。
-- `a09-long-timer-red-green.md`、`a09-independent-review.md`；最终 scheduler SHA 为 `16974df4346f96afd896ec139a67dc55b497ba2db64eff6a46ffd949e6bb0a7d`，测试 SHA 为 `bd98f7758fee78934f4db96f4a5448d0bf3ee8ff7aa74137ef90163485f411d1`。
-- `a11-http-pin-red-green.md`、`a11-independent-review.md`；报告 SHA 分别为 `a60e671df32eaca0a079f9ee874bf434232ed0d6eae155f1e5508c2892112f64`、`7136f8098be9a3060521fa61f0a3cf8ef89b4a67574895bd03f8624693c01d9e`。后继整合改变任一 owned 字节就重新绑定证据，不继承旧整文件 SHA 为新版本批准。
-- `a33-readonly-lineage-red-green.md`、`a33-frozen-sha256.txt`、`a33-independent-review.md`；实现与独审报告 SHA 分别为 `6219199f70763a24980f494cb50e8cbe039bb3c9a4909fd5f004109daa86036f`、`9569e2175ef6d6218770ffd0d8a6d17712929df1fb601a28cc6bfc49aad6d9a1`。主最终日志是 `a33-green-closed.log`，不得用旧名含 green 的中间失败日志代替。
-- `a11-ephemeral-tls-checkpoint.md`、`a11-ephemeral-tls-independent-review.md`；实现与限定复核报告 SHA 分别为 `15e714da5b55b0db0ab871e1eaa1d6bd6b03ebfc83c66e57c346453663a472e1`、`6b86376cf692448e9dd248a02d78da2e8157183ecd6b850e1f9af2e1d9ede460`。旧 A11 报告/freeze 不覆盖后继两个测试文件。
-- `b004-b005-memory-red-green.md`、`b004-b005-final-freeze.log`；实现与冻结记录 SHA 分别为 `d49e614b4478131c5053c50a4dc0950d6fffe45c485790b21a01fc5e6f22a850`、`ba9d7659d018656d8ecf9a989a5f78dec4c80ad35f5c291538f8fc19c32462e9`。继承 build 回执明确不作原始逐字日志，最终 fresh build/tsc 及 post-build 测试另有真实原始记录；末尾 lone CR/两个严格 fence 补充负例仅 GREEN，不补造旧 RED。
-- `b004-b005-independent-review.md`；最终限定独审 SHA `8f9232f2de2b1add51ba846860cf8b2dcfa2d89c273a043b9cb0212cd6fefae1`。Root 全文读回并现场匹配报告与五 owned SHA；不重复执行已通过的 Memory 测试。一次最终三文件共 23 个 Node tests（14 顶层、9 子测试），相邻六文件 38 个顶层；不累计重复运行。
+- `a09-long-timer-red-green.md`、`a09-independent-review.md`;The final scheduler SHA is `16974df4346f96afd896ec139a67dc55b497ba2db64eff6a46ffd949e6bb0a7d`, the test SHA is `bd98f7758fee78934f4db96f4a5448d0bf3ee8ff7aa74137ef90163485f411d1`。
+- `a11-http-pin-red-green.md`、`a11-independent-review.md`; report SHA respectively as `a60e671df32eaca0a079f9ee874bf434232ed0d6eae155f1e5508c2892112f64`、`7136f8098be9a3060521fa61f0a3cf8ef89b4a67574895bd03f8624693c01d9e`. Subsequent integrations that change any owned bytes rebind the evidence and do not inherit the old entire file SHA for new version approval.
+- `a33-readonly-lineage-red-green.md`、`a33-frozen-sha256.txt`、`a33-independent-review.md`;The implementation and independent review report SHA are respectively `6219199f70763a24980f494cb50e8cbe039bb3c9a4909fd5f004109daa86036f`、`9569e2175ef6d6218770ffd0d8a6d17712929df1fb601a28cc6bfc49aad6d9a1`. The main final log is `a33-green-closed.log`, must not be replaced by the old intermediate failure log whose name contains green.
+- `a11-ephemeral-tls-checkpoint.md`、`a11-ephemeral-tls-independent-review.md`;The implementation and qualification review report SHA are respectively `15e714da5b55b0db0ab871e1eaa1d6bd6b03ebfc83c66e57c346453663a472e1`、`6b86376cf692448e9dd248a02d78da2e8157183ecd6b850e1f9af2e1d9ede460`. Old A11 report/freeze did not overwrite the next two test files.
+- `b004-b005-memory-red-green.md`、`b004-b005-final-freeze.log`;The implementation and frozen record SHA are respectively `d49e614b4478131c5053c50a4dc0950d6fffe45c485790b21a01fc5e6f22a850`、`ba9d7659d018656d8ecf9a989a5f78dec4c80ad35f5c291538f8fc19c32462e9`. The inherited build receipt clearly does not make the original verbatim log, and the final fresh build/tsc and post-build tests have real original records; at the end, the lone CR/two strict fence supplementary negative examples are only GREEN, and the old RED is not rebuilt.
+- `b004-b005-independent-review.md`;Final limited independent review SHA `8f9232f2de2b1add51ba846860cf8b2dcfa2d89c273a043b9cb0212cd6fefae1`. Root full text read back and live match report with five owned SHAs; does not re-execute passed Memory tests. There are a total of 23 Node tests (14 top-level tests, 9 sub-tests) in three files at a time, and 38 top-level tests in six adjacent files; there is no accumulation of repeated runs.
 
-不修改根 checkout、日常数据库或另一 writer 的 `harness-delegation-storage-checkpoint-2026-10-09.md` WIP。仅对明确归属、完成局部闭环的修复作备份；未完成或他人 WIP 不批量 stage，不 reset、clean、stash、force-push 或删除分支。
+Does not modify the root checkout, daily database, or another writer's `harness-delegation-storage-checkpoint-2026-10-09.md` WIP. Only backups are made for repairs with clear ownership and completed partial closed loops; unfinished or other people's WIPs will not be staged in batches, and will not be reset, clean, stash, force-push or delete branches.
 
-### packaged acceptance 与 main 的受控整合记录
-
-
-日期：2026-10-13。唯一实施树为 `ling-e6-continuation/ling-stack`，分支 `codex/e6-safe-continuation`；不修改根 checkout。
-
-## 目标与边界
-
-用户要求 packaged acceptance 与 Dependabot 两边处理，未通过的 PR 不合并。本次是已保存 A09 HEAD `af786bdbc99eb575203a5915b2f5bf1d30fbab7a` 与远端 main `dfb61aca41dfb1ab9e91df028debb2c5f732c433` 的本地非快进整合，不是把 packaged acceptance 合入 GitHub main。
-
-main 后继三提交：#528 的 Electron/Playwright/Vite/plugin-react 开发依赖和打包断言；#536 的入门/社区文档；#537 的 OfficeParser8/docx/diff 兼容改动及依赖更新策略。合入对应源码与测试，不能仅修改锁。
-
-## 冲突解析与保全
-
-实际 merge 唯一冲突为 `pnpm-lock.yaml`。只读候选内存批量选 ours 会生成重复 YAML key；整份 theirs 会回退 packaged acceptance Pi/Mobile/MCP 和安全补丁，因此都不采用。
-
-用已提交 packaged acceptance 原锁作 seed，原样应用 #528 的开发依赖锁增量，再由 pnpm 按最终自动合并 manifests 重解析。离线缓存只认识 Electron44.6，首次失败日志保留；在线 metadata 解析 actual exit0。最终锁唯一键合法，145 项依赖声明匹配全部20 importer，较A09锁151新增/142删除；frozen/ignore-scripts/force/side-effects-cache=false 真重import1302包，actual exit0，不修改配置、不绕hook、不清理真实数据。
-
-保留 Pi双1.1、SDK57/React19.2.3/RN0.86.3、MCP1.32.1、directUndici7.30、全部安全 patches 和 Radix dismissal精准override；纳入 Electron44.7、Playwright1.64、Vite8.3.4/plugin-react6.1.2及OfficeParser8.1.1/docx9.9/diff9。packaged acceptance Radix其他minor锁定版本保留，不声称完全照搬 #537 每项升级。
-
-main 自带的 Office/codesign 审核记录保持上游来源，不由此次 merge 自动批准新 packaged acceptance 输入。A09 16输入仍与冻结一致。另一writer `harness-delegation-storage-checkpoint-2026-10-09.md` 未改、未stage，diff SHA仍312530d527ff7d209c8c281de4bc17e27261bfb7d15358a9006a281dc59e43db。
-
-## 本次实际验证
-
-原始日志位于 `output/e6-20260928/main-dfb-*-20261013.log`。所有产品测试入口清空继承环境，使用 `/tmp/ling-e6-main-dfb.SqnVln/user` 和独立 default workspace；直接 Node 集成还从独立 workspace 启动，不接日常数据库或真实 Provider。
-
-- Daemon 与其 Core/Runner/公共依赖全链 build：actual exit0。
-- Web/ui/conversation packages 及 Vite8.3.4 build：actual exit0；原有 chunk/dynamic-import警告保留，不标作性能验收。
-- 十个完整 Node 文件：218/218、fail/cancel/skip0、actual exit0。包括实际 Office SDK bytes、共享原子settlement/取消、OfficeParser三格式、Pi1.1压缩/审批恢复、实际loopback Node fetch、共享overlay singleton、打包配置与Dependabot政策。
-- 安全三组16/16＋2/2＋24/24，合计42、fail/skip0、actual exit0；验证实际安装的cache、图片解析、Forge、Braces、sprintf及消费边。
-- Mobile typecheck actual exit0；Expo57配套离线check exit0，仅bundled/offline映射，CLI明确提示离线验证有限，不冒fresh远程依赖数据库或真机。
-- 未实施者限定静态复核：PASS_SCOPED_WITH_LIMITS、approved=false；详见ignored `main-dfb-static-integration-review-20261013.md`。审阅者不冒领Root运行结果。
-- 新增文档链接检查340文件、许可证检查1212依赖版本/23许可族均actual exit0。fresh源码公开扫描首次RED2为A21新测试合成凭据未明确标test；仅改两行样例字面，保产品凭据拒绝和原断言、扫描器/allowlist不改。完整该文件40/40、fail/cancel/skip0、actual exit0，fresh源码扫描4593文件actual exit0。原RED保留；二行增量由未参与改动者窄审通过，approved=false。A21旧整文件冻结不覆盖该test新SHA，后继记录为`main-dfb-fixture-credential-review-20261013.md`，不冒全历史secret scan通过。
-- Playwright1.64匹配headless1248/ffmpeg1013安装actual exit0，不删除旧浏览器。八个完整spec的新矩阵25/25、零fail/skip、actual exit0（23浏览器案例＋2组件出口/viewport逻辑案例）；包括main改过的共享会话包边界、菜单/焦点/外点、Dialog忙碌/主题、Popover/Toast、Settings及三种会话反馈。Vite53129、API17891被mock、reuse0/retries0/traceon，fresh双隔离`/tmp/ling-e6-main-dfb-dom.6sgnih`；Vite实际defaultWorkspace变量与mock workspace一致、继承环境清空。日志`main-dfb-dom-20261013.log`与ignored trace目录保留，不改源码截图目录。不是旧1243或旧21例代签、真实模型或packaged macOS验收。
-
-## 尚未完成与准入
-
-这是draft备份范围，不是完整E6、Office原生执行、macOS新包或正式发布验收。安装ignore-scripts不证明新Electron binary已下载/运行。解析的既有Pi/OpenAI Undici peer提示未隐藏，实际directUndici loopback和Pi合约通过不扩大为全部真实Provider兼容认证。
-
-#533仍需当前head适用CI、完整验收及审查；主CI停用/空checks不是通过。当前开放#533/#538–543均HOLD；后继只读队列复核已经完成，记录`main-dfb-pr-queue-review-20261013.md`：#539 React peer不满足、#540 SDK57/58混用、#541 Pi混版本闭包未适配；#538无确认静态缺陷但未验、#542 Undici major交界需实测、#543纯文档无确认缺陷但仅Windows packaging证据/作者要求未合并。全部exact-head checks/reviews为空，不代签通过、不关闭PR。#527关闭、#528–531/#537外部合并是既有事实，不重放或冒本轮合并。
-
-后继继续A11上层API/IPv6、相关新增依赖的Office增量内容审阅与具体用户批准、fresh macOS联合矩阵及总计划其余具名项。没有新增产品设计选择；Office批准与适用CI/完整验收门未解除。最终本地merge/push/PR head及冲突状态以接续入口和live读回为准。
-
-### packaged acceptance main 整合检查点 — 2026-10-27
+### packaged acceptance controlled integration record with main
 
 
-这是源码整合记录，不是总目标完成、正式发布或 packaged GUI 验收结论。
-下表冻结于整合提交 `d369e4ca`；其后发现的五项缺口、修复和最终验证见
-`main-integration-record-hardening-2026-10-27.md`，不得用此处早期结果代替后继字节的证据。
+Date: 2026-10-13. The only implementation tree is `ling-e6-continuation/ling-stack`, branch `codex/e6-safe-continuation`;Does not modify the root checkout.
 
-## 固定输入与保留原则
+## goals and boundaries
 
-- packaged acceptance 输入：`f1357986fa273e809b495c7753517f9527ecbbbb`。
-- main 输入：`d507c0480e95a47b5fe40e354c48eb7110c8c351`。
-- 共同基线：`b3403df97c50e0cf54ea22765e0ebda64219e6d6`。
-- 使用普通 merge，保留 packaged acceptance 的 111 个和 main 的 32 个独有提交，不重写历史。
-- main 的既有 CI 文件随输入保留；未启用、手工触发或新增本项目 CI 改造。
+User requests for packaged acceptance and Dependabot are processed by both sides, and failed PRs are not merged. This time it has been saved A09 HEAD `af786bdbc99eb575203a5915b2f5bf1d30fbab7a` with remote main `dfb61aca41dfb1ab9e91df028debb2c5f732c433` Native non-fast-forward integration, instead of incorporating packaged acceptance into GitHub main.
 
-## 组合差量
+Main's next three commits: #528's Electron/Playwright/Vite/plugin-react development dependencies and packaging assertions; #536's getting started/community documentation; #537's OfficeParser8/docx/diff compatible changes and dependency update strategy. When merging the corresponding source code and tests, you cannot just modify the lock.
 
-1. AppShell 同时保留 message thread 和 branch root thread 参数。
-2. 频道控制器保留 packaged acceptance observation epoch、暂停与 no-replay 边界，组合 main 的
-   单一错误归属以及 workspace/branch 隔离。
-3. 私聊保留 observation-owned publication，持久 assistant reply 拥有其错误，
-   不额外显示重复的 workspace banner。
-4. Daemon 同时保留 Harness 实际收尾和非 loopback 监听的 token 准入。
-5. 55 个 catalog 逐 key 三方合并并由原工具重建 revision，未整份选 ours/theirs。
+## Conflict resolution and preservation
 
-构建暴露 panel feedback 缺必填 workspace identity，现使用读请求捕获的 cwd。
-组合回归还确定性复现：已收到终态 Host 业务错误后，typed transport loss 与暂停
-分支会吞掉该错误。现先保留终态事实及其原错误 owner，再处理观察丢失；暂停时
-不补读、不重发。原 RED 与最终 GREEN 日志均保留。
+The only conflict in actual merge is `pnpm-lock.yaml`. Batch selection of ours for read-only candidate memory will generate duplicate YAML keys; the entire theirs will fall back on packaged acceptance Pi/Mobile/MCP and security patches, so they will not be used.
 
-## 当前证据
+Use the original lock that has been submitted for packaged acceptance as seed, apply the development dependency lock increment of #528 as it is, and then use pnpm to re-parse the manifests according to the final automatic merge. Offline cache only recognizes Electron44.6, and the first failure log is retained; online metadata parses actual exit0. In the end, the unique key of the lock is legal, and 145 dependency statements match all 20 importers, which are 151 new and 142 deleted compared to the A09 lock; frozen/ignore-scripts/force/side-effects-cache=false, the real import1302 package, actual exit0, does not modify the configuration, does not bypass hooks, and does not clean up the real data.
 
-| 检查 | 实际结果 |
+Keep Pi dual 1.1, SDK57/React19.2.3/RN0.86.3, MCP1.32.1, directUndici7.30, all security patches and Radix dismissal precise override; include Electron44.7, Playwright1.64, Vite8.3.4/plugin-react6.1.2 and OfficeParser8.1.1/docx9.9/diff9. packaged acceptance Radix is reserved for other minor locked versions and does not claim to fully copy #537 for every upgrade.
+
+The Office/codesign audit record that comes with main remains the upstream source, and new packaged acceptance input will not be automatically approved by this merge. A09 16 input is still consistent with freeze. another writer `harness-delegation-storage-checkpoint-2026-10-09.md` Unmodified and unstaged, the diff SHA is still 312530d527ff7d209c8c281de4bc17e27261bfb7d15358a9006a281dc59e43db.
+
+## This actual verification
+
+The original log is located at `output/e6-20260928/main-dfb-*-20261013.log`. All product test entries clear the inherited environment and use `/tmp/ling-e6-main-dfb.SqnVln/user` and an independent default workspace; direct Node integration also starts from an independent workspace and does not connect to daily databases or real Providers.
+
+- Daemon and its Core/Runner/public dependency full chain build: actual exit0.
+- Web/ui/conversation packages and Vite8.3.4 build: actual exit0; the original chunk/dynamic-import warning is retained and is not marked for performance acceptance.
+- Ten complete Node files: 218/218, fail/cancel/skip0, actual exit0. Including actual Office SDK bytes, shared atomic settlement/cancellation, OfficeParser three formats, Pi1.1 compression/approval recovery, actual loopback Node fetch, shared overlay singleton, packaging configuration and Dependabot policy.
+- The three security groups are 16/16+2/2+24/24, totaling 42, fail/skip0, actual exit0; verify the actual installed cache, image analysis, Forge, Braces, sprintf and consumer side.
+- Mobile typecheck actual exit0; Expo57 supports offline check exit0, only bundled/offline mapping, CLI clearly prompts that offline verification is limited, and does not risk fresh remote dependence on the database or real machine.
+- Limited static review for non-implementers: PASS_SCOPED_WITH_LIMITS, approved=false; see ignored for details `main-dfb-static-integration-review-20261013.md`. Reviewers do not pretend to be root running results.
+- New document link check 340 file, license check 1212 dependent version/23 license family are actual exit0. The fresh source code public scan for the first time RED2 is a new test synthetic credential for A21, which is not clearly marked as test; only two lines of sample literals are changed to ensure that the product credential rejection, original assertion, and scanner/allowlist are not changed. Complete the file 40/40, fail/cancel/skip0, and actual exit0, and scan the 4593 file actual exit0 with fresh source code. The original RED is retained; the two-line increment is narrowly reviewed and approved by those who did not participate in the change, approved=false. A21 The old whole file freeze does not overwrite the test new SHA, and the subsequent record is`main-dfb-fixture-credential-review-20261013.md`, do not risk passing the full history secret scan.
+- Playwright1.64 matches headless1248/ffmpeg1013 and installs actual exit0 without deleting the old browser. Eight complete spec's new matrix 25/25, zero fail/skip, actual exit0 (23 browser cases + 2 component exit/viewport logic cases); including main changed shared session package boundary, menu/focus/outside point, Dialog busy/topic, Popover/Toast, Settings and three types of session feedback. Vite53129 and API17891 are double isolated by mock, reuse0/retries0/traceon and fresh`/tmp/ling-e6-main-dfb-dom.6sgnih`;The actual defaultWorkspace variable of Vite is consistent with the mock workspace, and the inheritance environment is cleared. log`main-dfb-dom-20261013.log`Keep the same as the ignored trace directory, and do not change the source code screenshot directory. Not an old 1243 or old 21 case, a real model, or packaged macOS acceptance.
+
+## Not yet completed and admitted
+
+This is the draft backup scope, not the complete E6, Office native execution, macOS new package or official release acceptance. Installing ignore-scripts does not prove that the new Electron binary has been downloaded/run. The parsed existing Pi/OpenAI Undici peer prompt is not hidden, and the actual directUndici loopback and Pi contract are not extended to all real Provider compatibility certifications.
+
+#533 still requires the current head to apply CI, complete acceptance and review; main CI deactivation/empty checks do not pass. Currently open #533/#538–543 are all HOLD; subsequent read-only queue review has been completed and recorded`main-dfb-pr-queue-review-20261013.md`: #539 React peer is not satisfied, #540 SDK57/58 is mixed, #541 Pi mixed version closure is not adapted; #538 no confirmed static defect but not verified, #542 Undici major interface needs to be tested, #543 pure document has no confirmed defect but only Windows packaging evidence/author's requirements are not merged. All exact-head checks/reviews are empty, no signature is passed, and PR is not closed. #527 is closed, #528–531/#537 external merge is an existing fact, and this round of merge will not be replayed or risked.
+
+It will then continue with A11 upper-layer API/IPv6, Office incremental content review and specific user approval related to new dependencies, fresh macOS joint matrix and other named items of the master plan. There are no new product design options; Office approval and applicable CI/complete acceptance gates have not been lifted. The final local merge/push/PR head and conflict status are subject to the connection entry and live readback.
+
+### packaged acceptance main integration checkpoint — 2026-10-27
+
+
+This is a source code integration record, not a conclusion of overall goal completion, official release, or packaged GUI acceptance.
+The following table is frozen for integration submission `d369e4ca`;The five subsequently discovered gaps, their fixes and their final verification can be found in
+`main-integration-record-hardening-2026-10-27.md`, earlier results here shall not be substituted for evidence of subsequent bytes.
+
+## Fixed input and retention principles
+
+- packaged acceptance input:`f1357986fa273e809b495c7753517f9527ecbbbb`。
+- main input:`d507c0480e95a47b5fe40e354c48eb7110c8c351`。
+- Common baseline:`b3403df97c50e0cf54ea22765e0ebda64219e6d6`。
+- Use a normal merge, retaining the 111 unique commits of packaged acceptance and the 32 unique commits of main, without rewriting history.
+- The existing CI files of main are retained with the input; no CI transformation of this project is enabled, manually triggered, or added.
+
+## Portfolio spread
+
+1. AppShell retains both the message thread and branch root thread parameters.
+2. The channel controller retains packaged acceptance observation epoch, pause and no-replay boundaries, combined with main's
+   Single fault attribution and workspace/branch isolation.
+3. Private messages retain observation-owned publications, persistent assistant replies own their errors,
+   Do not display duplicate workspace banners additionally.
+4. Daemon retains both Harness's actual closing and token admission for non-loopback monitoring.
+5. 55 catalogs were merged key by key and revised by the original tools. Ours/theirs were not selected as a whole.
+
+Build exposed panel feedback missing required workspace identity, now using the cwd captured by the read request.
+The combined regression also reappears deterministically: after receiving the final Host business error, typed transport loss and suspension
+The branch will swallow the error. Now retain the final state fact and its original error owner, and then handle the observation loss; when pausing
+No make-up reading or re-sending. Both the original RED and final GREEN logs are retained.
+
+## current evidence
+
+| examine | actual results |
 | --- | --- |
-| Frozen install、受影响依赖包编译 | exit 0；锁文件未重新生成 |
-| Web tsc/Vite build；最终修改后 typecheck | exit 0 |
-| 最终 Web 单测 | 1005/1005，无失败、取消、跳过 |
-| Daemon continuity、收尾、监听、通知及 IM 组合 | 65/65 |
-| Office＋诊断 | 15/15 |
+| Frozen install, compilation of affected dependent packages | exit 0; lock file not regenerated |
+| Web tsc/Vite build; typecheck after final modification | exit 0 |
+| Final Web single test | 1005/1005, no failure, cancellation, skip |
+| Daemon continuity, closing, monitoring, notification and IM combination | 65/65 |
+| Office+Diagnostics | 15/15 |
 | HTML preview＋marketplace | 7/7 |
-| Desktop 原生 notice＋secret-worker 包装契约 | 7/7 |
+| Desktop native notice＋secret-worker packaging contract | 7/7 |
 | notification/HTML contracts | 6/6 |
-| Localization 单测＋catalog audit | 20/20；55 catalogs、6890 keys |
+| Localization single test + catalog audit | 20/20；55 catalogs、6890 keys |
 
-详细命令、结果和原始失败日志位于本地
-`output/e6-20260928/main-integration-progress-20261027.md` 及该目录的同前缀日志。
-上述测试范围不同；不是全仓库全量重跑，也不是模型或客户端验收。
+Detailed command, results and raw failure logs are located locally
+`output/e6-20260928/main-integration-progress-20261027.md` and the same prefix log of the directory.
+The above-mentioned test scope is different; it is not a full re-run of the entire warehouse, nor is it model or client acceptance.
 
-## 明确未完成
+## clear unfinished
 
-- 当前已运行的 QA App 仍绑定 f1357986 和原 ASAR，不覆盖此 main 整合组合。
-  macOS 锁屏阻塞内置 Computer Use；未绕过锁屏、重启该实例或伪造截图。
-- “只补 Node 依赖范围、续接冻结操作”的实现与 capture013 模型规划已通过，
-  但客户端真实问题/回答、命令仅执行一次、正常 Quit 仍待原专用案例验收。
-- main 改动了原生依赖、Office/打包输入；需新的差量独审、审核输入绑定和组合包，
-  不能将旧 Office 审核记录直接视为覆盖新字节。
-- P3 剩余真实客户端矩阵、H09 硬输出预算与本人认证、P5 最终 PR/main 核验仍开放。
-- CI 继续按用户要求不处理；不正式发布、不做 Windows、不升级全局 gstack。
+- The currently running QA App is still bound to f1357986 and the original ASAR, and does not cover this main integration combination.
+  The macOS lock screen blocks built-in Computer Use; the lock screen is not bypassed, the instance is restarted, or screenshots are faked.
+- The implementation and capture013 model planning of "only complementing the Node dependency range and continuing the frozen operation" have been passed.
+  However, the client's real questions/answers and commands are only executed once, and normal Quit still awaits acceptance of the original dedicated case.
+- main has changed the native dependencies, Office/packaged input; new differential independent review, review input binding and combination package are required.
+  Old Office audit records cannot be viewed directly as overwriting new bytes.
+- P3 remaining real client matrix, H09 hard output budget and personal authentication, and P5 final PR/main verification are still open.
+- CI will continue to be processed according to user requirements; it will not be officially released, will not do Windows, and will not upgrade the global gstack.
 
-接续以本地 `output/e6-20260928/CONTINUE-HERE.md` 顶部最新覆盖为准。
+Continue with local `output/e6-20260928/CONTINUE-HERE.md` The latest coverage at the top applies.

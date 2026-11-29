@@ -98,7 +98,7 @@ data, late responses, and local Retry recovery.
 ## Acceptance
 
 - Released surfaces contain no normal-state button whose accessible name is exactly
-  `Refresh` or `刷新`.
+  `Refresh` (localized label: `刷新`).
 - Error states continue to offer Retry without losing retained data.
 - External-state actions use explicit labels and still execute the same existing API.
 - Returning to a visible app revalidates only the active surface after the stale window.

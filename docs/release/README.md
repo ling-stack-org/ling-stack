@@ -100,7 +100,7 @@ the documentation, license, repository safety, and history scans for that baseli
 Platform execution, signed installation, and binary distribution have their own gates.
 
 Windows development packaging and manual acceptance are assigned to a Windows host;
-the [colleague checklist](development-packages.md#windows-x64同事执行清单) records the
+the [Windows operator checklist](development-packages.md#windows-x64-operator-checklist) records the
 required tools, fixed source ref, commands, and evidence to return.
 
 ## Desktop Release Gates

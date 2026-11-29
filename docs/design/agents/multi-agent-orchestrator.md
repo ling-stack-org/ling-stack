@@ -388,7 +388,7 @@ terminal Run candidate
   -> atomically commit WorkflowCompletionEvaluation + compatible workflow transition
 ```
 
-Assistant text such as “I will execute” or delivery status `ready` is never an input to
+Assistant text such as "I will execute" or delivery status `ready` is never an input to
 this pipeline. An execution-backed participant must produce the required action evidence
 or an explicit structured negative outcome. A no-tool synthesis participant is legal only
 when it produces the sealed packet required by its immutable requirement. This is how
@@ -536,7 +536,7 @@ Completion Gate cannot call partial fan-in success.
 
 An `execute` decision with one required participant is still an orchestrated workflow.
 The compiler emits one manifest-backed step, and the started Run persists that step's
-`workflowStepId`. It does not invoke a parallel “direct teammate completion” path.
+`workflowStepId`. It does not invoke a parallel "direct teammate completion" path.
 
 ```text
 single required Agent

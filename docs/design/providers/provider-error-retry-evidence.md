@@ -1,56 +1,56 @@
-# Provider 安全诊断与 SDK 重试事实
+# Provider Security Diagnostics and SDK Retry Facts
 
-## 已确认的缺口与边界
+## Confirmed Gaps and Boundaries
 
-H2 原生长任务保存了六个有效压缩 checkpoint，随后 assistant stopReason=error。
-Pi 原先丢弃 SDK retry lifecycle，并把错误原文替换成单一通用文案；因此旧 Run
-不能区分请求错误、超时、限流或其他失败。补诊断不能追溯生成旧历史中不存在的事实。
+The H2 native growth task saves six valid compression checkpoints, followed by assistant stopReason=error.
+Pi originally discarded the SDK retry lifecycle and replaced the original error text with a single universal text; therefore the old Run
+Cannot distinguish between request errors, timeouts, throttling, or other failures. Complementary diagnosis cannot retroactively generate facts that did not exist in the old history.
 
-本实现于历史核验时核对 Pi SDK **0.84.4** 的 AgentSessionEvent、agent-session.js；当前 runner-pi 已统一到 1.1.0。
-pi-ai error-body.js 和 retry.js，不重复研究已冻结的 Codex/UI 设计。
+This implementation checks the AgentSessionEvent and agent-session.js of Pi SDK **0.84.4** during historical verification; the current runner-pi has been unified to 1.1.0.
+pi-ai error-body.js and retry.js, do not re-research the frozen Codex/UI design.
 
-## 模块与事实来源
+## Modules and sources of truth
 
-- Runner：`provider-error-diagnostic.ts` 只提取允许列表分类、依据、HTTP 状态和精确错误码。
-  状态字符串前缀的依据是 `sdk_error_marker`，不能冒充捕获了原始 HTTP response。
-  不明错误保留 `unknown/unclassified`；不读取或输出正文、stack、模型输入。
-- Contracts：`provider-diagnostics.ts` 是 Host/public 的类型和校验边界。
-  Runner 保持既有独立 structural port；Daemon 集成回归检验实际 SDK 投影与 Host contract 相容。
-  拒绝额外、隐藏、symbol、继承字段和 accessor；没有任意字符串 passthrough。
-- Translator：只投影真实 SDK 的 scheduled / attempt_start / settled，不创建或启动重试。
-- Adapter：最终失败只取最新 assistant 终态，之前已恢复的错误不能使 Run 失败；
-  safe diagnostic 随实际 terminal provider error 到 run_error。
-  用户取消、Host boundary failure 或 cleanup failure 不借用早先的 provider diagnosis。
-- Host：同一 Attempt 的 appendExecutionEvent/fencing/terminal guard 继续有效；
-  provider_retry 由 Host 填充 attemptId，不接受 SDK 的 retryAttempt 冒充 Host Attempt。
+- Runner: `provider-error-diagnostic.ts` Extracts only allowed list classification, basis, HTTP status and exact error code.
+  The status string prefix is based on `sdk_error_marker` and cannot pretend to capture the original HTTP response.
+  Unknown error reserved `unknown/unclassified`; do not read or output text, stack, model input.
+- Contracts: `provider-diagnostics.ts` is the type and validation boundary of Host/public.
+  Runner maintains the existing independent structural port; Daemon integrates regression to verify that the actual SDK projection is compatible with the Host contract.
+  Reject extra, hidden, symbol, inherited fields, and accessors; no arbitrary string passthrough.
+- Translator: Only projects scheduled/attempt_start/settled of the real SDK, does not create or start retries.
+- Adapter: On final failure, only the latest assistant final state will be taken. Previously recovered errors cannot cause Run to fail;
+  safe diagnostic follows the actual terminal provider error to run_error.
+  User cancellation, Host boundary failure, or cleanup failure do not borrow the previous provider diagnosis.
+- Host: appendExecutionEvent/fencing/terminal guard of the same Attempt continues to be valid;
+  provider_retry is populated with attemptId by Host, and the SDK's retryAttempt is not accepted to impersonate Host Attempt.
 
-## 新事件
+## new events
 
-`provider_retry` / `policyVersion=pi_sdk_retry_v1`：
+`provider_retry` / `policyVersion=pi_sdk_retry_v1`:
 
-- scheduled：assistant 或 summarization scope，retryAttempt、maxRetryAttempts、delayMs、safe diagnostic。
-- assistant settled：真实 SDK success/failed/cancelled；不是任务完成、tool evidence 或 TerminalReport。
-- summarization attempt_start：compaction 或 branch_summary；compaction 保留 reason。
-- summarization settled：**没有 outcome**，SDK 未提供它；实际成功必须由 compaction_end 和 Host seal 证明。
+- scheduled: assistant or summarization scope, retryAttempt, maxRetryAttempts, delayMs, safe diagnostic.
+- assistant settled: real SDK success/failed/cancelled; not task completion, tool evidence or TerminalReport.
+- summarization attempt_start: compaction or branch_summary; compaction reserved reason.
+- summarization settled: **No outcome**, the SDK does not provide it; actual success must be demonstrated by compaction_end and Host seal.
 
-允许列表分类含 authentication、permission_denied、invalid_request、context_limit、rate_limited、
-quota_exhausted、provider_unavailable、timeout、network、cancelled、unknown。
-分类仅作诊断，不作为 retry eligibility、权限、恢复准入或运行成功的依据。
+Allow list categories include authentication, permission_denied, invalid_request, context_limit, rate_limited,
+quota_exhausted, provider_unavailable, timeout, network, cancelled, unknown.
+Classification is for diagnostic purposes only and does not serve as a basis for retry eligibility, permissions, reinstatement access, or operational success.
 
-## 不变项
+## invariants
 
-不增加 retry budget，不新增 session 服务或 SQLite 表，不改 provider 绑定、权限和 API key。
-不重放工具，不改旧 failed Run、既有 TerminalReport、历史事件或数据。
-时长格式与 R03 局部验收不重新实现或重测。
+No increase in retry budget, no new session service or SQLite table, no changes to provider bindings, permissions and API keys.
+Do not replay tools, do not modify old failed runs, existing TerminalReports, historical events or data.
+Duration formats and R03 partial acceptance are not reimplemented or retested.
 
-## 验证与当前完成门槛
+## Verification and current completion threshold
 
-新增九项测试在实现前全部失败，覆盖缺失诊断、丢失 retry 和缺少 contract 校验。
-真实 SDK 与真实 Adapter 的本机隔离 transport 验证：成功、耗尽、backoff 取消、completed tool
-只执行一次、终态不被旧错误覆盖、取消不带错诊断、隐私正文不进入公开事件。
-Host 隔离 SQLite 验证：实际读工具、唯一 Attempt 归属、取消/迟到 fence、终态 safe diagnosis。
-这些是本机集成测试，不是 packaged GUI 或真实 relay 长任务通过。
+Nine new tests were added that all failed before implementation, covering missing diagnosis, missing retry and missing contract verification.
+Native isolation of real SDK and real Adapter transport verification: success, exhaustion, backoff cancellation, completed tool
+It is only executed once, the final state is not overwritten by old errors, cancellation does not bring error diagnosis, and the private text does not enter the public event.
+Host isolation SQLite verification: actual read tool, unique Attempt ownership, cancellation/lateness fence, final state safe diagnosis.
+These are native integration tests, not packaged GUI or real relay long task passes.
 
-最新实现/门禁记录见 `output/e6-20260928/H2/provider-diagnostics-20261002/README.md`。
-H2 新包/new unique case 尚需独立验收；原失败 Run 的原因仍未知，总 packaged acceptance 目标保持 active。
-本切片没有新增产品决策；未决的是 full gates、新包和真实模型/UI 证据，而非权限选择。
+See `output/e6-20260928/H2/provider-diagnostics-20261002/README.md` for the latest implementation/access control records.
+H2 new package/new unique case still needs independent acceptance; the reason for the original failed Run is still unknown, and the total packaged acceptance goal remains active.
+There are no new product decisions in this slice; pending are full gates, new packages, and real model/UI evidence, not permission selection.

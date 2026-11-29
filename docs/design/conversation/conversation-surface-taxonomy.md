@@ -12,7 +12,7 @@ Related docs:
 - [AI Teammate Private Workspace](../agents/ai-teammate-private-workspace.md)
 - [Channel Context Processing Layer](channel-context-processing-layer.md)
 - [Channel Auto Reply Router](channel-auto-reply-router.md)
-- [频道下多会话](channel-sessions-detailed-design.md)
+- [Multiple conversations under channel](channel-sessions-detailed-design.md)
 
 > 2026-10-29 channel sessions increment: Channel is the shared configuration container.
 > Its `channel_root` remains the default conversation; a new empty named conversation uses

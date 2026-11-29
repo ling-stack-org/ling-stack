@@ -1,7 +1,7 @@
-# Ling 项目缺陷修复合同
+# Ling Project Defect Repair Contract
 
 Status: implemented remediation contract; platform acceptance pending
-Owner: Web、Desktop、Chrome integration、daemon and release maintainers
+Owner: Web, Desktop, Chrome integration, daemon and release maintainers
 Last verified: 2026-09-03
 Document type: cross-module behavior contract
 Canonical plan: [Project Defect Remediation Plan 2026-09](project-defect-remediation-plan-2026-09.md)

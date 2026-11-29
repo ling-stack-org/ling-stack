@@ -1,67 +1,67 @@
-# 自动化 recurrence 准入与故障隔离
+# Automated recurrence admission and fault isolation
 
-日期：2026-10-13。范围：A09 RRULE、不可变锚点、草稿确认和定时器恢复；不是完整 packaged acceptance 或 Office 发布批准。
+Date: 2026-10-13. Scope: A09 RRULE, immutable anchors, draft acknowledgements, and timer resumes; not full packaged acceptance or Office release approval.
 
-## 唯一事实与模块边界
+## Unique facts and module boundaries
 
-- `packages/core/src/automation-recurrence.ts` 是唯一纯领域计算模块，直接 type-import AutomationDefinition/AutomationSchedule，不依赖 Daemon、SQLite、网络或 Core barrel。
-- Daemon 的 `features/automations/recurrence.ts` 只转出共享领域 API；schemas 做支持范围校验，routes 在普通 create 写 thread 前校验实际下一槽位。
-- SQLite Store 对 create 和作者的 trigger/rrule/enable 修改在写入前校验；内部 nextRunAt/error 写入不重新准入，以便隔离历史坏定义。
-- Scheduler 区分 typed `AutomationRecurrenceError` 与持久化故障。前者只隔离该定义；后者撤销整个 entry 的 timer 并进入可恢复 error。
-- Draft 使用既有 `draft_json` 保存 rrule，进入 canonical snapshot/CAS；不新增表，不改历史数据，不猜测历史字符串是否来自派生投影。
+- `packages/core/src/automation-recurrence.ts` It is the only pure domain computing module that directly type-imports AutomationDefinition/AutomationSchedule and does not rely on Daemon, SQLite, network or Core barrel.
+- Daemon's `features/automations/recurrence.ts` Only the shared domain API is transferred out; schemas perform support range verification, and routes verify the actual next slot before writing threads in ordinary create.
+- SQLite Store verifies create and author trigger/rrule/enable modifications before writing; internal nextRunAt/error writes are not readmitted to isolate historical bad definitions.
+- Scheduler distinguishes typed `AutomationRecurrenceError` and persistence failures. The former only isolates the definition; the latter cancels the entire entry's timer and enters a recoverable error.
+- Draft uses existing `draft_json` Save rrule and enter canonical snapshot/CAS; no new tables are added, historical data is not changed, and historical strings are not guessed whether they come from derived projections.
 
-## 有限规则合同
+## limited rules contract
 
-支持 `MINUTELY`、`DAILY`、`WEEKLY` 与 INTERVAL、BYDAY、BYHOUR、BYMINUTE、BYSECOND、WKST 的已实现有限子集；MINUTELY 不支持 BY* 和 WKST。重复/未知字段、ordinal BYDAY、COUNT、UNTIL、DTSTART 和非法数值明确拒绝，不声明完整 RFC 5545。
+support `MINUTELY`, `DAILY`, `WEEKLY`. This is a limited subset of the implementation with INTERVAL, BYDAY, BYHOUR, BYMINUTE, BYSECOND, and WKST; MINUTELY does not support BY* and WKST. Duplicate/unknown fields, ordinal BYDAY, COUNT, UNTIL, DTSTART, and illegal values are explicitly rejected without declaring the full RFC 5545.
 
-1. 持久化 `createdAt` 是相位与创建下限，`updatedAt` 不参与排程。查询严格 after，不给 999ms 宽限。
-2. DAILY/WEEKLY 使用 timezone 本地日历；WEEKLY 的 WKST 默认 Monday，省略 BYDAY 时取创建日的星期。
-3. MINUTELY 使用固定 createdAt 的 elapsed-time 相位并保留毫秒。`cadence=interval` 保留独立 everyMs 合同，不将它改成四舍五入的 RRULE。
-4. DST gap 跳过，不顺延成另一个墙钟时间；overlap 只允许较早 fold，同一本地时刻不在第二 fold 再执行。
-5. 按周期跳转而非固定天数 lookahead；最多搜索 370 个周期，无法产生可表示下一槽位时明确失败，不退回无关 daily。
-6. 每日缓存时区偏移与有效墙钟区间；密集 gap 按区间剪枝，已过去的 first-fold 秒按 UTC 下限有界二分定位。精确 timezone roundtrip 和最终 UTC 判断仍是权威；无法解析的探针不得作为删掉候选的证据。
+1. persistence `createdAt` is the phase and creation lower limit,`updatedAt` Not involved in scheduling. The query is strictly after and no 999ms grace is given.
+2. DAILY/WEEKLY uses the timezone local calendar; WKST of WEEKLY defaults to Monday, and when BYDAY is omitted, the week of the creation day is taken.
+3. MINUTELY Use fixed createdAt's elapsed-time phase and preserve milliseconds.`cadence=interval` Keep the independent everyMs contract and don't change it to a rounded RRULE.
+4. DST gap is skipped and will not be postponed to another wall clock time; overlap only allows earlier folds, and the same local time will not be executed in the second fold.
+5. Jump by period instead of a fixed number of days lookahead; search for up to 370 periods, fail explicitly when the next slot cannot be generated, and do not return to irrelevant daily.
+6. Daily cache time zone offset and valid wall clock interval; dense gaps are pruned by intervals, and the past first-fold seconds are bisected by the UTC lower limit bounded. The precise timezone roundtrip and final UTC judgment remain authoritative; unresolved probes shall not be used as evidence for removal candidates.
 
-## 草稿与 SQL NULL
+## Draft vs. SQL NULL
 
-Draft create/GET/PATCH/preview/confirm 共用 rrule 字段；PATCH 省略表示不改、null 表示清除。未齐全草稿不因缺下一槽位而拒绝补齐；实际确认才按即将写入 definition 的确认时间作新 createdAt 锚点。
+Draft create/GET/PATCH/preview/confirm share the rrule field; omitting PATCH means no change, and null means clearing it. Incomplete drafts will not be rejected due to lack of the next slot; the new createdAt anchor will be made based on the confirmation time that is about to be written to the definition after actual confirmation.
 
-确认保持原 A08 顺序：BEGIN IMMEDIATE → fresh draft → already_confirmed 事实核验或 ready/CAS/source 冲突核验 → 用实际 now 校验 recurrence → 创建 thread/definition/source association → COMMIT。失败回滚；已确认重试不重新准入、不重建，不因后来的规则变化推翻已提交事实。
+Confirm to keep the original A08 sequence: BEGIN IMMEDIATE → fresh draft → already_confirmed fact check or ready/CAS/source conflict check → check recurrence with actual now → create thread/definition/source association → COMMIT. Rollback on failure; confirmed retry will not re-admit or rebuild, and the submitted facts will not be overturned due to subsequent rule changes.
 
-Definition 的 GET RRULE 可以由 trigger 派生，但 update 保留值必须读取 raw SQL rrule 列。原 NULL 和 null-clear 继续保持 NULL，不能被 scheduler 的 due 更新固化为 explicit。显式字符串即使刚好与派生字符串相同，也仍是显式作者意图。
+Definition's GET RRULE can be derived from trigger, but update's retained value must read the raw SQL rrule column. The original NULL and null-clear will continue to remain NULL and cannot be fixed to explicit by the scheduler's due update. An explicit string is explicit authorial intent even if it happens to be the same as a derived string.
 
-## 运行与错误归属
+## Operation and error attribution
 
-历史不可运行定义清除 durable nextRunAt，在 item 留可读错误；合法任务继续有 timer，修正后显式 refresh 可以恢复。若清 due 的数据库写入失败，不能谎称已隔离，仍走 failEntry。
+The historical non-runnable definition is cleared by durable nextRunAt, leaving a readable error in the item; legal tasks continue to have timers, and explicit refresh can be restored after correction. If writing to the database due to clear due fails, you cannot lie about being isolated and still use failEntry.
 
-调度前的重读/计划替换故障不增加执行 tick、lastRunAt，不制造 Run/AutomationRun 或改 definition 为执行失败。进入 runAutomation 才进入执行错误边界。
+The reread/plan replacement failure before scheduling does not increase the execution tick, lastRunAt, does not create Run/AutomationRun, or changes the definition to execution failure. The execution error boundary is entered only after entering runAutomation.
 
-成功执行后的下一次注册，不属于已完成执行：同 generation 和 refresh 后 generation 共用 scheduling recovery；数据库错误撤销 entry，不重写成功 Run/AutomationRun。已撤销的 durable due 在未进入执行时不得被 finally 自动重新准入；旧 entry/generation/callback 仍不能影响后继。
+The next registration after successful execution does not belong to the completed execution: it shares scheduling recovery with generation and generation after refresh; the database error cancels the entry and does not rewrite the successful Run/AutomationRun. A revoked durable due must not be automatically re-admitted by finally when it has not entered execution; the old entry/generation/callback still cannot affect the successor.
 
-## 实际验证与失败保留
+## Actual verification and failure retention
 
-证据根目录：`output/e6-20260928/office-full-content-review-20261010/`。所有新增产品 Node 入口 fresh HOME/LING_STACK_HOME/default workspace 双隔离、env -i；没有使用线上模型或日常数据库。
+Evidence root directory:`output/e6-20260928/office-full-content-review-20261010/`. All new products Node entrance fresh HOME/LING_STACK_HOME/default workspace double isolation, env -i; no online model or daily database is used.
 
-| 场景 | 真实初始结果 | 最终结果 |
+| scene | true initial result | final result |
 | --- | --- | --- |
-| 密集纽约 spring gap / Apia 整日 gap | 2 fail；Intl 调用 36,012 / 864,022；exact next 正确但预算失败 | 最终 33 / 35 次，原 128 次预算未放宽 |
-| 密集纽约第二 fold | 1 fail；7,227 次 Intl 调用 | 65 次，仍只取 first fold；Lord Howe 半小时 gap 32 次 |
-| Core Draft/author admission | 11 tests 中 10 fail、1 already_confirmed 正例 pass | 最终完整矩阵包含全部 11 例 |
-| HTTP author admission / Draft RRULE | create 返回 201 而非 400；修正缺 contextSelectors 的 fixture 后，Draft 真实因丢 rrule 失败 | 写入前拒绝；Draft 全链、null-clear、确认回滚与幂等通过 |
-| start/refresh 历史坏规则隔离 | 2 fail，抛错经全局 catch 撤销 workspace | 隔离后合法槽位恰一次；坏 due 清除 SQL 故障仍 failEntry |
-| 同 generation 完成后的 due/cleanup 写故障 | 2 fail：scheduler 假 running、definition 被标 error，而 Run 实际成功 | 与 refresh rearm 共用正确边界，成功事实保留 |
-| 第一次 finally 重构的 due revocation 回归 | 182 tests 中 181 pass、1 fail，原已撤销 due 被自动重新准入 | executionEntered 守卫后原断言通过；preexecution SQL 故障新增只记 GREEN，不补造 RED |
-| Office authored inventory | 新 recurrence 缺清单 1 fail；后继正例另暴露此前 A21 八个漏列源码 | 显式补清单，不生成 approved；最终 full suite 296/296 |
+| Intensive New York spring gap / Apia full day gap | 2 fail; Intl call 36,012 / 864,022; exact next correct but budget failed | Final 33 / 35 times, the original 128 times budget has not been relaxed |
+| dense new york second fold | 1 fail; 7,227 Intl calls | 65 times, still only taking the first fold; Lord Howe gapped 32 times in half an hour |
+| Core Draft/author admission | 10 fail, 1 already out of 11 tests_confirmed positive example pass | The final complete matrix contains all 11 cases |
+| HTTP author admission / Draft RRULE | create returns 201 instead of 400; after fixing the fixture with missing contextSelectors, Draft actually fails due to missing rrule | Reject before writing; Draft full chain, null-clear, confirmed rollback and idempotent pass |
+| start/refresh Isolation of historical bad rules | 2 fail, throw an error and cancel the workspace through global catch | After isolation, the legal slot is available exactly once; bad due clears the SQL fault and still failsEntry |
+| Due/cleanup write failure after completion of the same generation | 2 fail: scheduler is false, running and definition are marked as error, but Run actually succeeds | Shares the correct boundary with refresh rearm, and the success fact is retained |
+| The return of due revocation for the first finally refactoring | Among 182 tests, 181 pass, 1 fail, the original due was canceled and was automatically re-admitted. | After the executionEntered guard, the original assertion passes; if the preexecution SQL fault is added, only GREEN will be remembered, and RED will not be replaced. |
+| Office authored inventory | New recurrence missing list 1 fail; subsequent positive examples also expose the previous A21 eight missing list source codes | Explicit complement list, no approval generated; final full suite 296/296 |
 
-最终：八个完整 Core/Daemon 文件 **184/184**，fail/cancel/skip 0、actual exit 0；packaged-source input full suite **296/296**，fail/skip 0、actual exit 0；Core/Daemon build 与最终 typecheck actual exit 0。54 个纯计算用例包含于 184，不累计重复运行次数。
+Final: eight complete Core/Daemon files **184/184**，fail/cancel/skip 0、actual exit 0；packaged-source input full suite **296/296**, fail/skip 0, actual exit 0; Core/Daemon build and final typecheck actual exit 0. 54 pure computing use cases are included in 184, and the number of repeated runs is not accumulated.
 
-最终日志：`a09-final-matrix-green-20261013.log`、`a09-final-inventory-green-20261013.log`；16 个源码/测试冻结：`a09-final-source-freeze-20261013.txt`。中间 134/132/2、182/181/1 和所有原 RED/fixture 故障保留，不改写成首次即通过。
+Final log:`a09-final-matrix-green-20261013.log`、`a09-final-inventory-green-20261013.log`;16 source/test freezes:`a09-final-source-freeze-20261013.txt`. Intermediate 134/132/2, 182/181/1 and all original RED/fixture faults are retained and not rewritten to pass first time.
 
-## 验收与后续
+## Acceptance and follow-up
 
-打包测试使用真实 esbuild、源码哈希和缺失/变更输入拒绝链；Native compiler/codesign 仅 synthetic fixture，产物未执行，不能冒称 packaged GUI 或 Office native 通过。
+The packaged test uses real esbuild, source code hash and missing/changed input rejection chain; Native compiler/codesign only has synthetic fixtures, the product is not executed, and cannot be passed by pretending to be packaged GUI or Office native.
 
-未实施者最终增量独审已完成：`a09-final-independent-review-20261013.md`，SHA `13379c8cf5c2a0e400a647fc8087529b6d2641a24f5d2be72499b734c2078a95`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`；16/16 冻结输入一致，范围内无剩余已确认 finding。审阅者读回 Root 的实际日志，没有本人重复运行测试。
+The final incremental independent review for those who have not implemented it has been completed:`a09-final-independent-review-20261013.md`，SHA `13379c8cf5c2a0e400a647fc8087529b6d2641a24f5d2be72499b734c2078a95`，`PASS_SCOPED_WITH_LIMITS`、`approved=false`; 16/16 The frozen input is consistent and there is no remaining confirmed finding in the range. The reviewer reads back Root's actual logs, and no one reruns the test.
 
-下一步仅限定 commit/远端 draft 备份，再处理 main 锁文件受控整合、A11 上层 API 等未完项、具体 Office 用户批准和 fresh macOS 联合验收。现有 approved 不覆盖新模块与新哈希，不自动刷新；保存结果以接续入口和 live PR head 为准。
+The next step is limited to commit/remote draft backup, and then handles the controlled integration of the main lock file, unfinished items such as A11 upper API, specific Office user approval and fresh macOS joint acceptance. Existing approved does not cover new modules and new hashes, and is not automatically refreshed; the saved results are subject to the connection entrance and live PR head.
 
-本有界设计没有待用户选择的新增产品决策；局部 GREEN 不替代完整 packaged acceptance 门槛，未通过的 PR 不合并。
+This bounded design has no new product decisions to be made by users; partial GREEN does not replace the complete packaged acceptance threshold, and failed PRs are not merged.

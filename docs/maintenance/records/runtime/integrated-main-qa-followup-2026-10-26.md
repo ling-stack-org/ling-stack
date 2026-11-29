@@ -30,7 +30,7 @@ No real package was produced by these test-only loader cases.
 ## Newly verified OS mismatch
 
 The previous formal sandbox row binds Darwin 25.6.0. Actual `/usr/bin/uname -r`
-returns **27.0.0**; `/usr/bin/sw_vers` reports macOS **27.0.1**, build `26A434`.
+returns **27.0.0**; `/usr/bin/sw_vers` reports macOS**27.0.1**, build `26A434`.
 The first successor freeze failed before emitting any proposal or changing a
 formal record. It is not valid to update only the Electron version.
 
@@ -42,7 +42,7 @@ Observation is only identity evidence, not capability/enforcement certification.
 
 A fresh offline Rust 1.97.1 build completed with actual exit 0 on this host,
 using the unchanged 19 sandbox native inputs. Rust tests: **26 passed / 2
-explicitly ignored**. Parser/framing smoke: **18/18**. Those two root-only real
+explicitly ignored**. Parser/framing smoke:**18/18**. Those two root-only real
 capability tests are not passing evidence and have not been executed. Existing
 new-runtime Office primitive evidence is 48/48 under standalone Node and 48/48
 under Electron with its documented standalone test actor; no product sandbox

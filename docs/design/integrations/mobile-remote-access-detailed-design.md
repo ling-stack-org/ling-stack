@@ -159,7 +159,7 @@ The Gateway owns a P-256 signing key:
 - public key encoded as a canonical JWK;
 - fingerprint `base64url(SHA-256(canonical-public-jwk))`;
 - key created once per Ling installation, not once per pairing;
-- explicit “reset remote identity” action revokes the device and creates a new key.
+- explicit "reset remote identity" action revokes the device and creates a new key.
 
 P-256/ES256 is selected for V0 because iOS Secure Enclave, Android Keystore, and Node's
 standard crypto implementation can support the same verification contract. V0 does not
@@ -1131,5 +1131,5 @@ Mobile approval is acceptable only through the redacted, conversation-scoped,
 server-eligible, `allow_once`, atomic shared-decision design defined by the 2026-08-01
 amendment. Broad approval routes, policy changes, critical/sensitive approval,
 attachments, files, terminal output, run cancellation, and Computer Use remain excluded.
-They must not be enabled as “small endpoint additions” because each introduces a new
+They must not be enabled as "small endpoint additions" because each introduces a new
 authorization and data-loss boundary.

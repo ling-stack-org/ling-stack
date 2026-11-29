@@ -1,80 +1,80 @@
-# B-006：Task 状态与审计事实的原子迁移
+# B-006: Atomic migration of task status and audit facts
 
-日期：2026-10-16
-状态：Root 首跑新 6 项实际 1 pass / 5 fail、exit 1、零 skip/cancel/todo，已复现半写。
-专用 wrapper + private WithinTransaction 已实施；Root fresh Core/Daemon build actual exit 0，
-Task / approval / 状态机五完整文件最终 194/194 actual exit 0，零失败/取消/跳过。
-未实施者独审 `b006-final-independent-review-20261016.md` 无确认残留，approved=false；不是 App 验收。
-原始 RED：`output/e6-20260928/b006-task-ledger-red-20261016.log`。
+Date: 2026-10-16
+Status: Root first ran 6 new items, 1 pass / 5 fail, exit 1, zero skip/cancel/todo, half written.
+Private wrapper + private WithinTransaction implemented; Root fresh Core/Daemon build actual exit 0,
+Task / approval / state machine five complete files final 194/194 actual exit 0, zero failures/cancellations/skips.
+Individual review for those who have not implemented it `b006-final-independent-review-20261016.md` No confirmation residue, approved=false; not App acceptance.
+Original RED:`output/e6-20260928/b006-task-ledger-red-20261016.log`。
 
-## 当前根因与真实入口
+## Current Root Cause and True Entrance
 
-`SqliteRunStore.transitionTaskStatus`（`sqlite-run-store.ts:2981–3051`）先读取 Task / 幂等事件，
-然后独立执行 Task status-CAS UPDATE，最后 INSERT `state_transition_events`。
-`state-transition-store.ts:38–81` 不另开事务。普通
-`features/runs/orchestrator.ts:2003,2475,2779` 的 start / success / failure 调用
-没有包含该两次写入的外层事务；第二写失败会留下已迁移 Task 与缺失 ledger / 幂等事实。
-这是现 checkout 的静态确认，不是声称日常数据库已损坏。
+`SqliteRunStore.transitionTaskStatus`（`sqlite-run-store.ts:2981–3051`) first read Task / idempotent events,
+Then execute Task status-CAS UPDATE independently, and finally INSERT `state_transition_events`。
+`state-transition-store.ts:38–81` No new business will be opened. ordinary
+`features/runs/orchestrator.ts:2003,2475,2779` The start / success / failure calls
+There is no outer transaction that contains the two writes; the failure of the second write will leave the migrated Task and the missing ledger / idempotent fact.
+This is a static confirmation of the current checkout, not a claim that the daily database is corrupted.
 
-审批恢复终态入口不同：`approval-resume-store.ts:445–625,631–743` 已拥有
-`BEGIN IMMEDIATE`，分别通过 `579`、`696` 行调用该 Task 方法。
-不能用新的无条件 BEGIN 修普通入口却破坏这些合法的嵌套调用。
+The entrance to the final state of approval recovery is different:`approval-resume-store.ts:445–625,631–743` Already owned
+`BEGIN IMMEDIATE`, respectively through `579`、`696` line calls the Task method.
+You cannot use a new unconditional BEGIN to repair the normal entry but destroy these legal nested calls.
 
-## 最小完整合同
+## minimum complete contract
 
-1. 专用 `task_status_transition` SAVEPOINT 包含读取、原幂等检查、原状态机判定、
-   原 Task CAS 与原 ledger INSERT。独立调用时最外层 RELEASE 提交；已有调用者事务时
-   RELEASE 只完成本地 savepoint，不提交/回滚调用者。
-2. 保留现有合法状态、actor、expectedStatus、幂等键以及 currentRunId / assignee 更新规则。
-   stale / invalid / missing / duplicate 返回也必须释放本次 savepoint。
-3. 原 Task 全字段及其 ledger / 幂等事实一起成功或一起失败。第二连接在 INSERT 边界
-   不能看到半写；异常后同连接、第二连接和重开连接均看到原事实。
-4. 失败仅 `ROLLBACK TO` 本次 savepoint，再 RELEASE；不得无条件 ROLLBACK 外层事务。
-   调用者失败前已做的其他合法写入仍由调用者决定 COMMIT 或 ROLLBACK。
-   不依赖支持中的 Node 22 上不可靠的 `DatabaseSync.isTransaction`。
-5. 发生 rollback / release 错误时不得覆盖原始错误或返回成功；原错误与 cleanup 错误
-   保留在 AggregateError / cause 中。`ROLLBACK TO` 若失败，禁止继续 RELEASE，避免
-   最外层 RELEASE 提交未知半写；只有 rollback 成功才清理该 savepoint。
-   不能用忽略所有 cleanup 错误伪装连接可继续使用。
-6. 此操作仍完全同步，无 await / 外部回调；不新增通用事务 callback API、不新表、不迁移历史、
-   不把所有 Task/Run/Workflow 放到同一个大型事务，也不扩到其他 B/C 项。
+1. dedicated `task_status_transition` SAVEPOINT includes reading, original idempotent check, original state machine determination,
+   Original Task CAS and original ledger INSERT. The outermost RELEASE commits when called independently; when there is a caller transaction
+   RELEASE only completes the local savepoint and does not commit/rollback the caller.
+2. Preserve existing legal status, actor, expectedStatus, idempotent keys, and currentRunId / assignee update rules.
+   This savepoint must also be released when returning stale / invalid / missing / duplicate.
+3. The original Task full field and its ledger / idempotent fact succeed or fail together. Second join at INSERT boundary
+   The half-write cannot be seen; after the exception, the same connection, the second connection and the reopened connection can all see the original fact.
+4. Failure only `ROLLBACK TO` This savepoint will RELEASE again; the outer transaction shall not be unconditionally ROLLBACKed.
+   Other legitimate writes that have been made before the caller fails COMMIT or ROLLBACK are still up to the caller.
+   No dependencies on supported Node 22 unreliable `DatabaseSync.isTransaction`。
+5. When a rollback / release error occurs, the original error must not be overwritten or success returned; the original error is the same as the cleanup error
+   Remain in AggregateError/cause.`ROLLBACK TO` If it fails, it is forbidden to continue RELEASE to avoid
+   The outermost RELEASE commits an unknown half-write; the savepoint will be cleared only if the rollback is successful.
+   You cannot pretend that the connection can continue to be used by ignoring all cleanup errors.
+6. This operation is still fully synchronous, no await / external callback; no new general transaction callback API, no new table, no migration of history,
+   Do not put all Task/Run/Workflow into the same large transaction, nor expand to other B/C items.
 
-实现可以沿用现 `transitionChannelWorkflowStepStatus` 的专用 wrapper + private
-WithinTransaction 方法形状；额外修正 Task 自身的异常保留，不顺便改其他 wrapper。
-SAVEPOINT 覆盖权威读取即可；保留现 CAS，不引入无证据的全局锁或任意 SQL callback。
+The implementation can continue to use the existing `transitionChannelWorkflowStepStatus` Private wrapper + private
+WithinTransaction method shape; additionally correct the exception retention of Task itself without changing other wrappers.
+SAVEPOINT just overrides authoritative reading; retains the existing CAS and does not introduce unproven global locks or arbitrary SQL callbacks.
 
-## Test-only 反例与回归范围
+## Test-only counterexamples and regression range
 
-新 `packages/core/test/task-status-ledger-atomicity.test.mjs` 使用显式临时 root、
-HOME/env-free storage paths、真实 Task/Run、两个真实 Store 连接及重开连接：
+new `packages/core/test/task-status-ledger-atomicity.test.mjs` Use explicit temporary root,
+HOME/env-free storage paths, real Task/Run, two real Store connections and reopening the connection:
 
-- 正常 INSERT 边界原状态对第二连接不可见；提交后两事实一起出现；同 key 重复不改任何字段、
-  不多写 ledger。
-- 真实 SQLite BEFORE INSERT trigger RAISE(ABORT)；已经执行的 Task UPDATE 回滚，所有字段与
-  ledger / 幂等键保持原值。移除一次性故障后同 key 可以正常重试。
-- 真实 ledger INSERT 成功后再抛可辨识故障；必须回滚 Task 与实际新增 ledger，保留原错误身份。
-- 外层 BEGIN 内成功 Task 迁移不提前提交；调用者 ROLLBACK 同时撤销 Task / ledger / 额外 Task。
-- 外层 BEGIN 内 INSERT 前/后失败仅回滚本次迁移，不丢调用者此前创建的额外 Task；
-  故障移除后在同一外层事务重试并由调用者 COMMIT，第二连接才可观察。
-- 后继另加 rollback / release 故障各一项（不修改原 6 项断言）：先实际写入 Task 与 ledger，
-  再注入原错误和 cleanup 错误；确认两个错误和 cause 均保留，peer 没有半写。
-  rollback 失败时实际未提交写入仍留在 writer，且没有 RELEASE；release 失败时必须已实际
-  rollback 到原状态。测试拥有的显式 rollback 后同连接可重试，不把测试清理当产品回执。
+- The original state of the normal INSERT boundary is not visible to the second connection; the two facts appear together after submission; no fields are changed if the same key is repeated.
+  Don’t write much about ledgers.
+- True SQLite BEFORE INSERT trigger RAISE(ABORT); the executed Task UPDATE is rolled back, all fields are the same as
+  ledger / idempotent keys retain their original values. After removing the one-time failure, the same key can be retried normally.
+- A recognizable fault will be thrown after the real ledger INSERT succeeds; the Task and the actual newly added ledger must be rolled back to retain the original error identity.
+- Successful Task migration within the outer BEGIN is not submitted in advance; the caller ROLLBACK cancels the Task/ledger/extra Task at the same time.
+- If the INSERT fails before or after the outer BEGIN, only this migration will be rolled back, without losing the additional tasks previously created by the caller;
+  After the fault is removed and the same outer transaction is retried and COMMITed by the caller, the second connection can be observed.
+- Add one rollback/release fault each (without modifying the original 6 assertions): first actually write the Task and ledger,
+  Inject the original error and cleanup error again; confirm that both errors and cause are retained, and the peer is not half-written.
+  When rollback fails, the actual uncommitted writes remain in the writer, and there is no RELEASE; when release fails, they must have been actually
+  rollback to original state. The same connection can be retried after the test has an explicit rollback, and the test cleanup is not treated as a production receipt.
 
-真实 approval-resume 组合补在 `approval-policy.test.mjs`，复用原合法 fixture，新增显式隔离
-storage 选项仅用于新例，不更改原例默认路径：观察真实 `commitApprovalResumeTerminal`
-内部 Task 迁移后的第二连接事实；正常终态一并提交，Task 之后的真实 control-plane INSERT
-故障一并回滚 checkpoint / Run / WorkUnit / Attempt / Task / runtime 与 control-plane ledger / capacity。
-原文件已有正常与故障矩阵仍须联测，不用手工 BEGIN 冒充真实审批入口。
+The true approval-resume combination is added in `approval-policy.test.mjs`, reuse the original legal fixture, and add explicit isolation
+The storage option is only used for new instances and does not change the default path of the original instance: observe the reality `commitApprovalResumeTerminal`
+The second connection fact after internal Task migration; the normal final state is submitted together, and the real control-plane INSERT after the Task
+Failures are rolled back checkpoint / Run / WorkUnit / Attempt / Task / runtime and control-plane ledger / capacity.
+The original file already has a normal and fault matrix and still needs to be jointly tested. There is no need to manually BEGIN to pretend to be the real approval entry.
 
-首 RED 与后续 fresh GREEN / build 均由 Root 执行并记录实际 exit；本设计/实施者不运行。
-无新用户决策；不以这些 SQLite 回归替代 packaged App 验收或全量内容批准。
+The first RED and subsequent fresh GREEN/build are executed by Root and the actual exit is logged; this design/implementer does not run them.
+No new user decisions; these SQLite regressions are not substituted for packaged app acceptance or full content approval.
 
-## 实施范围与模块风险
+## Implementation scope and module risks
 
-产品只改 `sqlite-run-store.ts` 的 Task 迁移方法：原公开签名与返回合同保留，原方法体进入
-专用 private WithinTransaction；wrapper 管理本地 SAVEPOINT 与双错。不新增通用 callback，
-不修改 Workflow wrapper 或重构整个 Store。该 Store 仍为大文件，是既有模块边界风险；
-本轮将新增责任限制在 25 行专用 wrapper，未来可单独迁移 Task Store，但不能冒作本项已完成。
-Root 的 fresh 联测与未实施者最终窄审已完成。原始 RED 和 cleanup 故障证据保留，
-本项定向 GREEN 不替代全 Store、Office、packaged GUI 或发布批准。
+Product only changes `sqlite-run-store.ts` Task migration method: the original public signature and return contract are retained, and the original method body is entered
+Private WithinTransaction; wrapper manages local SAVEPOINT and double faults. No new general callback is added.
+No modifications to the Workflow wrapper or refactoring of the entire Store. The Store is still a large file, which is an existing module boundary risk;
+This round will limit the new responsibilities to 25 lines of dedicated wrappers. The Task Store can be migrated separately in the future, but it cannot be pretended that this project has been completed.
+Root's fresh joint testing and final narrow review of non-implementers has been completed. Original RED and cleanup failure evidence preserved,
+This targeted GREEN does not replace full Store, Office, packaged GUI or release approval.
