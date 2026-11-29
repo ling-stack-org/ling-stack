@@ -83,4 +83,3 @@ function sanitizeMetadata(value: unknown): Record<string, string | number | bool
   }
   return result;
 }
-
