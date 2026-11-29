@@ -175,9 +175,9 @@ complete Main startup and signed-package behavior require separate checks.
 evaluation bootstrap or driver failures must be distinguished from product defects,
 and interrupted interactions remain unverified.
 
-### 普通对话默认选择的只读投影
+### Read-only projection selected by default for normal conversations
 
-`GET /runtime/conversation-execution` 按 cwd、thread、项目路径和独立权限字段复用运行前的 native target admission，返回默认 binding 及 ready/blocked/not_selected。读取不创建 Thread/Turn/Run 或 native submission；连接探测不能替代此投影。无真实可信验收时显示 blocked。客户端的展示结果不能代替执行前再次检查；服务端总是重新核验实际持久线程与当前权限。
+`GET /runtime/conversation-execution` reuses the native target admission before running according to cwd, thread, project path and independent permission fields, and returns the default binding and ready/blocked/not_selected. Reading does not create Thread/Turn/Run or native submission; connection probing does not replace this projection. Blocked is displayed when there is no real and trusted acceptance. Display results on the client cannot replace checking again before execution; the server always rechecks the actual persistent thread and current permissions.
 
 ## Dependency and current CLI compatibility
 

@@ -2,50 +2,50 @@
 
 ## Product Boundary
 
-Plugin Manager 是独立产品页面，不属于 Settings。它管理现有 plugin list、install/create、check、enable/
-disable、runtime preview、uninstall 和 bundled Computer Use Driver 状态，不改变 daemon plugin authority、
-签名、完整性、安全检查或 provider 状态机。
+Plugin Manager is an independent product page and does not belong to Settings. It manages existing plugin list, install/create, check, enable/
+disable, runtime preview, uninstall and bundled Computer Use Driver status without changing daemon plugin authority,
+Signature, integrity, security checks or provider state machine.
 
-Chrome 是常显的内置插件。默认层只展示是否启用、是否需要安装扩展、是否等待 Chrome 和是否可用；
-扩展 ID、配对传输、凭据摘要和逻辑 MCP 信息进入技术详情。Chrome 安装始终是浏览器拥有的显式用户操作，
-Plugin Manager 不静默安装或启用扩展。
+Chrome is a built-in plug-in that always appears. The default layer only shows whether it is enabled, whether the extension needs to be installed, whether it is waiting for Chrome and whether it is available;
+Extension ID, pairing transport, credential digest and logical MCP information go into technical details. Chrome installation is always an explicit user action owned by the browser,
+Plugin Manager does not install or enable extensions silently.
 
 ## Page And List
 
-- 页面使用紧凑 Header、搜索/筛选和内部滚动表格，不显示统计卡或长用途说明。
-- 搜索只匹配名称与说明，不因 raw plugin ID、cache path 或 hash 命中。
-- 每行显示名称、来源、唯一主状态和操作。正常 ready 不堆 package/health/runtime 多枚标签。
-- refresh 保留已有列表并标 stale；筛选变化不发请求，也不强制关闭当前详情。
-- raw blocker、checksum、package hash、provider/tool/schema 明细进入折叠技术详情。
+- The page uses a compact header, search/filter, and internal scrolling table, without displaying stat cards or long descriptions.
+- The search only matches names and descriptions, not raw plugin IDs, cache paths or hashes.
+- Each line shows the name, source, unique primary state, and action. Normally ready does not stack multiple labels in package/health/runtime.
+- refresh retains the existing list and marks it as stale; it filters changes without sending a request, and does not force close the current details.
+- Raw blocker, checksum, package hash, provider/tool/schema details enter the folding technical details.
 
-### P0 Layout Refinement（2026-11-17）
+### P0 Layout Refinement(2026-11-17)
 
-- 插件表格正文不在无滚动时预留固定滚动条槽，空白列表时右侧内容铺满可用宽度；
-- 列表出现实际溢出时仍由原生滚动容器承担滚动，不改变表格列和操作区的语义；
-- 页面底部的伙伴/设置操作区不再额外绘制横向边框，分组关系由间距和已有容器层级表达。
+- The main text of the plug-in table does not reserve a fixed scroll bar slot when there is no scrolling. When the list is empty, the content on the right side fills the available width;
+- When the list actually overflows, the native scrolling container will still be responsible for scrolling, without changing the semantics of table columns and operation areas;
+- The partner/setting operation area at the bottom of the page no longer draws an additional horizontal border, and the grouping relationship is expressed by spacing and existing container levels.
 
 ## Actions
 
-- Add/Create、check、enable/disable、install 和 uninstall 各自拥有 scoped busy/error。
-- bundled plugin 不自动 connect；“已请求启用但尚未生效”必须与 ready 区分。
-- uninstall 使用共享 Dialog，明确影响和保留内容；失败保留对象和 Dialog。
-- Runtime Preview 只展示真实 capability、policy 和 blocker，不伪造可执行状态。
+- Add/Create, check, enable/disable, install and uninstall each have scoped busy/error.
+- bundled plugin does not automatically connect; "activation has been requested but has not yet taken effect" must be distinguished from ready.
+- uninstall uses a shared Dialog, explicitly affecting and retaining content; failure retains the object and Dialog.
+- Runtime Preview only displays real capabilities, policies, and blockers, and does not fake executable status.
 
 ## Computer Use Driver
 
-- macOS 显示真实安装、路径、权限和重检状态；Windows 显示 provider、tool/schema 和平台 readiness 的单一
-  产品状态。
-- 正常状态不泄漏 raw health；异常提供一个主要修复行动和折叠诊断。
-- 真实 Windows interactive session、DPI、high contrast、签名和 packaged 证据未完成前，不标记 release-ready。
-- 修复 UI 不改变 CUA authority tuple、lease、feature gate、MCP fence 或签名校验。
+- macOS displays the actual installation, path, permissions, and recheck status; Windows displays a single unit of provider, tool/schema, and platform readiness
+  Product status.
+- Normal states do not leak raw health; exceptions provide a major repair action and collapse diagnostics.
+- Do not mark release-ready until proof of real Windows interactive session, DPI, high contrast, signature, and packaged is complete.
+- Fix UI without changing CUA authority tuple, lease, feature gate, MCP fence or signature verification.
 
 ## Architecture
 
-- `features/plugins` 拥有页面、controller、view model 和 focused CSS；AppShell 只负责 mount/navigation。
-- Web adapter 通过既有 daemon client 调用，不建立 Settings facade 或第二套 plugin store。
-- 错误按 `pluginId + action + owner + requestId` 归属；禁止恢复单一全局 `errorMessage`。
+- `features/plugins` owns the page, controller, view model and focused CSS; AppShell is only responsible for mount/navigation.
+- The Web adapter is called through the existing daemon client and does not create a Settings facade or a second plugin store.
+- Error attributed by `pluginId + action + owner + requestId`; restoration of single global `errorMessage` is prohibited.
 
 ## Acceptance
 
-覆盖 loading/empty/no-result/stale、create validation、check failure、启停、uninstall、bundled CUA 修复、迟到
-响应、键盘、Light/Dark、`1440x960`、`1280x800`，以及独立 packaged Desktop 门禁。
+Cover loading/empty/no-result/stale, create validation, check failure, start and stop, uninstall, bundled CUA repair, late
+Responsive, Keyboard, Light/Dark, `1440x960`, `1280x800`, and standalone packaged Desktop access.

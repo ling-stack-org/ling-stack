@@ -55,7 +55,7 @@ The manifest describes capabilities, not renderer implementation. An action such
 `greet` or `think` is a semantic event. A UI may map it to an animation, sound, or text
 decoration, but the daemon does not execute arbitrary local commands from model output.
 
-The Ling web renderer uses a transparent, non-pixel full-body pose atlas for 澜星/Yui
+The Ling web renderer uses a transparent, non-pixel full-body pose atlas for Lanxing/Yui
 (`apps/web/public/companions/yui-poses.png`). Its three columns and two rows contain
 idle, thinking, greeting, celebrating, waiting, and attention poses. Phases and manifest
 actions select a registered pose; `tired` and `sad` emotions select the waiting and
@@ -392,7 +392,7 @@ character:
 Pinning chooses the presentation character for the current window. Manual selection
 is available from the character menu. Each work card carries its own origin
 through both manual and automatic changes. For example, Yui may relay
-`#发布验收 · QA` when QA has no character asset. The answer command uses QA's
+`#Release acceptance · QA` when QA has no character asset. The answer command uses QA's
 request authority, and a separately opened private chat uses its own bound recipient.
 Use the workflow's source label for a team result with no single attributable sender.
 

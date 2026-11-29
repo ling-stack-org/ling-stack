@@ -9,7 +9,7 @@ Code and test anchors: `packages/core/src/bundled-skill-source.ts`, `packages/da
 The [gstack optional plugin design](gstack-optional-plugin.md) defines the current
 Desktop distribution and migration path. This document retains the authenticated
 runtime, source publication and frozen-task contracts used by an installed gstack
-pack. The [desktop prerelease evidence](../integrations/plugin-independent-packaging.md#desktop-开发预发布)
+pack. The [desktop prerelease evidence](../integrations/plugin-independent-packaging.md#desktop-development-pre-release)
 records the delivered resource and startup behavior.
 
 ## Scope

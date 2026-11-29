@@ -102,7 +102,7 @@ an implementation or platform gate is complete.
 | `USER_GUIDE` - source setup and troubleshooting | 2 | Public user instructions; design and implementation checkpoints are separate |
 | `GOVERNANCE_INDEX` - governance and indexes | 5 | Navigation, documentation ownership, asset provenance and publication checklist |
 | `DEVELOPMENT_HANDOFF` - bounded maintainer transition records | 9 | Snapshot context for open native, recovery or implementation gates; not current acceptance authority |
-| **Total** | **274** | |
+| **Total** |**274** | |
 
 ## Path Classification
 
@@ -313,51 +313,51 @@ Do not carry historical batch counts forward as the current total.
 | `docs/design/conversation/thread-first-work-history-v2-detailed-design.md` | `CANONICAL_CONTRACT` |
 | `docs/design/conversation/thread-first-work-history.md` | `CANONICAL_CONTRACT` |
 | `docs/design/platform/two-layer-configuration.md` | `PROTECTED_SAFETY_RUNTIME` |
-| `docs/design/clients/ui/00-UI2.0整体升级方案.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/03-UI2.0验收总规范.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/00-ui-overall-upgrade-plan.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/03-ui-acceptance-standard.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/README.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/architecture/01-ui-react共享包架构.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/architecture/02-Radix交互边界.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/architecture/03-CSS所有权与迁移规则.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/architecture/04-Web适配层与Desktop复用.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/architecture/07-主题注册表与运行时切换.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/01-基础控件与表单.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/02-浮层与反馈.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/03-导航与数据展示.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/04-会话与Composer.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/05-图标与主题控件.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/components/06-Desktop紧凑窗口.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/01-视觉语言与设计原则.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/02-Design-Tokens与主题.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/03-布局栅格与页面骨架.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/04-交互动效与无障碍.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/05-Web与Desktop表面规范.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/06-i18n与产品文案.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/foundations/07-Iconography与图标色系.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/architecture/01-react-shared-package-architecture.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/architecture/02-radix-interaction-boundary.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/architecture/03-css-ownership-and-migration-rules.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/architecture/04-web-adaptation-and-desktop-reuse.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/architecture/07-theme-registry-and-runtime-switching.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/01-foundation-controls-and-forms.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/02-overlays-and-feedback.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/03-navigation-and-data-display.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/04-conversation-and-composer.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/05-icons-and-theme-controls.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/components/06-desktop-compact-window.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/01-visual-language-and-design-principles.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/02-design-tokens-and-themes.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/03-layout-grid-and-page-skeleton.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/04-motion-and-accessibility.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/05-web-and-desktop-surface-guidelines.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/06-i18n-and-product-copy.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/foundations/07-iconography-and-icon-color-system.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/migration/README.md` | `UI2_MIGRATION_RELEASE` |
-| `docs/design/clients/ui/modules/01-AppShell与全局导航.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/03-首次使用与初始化.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/04-会话界面.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/07-AI队友管理.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/01-app-shell-and-global-navigation.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/03-first-use-and-initialization.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/04-conversation-interface.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/07-ai-teammate-management.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/08-Council-Workspace.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/09-Model-Workbench.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/10-Plugin-Manager.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/11-自动化运行与审批.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/12-媒体生产.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/11-automation-runs-and-approvals.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/modules/12-media-production.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/14-Work-Board-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
 | `docs/design/clients/ui/modules/14-Work-Board.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/17-Profile.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/18-Desktop-Client-Shell.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/modules/19-Desktop-Computer-Use-PiP.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/modules/settings/08-Startup与Diagnostics-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
-| `docs/design/clients/ui/modules/settings/09-Workspace-Tools嵌入态-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
+| `docs/design/clients/ui/modules/settings/08-startup-and-diagnostics-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
+| `docs/design/clients/ui/modules/settings/09-workspace-tools-embedded-mode-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
 | `docs/design/clients/ui/modules/settings/10-Desktop-Theme-Pack-Persistence-implementation-plan.md` | `UI2_ACTIVE_PLAN` |
 | `docs/design/clients/ui/modules/settings/README.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/release/01-Desktop跨平台发布验收清单.md` | `UI2_MIGRATION_RELEASE` |
-| `docs/design/clients/ui/themes/01-独立主题包产品模型.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/themes/02-主题包Schema与Token合同.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/themes/05-主题资源导入与安全.md` | `UI2_CONTRACT` |
-| `docs/design/clients/ui/themes/07-AI生成主题产品流程.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/release/01-desktop-cross-platform-release-acceptance-checklist.md` | `UI2_MIGRATION_RELEASE` |
+| `docs/design/clients/ui/themes/01-standalone-theme-package-product-model.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/themes/02-theme-package-schema-and-token-contract.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/themes/05-theme-asset-import-and-security.md` | `UI2_CONTRACT` |
+| `docs/design/clients/ui/themes/07-ai-generated-theme-product-flow.md` | `UI2_CONTRACT` |
 | `docs/design/clients/ui/themes/README.md` | `UI2_CONTRACT` |
 | `docs/design/clients/web-api-facade-modularization.md` | `CANONICAL_CONTRACT` |
 | `docs/design/clients/web-appshell-domain-modularization.md` | `CANONICAL_CONTRACT` |

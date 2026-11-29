@@ -1,13 +1,13 @@
-# packaged acceptance：B009 / B010 已审本地检查点
+# packaged acceptance: B009/B010 Audited local checkpoint
 
-日期：2026-10-16。parent：`043e02df01c4d2ec43367bfa90f5878b51616acb`。
+Date: 2026-10-16. parent：`043e02df01c4d2ec43367bfa90f5878b51616acb`。
 
-仅保存以下八个 owned 输入与本记录，不纳入另一 writer 的 delegation 文档、B011–B013
-后继设计或输出日志。正常本地提交，不自动推送、建 PR、合并或发布；主 CI 不查询、不启用。
+Only the following eight owned inputs and this record are saved, and are not included in another writer’s delegation document, B011–B013
+Subsequent design or output log. Normal local submission, no automatic push, PR creation, merge or release; the main CI is not queried or enabled.
 
-## 冻结输入 SHA-256
+## Freeze input SHA-256
 
-| 输入 | SHA-256 |
+| enter | SHA-256 |
 | --- | --- |
 | packages/core/src/external-work-ci-triage.ts | `e6d24cc9cfb91ca7c45b1559e7b3d8b894cbef8d81200048753371908c599688` |
 | packages/core/src/terminal-report-fallback.ts | `de219153c37c116a5d0e7a840d6cb6257f5f194c9cf0fbae63d7cb454a5aa3f8` |
@@ -18,35 +18,35 @@
 | packages/daemon/test/task-terminal-participant-fallback.test.mjs | `41682d811459fe27303da25805ff9ddd0cf4d25e1d63396145b4bd38e94c363d` |
 | apps/web/test/task-terminal-participant-fallback.test.mjs | `3fa3a44838f6da4aefa2b4b7f73f640419e736fda1d9601dbb47aebf5ef38e9e` |
 
-## 实际验证与独审
+## Actual verification and independent review
 
-- B009 有效首 RED：1 pass / 8 fail，actual exit 1；fresh Core build actual exit 0；
-  专用 9/9、四完整文件邻近 82/82，actual exit 0，零 fail/cancel/skip/todo。
-- B010 最早 SQL NULL/DTO undefined setup 失败保留，不算产品 RED；修 fixture 后有效 RED
-  10 pass / 16 fail、actual exit 1。fresh Core build actual exit 0；11 完整文件 159/159，
-  actual exit 0，零 fail/cancel/skip/todo。
-- 当前字节 Desktop source-input 412/412，actual exit 0；真实 esbuild，native/compiler/signing
-  synthetic、fixtureOnly=true、artifactExecuted=false，不是实际 QA 包或 GUI 验收。
-- B009 未实施者窄审：`output/e6-20260928/b009-a09-independent-narrow-review-20261016.md`，
+- B009 Effective first RED: 1 pass / 8 fail, actual exit 1; fresh Core build actual exit 0;
+  Dedicated 9/9, four complete files near 82/82, actual exit 0, zero fail/cancel/skip/todo.
+- B010 The earliest SQL NULL/DTO undefined setup failed and is retained, not counted as product RED; it will be valid after fixing the fixture RED
+  10 pass / 16 fail, actual exit 1. fresh Core build actual exit 0;11 full file 159/159,
+  actual exit 0, zero fail/cancel/skip/todo.
+- Current bytes Desktop source-input 412/412, actual exit 0; real esbuild, native/compiler/signing
+  synthetic, fixtureOnly=true, artifactExecuted=false, not actual QA package or GUI acceptance.
+- B009 Narrow review for those who have not implemented it:`output/e6-20260928/b009-a09-independent-narrow-review-20261016.md`，
   SHA `b618f673b2849aa453b19d56544bcc57bc498edd56d49fa4f133f8379c4d3639`。
-- B010 未实施者窄审：`output/e6-20260928/b010-task-fallback-independent-review-20261016.md`，
+- B010 Narrow review for those who have not been implemented:`output/e6-20260928/b010-task-fallback-independent-review-20261016.md`，
   SHA `284a8b3daf887870f46570d1db29e914a091a41379732a37ce623b632d5e3f10`。
-  两者均 scoped 无确认残留、approved=false；Root 已全文读与核 hash。设计随后仅同步状态。
+  Both scoped have no confirmation residue and approved=false; Root has read the full text and verified the hash. The design then only synchronizes the state.
 
-实际日志位于 `output/e6-20260928/` 的 `b009-*20261016.log`、`b010-*20261016.log`
-及 `b009-b010-desktop-inputs-final-20261016.log`。重叠测试组不累加作为唯一数量。
+The actual log is located at `output/e6-20260928/` of `b009-*20261016.log`、`b010-*20261016.log`
+and `b009-b010-desktop-inputs-final-20261016.log`. Overlapping test groups do not add up as unique quantities.
 
-## 保留边界与剩余
+## Preserve boundaries and remainders
 
-B009 不迁移历史，旧 duplicate 可能原样复用旧行；不能声称历史凭据泄漏已清洗。
-B010 只纠正空贡献的 deterministic 文案，不改变 Host status、sourceRefs、已有贡献或普通/私聊
-typed-action 摘要；copy 函数测试不冒称本轮真实剪贴板。没有扩增大 coordinator 文件职责。
+B009 does not migrate history, old duplicates may reuse old rows as they are; historical credential leakage cannot be claimed to have been cleaned.
+B010 only corrects the deterministic copy of empty contributions, without changing Host status, sourceRefs, existing contributions or normal/private chats
+typed-action summary; copy function test does not pretend to be the real clipboard of this round. There is no extended coordinator file responsibility.
 
-B011–B013、其余 B/C、公开 required 问答完整链、H10/H11、Office 具体用户批准、新 QA 包与
-12 类真实 macOS 验收仍独立未完，总目标保持 active。根预算 D1/R1 未答不默认；A18 工具安全
-拒绝不绕过。不生成 Office approved、不批准正式发布、不操作用户日常数据库或真实密钥。
+B011–B013, remaining B/C, public required Q&A complete link, H10/H11, Office specific user approval, new QA package and
+The acceptance of 12 types of real macOS is still independently completed, and the overall goal remains active. Root budget D1/R1 does not default if not answered; A18 tool security
+Rejection does not bypass. Does not generate Office approved, does not approve official releases, does not operate user daily databases or real keys.
 
-另一 writer 文档 `docs/maintenance/records/evaluation/evaluation-delegation-storage-checkpoint-2026-10-09.md`
-SHA `8acef2d140ed10724ab3a583533ec11b7cff4c3fabd45727c2159668e6e34044`，未编辑、未 stage。
+another writer document `docs/maintenance/records/evaluation/evaluation-delegation-storage-checkpoint-2026-10-09.md`
+SHA `8acef2d140ed10724ab3a583533ec11b7cff4c3fabd45727c2159668e6e34044`, unedited, unstaged.
 
-本检查点无新增用户决策；上述既有预算和最终审核决策仍保留，不视为已解决。
+There are no new user decisions at this checkpoint; the existing budget and final review decisions mentioned above are still retained and are not considered resolved.

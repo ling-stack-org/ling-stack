@@ -226,7 +226,7 @@ Queue presentation is narrower than durable intervention history:
   cancelled continuations also record their terminal status and failure reason. A started
   row without `completedAt` is still in progress and must remain recoverable after restart.
 - An accepted teammate follow-up is persisted as an ordinary `local-user` message with
-  the user's original body. It must not add `排队引导` or another control prefix to the
+  the user's original body. It must not add `Queue guidance` or another control prefix to the
   model prompt. The continuation system prompt tells the Agent to respond directly and
   not acknowledge receipt, queueing, or continuation mechanics.
 - A channel continuation rebuilds the normal channel Context Pack around that persisted

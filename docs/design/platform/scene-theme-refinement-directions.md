@@ -1,127 +1,127 @@
-# Breeze、Ocean、Night 主题细化方向与实施记录
+# Breeze, Ocean, Night theme refinement direction and implementation records
 
-> 2026-10-28 修订：此前完成记录仅证明背景、基础配色与功能检查。本轮已按用户授权完成共享组件统一和 Night/Ocean/Journey 组件精修的本机实现与验证；组件外观以[共享组件合同](../clients/component-theme-presentation.md)、[实施方案](../clients/plans/component-theme-presentation-implementation-plan.md)和[验证记录](../clients/plans/component-theme-presentation-validation.md)为准，仍待用户美术复核。下文保留历史证据。
+> Revision on 2026-10-28: Previously completed records only proved background, basic color matching and functional inspection. This round has completed the native implementation and verification of shared component unification and Night/Ocean/Journey component refinement according to user authorization; the component appearance is subject to the [Shared Component Contract](../clients/component-theme-presentation.md), [Implementation Plan](../clients/plans/component-theme-presentation-implementation-plan.md) and [Verification Record](../clients/plans/component-theme-presentation-validation.md), which is still subject to user art review. Historical evidence is preserved below.
 
-状态：2026-10-28 用户确认 Night 采用“山谷眺望 · Titanfall 2”，已接入并通过本机专项检查；Ocean 夏日漫画已在本机实施并验证。用户已同意“成年女性角色、比基尼、碧海蓝天”的漫画方向，并明确更换参考图中的娜美形象。此前三套全实拍及空海滩方向已被纠正；本轮插画与 UI 检查单独记录。
+Status: 2026-10-28 User confirmed that Night uses "Valley View · Titanfall 2", has been connected and passed the special inspection of this machine; Ocean Summer Comics has been implemented and verified on this machine. The user has agreed to the comic direction of "adult female characters, bikinis, blue sea and blue sky" and has clearly changed the image of Nami in the reference picture. The previous three sets of all-real shots and empty beach directions have been corrected; this round of illustrations and UI inspections are recorded separately.
 
-关联：[官方主题系统](../clients/ui/themes/README.md)、[统一主题合同](../clients/theme-background-motion-contract.md)、[阅读与播放合同](../clients/plans/theme-background-hardening-plan.md)、[Journey 组件适配方案](plans/ling-journey-ui-adaptation-implementation-plan.md)。
+Related: [Official Theme System](../clients/ui/themes/README.md), [Unified Theme Contract](../clients/theme-background-motion-contract.md), [Reading and Playback Contract](../clients/plans/theme-background-hardening-plan.md), [Journey Component Adaptation Scheme](plans/ling-journey-ui-adaptation-implementation-plan.md).
 
-## 目标与现状
+## Goals and current situation
 
-Breeze、Ocean、Night 原有简易 SVG 场景目前已替换为完整图片，并同步调整语义配色和共享材质。目标保留“两浅一深”的结构，分别覆盖清新森林、海边开阔和山谷机甲三种工作氛围。Breeze 按用户 WorkBuddy 参考改为天空森林插画；Night 改为用户确认的山谷机甲游戏美术，Ocean 已改为现成的夏日漫画插画，不再沿用“三套全实拍”的方向。
+The original simple SVG scenes of Breeze, Ocean, and Night have been replaced with complete images, and semantic color matching and shared materials have been adjusted simultaneously. The goal is to retain the structure of "two shallow and one deep", covering three working atmospheres: fresh forest, open seaside and valley mecha. Breeze has been changed to a sky forest illustration based on the user's WorkBuddy reference; Night has been changed to the Valley Mecha game art confirmed by the user, and Ocean has been changed to a ready-made summer comic illustration, and no longer follows the direction of "three sets of all real shots".
 
-采用方向为 **Breeze · 森灵晴空、Ocean · 夏日海风、Night · 山谷眺望**。继续使用既有 theme ID，保留偏好与选择记录；产品主题名称仍为 Ling Breeze / Ocean / Night。
+The directions used are **Breeze · forest clear sky, Ocean · summer sea breeze, Night · valley view**. Continue to use the existing theme ID and retain preferences and selection records; the product theme name is still Ling Breeze / Ocean / Night.
 
-## Breeze 森灵晴空实施切片（2026-10-28）
+## Breeze implements slicing (2026-10-28)
 
-用户否决写实森林和上一张 StockCake 候选后，直接上传并指定了森林晴空 PNG：左上树枝、右侧飞鸟、中央浅蓝天空留白和下方花草树林。当前直接使用这张 5708×3212 图，完整无损导出 `forest-sky-v3.webp` 和 640×360 同源缩略图，不裁切母图、不放大、不生成或叠加元素；页面继续使用共享 cover/焦点规则。实际输入像素不等同于独立核实的创作母版，原作者与公开分发许可未确认，不沿用旧候选的 CC0。来源与处理见 [v6 清单](../../../apps/web/public/themes/scene-themes-v6.sources.json)。
+After the user rejected the realistic forest and the previous StockCake candidate, he directly uploaded and specified the forest clear sky PNG: tree branches on the upper left, flying birds on the right, light blue sky space in the center, and flowers and trees below. Currently, this 5708×3212 image is used directly, and the `forest-sky-v3.webp` and 640×360 homologous thumbnails are exported completely and losslessly, without cropping the master image, not enlarging, or generating or superimposing elements; the page continues to use the shared cover/focus rules. The actual input pixels are not equivalent to the independently verified creative master, the original author and public distribution license are not confirmed, and the CC0 of the old candidate is not used. See [v6 manifest](../../../apps/web/public/themes/scene-themes-v6.sources.json) for sources and processing.
 
-> 2026-10-29 更新：`forest-sky-v3.webp` / `forest-sky-v3-thumb.webp` 为外部来源不明图片，已从仓库删除并停止使用；Breeze 改用本项目自研生成的 `forest-clearing-v1.webp`，见下一节。
+> Updated on 2026-10-29: `forest-sky-v3.webp` / `forest-sky-v3-thumb.webp` are images from unknown external sources and have been deleted from the repository and stopped being used; Breeze instead uses `forest-clearing-v1.webp` generated by this project, see the next section.
 
-## Breeze 自研背景替换（2026-10-29）
+## Breeze self-developed background replacement (2026-10-29)
 
-原 Breeze 背景来自用户提供的森林插画，作者与公开分发许可始终未能确认，不适合长期作为开源仓库自带资源。本轮用内置图像生成工具自研一张同气质新图：左上白桦树干与拱形叶枝入画、左上天空一小群白鸟、中央约 60–70% 保持极淡薄雾天空作为正文与 Composer 的留白、中景分层针叶林与远山薄雾、底边白雏菊/三叶草/蓝色小花的花草甸带、右侧逆光草坡与一条淡土路。
+The original Breeze background comes from forest illustrations provided by users. The author and public distribution license have never been confirmed, and it is not suitable for long-term use as an open source repository resource. In this round, I used the built-in image generation tool to self-generate a new picture with the same texture: the trunk of a birch tree and arching leaf branches are in the upper left of the painting, a small group of white birds in the sky on the upper left, about 60–70% of the very light misty sky in the center is maintained as a blank space for the text and Composer, a layered coniferous forest and distant mountain mist in the middle ground, a flower meadow with white daisies/clovers/blue flowers at the bottom, and a backlit grass slope and a light dirt road on the right.
 
-导出 `forest-clearing-v1.webp`（1672×941，317870 bytes，质量 92，原生像素不放大）与 640×360 同源缩略图（51878 bytes）。无人物、无文字、无水印、无签名。生成工具、完整提示词、负面约束与哈希见 [v7 清单](../../../apps/web/public/themes/scene-themes-v7.sources.json)。新图属于本项目原创生成资产，随主题代码以仓库许可分发。
+Export `forest-clearing-v1.webp` (1672×941, 317870 bytes, quality 92, native pixels without enlargement) and 640×360 homologous thumbnail (51878 bytes). No characters, no text, no watermarks, no signatures. See the [v7 manifest](../../../apps/web/public/themes/scene-themes-v7.sources.json) for generation tools, complete hint words, negative constraints, and hashes. New images are original generated assets of this project and are distributed with a repository license along with the theme code.
 
-UI 从偏黄橄榄改成浅天空蓝底、鼠尾草侧栏、奶白 Composer、柔绿选中态与深绿控件。Composer 20px、导航 10px、快捷入口 20px、控件 10px、卡片/菜单 14px、Dialog 20px；消息、引用、代码标题、表头和浮层使用同一浅绿层次，不加竖条、四角线或底线装饰。语义 manifest 与官方 CSS 同步，继续由共享组件消费。合同、B0–B4 实施与验证分别见[组件合同](../clients/component-theme-presentation.md)、[实施方案](../clients/plans/component-theme-presentation-implementation-plan.md)、[验证记录](../clients/plans/component-theme-presentation-validation.md)。
+The UI has changed from a yellowish olive to a light sky blue background, sage sidebar, milky white Composer, soft green selection state and dark green controls. Composer 20px, navigation 10px, quick entry 20px, control 10px, card/menu 14px, Dialog 20px; messages, quotes, code titles, headers and floating layers use the same light green layer without adding vertical bars, four-corner lines or bottom lines for decoration. Semantic manifests are synchronized with official CSS and continue to be consumed by shared components. For the contract, B0–B4 implementation and verification, see [Component Contract](../clients/component-theme-presentation.md), [Implementation Plan](../clients/plans/component-theme-presentation-implementation-plan.md), and [Verification Record](../clients/plans/component-theme-presentation-validation.md) respectively.
 
-保留 `ling-breeze` / `forest-breeze` / profile、每主题偏好和用户媒体优先级，不改模型、数据库、服务、Logo、布局与其余主题。原实拍图、被否决的 StockCake 图及 v2–v5 清单保留作历史来源。背景按用户指定落实，配套 UI 仍按实际页面复核，自动测试不代表整体美术定稿。
+Retain `ling-breeze` / `forest-breeze` / profile, per-theme preferences and user media priority, and do not change the model, database, service, logo, layout and other themes. The original live shots, rejected StockCake images, and v2–v5 manifests are retained as historical sources. The background is implemented as specified by the user, and the supporting UI is still reviewed based on the actual page. Automatic testing does not represent the finalization of the overall art.
 
-## Night 山谷机甲实施切片（2026-10-28）
+## Night valley mecha implements slicing (2026-10-28)
 
-用户已明确选用“山谷眺望 · Titanfall 2”，替代雨夜书窗和未通过的机甲候选。本节为当前 Night 合同；下文旧雨窗/观星提案只保留历史。
+The user has clearly selected "Valley View · Titanfall 2" to replace the Rainy Night Book Window and the failed mecha candidates. This section is the current Night contract; the old rain window/stargazing proposal below remains historical only.
 
-1. **素材与构图**：使用用户确认的 [Titanfall 2 Deluxe Edition 山谷宣传图](https://stash.games/games/titanfall-2-deluxe-edition)，[IGDB 图片](https://images.igdb.com/igdb/image/upload/t_1080p_2x/sc828n.jpg)。保持左侧机甲、右侧山谷原构图；完整静态图片，不镜像、不生成、不叠加角色。下载后核对实际像素，不把 CDN 输出像素等同于原生 4K；导出版本化 WebP 与同源缩略图，保留旧雨窗供回滚。
-2. **UI 合同**：保留深色方案，改为钢铁石墨基础、暖灰内容层、夕照铜金主操作/选中/焦点；正文/代码/输入框清晰实底，侧栏轻透、菜单/Dialog 实底。业务状态保留语义色，不新增机甲装饰或点击动画。
-3. **模块与状态**：`SceneArtwork.tsx` 更新 Night 资源与主题卡取景；`ling-night.ts` 和 `built-in-themes.css` 同步语义 token、材质、阴影与桌面颜色。维持 `ling-night` / `midnight-aurora` / presentation ID；无 API、类型、schema 迁移，不增加 feature 路由特判。自定义媒体与每主题参数优先级沿用共享实现，保留原 Logo、其余主题、模型、工作区与会话。
-4. **来源边界**：新建 v4 来源清单记录源/导出尺寸、体积、SHA-256 和处理命令。游戏美术权利仍属原权利人，只落实本地选用；公开分发许可尚未确认，不能套用主题代码的 MIT 或标为 CC0。
-5. **验收顺序**：先资源/配色，再 UI 包构建和对比度，随后 Chromium 专项覆盖首页、管理页、设置、菜单、普通/频道/私聊正文；最后复用 IAB 查看实际 Vite 与既有数据服务并截图。夹具测试与真实用户数据证据分开，不能声称完成模型或 Desktop 签名发布验收。
+1. **Materials and Composition**: Use user-confirmed [Titanfall 2 Deluxe Edition Valley Promotional Picture](https://stash.games/games/titanfall-2-deluxe-edition), [IGDB Picture](https://images.igdb.com/igdb/image/upload/t_1080p_2x/sc828n.jpg). Keep the original composition of the mecha on the left and the valley on the right; complete static pictures, no mirroring, no generation, no superimposition of characters. Verify actual pixels after downloading and do not equate CDN output pixels to native 4K; export versioned WebP and same-origin thumbnails, retaining old rain windows for rollback.
+2. **UI Contract**: Keep the dark color scheme and change it to steel graphite base, warm gray content layer, and sunset copper gold main operation/selection/focus; the text/code/input box is clear and solid, the sidebar is light and transparent, and the menu/Dialog is solid. The business status retains the semantic color and does not add mecha decoration or click animation.
+3. **Modules and Status**: `SceneArtwork.tsx` Updates Night resources and theme card framing; `ling-night.ts` and `built-in-themes.css` synchronize semantic tokens, materials, shadows and desktop colors. Maintain `ling-night` / `midnight-aurora` / presentation ID; no API, type, schema migration, no feature routing special penalty added. Customized media and per-theme parameter priorities inherit the shared implementation, retaining the original logo, other themes, models, workspaces and sessions.
+4. **Source Boundaries**: New v4 source manifest recording source/export dimensions, volume, SHA-256 and processing commands. The game art rights still belong to the original rights holder, and only local selection is implemented; the public distribution license has not yet been confirmed, and the MIT of theme code cannot be applied or marked as CC0.
+5. **Acceptance order**: Resources/color matching first, then UI package construction and contrast, then Chromium specifically covers the homepage, management page, settings, menu, general/channel/private chat text; finally, reuse IAB to view the actual Vite and existing data services and take screenshots. Fixture testing is separate from evidence of real user data and cannot claim complete model or Desktop signature release acceptance.
 
-## 三套推荐方向
+## Three sets of recommended directions
 
-| 主题 | 场景构图 | 色彩与 UI 材质 | 工作氛围 |
+| Theme | Scene composition | Color and UI materials | Working atmosphere |
 |---|---|---|---|
-| Breeze · 森灵晴空 | 浅蓝天空留白、边缘树叶和下方草坡；现成森林插画，整体参考用户提供的 WorkBuddy 图 | 鼠尾草绿侧栏和柔绿选中面，奶白 20px 圆角输入框与浅绿工具栏，深绿操作和焦点，清晰实底阅读层与浮层 | 清新、通透、明亮的日间森林 |
-| Ocean · 夏日海风 | 完整的夏日漫画海滩：更换为长发、碎花泳装的成年女性形象，人物在右侧，海浪、云层与人物一体绘制；不使用娜美或独立人物叠加 | 海盐白、浅青蓝与深海文字，珊瑚色主操作与焦点；浅青玻璃侧栏、暖白输入框、清晰实底菜单和阅读层 | 明亮、轻松、有角色陪伴感 |
-| Night · 山谷眺望 | 完整 Titanfall 2 山谷图，机甲在左、右侧层叠山谷云海；维持用户确认的原构图 | 钢铁石墨、山谷暖灰、夕照铜金操作/选中/焦点，实底正文与浮层 | 沉稳、开阔，有机甲陪伴感 |
+| Breeze · Forest clear sky | Light blue sky with white space, edge leaves and grass slope below; ready-made forest illustration, overall reference to the WorkBuddy picture provided by the user | Sage green sidebar and soft green selection center, milky white 20px rounded input box and light green toolbar, dark green operation and focus, clear solid bottom reading layer and floating layer | Fresh, transparent and bright daytime forest |
+| Ocean · Summer Sea Breeze | Complete summer comic beach: replaced with an adult female image with long hair and floral swimsuit, the character is on the right, the waves, clouds and characters are drawn as one; no Nami or independent character overlay is used | Sea salt white, light cyan blue and deep sea text, coral color main operation and focus; light cyan glass sidebar, warm white input box, clear solid bottom menu and reading layer | Bright, relaxed, with a sense of character companionship |
+| Night · Valley view | Complete Titanfall 2 valley map, with mechas stacking the valley sea of clouds on the left and right; maintaining the original composition confirmed by the user | Steel graphite, valley warm gray, sunset copper and gold operation/selection/focus, solid bottom text and floating layer | Calm, open, with a sense of company of mechas |
 
-选用现成图片，不再使用 imagegen。Breeze 采用清新森林插画，Ocean 采用精细夏日漫画，Night 采用用户确认的山谷机甲游戏图。停止沿用初版 SVG 几何树木、波浪、机器人叠加。Ocean 的验收同时看卡通美术质量和 UI 整体协调，不能仅凭海天留白构图就认定接近 WorkBuddy。当前来源及导出摘要记录在 [v6 场景来源清单](../../../apps/web/public/themes/scene-themes-v6.sources.json)，此前 Ocean 实拍记录保留在 [v2 照片清单](../../../apps/web/public/themes/photographic-scenes-v2.sources.json)。
+Use ready-made images instead of imagegen. Breeze uses fresh forest illustrations, Ocean uses detailed summer comics, and Night uses user-confirmed Valley Mecha game graphics. Stop using the original SVG geometric trees, waves, and robot overlays. The acceptance of Ocean depends on both the cartoon art quality and the overall coordination of the UI. It cannot be judged to be close to WorkBuddy just based on the composition of the sea and sky with blank space. The current source and export summary are recorded in [v6 scene source list](../../../apps/web/public/themes/scene-themes-v6.sources.json), and previous Ocean real-shot records are kept in [v2 photo list](../../../apps/web/public/themes/photographic-scenes-v2.sources.json).
 
-Breeze/Ocean 构图按当前工作区优化（Night 保留用户选定的左侧机甲原构图）：侧栏所在左侧和中央正文区保持平静，主景细节集中在边缘及右侧；明亮场景不以强光穿过主要文字区。以静态 WebP 提供背景与同源缩略图，整张图不再叠加独立角色。Ocean 的卡通要求属于本轮范围；先展示现成插画候选和来源，再确定可用于项目分发的素材，并制作整页效果供用户确认。
+Breeze/Ocean composition is optimized according to the current workspace (Night retains the original composition of the left mecha selected by the user): the left side of the sidebar and the central text area remain calm, and the main scene details are concentrated on the edge and right side; bright scenes do not penetrate the main text area with strong light. Static WebP is used to provide background and homologous thumbnails, and independent characters are no longer superimposed on the entire image. Ocean's cartoon requirements fall within the scope of this round; ready-made illustration candidates and sources are first displayed, then materials that can be used for project distribution are determined, and full-page effects are produced for user confirmation.
 
-### Ocean 插画参考筛选（2026-10-27）
+### Ocean illustration reference screening (2026-10-27)
 
-- 用户最新选择为带成年女性角色的夏日漫画海滩，要求更换娜美形象；下列空海滩仅作为已否决方向的历史参考。
-- [hazarq · Beach](https://booth.pm/ja/items/5402563)：作者现成的海滩背景，提供日间、黄昏和夜间 4K 版本。云层、浪花和岸边具有完整光影层次，可作精细插画候选参考。BOOTH 页面当前标价为免费；Gumroad 同款页面显示停止领取。页面允许商业使用与修改，但禁止向第三方再分发，因此尚未判定适合随本项目源码公开分发，也未写入产品资源。
-- 当前参考不是 WorkBuddy 官方原图，也不是用户已经确认的最终风格。仍需依据用户要求判断是否符合卡通感觉，不能用许可可用性或自动测试代替美术确认。
+- The user's latest choice is the Summer Comic Beach with adult female characters, requesting to change the image of Nami; the following Sora Beach is only used as a historical reference for the rejected direction.
+- [hazarq · Beach](https://booth.pm/ja/items/5402563): The author's ready-made beach backgrounds, available in day, dusk and night 4K versions. The clouds, waves and shore have complete light and shadow levels, which can be used as reference for fine illustration candidates. The current price on the BOOTH page is free; the same page on Gumroad shows that collection is stopped. The page allows commercial use and modification, but redistribution to third parties is prohibited. Therefore, it has not been determined to be suitable for public distribution with the source code of this project, nor has it been written into product resources.
+- The current reference is not the official original image of WorkBuddy, nor is it the final style that has been confirmed by users. It is still necessary to judge whether it meets the cartoon feel based on user requirements, and license availability or automatic testing cannot be used to replace art confirmation.
 
-### Ocean 本次实施切片与验收
+### Ocean implements slicing and acceptance this time
 
-1. **素材**：选用现成的 [StockCake · Anime Beach Sunset](https://stockcake.com/i/anime-beach-sunset_4306699_1909957/)；来源站标注 AI 创作及 [CC0/public domain](https://stockcake.com/info/license)，本轮不生成新图。完整母图原生 1344×768，裁切为 1344×756 静态 WebP，不放大小图或声称 4K；同源 640×360 缩略图。大屏/高 DPR 清晰度作为明确限制保留。
-2. **代码归属**：`SceneArtwork.tsx` 仅切换 Ocean 两条版本化资源路径；`ling-ocean.ts` 与 `built-in-themes.css` 同步更新海盐白/浅青蓝/珊瑚色语义 token、侧栏材质、选中与焦点、阴影。Feature 继续使用共享变量，不增加路由特判。
-3. **状态与边界**：保留 `ling-ocean`、`ocean-drift`、已有 profile、背景仓库及设置 schema；没有 API、类型或数据库迁移。用户自定义背景继续优先，不清除用户媒体、模型配置、会话或工作区数据。原 Logo 与其余主题不变；不制作动态版本，不提交或合并 PR。
-4. **验证**：检查主题清单与 CSS 一致、正文/操作对比度；实际解码尺寸和资源 hash 绑定到来源清单。用隔离 daemon 夹具覆盖首页、输入焦点、菜单/Dialog、插件/自动化、设置保护及普通/频道/私聊正文，复核强制颜色和窄窗回退。复用已连接浏览器查看真实页面并截图，区分模拟数据与真实用户数据。
-5. **停止条件**：来源授权不明确、候选需要付费/登录或素材出现明显伪影时换来源；不能把自动测试通过作为用户美术定稿，不能通过放大低清图满足原生尺寸断言。
+1. **Material**: Use the ready-made [StockCake · Anime Beach Sunset](https://stockcake.com/i/anime-beach-sunset_4306699_1909957/); the source site is marked with AI creation and [CC0/public domain](https://stockcake.com/info/license). No new pictures will be generated in this round. Full master image native 1344×768, cropped to 1344×756 static WebP, no upscaling or claiming 4K; same source 640×360 thumbnail. Large screen/high DPR definition is retained as an explicit limitation.
+2. **Code Attribution**: `SceneArtwork.tsx` only switches between Ocean's two versioned resource paths; `ling-ocean.ts` and `built-in-themes.css` simultaneously update the sea salt white/light cyan/coral semantic token, sidebar material, selection and focus, and shadow. Feature continues to use shared variables and does not add routing specialties.
+3. **Status and Boundaries**: Retain `ling-ocean`, `ocean-drift`, existing profile, background repository and settings schema; no API, type or database migration. User-defined backgrounds continue to take precedence and do not clear user media, model configuration, session or workspace data. The original logo and other themes remain unchanged; no dynamic version will be made, and no PR will be submitted or merged.
+4. **Validation**: Checks theme manifest for CSS consistency, body/action contrast; actual decoded dimensions and resource hash bound to source manifest. Use isolated daemon fixtures to cover the homepage, input focus, menu/Dialog, plug-in/automation, settings protection and general/channel/private chat text, and review the forced color and narrow window fallback. Reuse the connected browser to view the real page and take screenshots to distinguish simulated data from real user data.
+5. **Stop conditions**: The source authorization is unclear, the candidate requires payment/login, or the source is changed when the material has obvious artifacts; the automatic test cannot be used as the final user art, and the low-definition image cannot be enlarged to meet the native size assertion.
 
-真实设置页复核发现，主题卡的横向窄幅裁切会截掉 Ocean 人物的头部。此切片同时在 `SceneArtwork.tsx` 的资源定义中提供缩略图取景范围，卡片取上部人物与天空，全窗仍用完整母图；保留 Journey 原有卡片取景，不改变用户全窗焦点。完成后重建实际消费的 UI 包并复核设置页截图。
+A review of the real settings page found that the horizontal narrow cropping of the theme card would cut off the Ocean character's head. This slice also provides the thumbnail viewfinding range in the resource definition of `SceneArtwork.tsx`. The card takes the upper character and sky, and the full window still uses the complete master image; the original card viewfinder of Journey is retained, and the user's full window focus is not changed. After completion, rebuild the actual consumed UI package and review the screenshot of the settings page.
 
-### Night 旧备选：月下观星（历史，已由山谷眺望替代）
+### Night old alternative: stargazing under the moon (history, replaced by Valley View)
 
-若继续采用现有星空题材，可细化为“月下观星”：远山、月光、极少量星点和低亮度极光，UI 使用深靛蓝、冷银灰与月光蓝。它与现有 Night 的迁移较直接，但应通过天空层次、冷色材质和主操作色，建立与 Ling Dark、远行问剑各自明确的辨识度。
+If you continue to use the existing starry sky theme, it can be refined into "stargazing under the moon": distant mountains, moonlight, a very small number of star points and low-brightness aurora. The UI uses deep indigo, cold silver gray and moonlight blue. It is relatively straightforward to migrate to the existing Night, but clear identification with Ling Dark and Yuanxing Wenjian should be established through sky levels, cold materials and main operating colors.
 
-优先推荐“雨夜书窗”，理由是六套主题中目前已有基础深色与远行问剑的宏大外景，温暖室内场景能补充另一种夜间体验。最终取舍由用户的氛围偏好决定。
+The "Rainy Night Book Window" is recommended first because among the six themes, there are currently basic dark colors and grand exterior scenes of Journey to the Far East, and warm indoor scenes can complement another nighttime experience. The final choice is determined by the user's atmosphere preference.
 
-## 必须同步细化的 UI
+## Refined UI must be synchronized
 
-每套以同一组界面完成设计，沿用既有布局与交互：
+Each set is designed with the same set of interfaces, using the existing layout and interactions:
 
-1. **首页与 Shell**：背景构图、侧栏/顶栏/rail 材质、原 Logo 可读性、首页标题与快捷入口。
-2. **输入框与主操作**：输入面板、工具栏、发送按钮、选中/hover/focus/disabled 状态。
-3. **三类会话**：普通会话、频道、队友私聊的正文实底、用户消息、代码、引用、表格与提示；布局层透明，工作页背景继续自动减弱。
-4. **管理页面**：插件行、自动化、模型工作台、队友列表的内容层级与空白区域。
-5. **设置和弹层**：设置实底、主题卡、Menu/Popover/Dialog/Toast、错误与成功状态、键盘焦点。
+1. **Homepage and Shell**: background composition, sidebar/topbar/rail material, original logo readability, homepage title and quick entry.
+2. **Input box and main operation**: input panel, toolbar, send button, selected/hover/focus/disabled state.
+3. **Three types of conversations**: ordinary conversations, channels, the text of teammates' private chats, user messages, codes, quotes, tables and prompts; the layout layer is transparent, and the background of the work page continues to fade automatically.
+4. **Management page**: Content hierarchy and blank areas of plug-in rows, automation, model workbench, and teammate lists.
+5. **Settings and Popup**: Set the solid background, theme card, Menu/Popover/Dialog/Toast, error and success status, and keyboard focus.
 
-自然绿、珊瑚与琥珀主色不能替代业务状态的语义。尤其 Breeze 中的成功态、Night 中的警告态，需要同时通过图标、文案、边框和语义色区分。正文目标对比度至少 4.5:1，有意义的图标和焦点至少 3:1；拟定颜色经检查后才能定为正式 token。
+The main colors of natural green, coral and amber cannot replace the semantics of business status. In particular, the success status in Breeze and the warning status in Night need to be distinguished through icons, copywriting, borders and semantic colors at the same time. The target contrast ratio of the main text is at least 4.5:1, and the meaningful icons and focus are at least 3:1; the proposed color can be determined as an official token after inspection.
 
-## 共用边界
+## shared boundaries
 
-- 保留原项目 Logo；场景不要求放入新的品牌 IP。若加入人物、动物或小船，须融入整张背景的光影与尺度。
-- 首轮先把静态画面与 UI 材质定稿。后续若增加动态版本，复用已完成的共享播放、减少动态效果、暂停和静态回退策略。
-- 内容布局、字体系统、控件尺寸与操作方式沿用当前产品；主题差异主要由背景、语义色、材质、边界和阴影表达。
-- 原有全局自定义媒体及每主题 opacity/focus/paused 数据继续生效。设计稿的官方背景展示在隔离预览中进行，避免用户现有花卉 MP4 遮住候选画面，也不清除当前用户媒体。
-- 远行问剑、Ling Dark、Ling Light 作为回归基线；本提案尚未改变它们的已验收实现。
+- The original project logo is retained; the scene does not require new brand IP. If you add people, animals or boats, they must blend into the light, shadow and scale of the entire background.
+- In the first round, the static images and UI materials are finalized. If a dynamic version is added in the future, the completed shared playback, dynamic effect reduction, pause and static rollback strategies will be reused.
+- The content layout, font system, control size and operation methods follow the current product; the theme differences are mainly expressed by background, semantic color, material, border and shadow.
+- The original global custom media and per-theme opacity/focus/paused data continue to take effect. The official background of the design draft is displayed in an isolated preview to prevent the user's existing flower MP4 from covering the candidate screen and not clearing the current user's media.
+- Journey to the Sword, Ling Dark, and Ling Light serve as return baselines; their accepted implementations have not been changed by this proposal.
 
-## 实施切片与代码归属
+## Implement slicing and code attribution
 
-| 阶段 | 交付与边界 |
+| Stages | Delivery and Boundaries |
 |---|---|
-| contract gate 方向选择 | 已改为森灵晴空、夏日海风、山谷眺望；分别为森林插画、夏日漫画、完整机甲游戏图，均使用现成图片 |
-| D1 视觉稿 | 每套以相同视口展示首页、普通会话、设置/弹层；对比背景细节、阅读层级与主题辨识度 |
-| D2 Breeze 试点 | 先用一套浅色主题校准暖白内容层、背景亮部和控件状态，再复用成熟规则到其余主题 |
-| D3 Ocean / Night | 分别完成场景与材质，逐套复核而非仅替换背景；必要时更新共享 presentation 变量 |
-| D4 回归验收 | 比较六套主题，验证三类会话、管理页、空状态、长内容、设置保护、窄窗与可访问性回退 |
+| contract gate direction selection | has been changed to forest clear sky, summer sea breeze, and valley view; they are forest illustrations, summer comics, and complete mecha game graphics respectively, all using ready-made images |
+| D1 mockup | Each set uses the same viewport to display the homepage, normal conversation, settings/popup layer; compare background details, reading level and theme recognition |
+| D2 Breeze Pilot | First use a set of light themes to calibrate the warm white content layer, background highlights and control states, and then reuse mature rules to other themes |
+| D3 Ocean / Night | Complete the scene and material separately, review them one by one instead of just replacing the background; update the shared presentation variables if necessary |
+| D4 Regression Acceptance | Compare six sets of themes and verify three types of sessions, management pages, empty states, long content, setting protection, narrow windows and accessibility fallback |
 
-正式实施主要归属 `packages/ui-react/src/theme/built-ins/ling-{breeze,ocean,night}.ts`、`packages/ui-react/src/styles/themes/built-in-themes.css`、共享 presentation profile、Web `styles/base.css` 的基础语义 token、`SceneArtwork.tsx` 与 `apps/web/public/themes/`。Feature 只消费共享变量，不增加按 theme ID 分叉的业务 UI。已有背景仓库、profile 模型和保存事务不因美术细化而改变 schema。
+Officially implemented the basic semantic tokens of the main attributes `packages/ui-react/src/theme/built-ins/ling-{breeze,ocean,night}.ts`, `packages/ui-react/src/styles/themes/built-in-themes.css`, shared presentation profile, Web `styles/base.css`, `SceneArtwork.tsx` and `apps/web/public/themes/`. Feature only consumes shared variables and does not add business UI forked by theme ID. Existing background warehouses, profile models, and save transactions do not change the schema due to art refinement.
 
-主题名称或说明若调整，使用现有 localization 流程。每套的验收记录分开维护，标明使用的母图/导出资源、源码摘要与真实浏览器证据；当前共享测试结果不能替代尚未执行的独立主题视觉验收。Desktop 发布门槛继续按既有背景验收矩阵执行，移动端不在本轮范围。
+If the topic name or description is adjusted, use the existing localization process. Each set of acceptance records is maintained separately, indicating the master image/export resources used, source code summary and real browser evidence; the current shared test results cannot replace the independent subject visual acceptance that has not yet been performed. The desktop release threshold continues to be implemented according to the existing background acceptance matrix, and the mobile terminal is not within the scope of this round.
 
-## 本轮交付与验证
+## Delivery and verification of this round
 
-此前完成三张公开实拍照片及 UI 配色。本轮已把 Ocean 换成完整夏日漫画插画，替换参考角色，并同步浅青侧栏、暖白输入框、珊瑚主操作/选中/焦点和浮层；卡片单独取上部构图，避免截掉人物头部。D1/D3 的 Ocean 本机实现和浏览器验证完成；Night 已按用户选定的山谷机甲图同步更新暖石墨内容层、铜金控件、边框、滚动条与设置卡取景。Night 本机视觉验收见专项验证文档，D4 Desktop 发布门槛仍开放。原 Logo、Journey、Ling Dark 和 Ling Light 保留。
+Previously, three public real-life photos and UI color matching were completed. This round, Ocean has been replaced with a complete summer comic illustration, the reference character has been replaced, and the light green sidebar, warm white input box, coral main operation/selection/focus and floating layer have been synchronized; the upper part of the card is composed separately to avoid cutting off the character's head. The Ocean native implementation and browser verification of D1/D3 are completed; Night has synchronized the warm graphite content layer, copper and gold controls, borders, scroll bars and settings card framing according to the user-selected valley mecha image. Night native visual acceptance can be found in the special verification document, and the D4 Desktop release threshold is still open. The original Logo, Journey, Ling Dark and Ling Light are retained.
 
-| 主题 | 当前背景资源 | 导出尺寸 | 背景体积 | UI 主色 |
+| Theme | Current background resource | Export size | Background volume | UI main color |
 |---|---|---|---|---|
-| Breeze 森灵晴空 | `forest-clearing-v1.webp`（2026-10-29 自研生成，取代来源不明旧图） | 1672×941 | 317870 bytes | 浅天空蓝、鼠尾草绿、奶白、叶绿 |
-| Ocean 夏日海风 | `summer-manga-v1.webp`（现成插画，来源站标注 CC0/AI 创作） | 1344×756 | 254744 bytes | 海盐白、浅青、珊瑚 |
-| Night 山谷眺望 | `valley-overlook-v1.webp`（用户选定游戏美术，公开分发许可未确认） | 3840×2160（下载像素） | 724910 bytes | 暖石墨、夕照铜金 |
+| Breeze Forest Clear Sky | `forest-clearing-v1.webp` (self-researched and generated on 2026-10-29, replacing old pictures from unknown sources) | 1672×941 | 317870 bytes | Light sky blue, sage green, milk white, leaf green |
+| Ocean summer sea breeze | `summer-manga-v1.webp` (ready-made illustration, source site marked CC0/AI creation) | 1344×756 | 254744 bytes | Sea salt white, light green, coral |
+| Night Valley View | `valley-overlook-v1.webp` (user selected game art, public distribution license not confirmed) | 3840×2160 (download pixels) | 724910 bytes | Warm graphite, sunset copper gold |
 
-当前资源页面、权利状态、实际尺寸、源文件/导出 SHA-256 与生成提示词见 [v7 场景来源清单](../../../apps/web/public/themes/scene-themes-v7.sources.json)（Ocean/Night 仍在 v6 清单）。Ocean 为原生 1344 宽，未放大；Night 新图保留下载的 3840×2160，不放大，不将 CDN 像素声称为原生 4K。旧雨窗照片原生 1000 宽母图曾放大到 1672 宽，不能据此声称高清原图。旧 [v2 照片清单](../../../apps/web/public/themes/photographic-scenes-v2.sources.json)、[v1 兼容别名](../../../apps/web/public/themes/photographic-scenes-v1.provenance.json)及生成提示词仅作历史记录。
+The current resource page, entitlement status, actual dimensions, source file/export SHA-256 and generation hint words can be found in [v7 scene source manifest](../../../apps/web/public/themes/scene-themes-v7.sources.json) (Ocean/Night is still in the v6 manifest). Ocean is native 1344 wide and not upscaled; Night's new image retains the downloaded 3840×2160, is not upscaled, and does not claim CDN pixels as native 4K. The original 1000-wide master image of the old rain window photo was enlarged to 1672-wide and cannot be claimed as a high-definition original image. The old [v2 photo list](../../../apps/web/public/themes/photographic-scenes-v2.sources.json), [v1 compatible alias](../../../apps/web/public/themes/photographic-scenes-v1.provenance.json) and generated prompt words are for historical records only.
 
-D4 状态和当前源码绑定的执行结果见[专项验证记录](../clients/plans/photographic-scene-themes-validation.md)。Night 背景已获用户确认，整体 UI 视觉仍供用户审阅；浏览器检查不关闭签名安装包、跨平台、长时间性能等既有发布门槛。
+For the execution results of D4 status and current source code binding, see [Special Verification Record](../clients/plans/photographic-scene-themes-validation.md). The Night background has been confirmed by users, and the overall UI visual is still available for users to review; the browser checks existing release thresholds such as not closing signed installation packages, cross-platform, and long-term performance.
 
 
 
-### 实测补充：主题语义 token 收敛
+### Supplement to actual measurement: Topic semantic token convergence
 
-2026-10-28 已完成旧样式变量收敛：Web 与会话组件直接消费 `--ling-*` 语义 token，删除 `base.css` 中的旧别名映射、空的 `ling.legacy` layer 和独立的全局兼容样式入口。主题切换只改变主题 manifest 提供的 token 值，页面组件不再依赖旧变量或深色专用兜底选择器。浏览器检查直接读取活动主题的语义 token，并覆盖频道、队友私聊、普通会话及工作台表面。
+2026-10-28 The convergence of old style variables has been completed: Web and session components directly consume `--ling-*` semantic token, delete the old alias mapping in `base.css`, empty `ling.legacy` layer and independent global compatible style entry. Theme switching only changes the token value provided by the theme manifest, and the page components no longer rely on the old variables or dark-only selectors. The browser check directly reads the semantic token of the active topic and covers channels, teammate private chats, normal conversations and workbench surfaces.

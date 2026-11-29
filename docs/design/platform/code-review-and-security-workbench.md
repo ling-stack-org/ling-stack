@@ -57,11 +57,10 @@ approvals and external-action review; it is not a code-finding database.
 ### Entry Points
 
 - The primary navigation opens **Code review and security**. The workbench switches
-  between **Code review** and **Security scan**, each with its own history.
-- Right Dock **Review** preserves the existing **Changed files** view and adds a
-  **Code review** tab.
+ between **Code review** and**Security scan**, each with its own history.
+- Right Dock **Review** preserves the existing**Changed files** view and adds a**Code review** tab.
 - Right Dock **Security scan** opens the same assessment feature in compact security
-  mode. It reads the effective project `cwd` and available chat models.
+ mode. It reads the effective project `cwd` and available chat models.
 
 The workbench has one primary entry and two Dock tools. Each analysis phase links to its
 ordinary Run through existing navigation; identifiers and artifact references remain in
@@ -86,10 +85,8 @@ The user chooses working tree, branch Diff or a full commit SHA and an enabled c
 model. Branch mode requires a base ref; commit mode optionally accepts a base revision
 and otherwise uses its first parent (the empty tree for a root commit). Custom review
 instructions are bounded task data, retained with the assessment and reused by **Run
-again**; they cannot expand tools, source scope or output contracts.
-
-**Start** captures a new snapshot. **Cancel** persists cancellation and stops admission
-of later analysis phases. **Run again** creates a new assessment and snapshot. **Refresh**
+again**; they cannot expand tools, source scope or output contracts.**Start** captures a new snapshot.**Cancel** persists cancellation and stops admission
+of later analysis phases. **Run again** creates a new assessment and snapshot.**Refresh**
 reloads history and the selected persisted result. **Check for changes** compares a fresh
 capture of the same target and persists current, stale or unknown with a check time.
 A stale finding keeps its captured path/line; it is never silently remapped to live code.
@@ -170,7 +167,7 @@ Ownership follows the existing package boundaries:
 - Contracts owns request and output parsing, path checks and hunk evidence validation.
 - Core owns the store interface, SQLite migration and transactional state invariants.
 - Daemon owns authorized workspace access, Git capture, prompt construction, Run lifecycle,
-  the tool-free execution policy and report materialization.
+ the tool-free execution policy and report materialization.
 - API client owns transport and encoded workspace/assessment/finding identities.
 - Web owns presentation and async selection state; it never reads Git or SQLite directly.
 - Conversation UI Core owns the shared Dock page-kind union, including `security`.

@@ -423,7 +423,7 @@ Rules:
 
 ### Implemented Review Workbench Notes
 
-The Web Review tool includes **Changed files** and **Code review** tabs. Changed files
+The Web Review tool includes **Changed files** and**Code review** tabs. Changed files
 retains the current-workspace review surface. Code review and the separate **Security
 scan** tool use the shared local assessment feature defined in
 [Code Review And Security Scan Workbench](../platform/code-review-and-security-workbench.md).

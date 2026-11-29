@@ -1,81 +1,106 @@
-# GitHub Actions 桌面候选构建
+# GitHub Actions Desktop Candidate Builds
 
-候选工作流是 [Desktop candidate](../../.github/workflows/desktop-prerelease.yml)，正式 tag 的入口是
-[Desktop release candidate](../../.github/workflows/desktop-release.yml)。tag 入口固定一个完整源码 SHA，
-分别在原生 macOS arm64、Windows x64 runner 上构建，默认仅生成 **Actions artifacts**。
-手动选择 `create_draft=true` 或推送新的 `v<major>.<minor>.<patch>` tag 时，才会在两平台都成功后汇总为一个 **Draft release**，不强制标记 prerelease。
-macOS 使用 ad-hoc 签名，不含 Developer ID 或公证；Windows 不含 Authenticode 发行者签名。
-两种开发包都不需要先购买代码签名证书。
+The candidate workflow is [Desktop candidate](../../.github/workflows/desktop-prerelease.yml);
+the entry point for an official tag is [Desktop release candidate](../../.github/workflows/desktop-release.yml).
+The tag entry point takes one complete source SHA and builds on native macOS arm64 and Windows
+x64 runners. By default it produces **Actions artifacts** only. A manual `create_draft=true`
+selection or a new `v<major>.<minor>.<patch>` tag creates one **Draft release** after both
+platforms succeed; it does not force the prerelease flag. macOS uses ad-hoc signing without
+Developer ID or notarization, and Windows has no Authenticode publisher signature. Neither
+development package requires purchasing a code-signing certificate.
 
-## 首次配置
+## First-time setup
 
-1. 合入工作流以及对应平台的构建适配，保持仓库 Actions 开启。
-2. 使用 GitHub-hosted `macos-26` 和 `windows-2025` runner；不需要配置本机 runner。
-   工作流安装固定版本的构建工具，依赖使用锁文件。
-3. 不新增 PAT、签名证书或模型 API Key。构建 job 只有 `contents: read`；
-   只有手动选择创建 Draft 的汇总 job 使用内置 `GITHUB_TOKEN` 的 `contents: write`。
-4. 首先运行 `inspect`，下载两个 `desktop-evidence-*` artifact。
-   `inspect` 成功表示诊断报告已收集，**不表示原生审批、分发材料或安装包验收通过**。
-5. 按报告补齐并独立审查平台输入。Mac 的编译器、SDK、headers、源码闭包和
-   Electron/OS 指纹必须与静态审查记录匹配；流水线不会根据测试成功自动批准它们。
+1. Merge the workflow and the platform-specific build adaptations, and keep repository Actions enabled.
+2. Use GitHub-hosted `macos-26` and `windows-2025` runners; no local runner is required. The
+   workflow installs pinned build tools and resolves dependencies from the lockfile.
+3. Do not add a PAT, signing certificate, or model API key. Build jobs have only `contents: read`;
+   only the aggregation job that is manually asked to create a Draft uses the built-in
+   `GITHUB_TOKEN` with `contents: write`.
+4. Run `inspect` first and download the two `desktop-evidence-*` artifacts. A successful
+   `inspect` means that diagnostic reports were collected; **it does not mean that native
+   approval, distribution materials, or package acceptance passed**.
+5. Resolve the reported issues and independently review platform inputs. The Mac compiler, SDK,
+   headers, source closure, and Electron/OS fingerprints must match the static review record;
+   the workflow never approves them automatically because tests passed.
 
-桌面工作流独立于 gstack 构建。归档校验确认 `gstack`、`gstack-browser` 和旧嵌入身份均已排除，
-安装启动验收使用全新的用户目录。用户可在“工程 → 插件管理 → 技能包”连接已经准备好的 gstack。
-独立运行时的 Chrome for Testing 和 TestSavant 模型由相关能力按需下载和校验，验证随技能包进行。
-原生审查、实际随包资源和分发材料通过后，候选才可进入汇总。[gstack 使用指南](../design/agents/gstack-optional-plugin.md#从源码准备-gstack-运行时)
+The Desktop workflow is built independently of gstack. Archive verification confirms that
+`gstack`, `gstack-browser`, and the old embedded identities are excluded, and install/startup
+acceptance uses a fresh user directory. Users can connect a prepared gstack through
+“Project → Plugin management → Skill packs”. Chrome for Testing and TestSavant models used by
+the independent runtime are downloaded and verified on demand by the relevant capability, with
+verification recorded with the skill package. A candidate enters aggregation only after native
+review, actual bundled resources, and distribution materials pass. See the
+[gstack usage guide](../design/agents/gstack-optional-plugin.md#prepare-gstack-runtime-from-source).
 
-## 每次发版
+## Each release
 
-在 `ling-stack-org/ling-stack` 运行工作流、创建 Draft 并发布获批版本。Desktop 的更新检查查询
-该仓库。触发工作流前，核对目标仓库、源码 SHA 和 tag。保留已发布 tag 指向的原始提交。
+Run the workflow, create a Draft, and publish an approved version in
+`ling-stack-org/ling-stack`. Desktop update checks query that repository. Before triggering a
+workflow, verify the target repository, source SHA, and tag, and preserve the original commit
+pointed to by every published tag.
 
-1. 在发布 PR 中将根 `VERSION`、根 `package.json`、Desktop `package.json` 和
-   [共享产品版本](../../packages/contracts/src/product-version.ts) 改为相同的 SemVer 产品版本，
-   完成审查和测试后合入主分支。
-2. 选取已审查的完整 40 位 commit SHA；按 `v<版本>` 命名新 tag。
-   不使用移动分支作为源码输入，不复用已有 tag 或 Release。
-3. 在 `ling-stack-org/ling-stack` 的 GitHub **Actions → Desktop candidate → Run workflow** 中选择：
+1. In the release PR, set the root `VERSION`, root `package.json`, Desktop `package.json`, and
+   [shared product version](../../packages/contracts/src/product-version.ts) to the same SemVer
+   product version. Merge only after review and tests pass.
+2. Select the reviewed full 40-character commit SHA and name the new tag `v<version>`. Do not use
+   a moving branch as the source, and do not reuse an existing tag or Release.
+3. In `ling-stack-org/ling-stack`, open **Actions → Desktop candidate → Run workflow** and use:
 
-   | 输入 | 值 |
+   | Input | Value |
    | --- | --- |
    | Workflow ref | `main` |
-   | `operation` | 先 `inspect`，解决阻断后再 `build` |
-   | `source_sha` | 已合入 main 的完整源码 SHA |
-   | `release_tag` | 与产品版本一致的 `v<版本>` tag |
-   | `plugin_mode` | `bundled` 构建兼容包，`on-demand` 构建瘦包验收候选 |
-   | `create_draft` | `false` 仅保留候选 artifact；`true` 在两平台成功后创建 Draft |
+   | `operation` | Run `inspect` first; after blockers are resolved, run `build` |
+   | `source_sha` | Full source SHA already merged into `main` |
+   | `release_tag` | `v<version>` matching the product version |
+   | `plugin_mode` | `bundled` for the compatibility package; `on-demand` for a thin-package acceptance candidate |
+   | `create_draft` | `false` to retain candidate artifacts only; `true` to create a Draft after both platforms succeed |
 
-   瘦包验收选择 `on-demand` 和 `create_draft=false`，用同一个源码 SHA 另建兼容包，
-   按 [独立插件打包与分发](../design/integrations/plugin-independent-packaging.md#瘦包对照和切换) 记录对照数据。
-   `on-demand` 跳过 Excel helper、Chrome Native Host 和扩展 ZIP 的构建。Windows 瘦包因此无需
-   为 Excel helper 配置 .NET SDK。分发清单按打包模式收集实际随包的原生源码和许可，归档验证会核对该模式。
+   For thin-package acceptance, use `on-demand` with `create_draft=false`, then build a
+   compatibility package from the same source SHA and record the comparison data in
+   [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md#thin-package-comparison-and-switching).
+   `on-demand` skips the Excel helper, Chrome Native Host, and extension ZIP builds, so the
+   Windows thin package does not require the .NET SDK for the Excel helper. The distribution
+   manifest collects the native sources and licenses actually bundled for the selected mode,
+   and archive verification checks that mode.
 
-4. 下载并检查本次生成的安装包、每平台验证 JSON、分发材料压缩包和 `checksums.txt`。
-   Mac 输出 arm64 DMG/ZIP；Windows 输出 x64 Setup EXE。没有 Intel Mac、Windows ARM64 或自动升级产物。
-5. 在测试账号/测试机完成安装、启动、真实模型任务、退出重启、卸载，以及本版本涉及的
-   Office、浏览器、Computer Use 等功能验收，记录未覆盖项。流水线会在临时 Windows runner
-   验证静默安装、同版本覆盖升级、完整文件比对和卸载清理。首次安装后用空白用户配置启动
-   实际安装的应用，并验证资源鉴权、由 Desktop 启动的 daemon 连接、主窗口加载和正常退出。
-   Windows 安装版证据记录启动和资源准备耗时。交互界面、模型及插件功能按
-   [开发候选验收](development-packages.md) 在测试机验证。
-   macOS 从校验过的 DMG 复制应用到真实路径的临时目录，使用隔离用户配置验证资源准备（资源鉴权最多等待 180 秒）、
-   Desktop 自有 daemon、主窗口载入与正常退出，并在证据 artifact 中保存 `macos-installed-startup.json`。
-   技能包的安装、浏览器下载与页面交互另用连接后的运行时验收。
-6. 维护者核对 Draft 内容与证据、完成适用的签名与发行门禁后，再决定是否手动发布。
-   工作流不会自动取消 Draft、完成签名或验收、发布 Release、重写 tag 或覆盖已有资产。
-   只有发布在 `ling-stack-org/ling-stack`、`draft=false` 且 `prerelease=false` 的合格 Release，
-   才有机会被 GitHub `/repos/ling-stack-org/ling-stack/releases/latest` 返回；Draft 或 prerelease 均不会出现。
-   本工作流的 unsigned 开发候选和 Draft 本身不证明具备正式发布资格。
+4. Download and inspect the generated installer, per-platform verification JSON, distribution
+   archive, and `checksums.txt`. Mac produces an arm64 DMG/ZIP; Windows produces an x64 Setup
+   EXE. There are no Intel Mac, Windows ARM64, or automatic-updater artifacts.
+5. On a test account and test machine, perform installation, startup, real model tasks, exit and
+   restart, uninstall, and any Office, browser, or Computer Use acceptance relevant to the
+   version. Record what was not covered. The workflow checks silent installation, same-version
+   overwrite upgrade, complete file comparison, and uninstall cleanup on a temporary Windows
+   runner. After first install, start the actual application with an empty user configuration
+   and verify resource authentication, the Desktop-launched daemon connection, main-window load,
+   and normal exit. Windows installation evidence records startup and resource-preparation time.
+   Validate interactive UI, model, and plugin behavior on the test machine using the
+   [development candidate checklist](development-packages.md). On macOS, copy the verified DMG
+   to a temporary real path, use an isolated user configuration to verify resource preparation
+   (resource authentication may wait up to 180 seconds), the Desktop-owned daemon, main-window
+   load, and normal exit, and save `macos-installed-startup.json` in the evidence artifact.
+   Skill-pack installation, browser downloads, and page interaction are separate connected-runtime
+   acceptance steps.
+6. The maintainer reviews the Draft and evidence, completes the applicable signing and release
+   gates, and decides whether to publish manually. The workflow does not cancel a Draft,
+   complete signing or acceptance, publish a Release, rewrite a tag, or overwrite existing
+   assets. Only a qualifying Release published in `ling-stack-org/ling-stack` with
+   `draft=false` and `prerelease=false` can be returned by GitHub's
+   `/repos/ling-stack-org/ling-stack/releases/latest`; Drafts and prereleases do not appear
+   there. An unsigned development candidate or Draft from this workflow is not proof of release eligibility.
 
-## 开发预发布
+## Development prereleases
 
-维护者授权公开试用时，选择带 SemVer 预发布后缀的新版本，例如 `v0.6.2-alpha.1`，从已审查的
-`main` 提交构建。瘦包用 `plugin_mode=on-demand` 和 `create_draft=false` 运行 Desktop candidate。
-下载同一轮的两个候选 artifact，用 `scripts/release/desktop-release.mjs assemble` 校验并汇总资产。
-核对归档、安装启动、分发材料和校验值后，在同一条 GitHub Pre-release 提供两个平台的包。
-在说明中记录源码提交、签名状态、实际验收和平台限制。Desktop 的正式更新检查使用 GitHub Latest。
+When the maintainer authorizes a public trial, choose a new SemVer prerelease such as
+`v0.6.2-alpha.1` and build it from a reviewed `main` commit. Run Desktop candidate with
+`plugin_mode=on-demand` and `create_draft=false` for the thin package. Download the two
+candidate artifacts from the same run, then use `scripts/release/desktop-release.mjs assemble`
+to verify and assemble the assets. After checking the archive, install/startup evidence,
+distribution materials, and checksums, publish both platform packages in the same GitHub
+Pre-release. Record the source commit, signing status, actual acceptance, and platform limits
+in the release notes. Desktop's production update check uses GitHub Latest.
 
-用以下命令触发双平台构建，将 SHA 和版本替换为本次审核通过的输入。
+Trigger a dual-platform build with the reviewed SHA and version substituted for the placeholders:
 
 ```bash
 gh workflow run desktop-prerelease.yml --repo ling-stack-org/ling-stack --ref main \
@@ -86,23 +111,24 @@ gh workflow run desktop-prerelease.yml --repo ling-stack-org/ling-stack --ref ma
   -F create_draft=false
 ```
 
-在 GitHub Releases 手动下载双平台瘦包及 SHA-256 校验文件。[Desktop v0.6.2-alpha.1](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1)
+Download the dual-platform thin package and SHA-256 file manually from GitHub Releases:
+[Desktop v0.6.2-alpha.1](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1).
 
-构建来源、实测范围和体积记录见 [独立插件打包与分发](../design/integrations/plugin-independent-packaging.md#desktop-开发预发布)。
+For the build source, measured scope, and size records, see [Independent plugin packaging and
+distribution](../design/integrations/plugin-independent-packaging.md#desktop-development-pre-release).
 
-## 合入前的云端验证
+## Cloud verification before merge
 
-同仓库 PR 可由维护者添加 `desktop-package-inspect` 标签，收集真实双平台诊断。
-`desktop-package-build` 标签执行双平台完整候选构建；两者都不会创建 Release。
-外部 fork 的标签不会触发此流程。新提交后需要重新添加对应标签来检查新 SHA。
-这让构建适配可以在合入前验证；它不代替主分支 CI 和独立源码审查。
+For a same-repository PR, maintainers may add the `desktop-package-inspect` label to collect
+real dual-platform diagnostics. The `desktop-package-build` label runs a complete dual-platform
+candidate build; neither label creates a Release. Labels from external forks do not trigger this
+flow. After a new commit, add the relevant label again to inspect the new SHA. This verifies
+build adaptations before merge; it does not replace main-branch CI or independent source review.
 
-## 失败与恢复
+## Failure and recovery
 
-- 一个平台失败时，不创建单平台 Release；保留可用诊断供定位。
-- Mac runner 镜像或源码变化使审查指纹失配时，先取新观察证据并完成独立审查，不能自动刷新批准记录。
-- notices/SBOM 必须来自当前版本和本次资源生产结果；旧 Release 的材料不能当作当前依赖的原文证据。
-- Draft 创建后上传或摘要校验失败，会保留未发布 Draft 并让 job 失败。
-  先检查该 Draft，选用新版本/新 tag 重试；脚本不会自动删除或覆盖残留资产。
-- 所有正常分发仍须满足 [第三方声明边界](../../THIRD_PARTY_NOTICES.md#binary-distribution-boundary)。
-  无证书开发候选与正式签名/公证验收分别记录。
+- If either platform fails, do not create a single-platform Release; retain the available diagnostics for investigation.
+- If a Mac runner image or source change invalidates review fingerprints, collect fresh observation evidence and complete an independent review; do not refresh the approval record automatically.
+- Notices and the SBOM must come from the current version and this run's resource production. Materials from an older Release are not source evidence for current dependencies.
+- If upload or summary verification fails after Draft creation, the unpublished Draft remains and the job fails. Inspect that Draft and retry with a new version/tag; the scripts do not delete or overwrite leftover assets automatically.
+- All normal distribution still must satisfy the [third-party notice boundary](../../THIRD_PARTY_NOTICES.md#binary-distribution-boundary). Certificate-free development candidates and formally signed/notarized acceptance are recorded separately.

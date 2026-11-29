@@ -1,175 +1,175 @@
-# 执行引擎托管生命周期方案与实施计划
+# Execution engine hosting life cycle solution and implementation plan
 
-日期：2026-10-27。状态：**方案已定稿，待实施**。
+Date: 2026-10-27. Status: **The plan has been finalized and is pending implementation**.
 
-来源：用户评审对话（DeepSeek 桌面端插件 `@deepseek-ai/dsh-subagent-codex` / `-claude-code` 与 OpenClaw `extensions/codex` 托管二进制的对照分析）。本文落定后，引擎安装/升级的实施与验收以本文为准；之前的口头方案如有出入以本文为准。
+Source: User Review Dialogue (Analysis of DeepSeek desktop plugins `@deepseek-ai/dsh-subagent-codex` / `-claude-code` versus OpenClaw `extensions/codex` managed binaries). After this article is finalized, the implementation and acceptance of engine installation/upgrade shall be subject to this article; if there are any discrepancies in the previous verbal plan, this article shall prevail.
 
-## 1. 背景与现状问题
+## 1. Background and current situation issues
 
-当前添加外部执行引擎（Codex / Claude Code / Kimi / OpenClaw）要求用户先自行安装对应 CLI，再在设置里手动填写 `executablePath`。门槛落在"用户会不会用命令行"上，与产品定位不符。
+Currently, adding external execution engines (Codex / Claude Code / Kimi / OpenClaw) requires users to install the corresponding CLI first, and then manually fill in `executablePath` in the settings. The threshold falls on "whether the user can use the command line", which is inconsistent with product positioning.
 
-对照证据：
+Comparative evidence:
 
-- OpenClaw 的 codex 插件把 `@openai/codex@0.133.0` 直接打进插件（`managed-binary.ts` 从插件自身 node_modules 解析可执行文件，兼容下限 `0.125.0`），用户安装插件即获得引擎，升级随宿主发版。
-- DeepSeek 的子代理插件只安装通讯胶水层，运行时从 PATH 解析用户已有的 CLI（`Production resolves codex from PATH`），引擎本体仍需用户预装。
+- OpenClaw's codex plug-in directly enters `@openai/codex@0.133.0` into the plug-in (`managed-binary.ts` parses the executable file from the plug-in's own node_modules, and the lower compatibility limit is `0.125.0`). Users install the plug-in to obtain the engine, and the upgrade is released with the host.
+- DeepSeek's sub-agent plug-in only installs the communication glue layer and parses the user's existing CLI (`Production resolves codex from PATH`) from PATH during runtime. The engine itself still needs to be pre-installed by the user.
 
-我们采用 OpenClaw 式托管为主线，同时吸收"自动识别已有安装"和"授权后原地管理"两条路径。
+We use OpenClaw-style hosting as the main line, and also absorb the two paths of "automatically identifying existing installations" and "managing in place after authorization".
 
-## 2. 目标与原则
+## 2. Goals and Principles
 
-目标体验：打开引擎设置 → 已装的自动识别并提示启用 → 没装的一键托管安装 → 之后官方出新版时提示并一键升级（可回滚）。全程不需要用户碰命令行。
+Target experience: Open the engine settings → Automatically identify installed ones and prompt to enable → One-click managed installation for uninstalled ones → Prompt and one-click upgrade when the official new version is released (can be rolled back). The entire process does not require the user to touch the command line.
 
-原则：
+in principle:
 
-1. 现有 fail-closed 探测（realpath、可执行、版本、sha256、摘要指纹）不因来源改变而放松。
-2. Ling 只对自有目录（`~/.ling-stack/engines/`）里的副本有写权限；用户全局环境只有在一次性明确授权后才可被原地管理。
-3. 一切下载走 https、钉死版本、sha256 校验通过才落盘，失败不留半成品。
-4. 引擎与 Ling 之间有协议契约（如 codex app-server 协议版本），升级受兼容区间卡口约束，超出已验证区间不提示升级。
-5. 授权与升级全程留证、可撤销、可回滚。
+1. Existing fail-closed probes (realpath, executable, version, sha256, digest fingerprint) are not relaxed due to source changes.
+2. Ling only has write permissions for copies in its own directory (`~/.ling-stack/engines/`); the user's global environment can only be managed in situ after explicit authorization once.
+3. All downloads must go through https, nailed version, and sha256 verification before being placed on the disk. If it fails, no semi-finished products will be left.
+4. There is a protocol contract between the engine and Ling (such as the codex app-server protocol version), and the upgrade is subject to the compatibility range card. If it exceeds the verified range, no upgrade will be prompted.
+5. Authorization and upgrade are fully certified, revocable, and rollable.
 
-## 3. 方案设计
+## 3. Scheme design
 
-### 3.1 引擎来源三档
+### 3.1 Engine source third gear
 
-| 来源 | 档案 executablePath | 升级控制 | 说明 |
+| Source | File executablePath | Upgrade Control | Description |
 |---|---|---|---|
-| 托管安装 | 托管目录内 | Ling 全权 | 默认路径，新手零门槛 |
-| 扫描识别 + 一次性授权 | 用户原路径 | Ling 原地管理（授权范围内） | 已装用户一键接管 |
-| 手动指定 / 拒绝授权 | 用户指定路径 | 不管理，只读探测 | 完全保留现状 |
+| Hosted installation | Within the hosting directory | Ling has full authority | Default path, zero threshold for newbies |
+| Scanning identification + one-time authorization | Original user path | Ling local management (within authorization scope) | One-click takeover of installed users |
+| Manually specify/deny authorization | User-specified path | No management, read-only detection | Completely preserve status quo |
 
-默认行为：扫描到已安装引擎时给出一次性授权弹窗（见 3.4），用户允许后即纳入 Ling 原地管理；拒绝则保持只读，不再打扰。
+Default behavior: When an installed engine is scanned, a one-time authorization pop-up window will be displayed (see 3.4). If the user allows it, it will be included in Ling's local management; if the user refuses, it will remain read-only and will not be disturbed again.
 
-### 3.2 自动扫描识别
+### 3.2 Automatic scanning and recognition
 
-打开引擎设置页或新建档案时，daemon 执行只读扫描：
+When opening the engine settings page or creating a new file, the daemon performs a read-only scan:
 
-- PATH 解析（`which`/`where` 等价物）
-- 常见安装位置：npm 全局前缀、Homebrew（`/opt/homebrew/bin`、`/usr/local/bin`）、`~/.local/bin`、Windows 常见位置
-- 各引擎默认命令名表：codex / claude / kimi / openclaw
+- PATH parsing (`which`/`where` equivalent)
+- Common installation locations: npm global prefix, Homebrew (`/opt/homebrew/bin`, `/usr/local/bin`), `~/.local/bin`, Windows common locations
+- Default command list for each engine: codex/claude/kimi/openclaw
 
-扫到后立即跑现有安装探测；结果显示在引擎卡片上（"检测到 Codex 0.147.0（/opt/homebrew/bin/codex）"）。版本低于兼容下限的显示"版本过旧"而不是"启用"。扫描结果不构成启用，启用需要用户点击确认。
+Run an existing installation probe immediately after scanning; the results are displayed on the engine card ("Codex 0.147.0 (/opt/homebrew/bin/codex) detected"). If the version is lower than the lower compatibility limit, "Old Version" will be displayed instead of "Enabled". The scan results do not constitute activation, and activation requires the user to click to confirm.
 
-### 3.3 托管安装
+### 3.3 Hosted installation
 
-目录约定：`~/.ling-stack/engines/<engineId>/<version>/`（遵循 `resolveUserConfigPaths` 的用户根目录）。
+Directory convention: `~/.ling-stack/engines/<engineId>/<version>/` (follows the user root directory of `resolveUserConfigPaths`).
 
-流程：下载钉死版本的 npm 包（https）→ sha256 校验 → 解压到临时目录 → 原子改名落位 → 探测 → 写/更新引擎档案指向托管可执行文件 → 登录流程照旧（复用现有 native-login 浏览器/设备码）。
+Process: Download the nailed version of the npm package (https) → sha256 verification → Unzip to a temporary directory → Atomic rename and place → Detection → Write/update the engine file to point to the managed executable file → The login process remains the same (reusing the existing native-login browser/device code).
 
-状态机：`not_installed → downloading → verifying → installed`，失败进 `failed`（可重试），升级时旧版本目录保留作回滚。
+State machine: `not_installed → downloading → verifying → installed`, if failed, `failed` (can be retried), the old version directory is retained for rollback during upgrade.
 
-各引擎安装源（实施前逐一复核）：
+Each engine installation source (review one by one before implementation):
 
-| 引擎 | 安装源 | 备注 |
+| Engine | Installation Source | Remarks |
 |---|---|---|
-| Codex | npm `@openai/codex`（当前 0.164.0） | 平台二进制随 optionalDependencies 自动选择 |
-| Claude Code | npm `@anthropic-ai/claude-code`（当前 2.1.311） | 同上 |
-| OpenClaw | npm `openclaw`（当前 2026.10.7） | 网关形态，需既有 openclaw-acp 配置项 |
-| Kimi | **非 npm 分发，安装源待验证** | 现有实现复制原生可执行文件；P1 先不支持托管安装，卡片显示手动指引 |
+| Codex | npm `@openai/codex` (currently 0.164.0) | Platform binaries automatically selected with optionalDependencies |
+| Claude Code | npm `@anthropic-ai/claude-code` (currently 2.1.311) | Same as above |
+| OpenClaw | npm `openclaw` (currently 2026.10.7) | Gateway form, requires existing openclaw-acp configuration item |
+| Kimi | **Non-npm distribution, installation source to be verified** | The existing implementation copies the native executable file; P1 does not support managed installation, and the card displays manual guidance |
 
-### 3.4 一次性授权接管（原地管理）
+### 3.4 One-time authorized takeover (in-situ management)
 
-授权弹窗文案要点：检测到 `<引擎> <版本>`（`<路径>`）；允许 Ling 管理此安装？授权范围：自动检测并执行升级。授权记录落盘（授权时间、引擎、路径、当时版本、范围、授权人），设置中可见、可撤销。
+Key points of the authorization pop-up copy: `<engine> <version>` (`<path>`) detected; allow Ling to manage this installation? Authorization scope: Automatically detect and perform upgrades. The authorization record is placed on disk (authorization time, engine, path, current version, scope, authorizer), which is visible in the settings and can be revoked.
 
-授权后 Ling 可原地升级：识别安装来源（Homebrew / npm 全局 / 其他）→ 执行对应升级命令（`brew upgrade <formula>` / `npm i -g <pkg>@<version>`）→ 升级前后各探测一次留证 → 失败如实报告并尝试回滚（npm 可装回钉住旧版；brew 回滚能力弱则如实告知）。
+After authorization, Ling can be upgraded in place: identify the installation source (Homebrew / npm global / other) → execute the corresponding upgrade command (`brew upgrade <formula>` / `npm i -g <pkg>@<version>`) → detect once before and after the upgrade to keep a certificate → truthfully report the failure and try to roll back (npm can install and pin the old version; truthfully inform brew if the rollback capability is weak).
 
-未授权或已撤销的扫描来源一律只读。
+Unauthorized or revoked scan sources are always read-only.
 
-### 3.5 升级检测与提示
+### 3.5 Upgrade detection and prompts
 
-- daemon 每日一次 + 打开引擎设置页时，只读查询 npm registry 最新版本，与当前版本比对。
-- 兼容区间：每引擎记录 `minSupported` / `maxVerified`（对照协议版本，如 `ling-codex-app-server/0.1` 对应区间）。区间内有新版 → 卡片提示"可升级"，用户点击执行；超出区间 → 显示"等待 Ling 适配"，不提供升级按钮。
-- 手动只读来源：探测到版本变化只更新显示，不提示升级动作，低于下限时提示并附对应包管理器命令。
+- daemon once a day + When opening the engine settings page, it will read-only query the latest version of npm registry and compare it with the current version.
+- Compatibility interval: Each engine records `minSupported` / `maxVerified` (compare the protocol version, such as `ling-codex-app-server/0.1` corresponding interval). There is a new version within the range → the card prompts "upgradeable" and the user clicks to execute; outside the range → "Waiting for Ling adaptation" is displayed and no upgrade button is provided.
+- Manual read-only source: only updates the display when version changes are detected, and does not prompt for upgrade actions. When it is below the lower limit, it prompts and attaches the corresponding package manager command.
 
-### 3.6 认证与隔离
+### 3.6 Authentication and isolation
 
-托管副本与用户原生 CLI 默认共享宿主认证目录（如 `~/.codex`），用户登录一次两边通用；需要隔离时托管进程可用独立 `CODEX_HOME`。两种来源不冲突，可同时存在。
+The managed copy and the user's native CLI share the host authentication directory (such as `~/.codex`) by default, and the user logs in once and it is common to both parties; when isolation is required, the managed process can use an independent `CODEX_HOME`. The two sources do not conflict and can exist at the same time.
 
-### 3.7 复用既有资产
+### 3.7 Reuse existing assets
 
-profile/revision/指纹、安装与连接探测、owned spawn、登录挑战、并发信号量（每 runnerId 4 槽）、设置页管理界面全部复用。本方案不新增执行路径，只新增"安装与生命周期"管理面。
+profile/revision/fingerprint, installation and connection detection, owned spawn, login challenge, concurrent semaphore (4 slots per runnerId), and settings page management interface are all reused. This solution does not add an execution path, only the "Installation and Life Cycle" management plane.
 
-## 4. 架构与改动面
+## 4. Structure and changes
 
 ```mermaid
 flowchart TD
-    A[设置页打开] --> B[engine-scanner 只读扫描]
-    B -->|扫到| C{授权状态}
-    C -->|未授权| D[一次性授权弹窗]
-    D -->|允许| E[记录授权, 纳入原地管理]
-    D -->|拒绝| F[只读探测轨道]
-    B -->|未扫到| G[托管安装按钮]
-    G --> H[managed-installer 下载/校验/落位]
+    A[Open settings] --> B[engine-scanner read-only scan]
+    B -->|detected| C{Authorization state}
+    C -->|not authorized| D[One-time authorization dialog]
+    D -->|allow| E[Record authorization and manage in place]
+    D -->|deny| F[Read-only probe path]
+    B -->|not detected| G[Managed installation button]
+    G --> H[managed-installer download/verify/place]
     E --> I[engine-upgrader]
     H --> I
-    I --> J[update-checker 只读检测]
-    J -->|区间内新版| K[一键升级/回滚]
-    J -->|超出区间| L[等待 Ling 适配提示]
+    I --> J[update-checker read-only check]
+    J -->|new version within range| K[One-click upgrade/rollback]
+    J -->|outside range| L[Wait for Ling adaptation notice]
 ```
 
-改动面：
+Changes:
 
-| 层 | 新增模块 | 说明 |
+| Layer | New module | Description |
 |---|---|---|
-| contracts | 引擎来源/授权/升级状态类型，引擎目录契约 | 版本化 schema |
-| daemon | `engine-scanner`、`managed-engine-installer`、`engine-authorization-store`、`engine-update-checker`、`engine-upgrader` | 全部 fail-closed |
-| daemon routes | `/execution-engines/scan`、`/install`、`/authorize`、`/upgrade` 等管理端点 | 管理会话沿用现有 token/CSRF |
-| web | 引擎卡片状态机（检测中/已检测/安装中/可升级/等待适配）、授权弹窗 | 单一设置入口 |
-| 证据 | 托管包进入 recover-notices 证据体系 | 复用现有生成器 |
+| contracts | engine source/authorization/upgrade status type, engine directory contract | versioning schema |
+| daemon | `engine-scanner`, `managed-engine-installer`, `engine-authorization-store`, `engine-update-checker`, `engine-upgrader` | all fail-closed |
+| daemon routes | Management endpoints such as `/execution-engines/scan`, `/install`, `/authorize`, `/upgrade` | Management sessions inherit existing token/CSRF |
+| web | Engine card state machine (detecting/detected/installing/upgradable/waiting for adaptation), authorization pop-up window | Single setting entrance |
+| Evidence | The hosting package enters the recover-notices evidence system | Reuse existing generators |
 
-## 5. 安全与证据边界
+## 5. Security and Evidence Boundaries
 
-- 下载：https + 钉版本 + sha256 校验 + 临时目录 + 原子落位；校验失败删除临时目录。
-- 原地升级：命令、输出、前后版本与摘要全部留证；失败不装死。
-- 授权：一次性授予、书面留证、随时可撤销；撤销后立即回到只读。
-- 供应链：托管安装的 npm 包走 `recover-notices` 生成来源证据，与 canvas/keyring 证据同一体系。
-- 不做：静默自动升级、未授权写用户全局环境、放松探测。
+- Download: https + pinned version + sha256 verification + temporary directory + atomic placement; if verification fails, the temporary directory will be deleted.
+- In-situ upgrade: all commands, output, before and after versions, and summaries are kept as certificates; do not pretend to be dead if you fail.
+- Authorization: one-time grant, written certificate, revocable at any time; immediately returned to read-only after revocation.
+- Supply chain: The managed and installed npm package takes `recover-notices` to generate source evidence, which is the same system as canvas/keyring evidence.
+- Don't do: Silent automatic upgrade, unauthorized writing of the user's global environment, and relaxation detection.
 
-## 6. 实施计划
+## 6. Implementation plan
 
-### P0 自动扫描识别（先行，独立可用）
+### P0 automatic scanning and identification (first, available independently)
 
-- daemon `engine-scanner`：PATH + 常见位置 + 命令名表，只读，产出候选清单
-- 接入现有安装探测，产出"检测到/版本过旧/未找到"结果
-- web 引擎卡片显示扫描结果与"启用"确认
-- 测试：扫描器单元（假 PATH/假目录）、探测集成、卡片 e2e
-- 验收：装了 codex 的机器打开设置页可见"检测到 Codex <版本>"，一键启用后可跑通现有连接探测
+- daemon `engine-scanner`: PATH + common location + command name table, read-only, output candidate list
+- Connect to existing installation detection and output "Detected/Old version/Not found" results
+- Web engine card showing scan results with "enabled" confirmation
+- Tests: scanner unit (fake PATH/fake directory), probe integration, card e2e
+- Acceptance: When a machine with Codex installed opens the settings page, it displays "Codex <version> detected". After one-click activation, the existing connection check can be run.
 
-### P1 托管安装
+### P1 managed installation
 
-- daemon `managed-engine-installer`：npm 包下载/校验/解压/原子落位/回滚清理
-- 引擎包名与钉版本表（contracts 常量）+ 兼容区间表
-- 状态机与路由：`/execution-engines/install` + 进度查询
-- web 卡片"安装"按钮与状态展示
-- 测试：安装成功/摘要失败/网络失败/回滚路径；安装后档案探测通过
-- 验收：无 codex 的环境点安装后档案可用，登录流程照旧
+- daemon `managed-engine-installer`: npm package download/verification/decompression/atomic placement/rollback cleanup
+- Engine package name and version table (contracts constant) + compatibility interval table
+- State machine and routing: `/execution-engines/install` + progress query
+- Web card "Install" button and status display
+- Test: installation successful/summary failure/network failure/rollback path; post-installation file detection passed
+- Acceptance: In environments without codex, the files will be available after installation, and the login process will remain the same.
 
-### P2 一次性授权与原地升级
+### P2 one-time authorization and in-place upgrade
 
-- 授权存储（user state，版本化 schema）+ 撤销
-- 授权弹窗 UI
-- `engine-upgrader`：包管理器识别（brew/npm -g）、原地升级执行、前后探测、失败报告与回滚尝试
-- 测试：授权生命周期、升级成功/失败/回滚、撤销后拒绝写操作
-- 验收：授权后 Ling 可把扫描到的引擎从旧版原地升到区间内新版并留证
+- Authorization storage (user state, versioned schema) + revocation
+- Authorization pop-up UI
+- `engine-upgrader`: Package manager identification (brew/npm -g), in-place upgrade execution, before and after detection, failure reporting and rollback attempts
+- Test: Authorization life cycle, upgrade success/failure/rollback, rejection of write operations after revocation
+- Acceptance: After authorization, Ling can upgrade the scanned engine from the old version to the new version within the range and retain the certificate.
 
-### P3 升级检测与提示
+### P3 upgrade detection and prompts
 
-- `engine-update-checker`：每日 + 设置页打开时只读查 npm 最新版
-- 兼容区间判断与卡片提示（可升级/等待适配）
-- 一键升级按钮接入 P1/P2 对应路径
-- 测试：检测调度、区间判断、提示展示
-- 验收：官方出区间内新版后，卡片出现提示，点击完成升级并可回滚
+- `engine-update-checker`: Daily + read-only check npm latest version when the settings page is opened
+- Compatible with interval judgment and card prompts (can be upgraded/waiting for adaptation)
+- One-click upgrade button to access the corresponding path of P1/P2
+- Test: detection scheduling, interval judgment, prompt display
+- Acceptance: After the official releases a new version within the range, a prompt will appear on the card. Click to complete the upgrade and roll back.
 
-阶段依赖：P0 独立先行；P1 依赖 P0 的探测复用；P2 依赖 P0 的扫描与授权存储；P3 依赖 P1/P2 的升级执行面。
+Stage dependencies: P0 is independent first; P1 relies on P0 for detection multiplexing; P2 relies on P0 for scanning and authorization storage; P3 relies on the upgrade execution surface of P1/P2.
 
-## 7. 验收标准汇总
+## 7. Summary of acceptance criteria
 
-- 全部新增路径有单元 + 集成测试；web 卡片状态机有 e2e
-- 无任何路径放松现有 fail-closed 探测
-- 用户全局环境在未授权状态下零写入（有测试证明）
-- 文档：本计划、设置页文案、维护手册同步更新
+- All new paths include unit + integration testing; web card state machine includes e2e
+- No path to relax existing fail-closed probes
+- The user's global environment has zero writes in the unauthorized state (proven by testing)
+- Documents: This plan, settings page copy, and maintenance manual will be updated simultaneously
 
-## 8. 开放问题
+## 8. Open questions
 
-- Kimi CLI 的分发渠道待验证（当前不走 npm）；P1 不覆盖其托管安装。
-- Windows 原地升级的包管理器差异（winget）P2 首版可不覆盖，落到手动指引。
-- OpenClaw 引擎的托管价值低（它自身就是网关），首版托管安装只覆盖 Codex / Claude Code。
+- The distribution channel of Kimi CLI needs to be verified (currently not through npm); P1 does not cover its hosted installation.
+- The package manager difference (winget) of Windows in-place upgrade can not be covered by the first version of P2, and it falls to manual guidance.
+- The hosting value of the OpenClaw engine is low (it is the gateway itself), and the first version of the hosting installation only covers Codex / Claude Code.

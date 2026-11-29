@@ -103,9 +103,9 @@ PC is trusted.
 
 The user sees, in order:
 
-1. Ling identity and `连接你的 Ling`.
+1. Ling identity and `Connect your Ling`.
 2. One sentence explaining that the phone continues PC conversations securely.
-3. Primary action `扫描 PC 配对码`.
+3. Primary action `Scan the PC pairing code`.
 4. A short security note: one phone, local PC confirmation, private key never leaves the
    device.
 
@@ -114,15 +114,17 @@ The user sees, in order:
 |                                      |
 |                 L                    |
 |                                      |
-|           连接你的 Ling               |
-|   扫描 PC 上的配对码，同步已有会话。    |
+|           Connect your Ling           |
+|   Scan the PC pairing code to sync    |
+|   existing conversations.             |
 |                                      |
-|        [  扫描 PC 配对码  ]            |
+|        [ Scan PC pairing code ]       |
 |                                      |
-|  在 PC：设置 → 移动端访问 → 开始配对    |
+|  On PC: Settings → Mobile Access     |
 |                                      |
-|  一台 PC 仅绑定一部手机。私钥不会离开   |
-|  当前设备，绑定还需要在 PC 上确认。      |
+|  One PC pairs with one phone. The    |
+|  private key stays on this device;   |
+|  confirm the pairing on the PC.      |
 +--------------------------------------+
 ```
 
@@ -130,15 +132,15 @@ The user sees, in order:
 
 | State | What the user sees | Action |
 | --- | --- | --- |
-| Camera permission unknown | Native permission explanation before the system prompt. | `继续`. |
-| Camera denied | Why scanning needs camera access. | `打开系统设置`. |
+| Camera permission unknown | Native permission explanation before the system prompt. | `Continue`. |
+| Camera denied | Why scanning needs camera access. | `Open System Settings`. |
 | Scanning | Edge-to-edge camera, quiet frame guide, cancel button. | Point at the PC QR. |
-| Invalid/expired QR | `配对码无效或已过期`; no endpoint detail is exposed. | Scan the refreshed PC code. |
+| Invalid/expired QR | `Pairing code is invalid or expired`; no endpoint detail is exposed. | Scan the refreshed PC code. |
 | Candidate recognized | PC display name plus short verification phrase. | Continue automatically to PC confirmation. |
-| Awaiting PC confirmation | `请在 <PC name> 上确认这部手机`; expiry countdown and cancel. | Confirm locally on PC. |
-| Rejected | `PC 拒绝了绑定`; local candidate state is cleared. | Scan the rotated code. |
+| Awaiting PC confirmation | `Confirm this phone on <PC name>`; expiry countdown and cancel. | Confirm locally on PC. |
+| Rejected | `PC rejected the pairing`; local candidate state is cleared. | Scan the rotated code. |
 | Accepted | Gateway identity verified, device key persisted, initial sync begins. | Enter conversations automatically. |
-| Initial sync | Conversation-index skeleton with `正在同步 PC 会话…`. | None. |
+| Initial sync | Conversation-index skeleton with `Syncing PC conversations…`. | None. |
 
 After a successful pairing, future launches skip this flow and enter the conversation
 index. Revocation, local unpair, invalid device epoch, or deleted secure key returns to the
@@ -157,13 +159,13 @@ states:
 
 | PC state | PC UI |
 | --- | --- |
-| Disabled | Explain the local Gateway and show `启用移动端访问`. |
-| Enabled, unpaired | Show status/reachability and primary action `生成配对码`. |
-| Pairing window open | Show QR, PC name, five-minute countdown, and `取消配对`. |
-| Candidate waiting | Replace passive QR emphasis with phone name/platform and the short verification phrase; require explicit `确认绑定` or `拒绝`. |
-| Paired | Show phone name, platform, paired/last-connected time, status, and destructive `撤销绑定`. No QR remains visible. |
+| Disabled | Explain the local Gateway and show `Enable Mobile Access`. |
+| Enabled, unpaired | Show status/reachability and primary action `Generate pairing code`. |
+| Pairing window open | Show QR, PC name, five-minute countdown, and `Cancel pairing`. |
+| Candidate waiting | Replace passive QR emphasis with phone name/platform and the short verification phrase; require explicit `Confirm pairing` or `Reject`. |
+| Paired | Show phone name, platform, paired/last-connected time, status, and destructive `Unpair`. No QR remains visible. |
 
-The phone owns `扫描 PC 配对码`; the PC owns `生成配对码` and final confirmation. Pairing
+The phone owns `Scan the PC pairing code`; the PC owns `Generate pairing code` and final confirmation. Pairing
 always begins from a fresh local PC action, and a rejected/expired attempt rotates the QR.
 This PC surface is required for the Mobile flow even though it is not part of the Mobile
 screen set.
@@ -174,9 +176,9 @@ screen set.
 
 The user sees, in order:
 
-1. **Title and synchronization truth**: `会话` plus PC name and `已同步`, `正在连接`,
-   or `离线`.
-2. **Conversation-kind filter**: `全部`, `频道`, `会话`, `私聊`.
+1. **Title and synchronization truth**: `Conversations` plus PC name and `Synced`, `Connecting`,
+   or `Offline`.
+2. **Conversation-kind filter**: `All`, `Channels`, `Conversations`, `Direct chats`.
 3. **A single activity-sorted list** spanning all three conversation kinds.
 4. **Pending approvals**: a 44 pt shield button, hidden when the capability is absent,
    with a count badge when pending items exist.
@@ -190,24 +192,24 @@ and broad administration are not present in V1.
 
 ```text
 +--------------------------------------+
-|  会话                 [盾2] [+] [我]  |
-|  我的 Mac · 刚刚              已同步  |
+|  Conversations       [Shield 2] [+] [Me] |
+|  My Mac · Just now             Synced  |
 |                                      |
-| [全部]   频道    会话    私聊          |
+| [All]   Channels  Conversations  Direct |
 |--------------------------------------|
 |  #   Ling Mobile UI              10:42|
-|      频道 · 4 位成员                   |
-|      已同步最新页面设计……            2 |
+|      Channel · 4 members               |
+|      Latest design synced…          2 |
 |--------------------------------------|
-|  L   新对话                       09:18|
-|      会话                             |
-|      我们先确认消息同步边界……          |
+|  L   New conversation             09:18|
+|      Conversation                      |
+|      Confirming message sync scope…    |
 |--------------------------------------|
-| [N]  Noah                         昨天 |
-|      私聊 · 系统架构师                 |
-|      Remote Gateway 的边界是……        |
+| [N]  Noah                       Yesterday|
+|      Direct · Systems Architect        |
+|      The Remote Gateway boundary is…   |
 |--------------------------------------|
-|          正在重新连接到 PC…            |
+|          Reconnecting to PC…           |
 +--------------------------------------+
 ```
 
@@ -229,22 +231,22 @@ Type-specific presentation:
 
 | Kind | Leading identity | Subtitle | Detail header |
 | --- | --- | --- | --- |
-| `channel` | `#` in a neutral Ling surface or channel avatar | `频道 · N 位成员` | Channel name and member count |
-| `conversation` | Ling mark | `会话` | Conversation title and `与 Ling 对话` |
-| `teammate_direct` | Teammate avatar/initials | `私聊 · <role>` | Teammate name, role, and presence summary |
+| `channel` | `#` in a neutral Ling surface or channel avatar | `Channel · N members` | Channel name and member count |
+| `conversation` | Ling mark | `Conversation` | Conversation title and `Chat with Ling` |
+| `teammate_direct` | Teammate avatar/initials | `Direct · <role>` | Teammate name, role, and presence summary |
 
 ### Index States
 
 | State | What the user sees | Available action |
 | --- | --- | --- |
 | Initial loading | Six quiet skeleton rows; title remains visible. | None. |
-| Empty | `还没有会话` and `开始与 Ling 或队友对话`. | `新建会话` while online. |
-| Filter empty | `没有频道/会话/私聊` and a return-to-all action. | `查看全部`. |
+| Empty | `No conversations yet` and `Start a conversation with Ling or a teammate`. | `New conversation` while online. |
+| Filter empty | `No channels, conversations, or direct chats` and a return-to-all action. | `View all`. |
 | Reconnecting | Cached rows remain visible with a top status strip. | Retry automatically; manual retry after timeout. |
-| Offline | Cached rows are labeled with last sync time; never shown as current. | `重新连接`. |
-| PC unavailable | Clear PC name and last-seen time. | `重试`. |
+| Offline | Cached rows are labeled with last sync time; never shown as current. | `Reconnect`. |
+| PC unavailable | Clear PC name and last-seen time. | `Retry`. |
 | Revoked | Conversation data is cleared and the pairing state takes over. | Pair locally again. |
-| Partial sync | Rows received so far plus `正在补齐较早的会话`. | Continue browsing received rows. |
+| Partial sync | Rows received so far plus `Loading older conversations`. | Continue browsing received rows. |
 
 ## Screen 2: Conversation Detail
 
@@ -259,33 +261,34 @@ The user sees, in order:
 
 The header shows a back button, 32 pt identity, title, kind-specific subtitle, and a
 non-interactive sync indicator. An active channel also exposes one overflow action,
-`添加已有队友`; other conversation kinds do not show administrative actions.
+`Add existing teammate`; other conversation kinds do not show administrative actions.
 
 ### Phone Wireframe
 
 ```text
 +--------------------------------------+
 | <   #  Ling Mobile UI                |
-|        频道 · 4 位成员        已同步  |
+|        Channel · 4 members     Synced |
 |--------------------------------------|
 |                                      |
 | [N] Noah · 10:18                     |
-|     三类会话应该共享同一个详情页。     |
+|     All three conversation types share |
+|     one detail page.                   |
 |                                      |
-|                    先按这个方向设计。 |
+|                    Design in this direction. |
 |                               10:21  |
 |                                      |
-| [L] Ling · 正在回复                  |
-|     我会保留 UI 2.0 的消息层级……      |
+| [L] Ling · Replying                  |
+|     I will preserve the UI 2.0 hierarchy…|
 |                                      |
-| [!] Ling 需要你的批准                 |
-|     写入 2 个工作区文件 · 中风险       |
-|                           [查看详情]   |
+| [!] Ling needs your approval          |
+|     Write 2 workspace files · Medium risk|
+|                           [View details]|
 |                                      |
-|------------ 2 条新消息 --------------|
+|------------ 2 new messages ----------|
 |                                      |
 |--------------------------------------|
-|  发消息…                       [发送] |
+|  Type a message…                [Send]|
 +--------------------------------------+
 ```
 
@@ -320,9 +323,9 @@ non-interactive sync indicator. An active channel also exposes one overflow acti
 - Return inserts a newline; the explicit send control sends.
 - The draft is retained locally per conversation across navigation and short reconnects.
 - There is no offline mutation queue. While disconnected, the draft stays editable but
-  send is disabled with `连接 PC 后发送`.
+  send is disabled with `Connect to the PC to send`.
 - Sending uses an optimistic local row only after a durable `commandId` exists. The row
-  exposes `发送中`, `已发送`, or `发送失败`; retry reuses the same command id.
+  exposes `Sending`, `Sent`, or `Send failed`; retry reuses the same command id.
 - No attachment, slash-command, model, provider, permission-preset, voice, or tool
   controls in the composer. Approval lives only in its reviewed cards/detail surface.
 - In a new normal/direct draft, the first send uses the atomic start command and then
@@ -333,10 +336,10 @@ non-interactive sync indicator. An active channel also exposes one overflow acti
 | State | Transcript | Composer |
 | --- | --- | --- |
 | Loading snapshot | Header plus anchored skeleton lines. | Disabled. |
-| Empty transcript | `还没有消息` and kind-specific guidance. | Enabled when connected. |
+| Empty transcript | `No messages yet` and kind-specific guidance. | Enabled when connected. |
 | Live | Ordered snapshot plus deltas. | Enabled. |
 | Reconnecting | Cached transcript with a status strip. | Draft editable, send disabled. |
-| Missing event range | `正在重新同步…`; fetch a fresh snapshot. | Disabled until authoritative baseline returns. |
+| Missing event range | `Resynchronizing…`; fetch a fresh snapshot. | Disabled until authoritative baseline returns. |
 | Send pending | One optimistic local message with progress. | Enabled for a later message only if client ordering permits it. |
 | Send failed | Failed row remains with concise reason and retry. | Draft is not duplicated. |
 | Revoked | Transcript leaves memory immediately. | Removed; pairing state takes over. |
@@ -368,40 +371,41 @@ screen.
 
 ```text
 +--------------------------------------+
-| <  权限申请                           |
+| <  Permission request                 |
 |--------------------------------------|
-| Ling · 当前会话                       |
-| 中风险 · 4 分钟后过期                  |
+| Ling · Current conversation           |
+| Medium risk · Expires in 4 minutes    |
 |                                      |
-| 需要写入工作区内的 2 个文件。           |
+| 2 files in the workspace will be written.|
 | • src/...                            |
 | • tests/...                          |
 |                                      |
-| 仅本次生效，不会修改工作区权限策略。     |
+| Applies once; workspace permission  |
+| policy is unchanged.                |
 |                                      |
-| [拒绝]                  [仅本次允许]   |
+| [Reject]              [Allow once]  |
 +--------------------------------------+
 ```
 
 - Low/medium eligible items expose both actions.
 - High eligible items require a decision reason and local Face ID/Touch ID/passcode before
-  the app sends `仅本次允许`.
-- Critical/sensitive items replace the approve button with `请在 PC 处理`; explicit deny
+  the app sends `Allow once`.
+- Critical/sensitive items replace the approve button with `Handle on PC`; explicit deny
   remains available only when the server policy permits it.
-- Submitting disables both buttons and shows `正在记录决定…`.
-- If PC wins the race, the sheet becomes `已在 PC 处理 · <result>` rather than showing a
+- Submitting disables both buttons and shows `Recording decision…`.
+- If PC wins the race, the sheet becomes `Handled on PC · <result>` rather than showing a
   generic failure.
 - Approved runtime permission remains run-/continuation-scoped. Mobile never offers
-  `始终允许`, permission preset, workspace policy, or allowed-path editing.
+  `Always allow`, permission preset, workspace policy, or allowed-path editing.
 
 ## Creation Flows
 
 The index `+` action sheet contains:
 
 ```text
-新建会话
-新建频道
-与已有队友私聊
+New conversation
+New channel
+Direct chat with an existing teammate
 ```
 
 ### New conversation
@@ -416,7 +420,7 @@ The index `+` action sheet contains:
 
 - One sheet contains a required name and optional multi-select of existing active
   teammates.
-- The form explains `工具、模型和权限沿用 PC 工作区默认设置`.
+- The form explains `Tools, models, and permissions use the PC workspace defaults`.
 - It does not expose path, provider, model, tools, permissions, runtime policy, auto-reply,
   response language, or default-teammate controls.
 - Success closes the sheet and opens the new channel. Failure preserves values and offers
@@ -424,9 +428,9 @@ The index `+` action sheet contains:
 
 ### Existing teammate
 
-- `与已有队友私聊` selects one active teammate and opens a local direct draft; the first
+- `Direct chat with an existing teammate` selects one active teammate and opens a local direct draft; the first
   message creates or returns the authoritative direct thread.
-- `添加已有队友` inside a channel excludes current members, Ling Agent, hidden teammates,
+- `Add existing teammate` inside a channel excludes current members, Ling Agent, hidden teammates,
   and disabled teammates.
 - Mobile cannot create/edit/delete a teammate, remove a channel member, select a default,
   or change teammate provider/runner/tools/skills/MCP/memory/permission settings.
@@ -440,14 +444,14 @@ The UI uses one shared state vocabulary:
 
 | Internal state | User-facing label | Tone |
 | --- | --- | --- |
-| `online` | `已同步` | Neutral, usually hidden in detail after stability. |
-| `connecting` | `正在连接…` | Neutral progress. |
-| `reconnecting` | `正在重新连接…` | Warning only after a short grace period. |
-| `offline` | `离线 · 上次同步 <time>` | Warning. |
-| `pc_unavailable` | `<PC name> 不可用` | Warning with retry. |
-| `syncing_snapshot` | `正在同步会话…` | Neutral progress. |
-| `revoked` | `此设备已取消配对` | Danger; clear cached content. |
-| `protocol_error` | `需要更新 Ling` | Danger; no fallback to the broad daemon API. |
+| `online` | `Synced` | Neutral, usually hidden in detail after stability. |
+| `connecting` | `Connecting…` | Neutral progress. |
+| `reconnecting` | `Reconnecting…` | Warning only after a short grace period. |
+| `offline` | `Offline · last synced <time>` | Warning. |
+| `pc_unavailable` | `<PC name> unavailable` | Warning with retry. |
+| `syncing_snapshot` | `Syncing conversations…` | Neutral progress. |
+| `revoked` | `This device is unpaired` | Danger; clear cached content. |
+| `protocol_error` | `Update Ling` | Danger; no fallback to the broad daemon API. |
 
 Connection state is a status strip, not a third primary page. Pairing remains a separate
 security flow and is fully specified above.
@@ -475,7 +479,7 @@ Mobile reuses the PC appearance vocabulary but owns a device-local selection:
 
 | Option | Behavior |
 | --- | --- |
-| `跟随系统` | Default. Ling Light for light system appearance and Ling Dark for dark. |
+| `Follow system` | Default. Ling Light for light system appearance and Ling Dark for dark. |
 | `Ling Light` | Fix the Mobile app to the built-in light native token map. |
 | `Ling Dark` | Fix the Mobile app to the built-in dark native token map. |
 
@@ -488,7 +492,7 @@ package assets received from the PC.
 ### Paired PC
 
 - Show PC display name, last synchronized time, and current connection state.
-- `取消绑定` is a destructive text action at the bottom, behind a confirmation sheet.
+- `Unpair` is a destructive text action at the bottom, behind a confirmation sheet.
 - Confirming revokes the active Mobile session when reachable, deletes the local device
   key and cached conversations, and returns to Screen 0.
 - If the PC is unreachable, local credentials/data are still cleared; the PC-side device
@@ -496,21 +500,21 @@ package assets received from the PC.
 
 ```text
 +--------------------------------------+
-| <              我的                  |
+| <              Me                    |
 |                                      |
-|       [头像]  Tianxiao               |
+|       [Avatar] Tianxiao              |
 |               @local-user            |
-|          [编辑个人资料]               |
+|          [Edit profile]              |
 |--------------------------------------|
-| 界面偏好                              |
-| 跟随系统                         [开] |
-| 主题                  Ling Light  >  |
+| Interface preferences                |
+| Follow system                    [On]|
+| Theme                 Ling Light  >  |
 |--------------------------------------|
-| 已绑定的 PC                           |
-| 我的 Mac                    已连接    |
-| 上次同步：刚刚                         |
+| Paired PC                            |
+| My Mac                    Connected   |
+| Last synced: Just now                |
 |                                      |
-|              取消绑定                 |
+|              Unpair                  |
 +--------------------------------------+
 ```
 

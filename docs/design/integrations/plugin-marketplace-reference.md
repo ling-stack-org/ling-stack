@@ -1,19 +1,19 @@
-# Ling 插件商店设计稿：参考与结论
+# Ling plug-in store design draft: reference and conclusion
 
-## 参考观察
+## Reference observation
 
-- **DSh**：插件是左侧一级入口，下面直接列出已安装插件；入口和列表是主结构，用户不需要先填写插件源地址。
-- **Codex**：插件安装采用 store/list 信息层级，能够区分本地插件、远程主机插件、云端插件和 marketplace；列表同时给出名称、来源、描述、状态与安装动作，并明确加载、错误重试和空列表状态。
+- **DSh**: The plug-in is the first-level entrance on the left, and the installed plug-ins are listed directly below; the entrance and list are the main structure, and the user does not need to fill in the plug-in source address first.
+- **Codex**: Plug-in installation adopts store/list information level, which can distinguish local plug-ins, remote host plug-ins, cloud plug-ins and marketplace; the list also gives the name, source, description, status and installation action, and clearly states the loading, error retry and empty list status.
 
-## 本稿的收敛方向
+## The direction of convergence of this manuscript
 
-- 页面只保留“已安装 / 未安装”两个 Tab，不再显示来源侧栏、本地插件入口或管理表格。
-- 主区域使用有限宽度的单列布局，Tab 与搜索框位于同一工具栏；不重复显示窗口标题和官方源说明。
-- 已安装 Tab 的每个插件使用启用/停用开关；未安装 Tab 的每个插件使用安装按钮。
-- 官方目录按游标分页，首次请求 50 条，滚动接近底部时继续请求下一页并追加，避免一次性渲染完整目录。
-- 无源时不渲染假插件，只显示原因和“重新加载”；已经安装的插件可继续使用。
-- 安装、启用和停用动作留在对应行内，操作期间只锁定当前行。
+- The page only retains the two tabs of "Installed/Not Installed", and no longer displays the source sidebar, local plug-in entrance or management form.
+- The main area uses a single-column layout with limited width, and the Tab and search box are located on the same toolbar; the window title and official source description are not repeated.
+- Use the enable/disable switch for each plug-in for which Tab is installed; use the Install button for each plug-in for which Tab is not installed.
+- The official catalog is paginated according to the cursor, and 50 items are requested for the first time. When the scroll is close to the bottom, the next page will be requested and appended to avoid rendering the entire catalog at once.
+- When passive, fake plug-ins are not rendered, only the reason and "reload" are displayed; already installed plug-ins can continue to be used.
+- Install, enable, and deactivate actions stay within the corresponding row, and only the current row is locked during the operation.
 
-## 原型入口
+## Prototype entrance
 
-[打开独立 HTML 原型](../prototypes/plugin-marketplace.html)
+[Open the standalone HTML prototype](../prototypes/plugin-marketplace.html)

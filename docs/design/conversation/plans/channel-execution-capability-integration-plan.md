@@ -1,311 +1,311 @@
-# 本机查询能力：执行入口与 Typed Transcript v3 整合
+# Native query capabilities: Execution portal integrated with Typed Transcript v3
 
-日期：2026-09-06。状态：调查已复核，增量设计已纳入；实现与真实能力 QA 均未完成。
+Date: 2026-09-06. Status: Investigation reviewed, incremental design incorporated; implementation and real capability QA not completed.
 
-本文件是[主实施计划 §6.4](conversation-codex-style-transcript-implementation-plan.md#64-本机查询能力增量2026-09-06未实现未验收)
-的补充，不是新的 timeline/session/事实权威。
-数据语义服从[typed 详细设计](../conversation-typed-transcript-detailed-design.md)，组件服从
-[组件设计](../conversation-codex-parity-component-detailed-design.md)，展示服从
-[视觉规范](../conversation-codex-parity-visual-spec.md)，权限及 scope 服从
-[surface contract](../conversation-surface-contract.md)。
+This document is [Master Implementation Plan §6.4](conversation-codex-style-transcript-implementation-plan.md#64-increment-of-local-query-capabilities-2026-09-06-not-implementedaccepted)
+Supplementary, not new timeline/session/de facto authority.
+Data semantics obeys [typed detailed design](../conversation-typed-transcript-detailed-design.md), components obey
+[the component design](../conversation-codex-parity-component-detailed-design.md); presentation follows
+[the visual specification](../conversation-codex-parity-visual-spec.md), and permissions follow the scope
+[surface contract](../conversation-surface-contract.md).
 
-## 1. 当前事实与根因
+## 1. Current facts and root causes
 
-关联任务：「定位并确认问题修复状态」（2026-09-01）。该任务是调查和方案讨论，没有
-完成实现；不能把其中的建议当作已修复。2026-09-06 在独立 recovered worktree 复核：
+Related tasks: "Locate and confirm problem repair status" (2026-09-01). The task is investigation and program discussion, no
+Complete implementation; suggestions therein should not be considered fixed. 2026-09-06 Review in independent recovered worktree:
 
-- contracts/daemon 中没有 `host.local_network_info` 的定义、注册或执行实现。
-- `channel-intent-selector.ts` 的 deterministic 分支仍调用 `materializeCommandIntent`。
-  该方法依赖执行动词和 executable 白名单，不能把“查询本机 IP”绑定为具名 Host 能力。
-- model-assisted 分支已经使用 `bindChannelOperationPlan`，不再从整段话重新猜命令；
-  这是已有进展，必须复用。当前候选只支持 file/read/create/edit、run_command、open。
-  `run_command` 要求 source-bound exact command；缺能力不能靠 Pi 的 bash 自动补救。
-- binding 失败仍可能提示用户补负责队友、输入/输出文件，即使请求不是文件操作。
-- 原 matcher 还承载 `commandMatchesPolicy`，被 binding、approval、workflow evidence
-  调用。直接删除整文件会破坏安全边界；正确目标是迁出安全逻辑后删自然语言发现逻辑。
+- There is no definition, registration, or implementation of `host.local_network_info` in contracts/daemon.
+- The deterministic branch of `channel-intent-selector.ts` still calls `materializeCommandIntent`.
+  This method relies on execution verbs and executable whitelist, and cannot bind "query local IP" as a named Host capability.
+- The model-assisted branch has used `bindChannelOperationPlan` and no longer guesses the command from the entire paragraph;
+  This is progress and must be reused. The current candidates only support file/read/create/edit, run_command, and open.
+  `run_command` requires source-bound exact command; the lack of capability cannot be automatically remedied by Pi's bash.
+- Binding failures may still prompt the user to perform teamwork and input/output files, even if the request is not a file operation.
+- The original matcher also carries `commandMatchesPolicy`, which is bound, approved, and workflow evidence
+  call. Directly deleting the entire file will destroy the security boundary; the correct goal is to remove the natural language discovery logic after moving the security logic out.
 
-置信度：**高**（缺少能力及生产调用点由当前源码确认）。旧 matcher 的独立 probe 不等于
-完整 selector/model/packaged GUI 复现；端到端查询仍须 K-01/K-07 证明。
+Confidence: **High** (missing capabilities and production call points confirmed by current source code). The independent probe of the old matcher is not equal to
+Full selector/model/packaged GUI reproduction; end-to-end query still requires K-01/K-07 certification.
 
-## 2. 保留与替换
+## 2. Retention and replacement
 
-保留 SQLite canonical history、Run/Attempt、权限快照、ExecutionAction、TerminalReport、
-已存在的 typed source binding 和统一 renderer。替换旧关键词发现责任，不再加“查询/网卡”
-正则或增加 ifconfig 白名单来充当长期修复，不保留 matcher 二线 fallback。
+Preserve SQLite canonical history, Run/Attempt, permission snapshot, ExecutionAction, TerminalReport,
+Existing typed source binding and unified renderer. Replace the old keyword discovery responsibility and no longer add "query/network card"
+Regularize or add ifconfig whitelist as a long-term fix, and do not retain the matcher second-line fallback.
 
-三层职责：
+Three levels of responsibilities:
 
 ```text
-用户输入 + 可见历史 -> 模型选择 catalog 中的 capabilityId + typed input
-                     -> Host 校验来源/owner/权限，编译确定的执行绑定（无副作用）
-                     -> 真正工具调用/持久调度执行 -> 原子 action evidence
-                     -> canonical projection -> 共享 Timeline -> 唯一 TerminalReport
+User input + visible history -> model selects a capabilityId from the catalog + typed input
+                     -> Host validates source/owner/permission and compiles a deterministic execution binding (no side effects)
+                     -> actual tool call/persistent scheduling -> atomic action evidence
+                     -> canonical projection -> shared Timeline -> single TerminalReport
 ```
 
-selector 选择能力不等于能力已执行。询问 IP 概念、讨论命令或明确“先别执行”的输入仍为
-reply；模型可先给 narration，但只有真实执行结果能证明查询成功。来源文本用于绑定用户
-请求，不再要求自然语言含有某个 executable token。
+The selector ability to select is not equal to the ability being executed. Inputs that ask about IP concepts, discuss commands, or explicitly "don't do it yet" are still
+reply; The model can give narration first, but only the actual execution results can prove the success of the query. Source text used to bind users
+Requests no longer require natural language to contain an executable token.
 
-## 3. 最小能力契约
+## 3. Minimum Capability Contract
 
-用静态闭集 catalog 起步，不新增插件市场、远程 registry 或通用 session 系统。
-每个条目定义 capability ID、contract version、input validator、effect scope、权限要求、
-executor 与输出限制。模型不能提交 executor、任意脚本、权限或可信 sourceRefs。
+Start with a static closed catalog, without adding a plug-in market, remote registry or general session system.
+Each entry defines capability ID, contract version, input validator, effect scope, permission requirements,
+executors and output limits. Models cannot submit executors, arbitrary scripts, permissions, or trusted sourceRefs.
 
-首个能力：`host.local_network_info`。输入闭集：
+First capability: `host.local_network_info`. Enter a closed set:
 
 ```ts
 type LocalNetworkInfoInput = {
-  readonly family: "all" | "IPv4" | "IPv6"; // 默认 all
-  readonly includeLoopback: boolean;        // 默认 false
+  readonly family: "all" | "IPv4" | "IPv6"; // default: all
+  readonly includeLoopback: boolean;        // default: false
 };
 ```
 
-缺省值由 Host 应用并记录；未知字段、错误类型、超长 envelope 拒绝。候选 request 只携带
-operation ID、capability ID/version、typed input、owner 候选与用户 source quote；Host 从
-当前 accepted input/scope 校验并生成可信 sourceRefs、participant 和执行绑定。候选不能
-通过自报 workspace/run/attempt ID 取得授权。catalog 与编译输入版本进入不可变运行快照。
+Defaults are applied and documented by the Host; unknown fields, error types, overlong envelopes are rejected. Candidate request only carries
+operation ID, capability ID/version, typed input, owner candidate and user source quote; Host from
+Validates the current accepted input/scope and generates trusted sourceRefs, participants, and execution bindings. Candidate cannot
+Obtain authorization through self-reported workspace/run/attempt ID. The catalog and compiled input versions enter an immutable running snapshot.
 
-`host_capability` 为 operation/action/target 的显式闭集分支，contract gate 同步 contracts、core
-types、validators、approval classifier、evidence projector 和 exhaustive fixtures。
-不能用 `as`、未知字符串 fallback、`mcp_tool_call` 或假 `bash` 跳过契约迁移。
+`host_capability` is the explicit closed branch of operation/action/target, and the contract gate synchronizes contracts and core
+types, validators, approval classifiers, evidence projectors and exhaustive fixtures.
+Contract migration cannot be skipped with `as`, unknown string fallback, `mcp_tool_call`, or false `bash`.
 
-## 4. Host executor 与权限
+## 4. Host executor and permissions
 
-- daemon 使用 Node `os.networkInterfaces()`；模型及 renderer 不直接读取 OS。
-- 只返回接口名、地址族、IP、internal 标记与采集时间。稳定排序；最多 64 个接口、
-  256 条地址、32 KiB 规范化结果，超限明确 `truncated`；展示尾部仍受现有更小的 evidence
-  上限限制。接口名按数据转义，不拼成 shell/HTML。
-- 不启动 shell、不访问公网、不返回 MAC/环境变量/凭据。不宣称得到公网出口 IP。
-  用户要求公网 IP 时明确当前能力不覆盖，不能偷偷请求外部服务。
-- 空接口列表是带说明的成功空结果，不伪造 `127.0.0.1`；OS 异常为结构化失败。
-  IPv4/IPv6、loopback、虚拟网卡均按显式输入筛选，不猜“唯一主网卡”。
-- 能力需独立的 `host.local_network_info` 授权；拥有 workspace read、bash 或文件查看器
-  token 不自动获得此权限。缺授权时走既有 durable approval/blocked 流程，禁止后台
-  改频道或私聊权限。该调用不发生网络请求，但查询结果仍可能暴露内网信息。
-- normal/private/channel 复用同一 Host 实现与桥接。runner 无对应 bridge 时显式
-  `runner_unsupported`，不能通过换队友或 shell 隐式降级；私聊不引入其他 Agent。
-- Host 支持、runner bridge、workspace、surface、participant 策略取交集；执行前再验证
-  有效 attempt、lease、scope、审批决定。不得仅信任 selector 的已编译结果。
+- The daemon uses Node `os.networkInterfaces()`; the model and renderer do not read the OS directly.
+- Only the interface name, address family, IP, internal tag and collection time are returned. Stable sorting; up to 64 interfaces,
+  256 addresses, 32 KiB normalized results, clearly exceeding the limit `truncated`; the tail of the display is still affected by the existing smaller evidence
+  Upper limit. The interface name is data-escaped and not spelled shell/HTML.
+- Does not start the shell, does not access the public network, and does not return MAC/environment variables/credentials. Do not claim to obtain the public network exit IP.
+  When users request public IP addresses, they must be clear that the current capabilities are not covered and cannot secretly request external services.
+- The empty interface list is a successful empty result with description, without forging `127.0.0.1`; OS exceptions are structured failures.
+  IPv4/IPv6, loopback, and virtual network cards are all filtered by explicit input, and "only primary network card" is not guessed.
+- Capabilities require independent `host.local_network_info` authorization; have workspace read, bash or file viewer
+  token does not automatically obtain this permission. When authorization is lacking, follow the existing durable approval/blocked process and disable the background
+  Change channel or private chat permissions. This call does not make a network request, but the query results may still expose intranet information.
+- normal/private/channel reuses the same Host implementation and bridge. Explicit when runner has no corresponding bridge
+  `runner_unsupported`, cannot be downgraded implicitly by changing teammates or shell; private chat does not introduce other Agents.
+- Host supports intersection of runner bridge, workspace, surface, and participant strategies; verify before execution
+  Valid attempt, lease, scope, approval decision. Only the compiled result of a selector must not be trusted.
 
-## 5. 结构化失败与用户提示
+## 5. Structured failure and user prompts
 
-| 原因码 | 用户应看到什么 | 禁止行为 |
+| Reason code | What the user should see | Prohibited actions |
 | --- | --- | --- |
-| `unsupported_capability` | 当前不支持该类查询 | 猜文件名/伪造 shell |
-| `invalid_capability_input` | 哪个输入字段无效及可选值 | 变成 missing_target |
-| `missing_command` | 明确执行命令时缺完整命令 | 模型擅自拼接命令 |
-| `runner_unsupported` | 当前 runner 未接此能力 | 换 Agent、换 runner 偷跑 |
-| `blocked_by_policy` | 当前 scope/队友权限不允许 | 放宽策略重试 |
-| `approval_required` | 等待一次有范围的授权 | 当作已执行或永久失败 |
-| `host_capability_failed` | 本机采集失败及可行下一步 | 用 narrative 当结果 |
+| `unsupported_capability` | This type of query is currently not supported | Guess file name/fake shell |
+| `invalid_capability_input` | Which input field is invalid and optional | becomes missing_target |
+| `missing_command` | The complete command is missing when explicitly executing the command | The model splices the command without authorization |
+| `runner_unsupported` | The current runner has not received this ability | Change Agent, change runner to sneak away |
+| `blocked_by_policy` | Current scope/teammate permissions are not allowed | Relax the policy and try again |
+| `approval_required` | Wait for a scoped authorization | Treat as executed or fail permanently |
+| `host_capability_failed` | Local collection failure and feasible next step | Use narrative as the result |
 
-reason code 贯穿 binding/dispatch/evidence/terminal reason，但不强行添加同名 action
-status。沿用既有 waiting/denied/failed/cancelled 状态映射，并保留区别。缺 target 只用于
-确实需要文件/路径的操作。
+reason code runs through binding/dispatch/evidence/terminal reason, but does not force adding an action with the same name
+status. Inherit the existing waiting/denied/failed/cancelled status mapping and retain the differences. Missing target only for
+File/path manipulation is indeed required.
 
-## 6. Shell 安全迁移与删除门槛
+## 6. Shell safe migration and deletion threshold
 
-1. 将 quote-aware parser、`commandMatchesPolicy`、exact-command/executable policy 的
-   安全比较机械迁至独立 `shell-command-policy.ts`；先不放宽任何接受条件。
-2. binding、approval、workflow evidence 切到同一安全模块。保护已存在的危险结构、
-   引号/转义、平台大小写和失败封闭行为；声明“执行 ifconfig”也仍需 policy 允许。
-3. selector 使用具名能力/typed command 候选，删除自然语言发现分支和重复解析 helper。
-   模型输出缺来源绑定仍应拒绝，不因去掉关键词 matcher 就放宽 shell 授权。
-4. 生产代码对 `command-operation-match`/`materializeCommandIntent` import 为零，
-   selector、approval、binding、evidence、runner 回归通过后删除原文件；不留 re-export。
+1. Change quote-aware parser, `commandMatchesPolicy`, exact-command/executable policy
+   Security comparison machinery moved to standalone `shell-command-policy.ts`; without relaxing any acceptance conditions yet.
+2. Binding, approval, and workflow evidence switch to the same security module. Protect existing hazardous structures,
+   Quotes/escaping, platform casing, and fail-closing behavior; stating "execute ifconfig" still requires policy permission.
+3. The selector uses named capabilities/typed command candidates, removing natural language discovery branches and duplicate parsing helpers.
+   Model output without source binding should still be rejected, and shell authorization should not be relaxed just because the keyword matcher is removed.
+4. The production code pair `command-operation-match`/`materializeCommandIntent` import is nil,
+   Selector, approval, binding, evidence, and runner delete the original files after passing the regression; no re-export is left.
 
-## 7. Evidence、UI 与恢复
+## 7. Evidence, UI and recovery
 
-真实 `host_capability` action 投影为现有 `dynamicToolCall`。保留稳定 actionId 与
-run/attempt/participant/workflowStep/sourceRefs，start/update/end 沿用 revision/fence。
-只有真实采集才能形成 result；不得把计划卡或 Agent ready 文本当完成证据。
+The true `host_capability` action is projected into the existing `dynamicToolCall`. Keep stable actionId with
+run/attempt/participant/workflowStep/sourceRefs, start/update/end follows revision/fence.
+Only real collection can form a result; the plan card or Agent ready text must not be used as evidence of completion.
 
-Host 负责把有界结构化结果转成可读工具详情。UI 沿用通用 icon、动词、状态、disclosure，
-不新增网络结果卡，不伪造命令或 `exit 0`。IP 只作为文本展示/复制，不自动链接。MVP 不把
-Host 查询混入 command/exploration batch；既有原子边界仍严格适用。
+The Host is responsible for converting bounded structured results into readable tool details. The UI follows the common icon, verb, status, and disclosure,
+No new network result cards, no forged commands or `exit 0`. The IP is only displayed/copied as text and not automatically linked. MVP doesn't
+Host queries are mixed into command/exploration batches; existing atomic boundaries still strictly apply.
 
-TerminalReport 只读取当前有效 attempt 的 required 原子 evidence。SSE 重连/daemon
-恢复读取已提交事实，不能重新查询 OS 来替代原时刻结果；未提交结果的中断 action 不算成功，
-显式重试使用新 attempt 和采集时间。重放/重复 end 不生成第二个 action/result。
-跨 surface/child/私聊使用相同渲染但严格不同 scope；可见性过滤在 projection/copy 之前完成。
+TerminalReport only reads the required atomic evidence of the current valid attempt. SSE reconnect/daemon
+Resume reading of submitted facts, and cannot re-query the OS to replace the original time results; interrupt actions with uncommitted results are not considered successful.
+Explicitly retry using new attempt and collection time. Replay/repeat end does not generate a second action/result.
+Use the same rendering but strictly different scopes across surface/child/private messages; visibility filtering is done before projection/copy.
 
-## 8. 纳入现有实施顺序
+## 8. Integrate into existing implementation sequence
 
-| 原阶段 | 本增量的工作 | 退出条件 |
+| Original stage | Work of this increment | Exit conditions |
 | --- | --- | --- |
-| contract gate | 五份权威接缝、具名能力/闭集契约、输入/权限/错误/lineage fixture | contract 红测锁定；不把未实现 fixture 当通过 |
-| evidence integration | 独立 shell 安全模块、Host catalog/compiler/executor 与 runner bridge | 保持原策略，真实 tool evidence，删除旧发现职责 |
-| canonical projection | source/owner/attempt 严格 join，Host action 到 dynamicToolCall | 不串 Agent、不新增事实/结果 owner |
-| shared rendering/surface migration | 三种会话与 child 复用 renderer/权限诊断 | 同 UI fingerprint，不新增私聊 Agent |
-| recovery and completion | 审批、重连/重启、retry、fan-in | 结果可恢复、待授权/缺 evidence 不成功 |
-| packaged acceptance | K-01–K-07 真实 macOS QA | 新包与源码一致；截图、语义、lineage、脱敏日志齐全 |
+| contract gate | Five authoritative seams, named capabilities/closed set contracts, input/permissions/errors/lineage fixtures | contract red test lock; do not pass unimplemented fixtures |
+| evidence integration | independent shell security module, Host catalog/compiler/executor and runner bridge | Maintain original strategy, real tool evidence, delete old discovery responsibilities |
+| canonical projection | source/owner/attempt Strict join, Host action to dynamicToolCall | Do not string Agent, do not add facts/results owner |
+| shared rendering/surface migration | Three sessions and child reuse renderer/permission diagnosis | Same as UI fingerprint, no new private chat agent |
+| recovery and completion | Approval, reconnection/restart, retry, fan-in | Result recoverable, pending authorization/lack of evidence Unsuccessful |
+| packaged acceptance | K-01–K-07 real macOS QA | The new package is consistent with the source code; screenshots, semantics, lineage, and desensitization logs are complete |
 
-先完成当前已安装包的复制/颜色验证，再实施能力切片；不以本增量抢掉已排定的
-channel narration footer、child 分段/ownership、prepared-request 和原始 G/packaged acceptance 全矩阵。
-当前分支仅本地开发，不提交、推送或合并。若闭集 contract 或权限承载需变更，必须先
-同步 contract gate fixtures，再接业务代码；不能凭新 renderer 已存在就宣布 Host 能力已接通。
+Complete the copy/color verification of currently installed packages first, and then implement capability slicing; do not snatch away scheduled packages at this increment
+channel narration footer, child segmentation/ownership, prepared-request and original G/packaged acceptance full matrix.
+The current branch is for local development only and does not commit, push or merge. If the closed contract or permission bearer needs to be changed, you must first
+Synchronize the contract gate fixtures, and then connect the business code; you cannot declare that the Host capability is connected just because the new renderer exists.
 
-未决产品方向：无。已确定纳入同一计划，独立能力授权，无旧 matcher fallback。
-待完成的实现核验：contract gate 需要证明各闭集承载类型与实际审批/runner bridge 可贯通；在对应
-测试与真实包证据到齐前，本能力维持 `not_run`，不得宣布修复。
+Pending product directions: None. Determined to be included in the same plan, independent capability authorization, no old matcher fallback.
+Implementation verification to be completed: contract gate needs to prove that each closed set bearer type can be connected with the actual approval/runner bridge; in the corresponding
+Until the test and real package evidence is available, this capability remains `not_run` and no repairs shall be announced.
 
-## 9. Host 能力缺失的失败投影（2026-09-09，已验证错误路径）
+## 9. Failed projection of missing Host capability (2026-09-09, wrong path verified)
 
-本增量只修复 `open_local_target` 能力未接通却被当成 ready/clarify 的错误路径，
-不表示打开能力或七项正向频道验收完成，也不替代第 3–7 节的完整 Host 能力设计。
+This increment only fixes the error path where the `open_local_target` capability is not connected but is regarded as ready/clarify.
+It does not represent completion of turn-on capabilities or seven forward channel acceptances, nor does it replace the full Host capability design of Sections 3–7.
 
-- binder 先完整核验 owner/source/path/依赖图。合法的打开请求返回具名
-  `operation_binding_host_capability_unavailable` 阻塞；不生成 bash 权限申请、
-  可执行计划、Proposal、Task、Run 或工具事实。来源/路径/图错误仍属于绑定失败。
-- selector 返回内部 `action: blocked`；SQLite 保留 committed assistant item 的
-  `deliveryStatus: blocked`，并保存 `action: reply, status: failed` 的 intent decision。
-  `reply` 在这里是失败说明，不是 accepted 普通回复或允许执行的替代计划。
-  现有 execute 契约要求完整计划与 participant manifest，不能伪造这些字段来保存失败。
-- committed blocker 以 source/thread 绑定的幂等 key 成为恢复锚点。decision 写入失败
-  不能进入模型失败的普通回复 fallback；重启读回 blocker 后补齐 failed decision，
-  不再次调用模型或启动操作。索引点查，不扫描长会话的全部消息。
-- 校验 blocker 的 channel/thread/turn/actor/domainRef/有效 item 身份；不完整 lineage
-  显式失败。相同 source 的重放复用一个结果；新 turn 不继承旧 blocker。
-- 现有 HTTP canonical `assistantItems`、SSE blocked 事件和源 LingTurn 共用该结果。
-  不增加新 UI 卡片、批次表、摘要或兼容响应字段。
+- The binder first completely verifies the owner/source/path/dependency graph. A legitimate open request returns a named
+  `operation_binding_host_capability_unavailable` blocks; does not generate bash permission application,
+  Executable plan, proposal, task, run or tool fact. Source/path/map errors are still binding failures.
+- selector returns internal `action: blocked`; SQLite retains committed assistant item's
+  `deliveryStatus: blocked`, and save the intent decision of `action: reply, status: failed`.
+  `reply` is a failure description here, not an accepted normal reply or an alternative plan that allows execution.
+  The existing execute contract requires a complete plan and participant manifest, and these fields cannot be faked to save failures.
+- The committed blocker uses the idempotent key bound to source/thread to become the recovery anchor. decision write failed
+  Cannot enter the normal response fallback for model failure; restart the readback blocker and then complete the failed decision.
+  Does not call the model or start the operation again. Index enumeration does not scan all messages in long sessions.
+- Verify blocker's channel/thread/turn/actor/domainRef/valid item identity; incomplete lineage
+  Explicit failure. Replays from the same source reuse a result; new turns do not inherit the old blocker.
+- This result is shared by existing HTTP canonical `assistantItems`, SSE blocked event, and source LingTurn.
+  No new UI cards, batch tables, summaries, or compatible response fields are added.
 
-验证：10/10 新增用例通过，包含真实默认 Pi + 本机静态 SSE provider、HTTP/SSE、
-SQLite 关闭重开、decision 写入故障、并发重复、后续 turn 隔离及不合法输入。
-Daemon 全量 1738/1745，7 fail、0 skip。原打开成功测试没有修改或豁免，仍失败。
-不是真实模型、daemon 进程重启或 packaged GUI 验收。详见
-本轮证据与剩余门槛 (`channel-host-open-blocker-handoff-20260909.md`)。
+Verification: 10/10 New use cases passed, including real default Pi + native static SSE provider, HTTP/SSE,
+SQLite is closed and reopened, decision writing failure, concurrent duplication, subsequent turn isolation and illegal input.
+The total number of Daemons is 1738/1745, 7 fail, 0 skip. The original open success test still failed without modification or exemption.
+Not a real model, daemon process restart or packaged GUI acceptance. See details
+Current round evidence and remaining threshold (`channel-host-open-blocker-handoff-20260909.md`).
 
-## 10. Host 工具桥接与独立审批基础（2026-09-09，正向执行仍未接通）
+## 10. Host tool bridging and independent approval basis (2026-09-09, forward execution has not been connected yet)
 
-本节实现第 3–7 节的 contract/Runner/approval/projection 接缝，不替代第 9 节的能力
-缺失处理。catalog 中存在 schema 不等于运行环境支持执行，不能据此解除 binder/readiness。
+This section implements the contract/Runner/approval/projection seams of Sections 3–7 and does not replace the capabilities of Section 9
+Missing handling. The existence of schema in the catalog does not mean that the running environment supports execution, and binder/readiness cannot be released based on this.
 
-- Contracts 固定 `host.open_local_target` / `host.local_network_info` 两个 ID，分别注册名
-  `host_open_local_target` / `host_local_network_info`，版本为 1。打开输入只有规范相对
-  `path`；网络输入只有 `family` / `includeLoopback`，Host 应用并记录默认值。
-  未知字段、命令、绝对路径/URL、模型提供的 owner/approval/executor 均拒绝。
-- `hostCapabilityTools` 是独立 Runner schema surface，不扩充内置 RunTool、不借 MCP。
-  准备阶段使用真实 SDK 注册 schema，不要求伪造 Run 或执行回调；执行时必须具备
-  Run/Attempt、通用 tool-before、独立审批和实际 Host callback。
-- 固定调用顺序：执行前准入 → durable approval → 再次准入 → Host callback → SDK
-  tool result。没有审批 ID、拒绝、审批已处理的替代结果、取消或过期 attempt 均不能
-  继续派发。Host callback 还必须独立验证当前能力/审批/lease/owner；bridge 不签发这些权限。
-- `host_` 为保留名称，MCP/内置工具不可冒用；在 SDK resource loader 前校验，不能依赖
-  SDK 把 extension-load 错误当普通诊断后继续。未知 Host 名称不会降级为 MCP。
-- Core/Contracts 新增显式 `host_capability` action 和 target；审批载荷保存 typed input、
-  capability/version/cwd。read/bash 的 allow 或工具调用方的 allow hint 均不能绕过独立
-  durable approval，deny 仍为 deny。复用原审批/恢复表，不增加新表。
-- `runnerExecutionInput` 保存非秘密 Host schema。读回验证完整闭集，恢复时与当前 schema
-  比较；撤销/替换拒绝，新加入的能力不能进入已经准备好的输入。回调及 grant 不持久化。
-- Host action 使用已有 `dynamicToolCall` 投影和工具结果详情，保留现有原子 lineage、
-  失败状态和 batching 边界；不产生 command/MCP 目标、不附加 `exit 0`。
-  非法工具参数可作为失败尝试展示，但不能令整个 action projector 崩溃或得到文件引用。
+- Contracts fixed `host.open_local_target` / `host.local_network_info` two IDs, respectively registered names
+  `host_open_local_target` / `host_local_network_info`, version 1. Open input only canonical relative
+  `path`; Network input is only `family` / `includeLoopback`, Host applies and records the default value.
+  Unknown fields, commands, absolute paths/URLs, and model-provided owner/approval/executors are rejected.
+- `hostCapabilityTools` is an independent Runner schema surface, which does not extend the built-in RunTool or borrow MCP.
+  The real SDK is used to register the schema during the preparation phase. It does not require forging Run or executing callbacks; it is required during execution.
+  Run/Attempt, common tool-before, independent approval and actual Host callback.
+- Fixed calling sequence: pre-execution admission → durable approval → re-admission → Host callback → SDK
+  tool result. No approval ID, rejection, approval processed alternative result, canceled or expired attempt are not allowed
+  Continue to distribute. Host callbacks must also independently verify current capabilities/approvals/lease/owner; the bridge does not issue these permissions.
+- `host_` is a reserved name, MCP/built-in tools cannot be used fraudulently; it must be verified before the SDK resource loader and cannot be relied upon.
+  The SDK treats extension-load errors as normal diagnostics and continues. Unknown host names are not downgraded to MCP.
+- Core/Contracts adds explicit `host_capability` action and target; the approval payload is saved as typed input,
+  capability/version/cwd. Neither the allow of read/bash nor the allow hint of the tool caller can bypass the independent
+  durable approval, deny remains deny. Reuse the original approval/restoration table and do not add new tables.
+- `runnerExecutionInput` holds the non-secret Host schema. Read back to verify the complete closed set, and restore it with the current schema
+  Compare; undo/replace rejected, newly added capabilities cannot enter prepared input. Callbacks and grants are not persistent.
+- Host action uses existing `dynamicToolCall` projection and tool result details, retaining existing atomic lineage,
+  Failure status and batching boundaries; no command/MCP target generated, no `exit 0` appended.
+  Illegal tool parameters can be displayed as failed attempts, but they cannot crash the entire action projector or get file references.
 
-当前未完成项：Host executor/支持能力发现、三 surface 当前权限交集、实际 dispatcher
-和续接接线、operation binding/effect/evidence 的 open 分支、真实文件查看器回执与
-HTTP/进程重启/packaged GUI 验收。当前 catalog 没有自动注入生产 Run，仍准确 blocked。
-本节落地时网络能力只有 schema；后续采集实现及集成测试见第 12 节，生产派发仍未接通。
-不得把 schema、审批通过或
-模型“已打开”文本当成执行成功。打开 HTML 成果也不能直接用任意系统关联程序、命令或
-URL 绕过现有内容预览安全边界。
+Current unfinished items: Host executor/support capability discovery, intersection of current permissions of three surfaces, actual dispatcher
+and continuation wiring, open branches of operation binding/effect/evidence, real file viewer receipts and
+HTTP/process restart/packaged GUI acceptance. The current catalog is not automatically injected into the production run and is still blocked accurately.
+When this section is implemented, the network capability is only schema; see Section 12 for subsequent collection implementation and integration testing, and production distribution has not yet been connected.
+Do not use schema, approval or
+The model "Opened" text is considered successful execution. You cannot open HTML results directly using any system-associated program, command or
+URL bypasses existing content preview security boundaries.
 
-验证证据与下一步见
-Host 能力桥接交接 (`host-capability-bridge-handoff-20260909.md`)。
+Verification evidence and see you next step
+Host capability bridge handoff (`host-capability-bridge-handoff-20260909.md`).
 
-## 11. Host 原始调用校验与审批写入边界（2026-09-09）
+## 11. Host original call verification and approval writing boundary (2026-09-09)
 
-本节落实既定的 source/owner/attempt 和独立审批要求，不表示支持能力发现、实际执行器
-或七项频道正向验收已完成。
+This section implements the established source/owner/attempt and independent approval requirements and does not imply support for capability discovery, actual executors
+Or the positive acceptance of seven channels has been completed.
 
-- `host-capability-authority.ts` 在创建 handler 时捕获原 Run 输入与 dispatch fence，不从
-  最新 active Attempt 推导身份。以同一个 SQLite 只读快照核对当前 owner、task/cwd、
-  channel/thread/teammate/workflow 归属，以及实际 SDK 准备输入中的 Host schema。
-- 审批前、审批等待结束后、审批状态回调结束后均重验。审批与 checkpoint 的 run/task、
-  channel、toolCallId、typed payload 必须一致；resume basis 的原 Attempt、workflow
-  step、动作指纹也必须一致。缺准备输入、被替换的 Attempt、不同文件路径或借用审批拒绝。
-- 审批维持单一 owner：Run 审批使用 runId/taskId；workflowStepId 保存在其不可修改的
-  resume basis 中，不同时把 Run 审批转换为 workflow-owned 审批。
-- Core `createExecutionApprovalRequest` 在实际 INSERT 内使用 execution-owner SQL 条件，
-  并核对 task/channel；审批与 checkpoint 在一个 savepoint 中成功或回滚。只读预检查
-  不能替代写入边界。Host 审批状态变化使用已有 `transitionRunExecutionStatus`。
-- 审批结果仍不是执行证据。Host 不走 file/Bash 的 handled effect；实际 executor 仍须
-  重验当前能力/权限交集、文件对象身份与取消，再产生真实回执。这里仅匹配已批路径和
-  typed input，尚未实现文件 inode/内容的执行前验证，也没有打开窗口或读取网卡。
-- 本 checker 只认可原始调用的 Attempt。恢复到新 Attempt 必须走独立、已验证的 durable
-  handoff/resume 链路；不能拿新 Attempt 替换旧 fence 来通过本检查。
+- `host-capability-authority.ts` captures the original Run input and dispatch fence when creating the handler, not from
+  Latest active Attempt derived identity. Use the same SQLite read-only snapshot to check the current owner, task/cwd,
+  channel/thread/teammate/workflow ownership, and the Host schema in the actual SDK preparation input.
+- Re-inspection is performed before approval, after the approval wait is completed, and after the approval status callback is completed. Approval and checkpoint run/task,
+  The channel, toolCallId, and typed payload must be consistent; the original Attempt and workflow of the resume basis
+  The step and action fingerprints must also be consistent. Missing preparation input, replaced Attempt, different file path, or borrow approval rejection.
+- Approval maintains a single owner: Run approval uses runId/taskId; workflowStepId is stored in its unmodifiable
+  In resume basis, Run approval is not converted to workflow-owned approval at the same time.
+- Core `createExecutionApprovalRequest` uses execution-owner SQL conditions within the actual INSERT,
+  And check the task/channel; approval and checkpoint are successful or rolled back in a savepoint. read-only precheck
+  Cannot replace write boundaries. Host approval status changes use existing `transitionRunExecutionStatus`.
+- The approval result is still not evidence of implementation. Host does not take away the handled effect of file/Bash; the actual executor still has to
+  Recheck the current ability/permission intersection, file object identity and cancellation, and then generate a real receipt. This only matches batched paths and
+  typed input, pre-execution verification of file inode/contents has not been implemented, nor has windows been opened or network cards read.
+- This checker only recognizes the original called Attempt. Restoring to the new Attempt must be done through an independent, proven durable
+  handoff/resume link; you cannot replace the old fence with a new Attempt to pass this check.
 
-同时，全量回归发现默认队友 Memory scope 初始化的并发读写问题。该方法改为在读取
-成员关系和已有 scope 前取得 `BEGIN IMMEDIATE`，防止 WAL 读快照升级写事务失败，以及
-用已失效成员快照生成范围；不扩大 Memory 可见范围、不更换存储，也不靠重试掩盖错误。
+At the same time, full regression found a concurrent read and write problem with the default teammate Memory scope initialization. This method instead reads
+Obtain `BEGIN IMMEDIATE` before membership and existing scope to prevent WAL read snapshot upgrade write transaction from failing, and
+Generate the range using snapshots of expired members; do not expand the visible range of Memory, do not replace storage, and do not rely on retries to cover up errors.
 
-精确回归与最终全量记录见
-Host 审批身份及初始化竞争交接 (`host-capability-authority-handoff-20260909.md`)。
+For exact regression and final full record, see
+Host approval identity and initialization competition handover (`host-capability-authority-handoff-20260909.md`).
 
-## 12. 本机采集、SDK 证据集成及 Host 回调生命周期（2026-09-09）
+## 12. Local collection, SDK evidence integration and Host callback life cycle (2026-09-09)
 
-状态：下列内部链路已验证，生产能力发现/权限交集/dispatcher 与原七项频道验收未完成。
-测试工具接线不是生产支持声明，不因此解除 command/open 的 runtime interlock。
+Status: The following internal links have been verified, and the acceptance of production capacity discovery/authority intersection/dispatcher and the original seven channels has not been completed.
+Test harness wiring is not a production support statement and does not therefore release command/open's runtime interlock.
 
-- `host-capability-results.ts` 定义网络结果类型及 64 接口、256 地址、32 KiB 上限。
-  `host-local-network-info.ts` 使用 `os.networkInterfaces()`，在采集前校验输入，按
-  family/loopback 筛选并稳定排序，只保留接口名、地址族、IP、internal 和采集时间。
-  OS 异常返回结构化失败；取消保留 AbortError。空结果和超限均显式，不伪造公网地址。
-- `host-local-network-result.ts` 将结果转为可读工具文本和有界结构化 details。文本
-  限制为 8 KiB/40 行，名称作为数据转义，不含 MAC、环境变量或原始 OS 异常。
-  沿用现有工具详情展示，不新增卡片、不伪造 bash/MCP/exit code。
-- 新集成用例实际运行 Pi SDK，经已有 Host authority、durable approval、采集器与
-  `appendExecutionEvent` 到 SQLite action/evidence。使用 loopback 静态 SSE 服务和
-  虚构地址，不是真实模型、不发送本机真实地址。审批与工具结果合为一个 action；
-  SQLite 关闭重开后保留同一采集时间和结果，不重新采集来替代历史。
-- 拒绝、OS 错误、借用审批、批准前后替换 Attempt、审批中取消均不产生成功证据。
-  已终止 Run/旧 Attempt 的写入仍由 SQLite 拒绝，不使用无 fence 的 appendEvent 兜底。
-  测试接线捕获 stale_run_execution 的方式遵循生产事件入口，不把此拒绝冒充 provider
-  故障，也不把叙述文本当作成功事实。
-- 发现并修复 `createPiTaskBoundary` 遗漏新增 `onHostCapabilityCall` 的生命周期检查。
-  复用 MCP/媒体等回调的同一 guard，暂停、取消或失败后，先前捕获的 Host 回调也不得
-  到达 executor。保留 Host 扩展内部重验和 executor 独立 authority，互不替代。
+- `host-capability-results.ts` Defines the network result type and 64 interfaces, 256 addresses, 32 KiB limit.
+  `host-local-network-info.ts` Use `os.networkInterfaces()` to verify input before collecting, press
+  family/loopback filters and stably sorts, retaining only the interface name, address family, IP, internal and collection time.
+  OS exception return structured failure; unpreserved AbortError. Empty results and exceeded limits are both explicit, and public network addresses are not forged.
+- `host-local-network-result.ts` Converts the result into readable tool text and bounded structured details. text
+  Limited to 8 KiB/40 lines, with names escaped as data and no MAC, environment variables, or raw OS exceptions.
+  Continue to use the existing tool details display, without adding new cards or forging bash/MCP/exit codes.
+- The new integration use case actually runs the Pi SDK, which already has Host authority, durable approval, collector and
+  `appendExecutionEvent` to SQLite action/evidence. Use loopback static SSE service and
+  Fictitious address, not a real model, does not send the real address of the machine. Approval and tool results are combined into one action;
+  SQLite retains the same collection time and results after closing and reopening, and does not re-collect to replace the history.
+- Rejection, OS error, borrowing approval, replacing Attempt before and after approval, and cancellation during approval do not generate success evidence.
+  Writes to terminated Runs/old Attempts are still rejected by SQLite without using the fenceless appendEvent fallback.
+  The way the test wiring captures stale_run_execution follows the production event entry and does not pass this rejection off as a provider
+  Failures, nor treating narrative texts as successful facts.
+- Discovered and fixed `createPiTaskBoundary` missing lifecycle check for new `onHostCapabilityCall`.
+  The same guard that reuses MCP/media etc. callbacks, after pausing, canceling or failing, the previously captured Host callbacks must not
+  Reach executor. The internal revalidation of the Host extension and the independent authority of the executor are retained and do not replace each other.
 
-验证：采集/结果 11 项、SDK/SQLite 集成 7 项、Host 回调边界 5 项。回调边界反例在
-修复前 1 pass/4 fail，修复后 5/5。原七项频道用例独立保留，不计入这些新测试。
-全量另暴露排他创建测试将失败固定为 Promise reject 的时序假设；已补真实 OS open
-屏障，严格验证唯一成功、明确失败码和赢家字节不被覆盖，生产创建逻辑未修改。
-本阶段没有真实 daemon 进程重启、完整 surface projection、真实模型或 packaged GUI
-验证；没有更新 QA App 或生成新截图。完整回归结果见
-本轮交接 (`host-capability-sdk-evidence-handoff-20260909.md`)。
+Verification: 11 items for collection/results, 7 items for SDK/SQLite integration, and 5 items for Host callback boundary. The callback boundary counterexample is
+1 pass/4 fail before repair, 5/5 after repair. The original seven channel use cases are retained independently and are not counted in these new tests.
+Expose the full amount of the exclusive creation test and fix the failure to the timing assumption of Promise reject; the real OS open has been supplemented
+Barrier, strict verification of unique success, clear failure code and winner byte are not overwritten, and the production creation logic is not modified.
+There is no real daemon process restart, full surface projection, real model or packaged GUI at this stage
+Verification; no QA App updated or new screenshots generated. For complete regression results, see
+This round of handover (`host-capability-sdk-evidence-handoff-20260909.md`).
 
-## 13. 原七项之二：Host 打开回执与完成校验（2026-09-09）
+## 13. Original item 2: Host opening receipt and completion verification (2026-09-09)
 
-后续产品决策已确认：HTML 默认隔离可交互预览，源码查看与经授权的系统浏览器打开分开。
-本节保留证据切片的历史范围，实施以[七项闭环计划](channel-seven-execution-closure-plan.md)为准，
-不再等待用户重复选择取消或 HTML 策略。
+Subsequent product decisions have been confirmed: HTML is isolated by default for interactive preview, and source code viewing is separated from authorized system browser opening.
+This section retains the historical scope of evidence slicing, and the implementation is subject to [Seven Closed-Loop Plans](channel-seven-execution-closure-plan.md),
+No more waiting for users to repeatedly select Cancel or HTML policies.
 
-实施范围是原第 2 项必须经过的证据层，不表示打开器、策略选择或七项正向用例完成。
-现有完成检查将 open_local_target 归为 Bash 并依赖 exitCode，必须迁到独立 Host action。
+The implementation scope is the layer of evidence that the original item 2 must pass through and does not represent the opener, strategy selection, or completion of the seven forward use cases.
+The existing completion check that classifies open_local_target as Bash and relies on exitCode must be moved to a standalone Host action.
 
-- 新的闭集 HostOpenLocalTargetReceiptV1 只表达打开器已接受实际 launch：
-  capability/version、path、runId、attemptId、toolCallId、approvalId、receiptId、launchedAt。
-  固定 visibility=unverified，不能把 launch 成功说成窗口已展示；队列接收、模型叙述、
-  Bash exit 0、无回执的 tool_end 均不能满足 required open。
-- 回执由未来的 Host executor 在真实调用后生成，不进入模型输入 schema。read model
-  只读原 tool_start/tool_end 与 SQLite，严格匹配同一调用的 path、Run/Attempt 和
-  独立审批及其不可变 checkpoint。审批与 checkpoint 使用同一 readSnapshot 校验。
-  不解析 outputText、显示标签或错误中的 JSON 来制造回执。
-- 保留首次 accepted end；重复/晚到 end 不覆盖结果。ExecutionAction 增加派生字段
-  hostOpenReceipt，不新增 SQLite 表或 conversation_items 摘要。沿用原 actionId、
-  revision、sourceRefs 和共享 dynamicToolCall 渲染，不制造命令证据或 exit 0。
-- workflow/fan-in 只接受当前有效 Attempt 的 Host launch evidence。旧 Attempt 的原
-  回执在历史仍可检查，但不能借给新的执行。无证据为 blocked，不自动当完成。
-- 本节只覆盖原始调用的 approved checkpoint；跨 Attempt 审批恢复须另经已有恢复
-  协议核验，不能重绑 receipt 的身份来通行。读取回执不重新打开文件。
+- The new closed set HostOpenLocalTargetReceiptV1 only expresses that the opener has accepted the actual launch:
+  capability/version, path, runId, attemptId, toolCallId, approvalId, receiptId, launchedAt.
+  Fixed visibility=unverified, successful launch cannot be said to be that the window has been displayed; queue reception, model description,
+  Bash exit 0 and tool_end without receipt cannot meet the required open.
+- The receipt is generated by the future Host executor after the actual call and does not enter the model input schema. read model
+  Read only the original tool_start/tool_end and SQLite, strictly match the path, Run/Attempt and
+  Independent approval and its immutable checkpoint. Approval and checkpoint use the same readSnapshot verification.
+  Does not parse JSON in outputText, display tags, or errors to create a receipt.
+- The first accepted end is retained; repeated/late ends do not overwrite the results. ExecutionAction adds derived fields
+  hostOpenReceipt, does not add a new SQLite table or conversation_items summary. Use the original actionId,
+  revision, sourceRefs and shared dynamicToolCall render without making command evidence or exit 0.
+- workflow/fan-in only accepts Host launch evidence with currently valid Attempt. Original of old Attempt
+  Receipts can still be checked in history, but cannot be loaned to new executions. If there is no evidence, it is blocked and it will not be completed automatically.
+- This section only covers the approved checkpoint of the original call; cross-Attempt approval recovery requires additional recovery.
+  For protocol verification, the identity of the receipt cannot be re-binded for access. Read receipts do not reopen the file.
 
-不在本切片选择 HTML 隔离预览或系统浏览器，不开放 Host 工具发现/dispatcher，
-不解除 binder/readiness，也不改变 macOS 沙盒及后代停止承诺。验证采用临时 SQLite
-与明确标注的回执夹具；真实打开器、真实模型和 packaged GUI 验收仍是独立必需项。
+Do not select HTML isolation preview or system browser for this slice, and do not enable Host tool discovery/dispatcher.
+Does not unbind/readiness, nor change macOS sandbox and descendant stop commitments. Verify using temporary SQLite
+With clearly labeled receipt fixtures; real openers, real models, and packaged GUI acceptance are still independent requirements.
 
-本节验证：25 项回执/归属、4 项实际 SDK/静态 provider 集成全部通过。
-新增回执校验与外层完成校验的组合同时暴露并修复了只读快照嵌套 BEGIN：
-内层复用同一模块持有的快照，不提交外层事务，仍拒绝接管外部写事务。
-Core 903/903、Runner 169/169、Contracts 83/83、Web 类型检查与 build:ci 通过；
-Daemon 最终 1832/1839，原七项仍失败、0 skip，失败集合无新增/移除。
-详见本轮证据与剩余实现 (`host-open-evidence-handoff-20260909.md`)。
+This section verifies: 25 items of receipt/attribution and 4 items of actual SDK/static provider integration are all passed.
+The new combination of receipt verification and outer completion verification also exposes and fixes the read-only snapshot nested BEGIN:
+The inner layer reuses the snapshot held by the same module, does not commit the outer layer transaction, and still refuses to take over the external write transaction.
+Core 903/903, Runner 169/169, Contracts 83/83, Web type checking and build:ci passed;
+Daemon finally reached 1832/1839, the original seven items still failed, 0 skip, and no addition/removal to the failure set.
+See Current Round Evidence and Residual Implementation (`host-open-evidence-handoff-20260909.md`) for details.

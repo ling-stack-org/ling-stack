@@ -20,7 +20,7 @@ command -> result
 
 Record the mode (`docs`, `affected`, or `full`), its reason, and the required jobs
 and platforms or a link to the scope report. Note whether the scope fits or needs
-a fix or follow-up. See the [PR CI review procedure](../docs/maintenance/ci.md#pr-ci-范围检查).
+a fix or follow-up. See the [PR CI review procedure](../docs/maintenance/ci.md#pr-ci-scope-review).
 
 ## Product And Visual Evidence
 

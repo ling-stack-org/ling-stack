@@ -160,7 +160,7 @@ Fresh validation on this integrated dependency graph is now terminal:
 
 - Frozen-lockfile install: exit 0; no lockfile rewrite or extra lifecycle
   script permission. The existing pnpm policy still blocks the GenAI script.
-- All **18 available** workspace `build:ci` scripts and all **18**
+- All **18 available** workspace `build:ci` scripts and all**18**
   `typecheck:ci` scripts: exit 0. Mobile's script intentionally emits no
   standalone artifact; this is not Desktop package or signing acceptance.
 - Core complete suite: **2413/2413** (`recovery-main833-core-full-20261008.tap`).

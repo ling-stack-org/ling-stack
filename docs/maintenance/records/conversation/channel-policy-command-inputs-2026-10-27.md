@@ -20,7 +20,7 @@ for explicit single-file/ask-first restrictions. This is not a claim that regexe
 prove arbitrary natural-language intent. Ambiguity is clarified, not expanded.
 
 An explicit prohibition on asking for broader scope is not an ask-first
-request. In particular, “执行前…不要询问扩大授权” must keep an accompanying
+request. In particular, "Do not ask for extended authorization before executing..." must keep an accompanying
 single-file limit instead of creating a project-root question. The Host guard
 masks explicitly negated question verbs only for its positive ask-first check;
 the original source still supplies all file restrictions and provenance.

@@ -1,55 +1,55 @@
 # A28 — Teammate direct logical pause and terminal reconciliation
 
-日期：2026-10-16。状态：细设计冻结，产品实现和新增行为验证尚未完成。
+Date: 2026-10-16. Status: Detailed design is frozen, product implementation and new behavior verification have not yet been completed.
 
-## 1. 问题、实测证据与范围
+## 1. Problem, measured evidence and scope
 
-一次 Runner 调用结束，不等于一个逻辑私聊回复结束。真实 Host 已提交审批暂停或问答
-yield 时，原回复仍属于原 teammate、私聊 Thread 和 canonical Turn，不应被改成失败，
-更不能因模型有叙述就被当成成功。恢复执行真正终结后，必须回到同一消息完成收口。
+The end of a Runner call does not mean the end of a logical private chat reply. The real host has been submitted for approval, suspension or Q&A
+When yielding, the original reply still belongs to the original teammate, private chat thread and canonical turn, and should not be changed to failure.
+Nor can it be regarded as a success just because the model has a narrative. After the resume execution is actually terminated, it must return to the same message to complete the closure.
 
-Root 已运行 `packages/daemon/test/teammate-direct-logical-pause.test.mjs`，更正 fixture
-前提后的日志是 `output/e6-20260928/a27-20261016/a28-corrected-first-logical-pause.log`：
+Root is running `packages/daemon/test/teammate-direct-logical-pause.test.mjs`, correct fixture
+The log after the premise is `output/e6-20260928/a27-20261016/a28-corrected-first-logical-pause.log`：
 
-- 六例中四项普通成功、失败、空结果、用户取消通过；两项 shutdown 业务断言失败。
-- 两项均到达真实审批 checkpoint：revision 从 1 到 2，原 Attempt 为
-  `lost/runtime_suspend`，Run / WorkUnit 仍为 `waiting_for_approval`。
-- 但 SQLite 私聊消息被写为 `failed`，错误为 `Private execution failed.`。
-- 测试有独立 home / workspace、真实 index stop、HTTP/SSE、SQLite reopen；
-  不是用错误字符串或手写状态伪造暂停。本设计作者没有重新运行这些测试。
+- Among the six cases, four were ordinary success, failure, empty result, and user cancellation; two shutdown business assertions failed.
+- Both items have reached the real approval checkpoint: revision from 1 to 2, and the original Attempt is
+  `lost/runtime_suspend`, Run/WorkUnit is still `waiting_for_approval`。
+- But the SQLite private message is written as `failed`, the error is `Private execution failed.`。
+- The tests include independent home/workspace, real index stop, HTTP/SSE, and SQLite reopen;
+  Not faking a pause with an error string or handwritten status. The authors of this design did not rerun these tests.
 
-首跑的 fixture 失败不是上述业务 RED：`read_only` 会话策略把 workspace `read:ask`
-归一为 allow。现有 fixture 已仅将 Agent profile 改为
-`{mode:"standard",requiredForTools:["read"]}`，六例和原断言不变。
+The failure of the first run fixture is not the above business RED:`read_only` session policy put workspace `read:ask`
+Normalized to allow. Existing fixture has only Agent profile changed to
+`{mode:"standard",requiredForTools:["read"]}`, the six examples and the original assertion remain unchanged.
 
-本 slice 不新增表、不迁移真实历史、不修改权限政策、不启用未完成的公共问答续跑，
-不重写三种会话 UI、不改多 Agent fan-in，不把主 CI 作为门槛。主 CI 继续停用。
+This slice does not add new tables, migrate real history, modify permission policies, or enable unfinished public Q&A continuation.
+Do not rewrite the three session UIs, do not change multiple Agent fan-in, and do not use the main CI as a threshold. The primary CI continues to be deactivated.
 
-## 2. 已核对的现有链路
+## 2. Checked existing links
 
-- `features/teammates/direct-replies.ts`：`await startRun` 返回后无条件调用
-  `finishProjectedRun`；除了 succeeded / cancelled，存在 Run 就写 failed；
-  其调用者除 ready 外全部调用 `onBlocked`。只改一个状态分支仍会误发终结 SSE。
-- `direct-execution-projection.ts`：实时叙述落私聊消息，但 runtime update 目前
-  只有消息 ID，不能单凭它抵御暂停后旧 Attempt 的晚回调。
-- `direct-message-narration.ts`：GET 能从持久 RunEvents 补叙述与 segments，
-  不负责生命周期。因此只修 live Promise，刷新/恢复仍可能不同步。
-- `direct-run-owner.ts`：已有只读 owner 校验；Run 没有 turnId，必须读取
-  `getLingTurnForRun` 和 Turn–Run link，不能从不存在的字段或线程最新指针推测。
-- Core `approval-resume-store.ts`：`commitApprovalResumeSuspension` 在真实事务中
-  原子提交 checkpoint revision、Attempt lost、资源释放及 runtime audit，保留逻辑状态。
-- Core `user-input-wait-store.ts`：`commitUserInputYield` 原子提交 checkpoint、
-  Run / Attempt yielded、WorkUnit waiting、清 activeAttemptId、释放原 fence 资源。
-- `server/router.ts` 的 `maybeContinueRunInterventions` 与 `index.ts` 的
-  `afterChannelRunTerminal` 已接普通执行/审批恢复/daemon recovery 的终结回调，
-  但尚未收口私聊消息。函数名带 Channel 不代表只处理频道。
+- `features/teammates/direct-replies.ts`：`await startRun` Called unconditionally after returning
+  `finishProjectedRun`;Except succeeded/cancelled, if Run exists, write failed;
+  Its callers call all except ready `onBlocked`. Changing only one state branch will still cause the SSE to be terminated by mistake.
+- `direct-execution-projection.ts`: Real-time narration of private chat messages, but runtime update is currently
+  There is only the message ID, which alone cannot protect against late callbacks of the old Attempt after a pause.
+- `direct-message-narration.ts`:GET can supplement narratives and segments from persistent RunEvents,
+  Not responsible for life cycle. So only live Promise is fixed, refresh/restore may still be out of sync.
+- `direct-run-owner.ts`: There is a read-only owner check; Run has no turnId and must be read.
+  `getLingTurnForRun` and Turn–Run link, which cannot be inferred from an existing field or thread latest pointer.
+- Core `approval-resume-store.ts`：`commitApprovalResumeSuspension` in real affairs
+  Atomic commit checkpoint revision, Attempt lost, resource release and runtime audit, retaining logical state.
+- Core `user-input-wait-store.ts`：`commitUserInputYield` Atomic commit checkpoint,
+  Run / Attempt yielded, WorkUnit waiting, clear activeAttemptId, and release the original fence resources.
+- `server/router.ts` of `maybeContinueRunInterventions` and `index.ts` of
+  `afterChannelRunTerminal` The termination callback of normal execution/approval recovery/daemon recovery has been received.
+  But the private message has not been closed yet. The function name with Channel does not mean that it only handles channels.
 
-## 3. 模块与数据流
+## 3. Modules and data flow
 
-复用现有 owner、叙述、checkpoint parser 与 Core 事务事实。新增一个聚焦的
-`features/teammates/direct-message-lifecycle.ts`，不向大型 router 塞入分类规则。
-它包含只读事实装载与纯生命周期分类；live、GET、terminal reconciler 共用该分类。
-持久化采用 Core 的短原子校验/条件更新，不把 Daemon UI 逻辑放进 SQLite mapper。
+Reuse existing owners, narratives, checkpoint parsers, and Core transaction facts. Add a new focused
+`features/teammates/direct-message-lifecycle.ts`, do not stuff classification rules into large routers.
+It contains read-only fact loading and pure lifecycle classification; live, GET, terminal reconciler share this classification.
+Persistence uses Core's short atomic verification/conditional update and does not put Daemon UI logic into SQLite mapper.
 
 ```text
 live startRun settlement -----+
@@ -68,243 +68,243 @@ GET: return read-only DTO <-------------+----------+
 live/terminal: guarded short commit --> invalidate private message view
 ```
 
-新增的类型/helper 名称是计划，不代表已存在 API。具体职责：
+The new type/helper name is a plan and does not represent an existing API. Specific responsibilities:
 
-- UI：继续使用现有私聊消息和共享会话组件，不根据文字判断完成。
-- Daemon lifecycle：分类、叙述及最终用户可见结果；不启动工具、不审批、不释放 lease。
-- Core persistence：在自身写事务内重验 observation、消息归属/link、状态和 proof revision；
-  校验失败返回 stale，不执行无条件覆盖。不得新增通用任意事务逃生口。
-- 路由/恢复 adapter：仅传入已提交的 Run identity，调用相同 reconciler、发布现有
-  私聊 invalidation；HTTP response 是否存在不能影响持久化。
-- 测试：保留现有六例，增加真实恢复和 proof 边界，不生产手写成功状态的假闭环。
+- UI: Continue to use the existing private message and shared conversation components, and do not judge completion based on text.
+- Daemon lifecycle: classification, description and results visible to end users; no tools are started, no approval is given, and no lease is released.
+- Core persistence: Recheck observation, message attribution/link, status and proof revision within its own writing transaction;
+  If the verification fails, stale is returned and unconditional overwriting is not performed. No new escape hatches for general arbitrary affairs shall be added.
+- Routing/recovery adapter: only pass in the submitted Run identity, call the same reconciler, publish the existing
+  Private chat invalidation; whether the HTTP response exists or not does not affect persistence.
+- Test: Keep the existing six cases, increase the real recovery and proof boundaries, and do not produce false closed loops in the handwritten success state.
 
-## 4. 单 snapshot 的事实与 owner 检查
+## 4. Single snapshot fact and owner check
 
-装载必须在一次同步 `store.readSnapshot` 内完成，不能 await；先重读 message，
-不能用分页前、旧 callback 或旧 DTO 中的 linkedRunId 代替当前事实。
+Loading must be synchronized at once `store.readSnapshot` Completed within, cannot await; reread the message first,
+You cannot replace the current fact with a linkedRunId from a pre-paged, old callback, or old DTO.
 
-1. message 为 `ai-teammate`，workspace、teammate、directThread、author 匹配请求 scope。
-2. directThread 确属此 teammate；canonical LingThread 的 kind 为 `teammate_direct`，
-   teammate/workspace 匹配且不存在 channel/workflow 归属。
-3. message.linkedRunId、Run ID、Run.teammateId / threadId 匹配；原 Run 的 canonical
-   Turn 及 Turn–Run link 存在且同 owner。不得用 `thread.activeRunId` 或最新 Turn 替代。
-4. 对本实现产生的 request snapshot，`linkedMessageId`、`sourceMessageId`、threadId、
-   turnId、teammateId 必须对应真实来源；复用现有 input snapshot / source anchor
-   校验。缺失或损坏时不补造 owner、不借另一个私聊消息的 source。
-5. Run.workUnitId、WorkUnit.linkedRunId、workspace/participant 及对应 Attempt 的
-   workUnitId/runtimeInstanceId/fencingToken 都必须一致。
-6. 只读取这个 owner/Turn/Run 的 proof 和叙述；其他 Agent、频道或 sibling Turn 的
-   waiting/terminal 记录不能满足条件。问答 requestId 由同 Turn canonical anchor 找到。
+1. message is `ai-teammate`, workspace, teammate, directThread, author match the request scope.
+2. directThread does belong to this teammate; the kind of canonical LingThread is `teammate_direct`，
+   teammate/workspace matches and does not exist for channel/workflow ownership.
+3. message.linkedRunId, Run ID, Run.teammateId / threadId matching; original Run canonical
+   Turn and Turn–Run links exist and have the same owner. Not allowed `thread.activeRunId` or the latest Turn alternative.
+4. For the request snapshot generated by this implementation,`linkedMessageId`、`sourceMessageId`、threadId、
+   turnId, teammateId must correspond to the real source; reuse existing input snapshot / source anchor
+   check. If it is missing or damaged, the owner will not be replaced and the source of the private message will not be borrowed from another one.
+5. Run.workUnitId, WorkUnit.linkedRunId, workspace/participant and corresponding Attempt
+   workUnitId/runtimeInstanceId/fencingToken must be consistent.
+6. Only read the proof and description of this owner/Turn/Run; those of other Agents, channels or sibling Turns
+   The waiting/terminal record cannot meet the condition. Q&A requestId was found by the same Turn canonical anchor.
 
-owner 不成立立即返回 indeterminate，不再扫描外部内容来“补齐”结果。
+If owner is not established, indeterminate is returned immediately, and external content is no longer scanned to "complete" the result.
 
-## 5. 分类与证据要求
+## 5. Classification and evidence requirements
 
-分类结果至少区分 `active`、`logical_wait`、`terminal`、`indeterminate`。
-`logical_wait` 带具体 proof kind/identity/revision；它不是任务成功，也不是授权凭证。
-`pending` 是现有消息存储状态，不等同于“已证明安全暂停”。
+The classification result distinguishes at least `active`、`logical_wait`、`terminal`、`indeterminate`。
+`logical_wait` Bring specific proof kind/identity/revision; it is not task success, nor authorization credentials.
+`pending` Is the existing message storage state and is not equivalent to "proven safe pause".
 
-### 5.1 正在运行、排队或正常持有审批
+### 5.1 Running, queued or normally holding approval
 
-Run / WorkUnit / current Attempt 的 owner 与有效执行 fence 一致时，消息保持 pending。
-活的审批等待仍须读取对应 approval、checkpoint、basis；不能因为 Run 字符串是
-waiting 就承认一个 orphan 或异主的审批。没有进程记录不等于可释放执行权。
+The message remains pending while the owner of the Run / WorkUnit / current Attempt is consistent with the valid execution fence.
+Live approval waiting must still read the corresponding approval, checkpoint, and basis; it cannot be because the Run string is
+Waiting recognizes the approval of an orphan or alien owner. No process record does not mean that execution rights can be released.
 
-### 5.2 审批暂停：approval_wait
+### 5.2 Suspension of approval: approval_wait
 
-在同 snapshot 核对真实 `commitApprovalResumeSuspension` 对应的组合：
+Verify the authenticity with the same snapshot `commitApprovalResumeSuspension` Corresponding combination:
 
-- Run、WorkUnit 均为 `waiting_for_approval`；checkpoint 为 pending 或 approved。
-- approval ID、Run ID、toolCallId、actionType、checkpoint 对应字段完全一致。
-  approval 状态与 checkpoint 相容，不把已拒绝/过期/取消审批当待恢复。
-- `resumeBasis` 通过现有 schema/fingerprint 校验；basis.workUnitId 与 Run 一致，
-  `priorAttemptId` 指向原暂停 Attempt，工具 side-effect fingerprint 与 approval 相符。
-- 暂停 Attempt 为 `lost`，有 endedAt，`errorCode === runtime_suspend`，其完整 fence
-  与关联 runtime suspension audit/checkpoint 一致；当前 activeAttemptId 不指向别人。
-- checkpoint revision 与上述已提交审计来源相容；不能只用 revision 大于某个常数
-  或只有 `errorMessage` 包含 suspend，就认作真实暂停。
+- Both Run and WorkUnit are `waiting_for_approval`;checkpoint is pending or approved.
+- The corresponding fields of approval ID, Run ID, toolCallId, actionType, and checkpoint are exactly the same.
+  The approval status is compatible with checkpoint and does not treat rejected/expired/cancelled approvals as pending recovery.
+- `resumeBasis` Pass the existing schema/fingerprint verification; basis.workUnitId is consistent with Run,
+  `priorAttemptId` Points to original pause Attempt, tool side-effect fingerprint matches approval.
+- Pause Attempt for `lost`, with endedAt,`errorCode === runtime_suspend`, its complete fence
+  Consistent with associated runtime suspension audit/checkpoint; current activeAttemptId does not point to someone else.
+- checkpoint revision is compatible with the submitted audit source above; cannot just use revision greater than some constant
+  or only `errorMessage` If suspend is included, it is regarded as a real suspension.
 
-分类为 `logical_wait/approval_wait`：保留正文、segments、原 message ID、linkedRunId
-和 Turn，message pending、无伪失败。`signal.aborted` 仅描述 transport/runtime 状态。
+classified as `logical_wait/approval_wait`: Keep text, segments, original message ID, linkedRunId
+and Turn, message pending, no false failure.`signal.aborted` Only transport/runtime status is described.
 
-### 5.3 审批恢复派发前暂停：resume_pre_dispatch
+### 5.3 Suspension before approval and resumption of distribution: resume_pre_dispatch
 
-这是另一合法形态，不能套用 waiting_for_approval：Run / WorkUnit 为 running，
-checkpoint 为 `resume_pending`，approval 为 approved。原审批 basis/side-effect
-lineage 仍须成立；暂停 Attempt 必须取 `checkpoint.runnerResumeHandle.attemptId`，
-而不是借 basis.priorAttemptId 或线程最新 Attempt。
+This is another legal form and cannot be applied to waiting_for_approval: Run/WorkUnit is running,
+checkpoint is `resume_pending`, approval means approved. Original approval basis/side-effect
+lineage must still be established; suspend Attempt must be `checkpoint.runnerResumeHandle.attemptId`，
+Instead of borrowing basis.priorAttemptId or thread latest Attempt.
 
-验证 handle kind/runner/run/Attempt 的闭合归属、当前 WorkUnit 指针、Attempt 的
-lost/runtime_suspend/endedAt、对应已提交 suspension audit 和 revision。
-成立则 pending，表示恢复尚未完成；不意味着命令已执行，也不得触发再次工具派发。
-handle 目前 mapper 只是 JSON cast，不能把存在 handle 当作通过 runtime validation。
+Verify the closure ownership of handle kind/runner/run/Attempt, the current WorkUnit pointer, and Attempt's
+lost/runtime_suspend/endedAt, corresponding to submitted suspension audit and revision.
+If it is true, pending means that the recovery has not been completed; it does not mean that the command has been executed, and it must not trigger tool distribution again.
+The current mapper of handle is just JSON cast, and the existence of handle cannot be regarded as passing runtime validation.
 
-### 5.4 已提交的必答问答 yield
+### 5.4 Submitted required questions and answers yield
 
-真实 `getUserInputRequest(threadId, requestId)` 与 `getUserInputWait` 读取结果共同构成
-输入证据；复用其 request/source/checkpoint hash、fingerprint、version、revision、
-水位和时间校验。还必须核对：
+reality `getUserInputRequest(threadId, requestId)` and `getUserInputWait` The reading results together form
+Enter evidence; reuse its request/source/checkpoint hash, fingerprint, version, revision,
+Water level and time verification. You must also check:
 
-- required request 为 pending 或 answered；wait 为与原 source 仍等待相容的 waiting
-  或 resuming，不把 blocked/cancelled/resumed 当“仍在等用户”。answered 不等于已续跑。
-- 原 Run / Attempt 都为 yielded；WorkUnit 为 waiting_for_input，activeAttemptId 已清；
-  unit/run 双向 link 和 source.fence 的完整四元组对应原关闭执行。
+- required request is pending or answered; wait is waiting that is compatible with the original source.
+  Or resuming, do not treat blocked/cancelled/resumed as "still waiting for the user". answered does not mean that the run has continued.
+- The original Run / Attempt are both yielded; WorkUnit is waiting_for_input, activeAttemptId cleared;
+  The complete four-tuple of unit/run bidirectional link and source.fence corresponds to the original closed execution.
 - source workspace、private participant、canonical thread/Turn/item、task binding、cwd
-  均匹配；run/attempt endedAt 与 checkpoint.quiescence.stoppedAt 一致。
-- canonical question anchor、requestVersion 和已提交 lastRunEventSeq 属同一原 source；
-  不把 successor 的事件水位或 fence 借给旧问答。wait 真正进入后继运行时按后继 lineage
-  分类，不要求已接管的新 Attempt 继续满足原 waiting source 形态。
+  All match; run/attempt endedAt is consistent with checkpoint.quiescence.stoppedAt.
+- canonical question anchor, requestVersion and submitted lastRunEventSeq belong to the same source;
+  Don't lend the successor's event level or fence to the old Q&A. When wait actually enters the subsequent run, press the subsequent lineage
+  Classification does not require the new Attempt that has been taken over to continue to meet the original waiting source form.
 
-不能用 `findRequiredUserInputForAttempt` 寻找 committed wait：该方法只找
-`wait_status IS NULL` 且要求 current owner，yield 后 activeAttemptId 已清。
-`getUserInputWait` 证明提交后的 checkpoint，不是允许 UI 再执行一次 commit。
+The ____ does not work `findRequiredUserInputForAttempt` Looking for committed wait: This method only looks for
+`wait_status IS NULL` And it requires the current owner, activeAttemptId to be cleared after yield.
+`getUserInputWait` Prove that the checkpoint after submission does not allow the UI to perform another commit.
 
-### 5.5 unknown / 损坏 proof / 未排空 writer
+### 5.5 unknown / corrupt proof / not drained writer
 
-typed yield、Runner Promise settled、内存 activeRuns 为空、HTTP 断开，都不是安全
-暂停证明。例如真实 required receipt 后有未配对 durable tool_start，Core 会拒绝
-quiescence commit；Run/WorkUnit 和原 fence 必须仍被保留。
+typed yield, Runner Promise settled, memory activeRuns is empty, HTTP disconnected, are not safe
+Suspension of proof. For example, there is an unpaired durable tool after the real required receipt._start, Core will refuse
+quiescence commit; Run/WorkUnit and original fence must still be retained.
 
-这种情况分类为 indeterminate，保留现有持久消息与 blocker，记录范围受限的诊断，
-不得伪装 `logical_wait`、ready 或完成。原消息为 pending 可继续保留 pending，
-但内部不能宣称“安全等待”，更不能在此释放 lease/Attempt、清 blocker、重启工具。
-损坏的历史 failed 消息也不能在无 proof 时自动重置成 pending。
-有效独立 terminal 事实可以收口已结束的后继执行；过期历史 checkpoint 不得反向
-覆盖它。若当前 terminal 本身归属/状态矛盾，则仍为 indeterminate。
+This case is classified as indeterminate, existing persistent messages and blockers are retained, and scoped diagnostics are logged.
+No disguise `logical_wait`, ready or completed. The original message is pending and can continue to be kept pending.
+However, "safe waiting" cannot be declared internally, let alone releasing lease/attempt, clearing blocker, or restarting tools here.
+Corrupted history failed messages cannot be automatically reset to pending without proof.
+Valid independent terminal facts can close subsequent executions that have ended; expired history checkpoints must not be reversed
+Cover it. If the ownership/status of the current terminal itself is inconsistent, it is still indeterminate.
 
-### 5.6 派发前真实取消的窄终结
+### 5.6 Narrow termination of true cancellation before dispatch
 
-取消入口可能已真实终结 `teammate_direct_reply` WorkUnit，但尚未创建 Run。
-这不是允许 pre_dispatch 写任意 cancelled：Core reader 必须验证原消息、native
-thread、canonical source/Turn/input snapshot 与 WorkUnit request 的完整归属；
-WorkUnit 必须 cancelled 且有 endedAt。有 Attempt 时还须为真实 cancelled 且完整
-fence 相符；没有 Attempt 时须无派发记录。仅此观察可用 reconcile 收口 cancelled。
-GET 和有界启动修补复用同一 Core 事实，不创建 Run、不重派工具、不改历史。
+Canceling the entrance may be the real end `teammate_direct_reply` WorkUnit, but Run has not been created yet.
+This is not allowed pre_dispatch writes any canceled: Core reader must verify the original message and native
+Complete ownership of thread, canonical source/Turn/input snapshot and WorkUnit request;
+WorkUnit must be canceled and have endedAt. When Attempt is present, it must also be true canceled and complete
+fence matches; without Attempt, there must be no distribution record. Only this observation is available with the reconcile closure canceled.
+GET and bounded start patching reuse the same Core fact, do not create Run, do not redeploy tools, do not change history.
 
-## 6. 写入、SSE 与旧 callback
+## 6. Writing, SSE and old callbacks
 
-`store.readSnapshot` 使用 query_only，是只读事务。不得在其中调用 runtime updater，
-也不能在 snapshot 返回后以原来的 `WHERE id = ?` 无条件写入。
-持久更新必须经 Core 短写事务：重验同一 observation 的 message identity/link、owner、
-Run/WorkUnit/Attempt 状态与 fence、相关 proof identity/revision，再条件更新。
-有变化则拒绝旧 patch并重新读取/分类；不得静默跨新 Attempt 重试旧正文。
-幂等命中同值不更改 updatedAt、不重复发布 invalidation。
+`store.readSnapshot` Use query_only, is a read-only transaction. The runtime updater must not be called within it,
+Nor can it be used as the original after the snapshot is returned. `WHERE id = ?` Write unconditionally.
+Persistent updates must go through Core short-write transactions: recheck the same observation’s message identity/link, owner,
+Run/WorkUnit/Attempt status is related to fence, proof identity/revision, and then conditional update.
+If there are changes, reject the old patch and re-read/classify it; you must not silently retry the old text across the new Attempt.
+Idempotent hits with the same value will not change updatedAt, and invalidation will not be issued repeatedly.
 
-live projection 在 writeReady 时捕获原 Run 与 Attempt 的完整 fence。每个叙述、错误、
-ready、delta、settlement callback 的写入均需重新核对 captured fence 和当前 message link：
+The live projection captures the full fence of the original Run and Attempt during writeReady. Every statement, error,
+Writing of ready, delta, and settlement callback requires rechecking captured fence and current message link:
 
-ready producer 必须携带它自己已捕获的完整 sourceFence；projection 缺少该payload，
-或它与同 snapshot 的当前 Attempt 不一致时直接 no-op，不能从“最新 Attempt”反推权限。
-排队仅传真实局部 Attempt 身份；duplicate caller 没有原 producer 权限，不伪造 fence。
+ready producer must carry its own fully captured sourceFence; projection is missing the payload,
+Or if it is inconsistent with the current Attempt of the same snapshot, it will be directly no-op, and the permissions cannot be reversed from the "latest Attempt".
+Queuing only transmits the real local Attempt identity; the duplicate caller does not have the original producer permissions and does not forge fences.
 
-- 原 Attempt 已 lost/yielded、已终结、或 successor 已取得执行权时，旧 callback no-op。
-- 原消息已取消/终结/被替换时，不能被晚 delta 改回 pending，也不能覆盖新正文。
-- 恢复后收口由 Host reconciler 根据当前持久事实完成，不借旧 Runner callback 的权限。
-- live Promise settlement/catch 还须匹配它原先捕获的完整 Attempt fence；当前已换
-  successor 或从未捕获 fence 时只读返回、不做 reconcile、不发终结帧。
-  Host terminal/recovery入口不借旧 fence。
-- catch 路径也须先分类/核 owner，不能将所有 abort 或异常无条件写 blocked。
-- transport close 后不再向 response 写任何事件，但持久分类/收口仍正常执行。
+- When the original Attempt has been lost/yielded, terminated, or the successor has obtained execution rights, the old callback no-op.
+- When the original message has been canceled/terminated/replaced, it cannot be changed back to pending by late delta, nor can it be overwritten with the new text.
+- Closing after recovery is done by the Host reconciler based on the current persistence facts, without borrowing the permissions of the old Runner callback.
+- The live Promise settlement/catch must also match the complete Attempt fence it originally captured; it is currently replaced
+  When the successor or fence has not been captured, it only returns read, does not reconcile, and does not send a final frame.
+  The Host terminal/recovery entrance does not use old fences.
+- The catch path must also classify/core the owner first, and all abort or exceptions cannot be unconditionally blocked.
+- After transport close, no events are written to response, but persistent classification/closing is still executed normally.
 
-`logical_wait` 与 `active` 的消息保持 pending，不调用 onDone 或 onBlocked；
-关闭/结束 HTTP 传输本身不发送 done/error/blocked 的业务终结帧。
-只有可信 terminal 分类才走最终 onDone 或原终结失败/取消语义；取消不是暂停。
-indeterminate 仅记录诊断，不因旧 `else -> onBlocked` 伪终结。
+`logical_wait` and `active` The message remains pending and onDone or onBlocked is not called;
+Closing/ending the HTTP transfer itself does not send the done/error/blocked business termination frame.
+Only trusted terminal categories have final onDone or raw finalization fail/cancel semantics; cancellation is not suspension.
+indeterminate only logs diagnostics, not old `else -> onBlocked` False end.
 
-## 7. 真正恢复后的 terminal reconciliation
+## 7. Terminal reconciliation after real recovery
 
-原 `createAiTeammateDirectReply` Promise 暂停后已返回，恢复成功不会再进入它。
-所以“暂停不误 failed”只是前半条链，不能到此验收。
+Original `createAiTeammateDirectReply` The Promise has been returned after being suspended, and will not be entered again if it is restored successfully.
+Therefore, "Pause failed" is only the first half of the chain and cannot be accepted here.
 
-1. 普通执行、审批恢复/拒绝、daemon recovery 的 afterRunTerminal 都调用同一
-   私聊 reconciler；复用 router/index 现有共享入口，非私聊 Run 立即 no-op。
-2. 以 terminalRun identity 定位其原 linkedMessageId，并重新装载完整 snapshot；
-   不用 teammate 最新消息，也不为恢复创建第二条私聊回复或新 Turn。
-3. 验真实 Run、WorkUnit 与最终 owning Attempt 的终结一致性；审批恢复还核当前
-   checkpoint/continuation 终结 lineage。不能因 endedAt 或有最终叙述就视为 succeeded。
-4. succeeded 使用同 owner durable narration：有正文或真实 generated media 才 ready；
-   空正文且无 media 保持现有本地化 empty-result failed 语义。真实 failed、cancelled
-   保留既有诊断和取消含义，不能为消掉红色错误而改成功。
-5. 在短原子校验/条件更新后发布已有私聊 view invalidation。重复 hook、重复审批、
-   重启扫描幂等，不重复正文、不重复消息、不重跑工具。
-6. 若 terminal 已提交而进程在私聊更新前崩溃，下一次恢复对候选 linked pending 消息
-   做有界幂等 reconciliation；GET 同时有只读事实投影兜底，不依赖旧 SSE/Promise存活。
-   不全库轮询、不启动新的执行，不擅自批量迁移旧失败历史。
-   首次 message link 尚未提交时，Core 需按原 linkedMessageId 定点核验唯一 canonical
-   WorkUnit/Run；不能仅因 message.linkedRunId 为空就将已派发操作当作 pre_dispatch。
+1. Normal execution, approval recovery/rejection, and daemon recovery’s afterRunTerminal all call the same
+   Private chat reconciler; reuse router/index existing shared entry, non-private chat Run immediate no-op.
+2. Locate its original linkedMessageId with terminalRun identity and reload the complete snapshot;
+   No teammate updates are used, and no second private chat reply or new turn is created for recovery.
+3. Verify the final consistency of the real Run, WorkUnit and the final owning Attempt; approve the recovery and check the current
+   checkpoint/continuation terminates lineage. It is not considered succeeded just because endedAt or has a final statement.
+4. succeeded uses the same owner durable narration: it is ready only if there is text or real generated media;
+   Empty body and no media maintains existing localized empty-result failed semantics. true failed, canceled
+   The existing diagnosis and cancellation meanings are retained, and success cannot be changed to eliminate red errors.
+5. Publish existing private chat view invalidation after short atomic check/condition update. Repeat hook, repeat approval,
+   Restart scanning is idempotent, without repeating text, messages, or re-running the tool.
+6. If the terminal has been submitted and the process crashes before the private chat is updated, the candidate linked pending messages will be restored next time
+   Do bounded idempotent reconciliation; GET also has a read-only fact projection, and does not rely on old SSE/Promise to survive.
+   Do not poll the entire database, do not start new executions, and do not batch migrate old failure histories without authorization.
+   When the message link is not submitted for the first time, Core needs to verify the unique canonical according to the original linkedMessageId.
+   WorkUnit/Run; dispatched operations cannot be treated as pre just because message.linkedRunId is empty_dispatch。
 
-GET 与 live 最终 DTO 使用同一 classifier / narration projection：同 owner、同正文、
-同状态，GET 不偷偷写数据库或启动恢复。持久状态最终一致由 Host reconciler负责。
+GET and live final DTO use the same classifier / narration projection: the same owner, the same body,
+In the same state, GET does not secretly write to the database or initiate recovery. The eventual consistency of persistent state is the responsibility of the Host reconciler.
 
-### 7.1 真实恢复验收暴露的既有接缝
+### 7.1 True recovery acceptance of exposed existing seams
 
-- Harness 审批恢复在 coordinator claim 成功时已拥有 target Attempt；Daemon 需在异步
-  Runner preflight 前绑定该数据库 Attempt 的完整 fence 与 continuation。否则停机抛错时
-  attempt 仍为空会落 generic WorkUnit failed，造成 Run running / WorkUnit failed 的分裂。
-  停机在真实 tool_start 之前可用现有 `resume_pre_dispatch` 原子提交；有当前或无法归属的
-  durable tool_start 则不得证明安全暂停、释放并重放。Core 在短事务内重核工具边界。
-  成功暂停返回原 Run id，而不是 undefined，避免 coordinator 将物理返回当派发失败。
-- HTTP 人工拒绝需和启动恢复一样接现有 `finalizeSuspendedApprovalDenial`。
-  live 原 Runner 仍自行观察 durable denied；仅真正 suspended owner 由严格终结器收口。
-- 私聊状态收口后的 invalidation 使用现有 `runs` 域：当前 UI 的 `teammates` 域仅刷新
-  队友列表，不刷新已选私聊。无需新增 Desktop 协议或另建 UI 数据流。
+- Harness approval recovery already has the target Attempt when the coordinator claim is successful; the Daemon needs to be asynchronously
+  Runner preflight binds the complete fence and continuation of the database Attempt. Otherwise, an error occurs when the machine shuts down.
+  If attempt is still empty, generic WorkUnit failed will occur, causing a split of Run running / WorkUnit failed.
+  Stop in real tool_available before start existing `resume_pre_dispatch` Atomic commits; there are current or unattributable
+  durable tool_start must not prove safe pause, release and replay. Core re-cores tool boundaries within short transactions.
+  A successful pause returns the original Run id instead of undefined to prevent the coordinator from returning the physical when dispatch fails.
+- HTTP manual rejection needs to be done in the same way as startup recovery. `finalizeSuspendedApprovalDenial`。
+  The original live Runner still observes durable denied by itself; only the real suspended owner is closed by the strict finalizer.
+- The invalidation after the private chat status is closed uses the existing `runs` Domain: of the current UI `teammates` Domain only refreshes
+  Teammate list, selected private messages will not be refreshed. There is no need to add a new Desktop protocol or create a new UI data flow.
 
-## 8. 实现顺序与验收矩阵
+## 8. Implementation sequence and acceptance matrix
 
-顺序：保留业务 RED -> lifecycle reader/classifier -> guarded write 与旧 callback准入 ->
-live / GET 接线 -> terminal/recovery reconciler -> 全文件及邻近回归 -> 独立审阅。
-不并入 A27 权限轴修改；不以此文档代替产品实现、测试通过或 packaged GUI验收。
+Sequence: retain business RED -> lifecycle reader/classifier -> guarded write and old callback access ->
+live/GET wiring -> terminal/recovery reconciler -> full file and adjacent regressions -> independent review.
+Not incorporated into A27 permission axis modifications; this document does not replace product implementation, test passing, or packaged GUI acceptance.
 
-| 路径 | 必须证明的行为 | 证据方法 |
+| path | behavior that must be proven | evidence method |
 |---|---|---|
-| 现有两项 approval shutdown | 同 message/Turn pending，checkpoint真实推进，无伪terminal SSE | 保留两项 RED，真实 index stop + SQLite reopen + GET |
-| 现有四项 terminal控制 | 成功/失败/空成功/用户取消不退化 | 原六例完整运行，不删断言 |
-| bash审批恢复终结 | 同消息从pending到ready或真实失败，工具exactly once，重复恢复幂等 | 真实请求->shutdown->重启->HTTP approve->Host工具->terminal事务 |
-| resume_pre_dispatch停止 | running形态下lost/runtime_suspend仍pending，不重复派发 | 真实coordinator/claim/suspend事务 barrier，不手写status |
-| committed required yield | 原owner/Turn pending、问答水位正确、刷新一致 | 内部opt-in真实receipt/PiRunnerYielded/Core commit |
-| 未配对durable tool evidence | 无wait proof，不冒成功/安全等待，不释放原fence | 复用user-input-pause-production的真实quiescence拒绝路径 |
-| 损坏/异主/过期proof | 不借其他Agent/Turn/Attempt，不伪ready或修历史 | 有限定向负例，真实Store边界校验 |
-| 晚callback与接管竞争 | 旧delta/error/settlement不能覆写successor或取消状态 | 原captured fence，真实接管/终结后再投递旧callback |
-| terminal落库后崩溃 | 重启或只读GET能找回正确状态，持久收口幂等 | 真实terminal先提交、reopen、不依赖原Promise |
+| There are two approval shutdowns | Same as message/Turn pending, checkpoint is truly advanced, no pseudo-terminal SSE | Keep two items RED, real index stop + SQLite reopen + GET |
+| There are currently four terminal controls | Success/failure/null success/user cancellation does not degrade | Run the original six examples completely without deleting assertions. |
+| bash approval recovery terminated | The same message goes from pending to ready or actually fails. The tool works exactly once and repeats to restore idempotence. | Real request->shutdown->restart->HTTP approve->Host tool->terminal transaction |
+| resume_pre_dispatchstop | lost/runtime in running mode_suspend is still pending and will not be distributed repeatedly. | Real coordinator/claim/suspend transaction barrier, no handwritten status |
+| committed required yield | The original owner/Turn pending, the Q&A water level is correct, and the refresh is consistent. | Internal opt-in real receipt/PiRunnerYielded/Core commit |
+| Unpaired durable tool evidence | No wait proof, no risk of success/safety waiting, no release of the original fence | Reuse the real quiescence rejection path of user-input-pause-production |
+| Damaged/different owner/expired proof | Do not borrow other Agents/Turn/Attempts, do not pretend to be ready or revise your history | Limited directional negative examples, real Store boundary verification |
+| Late callback competes with takeover | Old delta/error/settlement cannot overwrite successor or cancellation status | The original captured fence will deliver the old callback after actual takeover/termination. |
+| terminal crashes after falling out of library | Restart or read-only GET can retrieve the correct state, and the persistent closing is idempotent. | The real terminal is submitted and reopened first, without relying on the original Promise. |
 
-恢复测试不能给当前 read-shutdown fixture 直接 approve 后期待成功：
-`ApprovalResumeCoordinator.resumeAfterApproval` 目前明确只支持 payload.type=bash，
-且 Runner 必须声明对应 hostApprovalContinuation。应新增独立 bash fixture，用 owned
-marker 的 Host 副作用次数验证 exactly once；不调用手工 markRunSucceeded伪造结果。
+Recovery tests cannot give the current read-shutdown fixture a direct approve after expecting success:
+`ApprovalResumeCoordinator.resumeAfterApproval` Currently only payload.type=bash is clearly supported.
+And Runner must declare the corresponding hostApprovalContinuation. Independent bash fixtures should be added, using owned
+The number of host side effects of marker is verified exactly once; manual markRunSucceeded is not called to forge the result.
 
-默认私聊 HTTP 当前未打开 `enableUserInputPause`；公开
-`user_input_answer` continuation 仍由 orchestrator 返回
-`user_input_continuation_coordinator_required`。本 slice可用已存在的内部opt-in生产执行链
-验证 committed yield，但不能据此宣称公共问答完整续跑已完成，亦不为测试绕过409。
+Default private chat HTTP is currently not turned on `enableUserInputPause`;public
+`user_input_answer` continuation is still returned by orchestrator
+`user_input_continuation_coordinator_required`. This slice can use the existing internal opt-in production execution chain
+Verify committed yield, but it cannot be used to claim that the public Q&A complete continuation has been completed, nor to bypass 409 for testing.
 
-## 9. 决策、风险和完成门槛
+## 9. Decisions, Risks and Completion Thresholds
 
-本 slice 无待用户决策：采用已授权的原子事实、同owner/Turn、暂停非终结、恢复同消息、
-无proof不放权原则。实现细节和以下验证仍待完成，不算产品决策已验证：
+This slice does not require user decision-making: adopt authorized atomic facts, same owner/Turn, pause non-terminal, resume with same message,
+The principle of no proof and no decentralization. Implementation details and the following verifications are still pending and do not count as product decisions verified:
 
-- 新 guarded write 必须在 Core 边界成立；只加 Daemon if检查不抵御跨进程竞争。
-- terminal hook 不能只接普通路由而漏审批恢复/daemon recovery；也不能仅修GET掩盖SQLite。
-- 新 lifecycle模块保持职责聚焦，不进一步扩大 direct-replies.ts/router/index大文件逻辑。
-- read的暂停通过不代表所有工具可恢复；内部yield通过不代表公共问答coordinator已接通。
-- 本地目标测试通过与真实macOS packaged验收分开记录；主CI停用不反复查询或等待。
+- The new guarded write must be established at the Core boundary; just adding a Daemon if check does not prevent cross-process competition.
+- Terminal hook cannot only connect to ordinary routing and miss approval recovery/daemon recovery; nor can it only modify GET to cover up SQLite.
+- The new lifecycle module keeps its responsibilities focused and does not further expand the direct-replies.ts/router/index large file logic.
+- The read pause does not mean that all tools can be resumed; the internal yield does not mean that the public Q&A coordinator has been connected.
+- Local target test passes are logged separately from real macOS packaged acceptance; main CI deactivation does not require repeated queries or waits.
 
-完成门槛：既有六例及新增真实恢复/proof/late-callback回归通过、SQLite/GET/live结果一致、
-无重复工具效果、独立审阅无未处理的本slice阻断问题。到此才可称A28实现完成；
-不自动等同E6总体完成、正式发布或Office全量审核通过。
+Completion threshold: six existing cases and new real recovery/proof/late-callback regression passed, SQLite/GET/live results consistent,
+There is no duplication of tool effects, and there are no unprocessed blocking issues for this slice during independent review. Only at this point can we say that the A28 implementation is complete;
+It does not automatically equate to the overall completion of E6, official release, or full review of Office.
 
-## 10. 实测后补充：已 claim 的 preparation 与未知工具效果
+## 10. Supplement after actual testing: claimed preparation and unknown tool effects
 
-新六例首跑证明 HTTP deny 没有调用已存在的 suspended-denial terminal owner；
-另在真实 resume claim 后立即 shutdown，异步 preflight 先失败而局部 target Attempt 尚未
-绑定，generic catch 只失败 WorkUnit、Run 仍 running。修复必须在异步 preflight 前绑定并
-校验真实 claim 的 full fence/continuation；调用已有原子 suspension，不能手写 Run/WU。
+The first run of the new six cases proves that HTTP deny does not call the existing suspended-denial terminal owner;
+In addition, shutdown immediately after the real resume claim, the asynchronous preflight fails first and the local target Attempt has not yet
+Binding, generic catch only fails WorkUnit, Run is still running. Fix must bind before async preflight and
+Verify the full fence/continuation of the real claim; call the existing atomic suspension and cannot hand-write Run/WU.
 
-Daemon 的“未看到 tool_start”只读预检不能作为跨连接最终保证。
-Root 新增真实 claim + durable tool_start 的 Core transaction 负例，首跑拒绝断言失败；
-因此 `commitApprovalResumeSuspension(resume_pre_dispatch)` 必须在自己的写锁中再查
-当前 target 的 durable start（无归属 start 也拒绝）。已有 effect 不能被标成安全重试，
-拒绝时保留原状态、checkpoint revision、资源和未知效果事实。
+Daemon's "tool not seen"_start" read-only preflight is not guaranteed to be final across connections.
+Root adds real claim + durable tool_Core transaction negative example of start, the first run rejects the assertion and fails;
+therefore `commitApprovalResumeSuspension(resume_pre_dispatch)` You must check again in your own write lock
+The durable start of the current target (unowned starts are also rejected). Existing effects cannot be marked as safe to retry.
+Preserve the original status, checkpoint revision, resources, and unknown effect facts when rejecting.
 
-live Promise settlement 显式要求原捕获 fence；缺 fence 不能因参数 undefined 借用 Host
-reconciler 权限。Host terminal/recovery 仍按当前持久事实收口。完整 fence 不匹配时只读，
-不写 CAS、不发 terminal 帧。产品源码、局部测试及真实 packaged GUI 验收继续分开记录。
+live Promise settlement explicitly requires the original captured fence; missing fence cannot borrow Host due to parameter undefined
+reconciler permissions. Host terminal/recovery still closes based on the current persistent fact. Read only when full fence does not match,
+Do not write CAS and do not send terminal frames. Product source code, partial testing and real packaged GUI acceptance continue to be recorded separately.

@@ -10,14 +10,14 @@ acceptance, tray, updater, and full keychain UX remain incomplete or later shell
 ## Related Docs
 
 - [Ling UI 2.0](ui/README.md)
-- [UI React Shared Package Architecture](ui/architecture/01-ui-react共享包架构.md)
+- [UI React Shared Package Architecture](ui/architecture/01-react-shared-package-architecture.md)
 - [UI 2.0 Theme Packs](ui/themes/README.md)
-- [Theme Registry And Runtime Switching](ui/architecture/07-主题注册表与运行时切换.md)
+- [Theme Registry And Runtime Switching](ui/architecture/07-theme-registry-and-runtime-switching.md)
 - [Desktop Main Window Integrated Chrome](ui/modules/18-Desktop-Client-Shell.md)
 - [Desktop Local File Viewing](../conversation/conversation-shared-capabilities.md#desktop-local-file-viewing)
 
-内置浏览器的 profile、runtime、共享 Browser 工作区与 Agent 工具边界见
-[Desktop 内置浏览器实施计划](plans/desktop-browser-implementation-plan.md)。
+See the profile, runtime, shared Browser workspace and Agent tool boundaries of the built-in browser.
+[Desktop Built-in Browser Implementation Plan](plans/desktop-browser-implementation-plan.md).
 
 ## Purpose
 

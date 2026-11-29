@@ -81,7 +81,7 @@ content. The user may reload the latest skill or continue reviewing the local in
 must never overwrite the newer definition silently.
 
 Closing an unchanged editor exits immediately. Closing a dirty editor shows an inline
-discard state inside the same dialog with **Continue editing** and **Discard changes**.
+discard state inside the same dialog with **Continue editing** and**Discard changes**.
 It must not open a second modal.
 
 ## Visual Contract

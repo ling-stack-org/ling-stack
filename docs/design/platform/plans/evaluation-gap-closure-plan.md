@@ -351,8 +351,8 @@ native_resume handle rejected
 Transition rules:
 
 1. `prepareContinuationAndAttempt()` writes `prepared` and creates or binds the new target
-   Attempt in one SQLite transaction. `prepared -> claimed` only grants a token-fenced lease;
-   it never allocates another Attempt.
+ Attempt in one SQLite transaction. `prepared -> claimed` only grants a token-fenced lease;
+ it never allocates another Attempt.
 2. A continuation cannot reuse a terminal or lost attempt's fence.
 3. `running -> succeeded` requires the current run, work unit, attempt, lease, and continuation generation to match.
 4. A native handle failure may fall back to deterministic replay once per generation. Repeated rejection becomes `continuation.handle_rejected`.
@@ -584,10 +584,10 @@ Suite, case, and baseline definitions are immutable by version. A new definition
 - Model graders begin in shadow mode and only record results.
 - Human grades are the adjudication source for promotion analysis.
 - A model grader may become an enforced gate only after one version satisfies all of these on at least 100 human-adjudicated cases:
-  - zero severe false negatives;
-  - false-block rate at or below 1%;
-  - repeated-run agreement at or above 95%;
-  - versioned prompt, model, sampling, and rubric are frozen for the measured set.
+ - zero severe false negatives;
+ - false-block rate at or below 1%;
+ - repeated-run agreement at or above 95%;
+ - versioned prompt, model, sampling, and rubric are frozen for the measured set.
 - Any grader version change resets promotion evidence for the new version.
 
 ### Phase 1 Acceptance Gate
@@ -1039,163 +1039,163 @@ Every enforcing PR must support rollback by disabling its feature flag and resta
 Synthesized from this review's findings. Each task derives from a specific reviewed gap.
 
 - [x] **T1 (P0, human: ~1 day / CC: ~45 min)** — evaluation foundation — Add contracts, state-machine primitives, narrow ports, feature flags, and composition seams.
-  - Surfaced by: Code Quality CQ1-CQ3.
-  - Files: `packages/contracts/src/`, `packages/core/src/harness/`, `packages/daemon/src/features/harness/`.
-  - Verify: contracts, core, and daemon package tests with every flag off.
+ - Surfaced by: Code Quality CQ1-CQ3.
+ - Files: `packages/contracts/src/`, `packages/core/src/harness/`, `packages/daemon/src/features/harness/`.
+ - Verify: contracts, core, and daemon package tests with every flag off.
 - [x] **T2 (P0, human: ~1.5 days / CC: ~60 min)** — Continuation storage — Add migration 135, continuation store, idempotency, leases, and atomic attempt creation.
-  - Surfaced by: Architecture D2 and test gaps G04-G06.
-  - Files: core SQLite migrations/stores and harness continuation domain.
-  - Verify: v134 migration, rerun, rollback, duplicate claim, and stale-fence tests.
-  - Implemented: migration 135, mapper/store, SQLite commit coordinator, explicit target
-    Attempt precondition, immutable replay checks, claim-token ABA fencing, and fenced
-    claim/start/finish transitions. Contracts 85/85 and Core 952/952 pass.
+ - Surfaced by: Architecture D2 and test gaps G04-G06.
+ - Files: core SQLite migrations/stores and harness continuation domain.
+ - Verify: v134 migration, rerun, rollback, duplicate claim, and stale-fence tests.
+ - Implemented: migration 135, mapper/store, SQLite commit coordinator, explicit target
+ Attempt precondition, immutable replay checks, claim-token ABA fencing, and fenced
+ claim/start/finish transitions. Contracts 85/85 and Core 952/952 pass.
 - [x] **T3 (P0, human: ~1.5 days / CC: ~60 min)** — Runner reconstruction — Implement native-resume gates and immutable deterministic replay.
-  - Surfaced by: Architecture D2 and Codex resume reference audit.
-  - Files: daemon harness continuation, runtime runners, runner conformance fixtures.
-  - Verify: G01-G03 with Pi and a fake native runner.
-  - Implemented: SQLite-sealed replay packages, secret and size bounds, stable replay
-    fingerprints, native handle artifacts, workspace/policy/source lineage checks, explicit
-    readiness/conformance/abort/approval gates, and one atomic native-to-replay generation.
-  - Verified: Contracts 85/85, Core 952/952, H03 focused Core 13/13, reconstruction 9/9,
-    runner registry 15/15, and the serial Daemon continuation/approval/workflow matrix
-    241/241 pass. The default all-file Daemon command was not used as evidence because its
-    parallel workers deadlocked on shared integration resources; the stable serial matrix
-    completed with a real exit code.
+ - Surfaced by: Architecture D2 and Codex resume reference audit.
+ - Files: daemon harness continuation, runtime runners, runner conformance fixtures.
+ - Verify: G01-G03 with Pi and a fake native runner.
+ - Implemented: SQLite-sealed replay packages, secret and size bounds, stable replay
+ fingerprints, native handle artifacts, workspace/policy/source lineage checks, explicit
+ readiness/conformance/abort/approval gates, and one atomic native-to-replay generation.
+ - Verified: Contracts 85/85, Core 952/952, H03 focused Core 13/13, reconstruction 9/9,
+ runner registry 15/15, and the serial Daemon continuation/approval/workflow matrix
+ 241/241 pass. The default all-file Daemon command was not used as evidence because its
+ parallel workers deadlocked on shared integration resources; the stable serial matrix
+ completed with a real exit code.
 - [x] **T4 (P0, human: ~1 day / CC: ~45 min)** — Continuation integration — Route all six origins into `RunnerContinuation` while preserving current turn/run semantics.
-  - Surfaced by: Scope challenge and existing continuation fragmentation.
-  - Files: daemon run threads, interventions, approval resume, recovery, and orchestrator wiring.
-  - Verify: existing manual/queue/interrupt/approval regression suites plus restart recovery.
-  - Implemented: manual resume, queued follow-up, interrupt redirect, approval resume,
-    runner retry, and daemon recovery now prepare or adopt one durable continuation with
-    immutable prepared input, a fresh fenced Attempt, scheduled conflict recovery, and
-    terminal resource release. Approval restart replays durable tool evidence without
-    executing the approved side effect twice; effect-unknown remains fail-closed.
-  - Verified: daemon build; focused Core 137/137, approval recovery 13/13,
-    continuation/prepared-input integration 30/30, and Runner Pi 181/181 pass. The two
-    first failing files from the parallel all-file Daemon run pass independently
-    (AI council 1/1 and approval/run integration 94/94); the aggregate runner remains a
-    known shared-integration concurrency problem and is not used as H04 evidence.
+ - Surfaced by: Scope challenge and existing continuation fragmentation.
+ - Files: daemon run threads, interventions, approval resume, recovery, and orchestrator wiring.
+ - Verify: existing manual/queue/interrupt/approval regression suites plus restart recovery.
+ - Implemented: manual resume, queued follow-up, interrupt redirect, approval resume,
+ runner retry, and daemon recovery now prepare or adopt one durable continuation with
+ immutable prepared input, a fresh fenced Attempt, scheduled conflict recovery, and
+ terminal resource release. Approval restart replays durable tool evidence without
+ executing the approved side effect twice; effect-unknown remains fail-closed.
+ - Verified: daemon build; focused Core 137/137, approval recovery 13/13,
+ continuation/prepared-input integration 30/30, and Runner Pi 181/181 pass. The two
+ first failing files from the parallel all-file Daemon run pass independently
+ (AI council 1/1 and approval/run integration 94/94); the aggregate runner remains a
+ known shared-integration concurrency problem and is not used as H04 evidence.
 - [x] **T5 (P0, human: ~2 days / CC: ~75 min)** — Tool Broker core — Add migration 136 and wrap daemon unified bash with prepare/approve/claim/evidence state.
-  - Surfaced by: Architecture D3 and test gaps G07-G10.
-  - Files: core tool-execution domain/store and daemon harness tool broker.
-  - Verify: approval, cancellation, timeout, crash-window, and atomic SQLite commit tests.
-  - Implemented: Attempt-fenced prepare and approval states, claim-token leases,
-    daemon-owned unified bash execution, atomic terminal evidence references, startup
-    reconciliation to `unknown_outcome`, and a rebuildable `ExecutionAction` projection.
-    Approval restart creates a successor execution on the new Attempt and atomically marks
-    the old pre-effect execution `superseded`; the lineage is retained through
-    `supersedesExecutionId` and source refs.
-  - Verified: daemon build; evaluation/Core/broker focused suite 31/31 and the existing
-    approval, restart recovery, command journal, cancellation, output, and execution-action
-    regression set 152/152 pass.
+ - Surfaced by: Architecture D3 and test gaps G07-G10.
+ - Files: core tool-execution domain/store and daemon harness tool broker.
+ - Verify: approval, cancellation, timeout, crash-window, and atomic SQLite commit tests.
+ - Implemented: Attempt-fenced prepare and approval states, claim-token leases,
+ daemon-owned unified bash execution, atomic terminal evidence references, startup
+ reconciliation to `unknown_outcome`, and a rebuildable `ExecutionAction` projection.
+ Approval restart creates a successor execution on the new Attempt and atomically marks
+ the old pre-effect execution `superseded`; the lineage is retained through
+ `supersedesExecutionId` and source refs.
+ - Verified: daemon build; evaluation/Core/broker focused suite 31/31 and the existing
+ approval, restart recovery, command journal, cancellation, output, and execution-action
+ regression set 152/152 pass.
 - [x] **T6 (P0, human: ~2 days / CC: ~75 min)** — File mutation authority — Add daemon apply-patch/write executors and remove Pi native fallback in enforce mode.
-  - Surfaced by: `packages/runner-pi/src/extensions/file-mutation.ts:16` and G11-G13.
-  - Files: daemon harness executors, core patch helpers, runner-pi extension.
-  - Verify: traversal, symlink, divergence, large output, and redaction tests.
-  - Implemented: Pi `edit` and `write` now fail closed unless Host returns a handled
-    result. Daemon native write, exact edit, and Codex-compatible apply-patch share one
-    Attempt-fenced ToolExecution lifecycle with approval linkage, policy snapshot,
-    stable execution identity, patch/result/provenance evidence, and hash-only recovery
-    basis. Typed `file_create` remains existing-parent and no-clobber; patch-shaped typed
-    create cannot downgrade into the ordinary replacement writer.
-  - Safety: execution rechecks cancellation, workspace policy, lexical scope, symlink
-    resolution, and `.ling-stack` exclusion immediately before effects. Updates use
-    same-directory fsynced atomic replacement while preserving executable mode; creates
-    use a hard-link no-clobber publish. Partial multi-file failure rolls back only this
-    execution's verified postimages; concurrent external changes become `diverged`
-    instead of being overwritten.
-  - Recovery: expired file ToolExecutions classify durable pre/post hashes as
-    `not_applied -> failed`, `applied -> succeeded`, or `diverged -> unknown_outcome`.
-    The state transition and evidence refs commit in one SQLite transaction. Shell and
-    unclassifiable effects retain the conservative `unknown_outcome` fallback.
-  - Verified: Runner Pi 182/182, Core evaluation/ToolExecution 24/24, Daemon
-    broker/approval/workflow/patch/recovery 233/233, and the narrow H06 boundary matrix
-    41/41 pass. Runner/Core/Daemon builds and `git diff --check` pass. Full repository and
-    packaged macOS acceptance remain part of the final combined gate, not T6 evidence.
+ - Surfaced by: `packages/runner-pi/src/extensions/file-mutation.ts:16` and G11-G13.
+ - Files: daemon harness executors, core patch helpers, runner-pi extension.
+ - Verify: traversal, symlink, divergence, large output, and redaction tests.
+ - Implemented: Pi `edit` and `write` now fail closed unless Host returns a handled
+ result. Daemon native write, exact edit, and Codex-compatible apply-patch share one
+ Attempt-fenced ToolExecution lifecycle with approval linkage, policy snapshot,
+ stable execution identity, patch/result/provenance evidence, and hash-only recovery
+ basis. Typed `file_create` remains existing-parent and no-clobber; patch-shaped typed
+ create cannot downgrade into the ordinary replacement writer.
+ - Safety: execution rechecks cancellation, workspace policy, lexical scope, symlink
+ resolution, and `.ling-stack` exclusion immediately before effects. Updates use
+ same-directory fsynced atomic replacement while preserving executable mode; creates
+ use a hard-link no-clobber publish. Partial multi-file failure rolls back only this
+ execution's verified postimages; concurrent external changes become `diverged`
+ instead of being overwritten.
+ - Recovery: expired file ToolExecutions classify durable pre/post hashes as
+ `not_applied -> failed`, `applied -> succeeded`, or `diverged -> unknown_outcome`.
+ The state transition and evidence refs commit in one SQLite transaction. Shell and
+ unclassifiable effects retain the conservative `unknown_outcome` fallback.
+ - Verified: Runner Pi 182/182, Core evaluation/ToolExecution 24/24, Daemon
+ broker/approval/workflow/patch/recovery 233/233, and the narrow H06 boundary matrix
+ 41/41 pass. Runner/Core/Daemon builds and `git diff --check` pass. Full repository and
+ packaged macOS acceptance remain part of the final combined gate, not T6 evidence.
 - [x] **T7 (P1, human: ~1 day / CC: ~45 min)** — Runner tool conformance — Gate native runner tools on approval, sandbox, evidence, cancellation, and fencing parity.
-  - Surfaced by: Architecture D3 and Codex tool-orchestrator audit.
-  - Implemented: `RegisteredRunner` now carries an adapter revision, side-effect map,
-    and typed `RunnerToolExecutionConformanceV1` receipt. Registry resolution rejects
-    missing receipts, adapter revision drift, uncurated tools, unclassified side effects,
-    and missing evidence/abort/Attempt/workspace gates with a durable
-    `runner_tool_conformance_failed` fallback reason.
-  - External boundary: `codex-app-server` and `openclaw-acp` receipts curate only
-    `read/grep/find/ls`; runner-native mutation, shell, network, provider-secret,
-    delivery, and MCP effects stay disabled. The adapter repeats the receipt, requested
-    tool, side-effect, and revision checks when a backend proposal actually arrives.
-    `approvalBridgeVerified` is no longer hard-coded, and optional backend claims such as
-    approval bridge or native resume do not enable unsupported Ling behavior.
-  - Config/API: removed the external `conformancePassed` config escape hatch. Readiness
-    reports typed per-capability evidence and blocker codes instead of deriving every
-    safety claim from one boolean. The remaining `readinessPassed` flag only gates endpoint
-    bootstrap and cannot authorize a tool.
-  - Verified: Daemon build passes; external registry/readiness/adapter/bridge/conformance,
-    hydration, reconstruction, and approval-recovery focused tests 63/63 pass; Contracts
-    85/85, API client 52/52, Core fallback/migration 2/2, Web typecheck, and
-    `git diff --check` pass. Full repository and packaged macOS acceptance remain part of
-    the final combined gate.
+ - Surfaced by: Architecture D3 and Codex tool-orchestrator audit.
+ - Implemented: `RegisteredRunner` now carries an adapter revision, side-effect map,
+ and typed `RunnerToolExecutionConformanceV1` receipt. Registry resolution rejects
+ missing receipts, adapter revision drift, uncurated tools, unclassified side effects,
+ and missing evidence/abort/Attempt/workspace gates with a durable
+ `runner_tool_conformance_failed` fallback reason.
+ - External boundary: `codex-app-server` and `openclaw-acp` receipts curate only
+ `read/grep/find/ls`; runner-native mutation, shell, network, provider-secret,
+ delivery, and MCP effects stay disabled. The adapter repeats the receipt, requested
+ tool, side-effect, and revision checks when a backend proposal actually arrives.
+ `approvalBridgeVerified` is no longer hard-coded, and optional backend claims such as
+ approval bridge or native resume do not enable unsupported Ling behavior.
+ - Config/API: removed the external `conformancePassed` config escape hatch. Readiness
+ reports typed per-capability evidence and blocker codes instead of deriving every
+ safety claim from one boolean. The remaining `readinessPassed` flag only gates endpoint
+ bootstrap and cannot authorize a tool.
+ - Verified: Daemon build passes; external registry/readiness/adapter/bridge/conformance,
+ hydration, reconstruction, and approval-recovery focused tests 63/63 pass; Contracts
+ 85/85, API client 52/52, Core fallback/migration 2/2, Web typecheck, and
+ `git diff --check` pass. Full repository and packaged macOS acceptance remain part of
+ the final combined gate.
 - [x] **T8 (P1, human: ~1.5 days / CC: ~60 min)** — Evaluation foundation — Add migration 137, append-only records, scheduler, and deterministic rule grader.
-  - Surfaced by: Architecture D4 and performance P1/P3.
-  - Implemented: migration 137 creates immutable evaluation lineage and append-only grade
-    rows. Suite, case, baseline, and candidate identities bind exact sealed artifact IDs
-    and digests into a stable hashed idempotency key. SQLite claim token, lease, and
-    revision CAS fence completion, failure, retry, and expired-worker recovery.
-  - Grader/scheduler: the JSON-only rule grader uses a closed deterministic assertion
-    schema and rejects malformed input or artifact digest drift. The daemon scheduler has
-    an independent low-priority concurrency pool, treats SQLite claim state as authority,
-    contains worker failures, and drains before store shutdown without acquiring a normal
-    Run semaphore.
-  - Verified: G14, G16, and G17 pass. Core/migration compatibility 30/30, Daemon scheduler
-    7/7, Contracts 85/85, Core full 990/990, and Daemon config/scheduler/shutdown 25/25
-    pass. Core/Daemon builds and `git diff --check` pass. Packaged macOS remains part of
-    the final combined gate.
+ - Surfaced by: Architecture D4 and performance P1/P3.
+ - Implemented: migration 137 creates immutable evaluation lineage and append-only grade
+ rows. Suite, case, baseline, and candidate identities bind exact sealed artifact IDs
+ and digests into a stable hashed idempotency key. SQLite claim token, lease, and
+ revision CAS fence completion, failure, retry, and expired-worker recovery.
+ - Grader/scheduler: the JSON-only rule grader uses a closed deterministic assertion
+ schema and rejects malformed input or artifact digest drift. The daemon scheduler has
+ an independent low-priority concurrency pool, treats SQLite claim state as authority,
+ contains worker failures, and drains before store shutdown without acquiring a normal
+ Run semaphore.
+ - Verified: G14, G16, and G17 pass. Core/migration compatibility 30/30, Daemon scheduler
+ 7/7, Contracts 85/85, Core full 990/990, and Daemon config/scheduler/shutdown 25/25
+ pass. Core/Daemon builds and `git diff --check` pass. Packaged macOS remains part of
+ the final combined gate.
 - [ ] **T9 (P1, human: ~1.5 days / CC: ~60 min)** — Evaluation calibration — Add model/human grades, artifacts, cost/latency, and promotion reports.
-  - Surfaced by: Test T2 and gaps G15/G18.
-  - Files: daemon graders, evaluation APIs/projections, fixtures.
-  - Verify: model gate remains shadow and threshold math passes fixed datasets.
-  - 2026-10-08 partial checkpoint: the isolated report-only analyzer passes 42/42 synthetic
-    cases and Root's 67/67 Daemon + 11/11 Core neighbor matrices. It has no production
-    caller, no authenticated human/independent repeat evidence and no enforcement authority.
-    The next readonly storage/artifact slice is now saved as `d425b101`: exact grade lookup,
-    pinned corpus/owner/digest checks and honest untrusted-claim diagnostics. Real SQLite
-    projector 25/25, Core getter/store/migration 23/23 and Daemon report/projector/scheduler
-    74/74 pass, with no production caller or authenticated source. A 100-case fabricated
-    human/200-call corpus remains not assessed. Real grader/admission/recovery is still
-    incomplete. See [the calibration checkpoint](../../../maintenance/records/evaluation/evaluation-shadow-promotion-report-checkpoint-2026-10-08.md)
-    and [the stored-claims boundary](../../../maintenance/records/evaluation/evaluation-shadow-storage-projection-checkpoint-2026-10-08.md).
+ - Surfaced by: Test T2 and gaps G15/G18.
+ - Files: daemon graders, evaluation APIs/projections, fixtures.
+ - Verify: model gate remains shadow and threshold math passes fixed datasets.
+ - 2026-10-08 partial checkpoint: the isolated report-only analyzer passes 42/42 synthetic
+ cases and Root's 67/67 Daemon + 11/11 Core neighbor matrices. It has no production
+ caller, no authenticated human/independent repeat evidence and no enforcement authority.
+ The next readonly storage/artifact slice is now saved as `d425b101`: exact grade lookup,
+ pinned corpus/owner/digest checks and honest untrusted-claim diagnostics. Real SQLite
+ projector 25/25, Core getter/store/migration 23/23 and Daemon report/projector/scheduler
+ 74/74 pass, with no production caller or authenticated source. A 100-case fabricated
+ human/200-call corpus remains not assessed. Real grader/admission/recovery is still
+ incomplete. See [the calibration checkpoint](../../../maintenance/records/evaluation/evaluation-shadow-promotion-report-checkpoint-2026-10-08.md)
+ and [the stored-claims boundary](../../../maintenance/records/evaluation/evaluation-shadow-storage-projection-checkpoint-2026-10-08.md).
 - [ ] **T10 (P2, human: ~1.5 days / CC: ~60 min)** — Delegation storage and policy — Add migration 154, tree lineage, subset checks, depth/cycle checks, and root budget reservation.
-  - Surfaced by: Architecture D5 and gaps G19-G20.
-  - Files: core delegation domain/store and runtime budget ports.
-  - Verify: capability escalation and over-reservation roll back child creation.
-  - Migration prerequisite saved at `3945ce8b`: Node 22 Core full 2,462/2,462,
-    frozen Daemon full 3,672/3,672 and Desktop full 1,878 pass with three
-    Windows-only skips. These do not certify Store authority, G19/G20 or
-    packaged execution. See [the persistence checkpoint](../../../maintenance/records/evaluation/evaluation-delegation-storage-checkpoint-2026-10-09.md).
-  - Metadata-only Store/query prerequisite is implemented: Node 22 focused
-    48/48, Node 24 reader 11/11, Core full 2,473/2,473, Desktop full 1,886
-    pass/three Windows-only skips, Daemon full 3,672/3,672 and workspace
-    typecheck pass. Source checkpoint `55172c7e` is local/unpublished.
-    No writer authority, reservation or child producer
-    is enabled; do not close T10 from these read-only results.
+ - Surfaced by: Architecture D5 and gaps G19-G20.
+ - Files: core delegation domain/store and runtime budget ports.
+ - Verify: capability escalation and over-reservation roll back child creation.
+ - Migration prerequisite saved at `3945ce8b`: Node 22 Core full 2,462/2,462,
+ frozen Daemon full 3,672/3,672 and Desktop full 1,878 pass with three
+ Windows-only skips. These do not certify Store authority, G19/G20 or
+ packaged execution. See [the persistence checkpoint](../../../maintenance/records/evaluation/evaluation-delegation-storage-checkpoint-2026-10-09.md).
+ - Metadata-only Store/query prerequisite is implemented: Node 22 focused
+ 48/48, Node 24 reader 11/11, Core full 2,473/2,473, Desktop full 1,886
+ pass/three Windows-only skips, Daemon full 3,672/3,672 and workspace
+ typecheck pass. Source checkpoint `55172c7e` is local/unpublished.
+ No writer authority, reservation or child producer
+ is enabled; do not close T10 from these read-only results.
 - [ ] **T11 (P2, human: ~2 days / CC: ~75 min)** — Delegation operations — Implement durable spawn/message/wait/interrupt/resume and restart recovery.
-  - Surfaced by: Architecture D5 and gaps G22-G23.
-  - Files: daemon harness delegation coordinator/recovery and runner tool surface.
-  - Verify: retry/idempotency, restart, lease expiry, and stale child completion tests.
+ - Surfaced by: Architecture D5 and gaps G22-G23.
+ - Files: daemon harness delegation coordinator/recovery and runner tool surface.
+ - Verify: retry/idempotency, restart, lease expiry, and stale child completion tests.
 - [ ] **T12 (P2, human: ~1 day / CC: ~45 min)** — Workflow integration — Add required-descendant completion checks without mutating the accepted graph.
-  - Surfaced by: Architecture D5 and G21.
-  - Files: channel workflow completion gate and harness delegation projection.
-  - Verify: required, optional, transitive, failed, cancelled, and budget-exhausted child cases.
+ - Surfaced by: Architecture D5 and G21.
+ - Files: channel workflow completion gate and harness delegation projection.
+ - Verify: required, optional, transitive, failed, cancelled, and budget-exhausted child cases.
 - [ ] **T13 (P2, human: ~1.5 days / CC: ~60 min)** — Operations and performance — Add rebuildable projections, diagnostics, artifact retention, paged recovery, and budget measurements.
-  - Surfaced by: Performance P1-P3 and production failure review.
-  - Files: daemon control-plane projections/diagnostics, artifact retention, harness workers.
-  - Verify: restart reconciliation and the stated p95/event-size budgets on a representative local database.
-  - 2026-10-09 locally verified slice: metadata-only continuation/tool diagnostics
-    are connected to the existing Run debug disclosure. Cold-workspace
-    observation does not initialize/recover/dispatch; scope and Attempt reads
-    do not parse unrelated private JSON. Final Core/Daemon/API/Web counts are
-    2525/3688/87/455, with bounded real-browser fixture checks and a 44-test
-    authored-source gate. See [the diagnostics checkpoint](../../../maintenance/records/evaluation/evaluation-diagnostics-checkpoint-2026-10-09.md).
-    This does not close T13 or replace packaged acceptance.
+ - Surfaced by: Performance P1-P3 and production failure review.
+ - Files: daemon control-plane projections/diagnostics, artifact retention, harness workers.
+ - Verify: restart reconciliation and the stated p95/event-size budgets on a representative local database.
+ - 2026-10-09 locally verified slice: metadata-only continuation/tool diagnostics
+ are connected to the existing Run debug disclosure. Cold-workspace
+ observation does not initialize/recover/dispatch; scope and Attempt reads
+ do not parse unrelated private JSON. Final Core/Daemon/API/Web counts are
+ 2525/3688/87/455, with bounded real-browser fixture checks and a 44-test
+ authored-source gate. See [the diagnostics checkpoint](../../../maintenance/records/evaluation/evaluation-diagnostics-checkpoint-2026-10-09.md).
+ This does not close T13 or replace packaged acceptance.
 
 ## Delivery Checklist
 
@@ -1253,14 +1253,14 @@ The original transcript/approval gates and the new evaluation G01-G23 gates are 
 
 Fixed target: this plan's T9/H09 task/claim/recovery foundation, not branch diff.
 Baseline `fcc47e26`; original approvals remain in force. Detailed contract:
-[独立任务与恢复](../evaluation-task-recovery-detailed-design.md).
+[independent task and recovery](../evaluation-task-recovery-detailed-design.md).
 
 ### Scope Challenge / Decision ledger
 
 Scope accepted as-is: estimate18 source/test files, two focused classes, three
 sidecar tables; no new service, UI, scheduler framework or dependencies.
 Arrangement retained under user's actual continuous-chain/new-table authorization:
-“允许按现有设计连续完成内部链路…不再逐次确认文件数量”, “可以新增表”.
+"Allows continuous completion of internal links according to the existing design...no need to confirm the number of files one after another", "new tables can be added".
 Combining external effects into deterministic rule recovery loses the fixed contract.
 R1 approved: necessary task identity, Attempt/fence, admission, atomic result, unknown
 recovery, tests/design. R2 fixed: old rule/grades/math/Run/normal quota unchanged.
@@ -1271,21 +1271,21 @@ Approval readiness: PASS for R1/R2 only; R3–R6 not enabled.
 ### Architecture review — 4 mapped findings
 
 1. [P1 confidence10/10] `scheduler.ts:39`: `listClaimableRunEvaluations` claims whole
-   evaluations; repeat tasks need own identity, not resetting completion/grader version.
+ evaluations; repeat tasks need own identity, not resetting completion/grader version.
 2. [P1 confidence10/10] `run-evaluation-store.ts:100`: expired `('claimed','grading')`
-   are claimable. Preserve deterministic rule behavior, separate unknown effects.
+ are claimable. Preserve deterministic rule behavior, separate unknown effects.
 3. [P1 confidence10/10] `scheduler.ts:31`: callback gets mutation Store, no signal or
-   admission receipt. New narrow worker cannot borrow terminal Run/normal quota.
+ admission receipt. New narrow worker cannot borrow terminal Run/normal quota.
 4. [P1 confidence9/10] old grade unique lacks repeat/Attempt. New result/Attempt/task
-   settle atomically; claimed invocation/authenticated fields grant no promotion authority.
+ settle atomically; claimed invocation/authenticated fields grant no promotion authority.
 
 ### Code Quality review — 2 mapped findings
 
 1. [P2 confidence9/10] canonical JSON is not a public-input total budget. Require bounded
-   own-data/plain inputs; distinguish canonical/config-artifact SHA; no preparse claim.
+ own-data/plain inputs; distinguish canonical/config-artifact SHA; no preparse claim.
 2. [P2 confidence10/10] old public Store methods own `BEGIN IMMEDIATE`; no nested reuse.
-   BEGIN failure cannot rollback caller transaction. Reuse patterns, not incompatible
-   methods. No speculative shared extraction; total code grows for separate semantics.
+ BEGIN failure cannot rollback caller transaction. Reuse patterns, not incompatible
+ methods. No speculative shared extraction; total code grows for separate semantics.
 
 ### Test review — 6 planned gap groups
 
@@ -1309,9 +1309,9 @@ History153/136 fixtures remove only exact158 overlay and retain strict SQL/rows/
 ### Performance review — 2 mapped findings
 
 1. [P2 confidence9/10] use bounded indexed queue/recovery and cursor progress, no
-   whole-history loading or fixed overfetch. 2. [P2 confidence9/10] shutdown closes
-   admission synchronously, aborts owned adapters and awaits actual settlement;
-   no timeout-as-idle. Hanging adapter is explicitly non-drained.
+ whole-history loading or fixed overfetch. 2. [P2 confidence9/10] shutdown closes
+ admission synchronously, aborts owned adapters and awaits actual settlement;
+ no timeout-as-idle. Hanging adapter is explicitly non-drained.
 
 ### NOT in scope / What already exists / Failure modes
 
@@ -1325,13 +1325,13 @@ error handling/tests above: zero unhandled silent critical gaps in the plan.
 ### Implementation Tasks / parallelization
 
 - [ ] **H09-F1 (P1 human~8h / CC~90min)** Core/Contracts sidecars and fenced
-  admission/atomic result; Architecture1/2/4, Quality1/2; verify SQLite/migration Node22/24.
+ admission/atomic result; Architecture1/2/4, Quality1/2; verify SQLite/migration Node22/24.
 - [ ] **H09-F2 (P1 human~3h / CC~30min)** Daemon isolated worker; Architecture3,
-  Performance2; verify absent/zero-send/unknown/drain. Build after frozen Core.
+ Performance2; verify absent/zero-send/unknown/drain. Build after frozen Core.
 - [ ] **H09-F3 (P1 human~3h / CC~30min)** strict legacy/fault/reopen regressions;
-  Test6 groups; no normal Run/Attempt/grade/quota mutation.
+ Test6 groups; no normal Run/Attempt/grade/quota mutation.
 - [ ] **H09-F4 (P2 human~1h / CC~10min)** root Office fixed authored-source leaves
-  and source-only regression; distribution boundary, no approvedrow fabrication.
+ and source-only regression; distribution boundary, no approvedrow fabrication.
 
 LaneA Core/Contracts, LaneB disjoint Daemon (frozen interface first); root inventory
 after A/B, then joint types/focused/full/independent review/local save. Shared tree at
@@ -1409,9 +1409,7 @@ NO UNRESOLVED DECISIONS
 | Design Review | none | No UI change | 0 | NOT APPLICABLE | No renderer/UI change |
 | DX Review | none | Internal foundation | 0 | NOT RUN | No user onboarding or CLI change |
 
-**OUTSIDE COVERAGE:** claude-code, plan-review, unavailable; same-harness audits are not external completion.
-**VERDICT:** foundation implementation remains authorized by R1/R2; Eng ISSUES OPEN, eng review required before overall H09 activation/release.
-**UNRESOLVED DECISIONS:**
+**OUTSIDE COVERAGE:** claude-code, plan-review, unavailable; same-harness audits are not external completion.**VERDICT:** foundation implementation remains authorized by R1/R2; Eng ISSUES OPEN, eng review required before overall H09 activation/release.**UNRESOLVED DECISIONS:**
 - R3: authenticated human identity/scope/correction; human producer disabled.
 - R4: real model/Provider/prompt/sampling/rubric/allowed data; actual model producer disabled.
 - R5: batch/day and separate Provider quota; local concurrency is not quota.
@@ -1419,47 +1417,46 @@ NO UNRESOLVED DECISIONS
 
 ## Current implementation readback — 2026-10-10
 
-H09-F1–F4 foundation 已实现。冻结21份源码/测试的 SHA 已逐项校验；Contracts/Core/Daemon
-build、Core2692/2692、隔离Daemon3943/3943、Desktop1998pass/3Windows-onlyskip、workspace
-typecheck 均实际exit0。上述是内部和source-only验收，不是真实模型、正式native approval或GUI。
-原review记录保留；没有重新运行或宣称外部Claude审查成功。
+H09-F1–F4 foundation implemented. The SHA of 21 frozen source codes/tests has been verified item by item; Contracts/Core/Daemon
+build, Core2692/2692, isolation Daemon3943/3943, Desktop1998pass/3Windows-onlyskip, workspace
+typecheck all actually exit0. The above is an internal and source-only acceptance, not a real model, official native approval or GUI.
+The original review record is retained; no external Claude review is re-run or declared successful.
 
-用户已确定：QA案例与脱敏产物only；Host验证的本地用户显式提交、纠正/撤回留审计；
-Provider/model/预算委托实施者决定。初始政策batch3、滚动24h12个真实transport attempt、
-单固定隔离QAworkspace稳定namespace、retry0、local owned inflight1、unknown quarantine。
-8k完整输入估算另加32768 wire bytes硬界；output1k须验证最终wire/Provider语义；价未知不冒金额硬界。
-详细政策和人工OS确认要求见[h09详细设计](../evaluation-task-recovery-detailed-design.md)。
+Users have been identified: QA cases and desensitization products only; local users verified by Host explicitly submit, correct/withdraw and stay for audit;
+Provider/model/budget is delegated to the implementer. Initial policy batch3, rolling 24h12 real transport attempts,
+Single fixed isolation QAworkspace stable namespace, retry0, local owned inflight1, unknown quarantine.
+8k complete input estimate plus 32768 wire bytes hard bound; output1k must verify the final wire/Provider semantics; the price is unknown and the amount of hard bound is not risked.
+For detailed policies and manual OS confirmation requirements, see [h09 Detailed Design](../evaluation-task-recovery-detailed-design.md).
 
-**NEXT:** explicitQA enrollment + 原子独立quota/transport provenance + 单stream grader +
-payload-bound OS人工确认/append-only纠正撤回。旧unverified声明不提升，human不进入自动queue，
-不采集日常conversation/workspace/channel，不借普通Run quota。
-**VERDICT:** foundation内部验收通过；整体H09、真实producer和macOS12类验收仍未完成。
-**UNRESOLVED DECISIONS:** 本切片无未答用户政策；有效QA Provider/model能力和真实价源仍需实施核验。
-H10根预算为另一未答选择，不能套用本预算或D1A，dynamic children仍不启用。
+**NEXT:** explicitQA enrollment + atomic independent quota/transport provenance + single stream grader +
+Payload-bound OS manually confirms/append-only corrects the withdrawal. The old unverified statement is not promoted, and human does not enter the automatic queue.
+Do not collect daily conversation/workspace/channel, and do not borrow ordinary run quota.
+**VERDICT:** Foundation internal acceptance has been passed; overall H09, real producer and macOS12 acceptance has not yet been completed.**UNRESOLVED DECISIONS:** This slice has no unanswered user policy; effective QA Provider/model capabilities and real price sources still need to be verified.
+The H10 root budget is another unanswered choice. This budget or D1A cannot be applied. Dynamic children are still not enabled.
 
-后续完整合同：[H09专用QA producer](../evaluation-qa-producer-detailed-design.md)。159侧边表与
-非流式单请求薄adapter已内部接通、未生产注册；已授权API目录返回36models，
-技术候选gpt-5.6-luna仍需受额度约束的wire能力/实际usage核验，没有可信价源。
-固定Office清单已补12个authored inputs（11 runtime＋1 type-only），完整source-only188/188，
-三次真实esbuild4009runtime/1173authored/workspace dist0；native/codesign仍synthetic，不冒GUI。
-当前159内部验证：Core双Node67/67、full2759、Daemon双Node109/109、Root联合双Node176/176、
-Desktop2046pass/3Windows-onlyskip、types均真正exit0。新Daemon隔离full4016/4016已真正exit0。
-详情见[QA producer检查点](../../../maintenance/records/evaluation/evaluation-qa-producer-checkpoint-2026-10-10.md)。
-下一为完整160人工Main→OS→Daemon原子audit/纠正撤回，再进行真实Provider与macOS12类验收。
-本读回不覆盖历史review，不宣称159已生产启用或总体H09完成。
+Follow-up complete contract: [H09 dedicated QA producer](../evaluation-qa-producer-detailed-design.md). 159 side table with
+The non-streaming single request thin adapter has been connected internally and has not been registered for production; the authorized API directory returns to 36models,
+The technology candidate gpt-5.6-luna still needs to be verified by wire capabilities/actual usage subject to quota constraints, and there is no credible price source.
+The fixed Office list has been supplemented with 12 authored inputs (11 runtime + 1 type-only), complete source-only188/188,
+Three times of real esbuild4009runtime/1173authored/workspace dist0; native/codesign is still synthetic and does not expose the GUI.
+Current 159 internal verification: Core dual Node67/67, full2759, Daemon dual Node109/109, Root joint dual Node176/176,
+Desktop2046pass/3Windows-onlyskip, types are all true exit0. The new Daemon quarantine full4016/4016 has actually exit0.
+See [QA producer checkpoint](../../../maintenance/records/evaluation/evaluation-qa-producer-checkpoint-2026-10-10.md) for details.
+The next step is a complete 160 manual Main→OS→Daemon atomic audit/correction withdrawal, and then the real Provider and macOS12 type acceptance.
+This readback does not cover historical reviews, does not declare that 159 has been produced and enabled, or that overall H09 is complete.
 
-160完整内部人工链已接通：专用Main→逐payload native→私有Daemon→Core原子intent/head/event/audit，
-纠正/撤回append-only，失响应只读核对，返回前owner/epoch重验。Core最终2823/2823，Desktop最终
-2144pass/3Windows-onlyskip，Office source-only236/236，workspace types均actual exit0。
-Daemon双Nodefocused各21/21；首full4036pass/1timeout-cancel，不能算全绿；同媒体文件隔离24/24通过，
-完整串行复验最终TAP4037/4037、0fail/cancel/skip/todo；session已关闭且未追回独立exit metadata，
-不称actual exit已收，不重复旧矩阵。真实Swift编译/sessionprobe通过，不等于durable人工提交。
-详情与下一入口见[160检查点](../../../maintenance/records/evaluation/evaluation-human-evaluation-checkpoint-2026-10-10.md)。
-enrolled-only分页、专用Main列表/报告capability、设置QA表单与immutable report-only producer
-已接通。后继合同见[可见QA设计](../evaluation-human-qa-surface-detailed-design.md)。
-Core双Node60/60，Daemon双Node28/28，Desktop双Node85/85；Web双Nodefocused26/26、
-full481/481与noEmit均actual exit0。独审无剩余确认P1/P2；新Office清单由真实source-only后验。
-用户已亲自完成display-only synthetic payload系统认证；未写SQLite，不算durable或GUI整体验收。
-下一仅继续真实packaged可见QA/滚动取消/人工提交，以及受预算真实模型与macOS12类验收；
-不重做已验模块，不把160事件当137grade或promotion样本。
-用户政策无新增未决项；H10根预算仍独立未答，dynamicchildren不开启。总目标保持active。
+160 complete internal artificial chain has been connected: dedicated Main→payload native→private Daemon→Core atomic intent/head/event/audit,
+Correction/withdraw append-only, failure response read-only check, return to the previous owner/epoch re-check. Core final 2823/2823, Desktop final
+2144pass/3Windows-onlyskip, Office source-only236/236, workspace types are all actual exit0.
+Daemon double Nodefocused each 21/21; first full4036pass/1timeout-cancel, not fully green; same media file isolation 24/24 passed,
+Complete serial retest final TAP4037/4037, 0fail/cancel/skip/todo; session has been closed and independent exit metadata has not been recovered.
+The actual exit is not called closed and the old matrix is not repeated. Real Swift compilation/sessionprobe passes, which is not equal to durable manual submission.
+See [160 checkpoint](../../../maintenance/records/evaluation/evaluation-human-evaluation-checkpoint-2026-10-10.md) for details and the next entry.
+enrolled-only paging, dedicated Main list/reporting capability, setting up QA forms and immutable report-only producer
+Connected. For the successor contract, see [Visible QA Design](../evaluation-human-qa-surface-detailed-design.md).
+Core dual Node60/60, Daemon dual Node28/28, Desktop dual Node85/85; Web dual Nodefocused26/26,
+full481/481 and noEmit are both actual exit0. There is no remaining confirmation of P1/P2 through independent review; the new Office list is verified by the real source-only.
+The user has personally completed the display-only synthetic payload system authentication; if SQLite is not written, it does not count as durable or GUI overall acceptance.
+Next only continue with real packaged visible QA/rolling cancellation/manual submission, and budget-subject real model with macOS12 class acceptance;
+Do not redo the verified modules, and do not treat 160 events as 137 grade or promotion samples.
+There are no new pending items in the user policy; the H10 root budget is still independent and unresolved, and dynamicchildren is not enabled. The overall goal remains active.

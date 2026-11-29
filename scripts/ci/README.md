@@ -78,7 +78,7 @@ AST helpers and tsconfig without declaring a workspace dependency. The real
 manifest graph also includes CLI's dependency on Web. Selecting those consumers
 does not select core/daemon test shards just because a build needs their outputs.
 
-New modules follow the [workspace CI contract](../../docs/maintenance/ci.md#新模块接入-ci).
+New modules follow the [workspace CI contract](../../docs/maintenance/ci.md#adding-a-module-to-ci).
 The scope job checks the new module's scripts and test inventory. A lockfile
 change stays local when removing the new workspace importer blocks yields the
 exact baseline lockfile.

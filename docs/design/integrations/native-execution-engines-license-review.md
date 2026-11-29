@@ -1,60 +1,60 @@
-# 原生引擎依赖替代与许可检查
+# Native engine dependency substitution and license checking
 
-日期：2026-10-18。状态：**兼容替代已实现，当前主机的依赖许可检查通过；目标平台分发验收未完成**。
+Date: 2026-10-18. Status: **Compatible replacement has been implemented, the current host's dependent license check has passed; the target platform distribution acceptance has not been completed**.
 
-用户决定保持现行许可政策，不增加 Unknown/LGPL 豁免，同时保留 Claude 连接探测和图像安全处理能力。本文件记录实现、已验证范围及分发边界，不作法律合规结论。
+The user decided to keep the current licensing policy without adding Unknown/LGPL exemptions while retaining Claude connection detection and image security handling capabilities. This document documents implementation, verified scope, and distribution boundaries, and does not draw legal compliance conclusions.
 
-## 替代对象与当前实现
+## Alternative objects and current implementation
 
-基线为 `708931accf7bc7de4d67abf2939500e1369969a2`。原分支引入的 Claude Agent SDK 自定义条款被 pnpm 归为 Unknown，sharp 的 libvips 声明 LGPL，均不符合现行仓库允许清单。原始失败日志 `continuation-license-check.log` 保留为历史记录。
+The baseline is `708931accf7bc7de4d67abf2939500e1369969a2`. The Claude Agent SDK custom terms introduced by the original branch are classified as Unknown by pnpm, and sharp's libvips declares LGPL, both of which do not comply with the current repository permission list. The original failure log `continuation-license-check.log` is retained as history.
 
-| 原依赖 | 用途 | 已实现替代 |
+| Original dependency | Purpose | Replacement implemented |
 |---|---|---|
-| `@anthropic-ai/claude-agent-sdk@0.3.263` | Claude 配置连接探测 | 所选本机 Claude Code CLI 的公开 `auth status --json`，不发送 prompt |
-| `sharp@0.34.5` 及 libvips 平台包 | 原生 PNG/JPEG/WebP 产物验证和规范化 | 产品自有 Rust 图像 helper，通过有界 stdin/stdout 与 Node 桥接 |
+| `@anthropic-ai/claude-agent-sdk@0.3.263` | Claude configures connection detection | Exposed `auth status --json` for selected native Claude Code CLI, does not send prompt |
+| `sharp@0.34.5` and libvips platform package | Native PNG/JPEG/WebP product verification and standardization | Product-owned Rust image helper, bridging with Node through bounded stdin/stdout |
 
-两条依赖已从包声明和 lockfile 移除，执行 `pnpm install --ignore-scripts` 完成依赖同步。Kimi 使用的 MIT `@anthropic-ai/sdk@0.112.1` 保留。测试 PNG 解码使用 MIT `pngjs@7.0.0`，不是运行时替代 codec。
+Two dependencies have been removed from the package declaration and lockfile, and `pnpm install --ignore-scripts` is executed to complete dependency synchronization. MIT `@anthropic-ai/sdk@0.112.1` used by Kimi is reserved. Test PNG decoding uses MIT `pngjs@7.0.0`, not the runtime replacement codec.
 
-## Claude 公开 CLI 探测
+## Claude exposes CLI probes
 
-当前明确支持 Claude Code `2.1.156`，调用：
+Claude Code `2.1.156` is currently explicitly supported, calling:
 
 ```text
 claude --bare --setting-sources= --settings '{"disableAllHooks":true,"autoMemoryEnabled":false}' --strict-mcp-config auth status --json
 ```
 
-保留稳定 engineId `claude-agent-sdk`，避免更名导致 profile 与历史引用漂移；该标识不代表仍依赖同名 SDK。临时 HOME/config、环境白名单和所选 secretRef 隔离认证；不继承用户 Claude 账号或设置，不发模型请求。stdout/stderr 合计 64 KiB；严格 UTF-8、唯一 JSON、正常 close 后才接受；继续执行版本、来源、权限/凭据漂移、超时、取消、子进程回收和清理失败否决检查。
+Keep the stable engineId `claude-agent-sdk` to avoid profile and historical reference drift caused by name change; this identifier does not mean that you still rely on the SDK with the same name. Temporary HOME/config, environment whitelist and selected secretRef isolation authentication; does not inherit user Claude account or settings, and does not send model requests. stdout/stderr total 64 KiB; strict UTF-8, unique JSON, accept on normal close; continue veto checks for version, origin, permissions/credential drift, timeouts, cancellation, subprocess recycling, and cleanup failure.
 
-`auth status` 的 firstParty / api_key / ANTHROPIC_API_KEY 元数据只能证明所选配置已就绪，结果仍为 `configured_unverified`，不能证明密钥远端有效、模型可用或具备 Claude 执行能力。本次未扩展 Claude Run target。
+The firstParty / api_key / ANTHROPIC_API_KEY metadata of `auth status` can only prove that the selected configuration is ready, and the result is still `configured_unverified`. It cannot prove that the remote end of the key is valid, the model is available, or the Claude execution capability is available. The Claude Run target is not extended this time.
 
-验证：Claude 合同 40/40、共用认证/连接回归 83/83；真实本机 2.1.156 使用明确的 synthetic 假 key，验证无 prompt 的隔离公开命令与正常清理。后者不算真实账号或推理验收。证据在外部 `claude-cli-replacement/`，其中 `green-claude-contract-dependency-closed.log` 是删除依赖后的终态；早期报告里的 39/40 是历史依赖尚未移除的结果。
+Verification: Claude contract 40/40, shared authentication/connection regression 83/83; real native 2.1.156 using explicit synthetic fake key, verifying prompt-free isolated public commands and normal cleanup. The latter does not count real account numbers or inferred acceptance. The evidence is in external `claude-cli-replacement/`, where `green-claude-contract-dependency-closed.log` is the final state after deleting dependencies; 39/40 in early reports are the result of historical dependencies that have not been removed.
 
-## 图像 helper 与保留能力
+## Image helpers and retention capabilities
 
-源码位于 `packages/daemon/native/image-sanitizer/`，Node 桥接为 `native-image-sanitizer.ts`。只接受原始 PNG/JPEG/WebP 字节和 maxPixels，不接受路径/URL。实际解码、处理 EXIF 1–8 方向、把有界 ICC 转为 sRGB、保留 alpha，然后编码只含 IHDR/IDAT/IEND 的新 PNG。保留动画拒绝、严格 CRC/zlib/JPEG entropy 检查和既有安全发布逻辑。
+The source code is located at `packages/daemon/native/image-sanitizer/`, and the Node bridge is `native-image-sanitizer.ts`. Only raw PNG/JPEG/WebP bytes and maxPixels are accepted, not paths/URLs. Actual decoding, processing EXIF 1–8 orientations, converting bounded ICC to sRGB, preserving alpha, then encoding a new PNG with only IHDR/IDAT/IEND. Preserves animation rejection, strict CRC/zlib/JPEG entropy checks, and existing secure publishing logic.
 
-输入/输出各 25 MiB、像素最多 3,200 万、ICC 最多 4 MiB。helper 使用 512 MiB requested live heap 分配预算；它不等于系统 RSS/线程栈硬限制。Node 负责 5 秒处理截止、取消、进程终止、等待 close、两秒清理窗口和管道容量。异常/超时/非零退出/缺 close 都不发布图像。
+Input/output 25 MiB each, up to 32 million pixels, ICC up to 4 MiB. The helper uses a 512 MiB requested live heap allocation budget; it is not equal to the system RSS/thread stack hard limit. Node is responsible for 5-second processing deadlines, cancellations, process terminations, waits for close, two-second cleanup windows, and pipe capacity. Exception/timeout/non-zero exit/missing close will not release the image.
 
-JPEG 库 `jpeg-decoder@0.3.2` 有最小严格 entropy 补丁，仅修改 `huffman.rs`。本次已核实原 crate、补丁和来源摘要；构建记录 vendor 源摘要，不宣称构建器自动重建并验证上游补丁来源。详见 helper 的 `VALIDATION.md` 和 provenance 文件。
+The JPEG library `jpeg-decoder@0.3.2` has a minimally strict entropy patch that only modifies `huffman.rs`. This time, the original crate, patch and source summary have been verified; the build record vendor source summary does not claim that the builder automatically rebuilds and verifies the upstream patch source. See the helper's `VALIDATION.md` and provenance files for details.
 
-### 色彩兼容边界
+### color compatibility border
 
-独立参考来自之前安装的 sharp 生成的微型 synthetic 样本；sharp 已不是构建或运行依赖。PNG/WebP 方向样本的 RGB 最大舍入差 1，JPEG 4:4:4 方向和 P3 样本最大差 2，alpha 必须逐值相同。带 ICC 的 CMYK 样本最大差 21，差异来自 CMS 插值；原始 CMYK 分量与独立解码逐值一致。不承诺与 libvips/LCMS 像素等价。
+The independent reference comes from the tiny synthetic sample generated by a previously installed sharp; sharp is no longer a build or run dependency. RGB maximum rounding difference of 1 for samples in PNG/WebP orientation, maximum difference of 2 for JPEG 4:4:4 orientation and P3 samples, alpha must be the same value-for-value. CMYK samples with ICC have a maximum difference of 21, with the difference coming from CMS interpolation; the original CMYK components are consistent value-by-value with independent decoding. No commitment to libvips/LCMS pixel equivalence.
 
-无 profile CMYK 用常规公式，不猜隐式印刷 profile。极小高反差 JPEG 4:2:0 与 libvips 最大差 61，来自色度上采样；这些差异明确保留，不能包装为“像素完全一致”。公开 artifact 测试经过生产 materialize 路径检查独立预期像素、方向和元数据清除。
+No profile CMYK uses regular formulas and does not implicitly print profiles. Minimal high-contrast JPEG 4:2:0 has a maximum difference of 61 from libvips, resulting from chroma upsampling; these differences are explicitly preserved and cannot be packaged as "pixel-perfect". Public artifacts are tested through production materialize paths to check independent expected pixels, orientation, and metadata cleanup.
 
-## 许可与构建守门
+## Licensing and Build Gatekeeping
 
-实际 active Rust normal/build 依赖为 18 个版本：16 个选择 MIT，moxcms 与 pxfm 选择 BSD-3-Clause。完整通知和真实许可文本随 helper 分发。Cargo.lock 中 inactive 的 zlib-rs 未被启用/编译，不是新增许可豁免。
+The actual active Rust normal/build dependencies are 18 versions: 16 choose MIT, moxcms and pxfm choose BSD-3-Clause. The full notice and actual license text are distributed with the helper. The inactive zlib-rs in Cargo.lock is not enabled/compiled and is not a new license exemption.
 
-构建使用实际 `cargo tree --edges normal,build` 图和 metadata，逐项检查已审核 inventory、锁定 checksum、许可文本摘要和通知全文。同名同版本但不同来源的歧义直接拒绝；新启用的 optional、未审核依赖或许可/通知漂移均使构建失败。没有修改仓库全局允许清单。
+The build uses the actual `cargo tree --edges normal,build` diagram and metadata, itemizing the audited inventory, locking checksum, license text summary, and full text of the notification. Ambiguities with the same name and version but different sources are directly rejected; newly enabled optional, unaudited dependencies or license/notification drift will cause the build to fail. The repository global permission list has not been modified.
 
-构建锁定 Cargo.lock、显式本机 target 和输出目录，记录源码、二进制和通知摘要。Desktop 带入固定 helper、metadata、notices 路径；资源缺失阻止启动。metadata 是签名前构建证据，不是签名后 attestation 或原生引擎认证。当前没有 helper 专用 afterPack 缺件门禁，不能声称直接绕过标准构建也绝不会产出缺件包。
+Build lock Cargo.lock, explicit native target and output directory, log source code, binary and notification summary. Desktop brings fixed helper, metadata, and notices paths; missing resources prevent startup. Metadata is pre-signing build evidence, not post-signing attestation or native engine certification. There is currently no helper dedicated afterPack missing parts access control, and we cannot claim that it will directly bypass the standard build and will never produce missing parts packages.
 
-当前主机 `check:licenses` 通过：1,218 个版本、23 个许可族，无豁免。Rust 实际编译图和原生通知另由 helper build guard 检查，不把 JS 扫描冒充全平台 SBOM。
+Current host `check:licenses` passed: 1,218 versions, 23 license families, no exemptions. Rust's actual compilation graph and native notifications are also checked by the helper build guard, and JS scans are not passed off as full-platform SBOM.
 
-## 剩余验收
+## Remaining acceptance
 
-当前源码及 helper 测试针对 macOS arm64。Windows、macOS x64、正式签名/公证/安装包、实际资源布局与运行，仍需在相应目标验收；GitHub CI 配置已接入 Ubuntu Rust 合同测试和 macOS host codec 重建，本轮没有运行远端 CI。源码/依赖检查通过不等于所有分发义务已经确认。
+The current source code and helper tests are for macOS arm64. Windows, macOS x64, officially signed/notarized/installed packages, actual resource layout and operation still need to be accepted at the corresponding target; GitHub CI configuration has been connected to Ubuntu Rust contract testing and macOS host codec reconstruction, and no remote CI is running in this round. Passing the source code/dependency check does not mean that all distribution obligations have been confirmed.
 
-其他引擎的真实账号、平台和 surface 仍分别验收。缺可信证据的生产组合继续 blocked，不能因为本次替代通过而自动启用。完整状态见 [验收记录](plans/native-execution-engines-validation.md)。
+The real accounts, platforms and surfaces of other engines are still accepted separately. Production combinations that lack credible evidence continue to be blocked and cannot be automatically enabled due to the passage of this substitution. See [Acceptance Record](plans/native-execution-engines-validation.md) for complete status.

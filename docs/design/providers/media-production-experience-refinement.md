@@ -1,190 +1,190 @@
-# 媒体生产体验收口
+# Media production experience closing
 
-状态：active contract；Web 生产台体验收口已实施
+Status: active contract; Web production platform experience closure has been implemented
 
-日期：2026-07-14
+Date: 2026-07-14
 
-范围：桌面 Web 的媒体生产台、生成任务嵌入视图、视频结果预览、场景批量生成前确认
+Scope: Media production desk for desktop web, generation task embedded view, video result preview, confirmation before batch generation of scenes
 
-相关文档：
+Related documents:
 
-- [模型工作台视频生产台](model-workbench-video-production-studio.md)
-- [媒体与自动化工作台收口](media-automations-workbench-refinement.md)
-- [媒体生产图生视频详细设计](media-production-image-to-video-detailed-design.md)
+- [Model workbench video production bench](model-workbench-video-production-studio.md)
+- [Media and Automation Workbench Closure](media-automations-workbench-refinement.md)
+- [Detailed design of media production graphic video](media-production-image-to-video-detailed-design.md)
 
-## 1. 产品问题与目标
+## 1. Product issues and goals
 
-当前实现已包含场景准备度、生成前 review、`sceneIds` 选择性批量提交、服务端全部验证后零副作用创建、
-项目/场景顺序管理、真实视频预览和结果选择。后续回归直接以本合同和媒体生产测试为准，不再维护实施流水。
+The current implementation includes scenario readiness, pre-generation review, `sceneIds` selective batch submission, zero side-effect creation after all server-side verification,
+Project/scene sequence management, real video preview and result selection. Subsequent regressions will be directly subject to this contract and media production testing, and the implementation flow will no longer be maintained.
 
-Ling 已经能从模型工作台真实生成视频，但当前生产台仍像一组刚接通的工程控件：项目选择和名称重复、空画布过于空旷、场景没有可扫描的顺序列表、批量生成缺少准备度检查，视频结果也被当作普通文件展示。
+Ling has been able to truly generate videos from the model workbench, but the current production bench is still like a set of newly connected engineering controls: project selections and names are repeated, the empty canvas is too empty, the scene has no scannable sequence list, batch generation lacks readiness checks, and the video results are also displayed as ordinary files.
 
-这轮目标不是增加剪辑能力，而是让用户可以平静地完成这条已有真实能力的创作路径：
+The goal of this round is not to increase editing capabilities, but to allow users to calmly complete this creative path that already has real capabilities:
 
 ```text
-选择项目 -> 组织场景 -> 填写画面与模型 -> 确认将要生成的场景 -> 查看并选用视频结果
+Select a project -> Organize scenes -> Fill in visuals and model -> Confirm scenes to generate -> Review and select video results
 ```
 
-成功信号：首次进入能理解下一步；多场景时能看清顺序、准备情况与选中结果；生成前不会意外提交未完成场景；视频任务完成后能直接观看，不需要通过通用文件链接猜测结果。
+Success signals: You can understand the next step when entering for the first time; you can clearly see the order, preparation status and selection results when using multiple scenes; unfinished scenes will not be accidentally submitted before generation; you can watch the video task directly after it is completed, without guessing the result through universal file links.
 
-## 2. 边界
+## 2. Boundary
 
-### 本轮包含
+### This round contains
 
-- 项目、场景、分镜画布、场景检查器和生成任务页的信息层级与交互收口；
-- 场景顺序列表与明确的上移/下移操作；
-- 视频 artifact 的内联预览、播放、打开与下载入口；
-- 批量生成准备度摘要与确认，不提交尚未准备好的场景；
-- 面向任务视图的紧凑嵌入工具栏、中文状态与低噪详情。
+- Information hierarchy and interaction endpoints for projects, scenes, storyboard canvas, scene inspector, and build task pages;
+- Scene order list with clear move up/down operations;
+- Inline preview, playback, opening and download entry for video artifacts;
+- Generate readiness summaries and confirmations in batches, and do not submit scenarios that are not yet ready;
+- Compact embedded toolbar, Chinese status and low-noise details for task view.
 
-### 明确不包含
+### explicitly does not include
 
-- 时间线、拼接、转场、字幕、配音、FFmpeg、成片导出；
-- 外部工作流、第三方媒体平台、URL 工作流或未验证模型；
-- 图生视频不由本次历史体验收口合同定义；后续能力由
-  [媒体生产图生视频详细设计](media-production-image-to-video-detailed-design.md)承接，并继续遵守本页布局与准备度规则；
-- 聊天、频道、AI 队友的模型选择或生成语义变更；
-- 移动端专项验收。
+- Timeline, splicing, transitions, subtitles, dubbing, FFmpeg, and finished film export;
+- External workflows, third-party media platforms, URL workflows, or unvalidated models;
+- image-to-video is not defined by this historical experience closing contract; subsequent capabilities are determined by
+  the [Media Production Image-to-Video Detailed Design](media-production-image-to-video-detailed-design.md) extends this work and continues to follow this page's layout and readiness rules;
+- Model selection or generation semantic changes for chats, channels, and AI teammates;
+- Special acceptance of mobile terminal.
 
-## 3. 信息架构与布局
+## 3. Information architecture and layout
 
-入口仍为“媒体生产”，页内只有两个视图：
+The entrance is still "Media Production", and there are only two views on the page:
 
-| 视图 | 用户任务 | 主体 | 次要内容 |
+| Views | User Tasks | Principal | Secondary Content |
 | --- | --- | --- | --- |
-| 生产台 | 组织和生成分镜 | 场景序列、画布、场景检查器 | 项目设置、运行历史 |
-| 生成任务 | 查看独立任务与结果 | 任务列表、视频/图片结果详情 | 原始诊断 |
+| Production Desk | Organize and generate storyboards | Scene Sequence, Canvas, Scene Inspector | Project Setup, Run History |
+| Generate tasks | View individual tasks and results | Task list, video/image result details | Raw diagnostics |
 
-### 3.1 顶部页头
+### 3.1 Top header
 
-页面只保留一个“媒体生产”页头和页内 tabs。它说明当前视图的工作目标，不重复承载 tab 内的同名大标题。
+The page only retains a "Media Production" header and in-page tabs. It describes the working goal of the current view and does not repeat the title of the same name in the tab.
 
-- 在“生产台”时，右侧只有刷新和“新建项目”；
-- 在“生成任务”时，页头不显示“新建项目”，任务区自己的紧凑工具栏提供“创建生成任务”；
-- 页面标题下方只保留一行与当前 tab 相关的说明，不能显示技术实现或重复统计。
+- When in the "Production Bench", there are only refresh and "New Project" on the right side;
+- When "Building Tasks", "New Project" is not displayed on the header of the page, and "Create Build Task" is provided in the task area's own compact toolbar;
+- Only one line of description related to the current tab is reserved below the page title, and technical implementation or repeated statistics cannot be displayed.
 
-### 3.2 生产台三栏
+### 3.2 Three columns of production table
 
-生产台使用固定高度的三栏工作台，所有长内容在各自栏内滚动：
+The production desk uses a fixed-height three-column workbench, with all long content scrolling within their respective columns:
 
 ```text
-项目栏与场景序列  |  分镜画布  |  场景检查器
+Project panel and scene sequence  |  Storyboard canvas  |  Scene inspector
 220-248px          |  minmax    |  340-380px
 ```
 
-1. **项目栏与场景序列**
-   - 顶部用一个项目选择器呈现当前项目；名称只在同一处编辑，不能同时出现相同的“项目名称”输入框；
-   - 项目重命名和默认模型是低频项目设置，收在“项目设置” disclosure 内；关闭时只保留项目选择器与当前默认模型摘要，避免项目名重复占用首屏；
-   - 下方按 `sortOrder` 展示场景 01、02、03。每行显示标题、准备状态、当前结果状态；
-   - 场景行是主点击目标；上移/下移是明确的图标按钮，禁用状态可见；拖动画布永远不改变顺序；
-   - “添加场景”在该栏的标题行，避免和生成动作混在项目设置区。
+1. **Project Bar and Scene Sequence**
+   - The current project is presented with a project selector at the top; the name can only be edited in the same place, and the same "Project Name" input box cannot appear at the same time;
+   - Project renaming and default model are low-frequency project settings, which are included in the "Project Settings" disclosure; when closed, only the project selector and current default model summary are retained to avoid duplication of project names occupying the first screen;
+   - Press `sortOrder` below to display scenes 01, 02, and 03. Each row displays title, preparation status, and current result status;
+   - The scene row is the main click target; move up/down are clear icon buttons, and the disabled state is visible; dragging the canvas never changes the order;
+   - "Add Scene" is in the title line of this column to avoid being mixed with the generated actions in the project settings area.
 
-2. **分镜画布**
-   - 画布只负责空间编排和选中关系。节点显示编号、标题、提示词摘要、比例/时长、准备或结果状态；
-   - 节点不塞表单和低频动作；节点状态不能只写“有历史”，需要区分未准备、可生成、生成中、需处理、已有当前结果；
-   - 空项目时，画布空态的唯一主动作是“添加第一个场景”；避免“新建项目”“添加场景”同时争夺注意力；
-   - 画布角落的“位置不影响生成顺序”说明维持低权重，只在有两个及以上场景时显示。
+2. **Storyboard Canvas**
+   - The canvas is only responsible for space arrangement and selection relationships. Nodes display number, title, prompt word summary, scale/duration, preparation or result status;
+   - Nodes should not be filled with forms and low-frequency actions; the node status cannot only be written as "has history", but needs to be distinguished from unprepared, can be generated, being generated, needs to be processed, and has current results;
+   - When the project is empty, the only main action in the empty canvas state is "add the first scene"; avoid "new project" and "add scene" competing for attention at the same time;
+   - The "Position does not affect the generation order" description in the corner of the canvas maintains a low weight and is only displayed when there are two or more scenes.
 
-3. **场景检查器**
-   - 选中场景后，按“画面提示 -> 模型与参数 -> 当前结果 -> 历史记录”的顺序显示；
-   - 名称和提示词失焦即保存；保存中只影响当前字段，成功反馈通过全局 2 秒提示显示，不能覆盖画布标题、场景数量或生成按钮；不留下灰色废话；
-   - 未选场景时显示简洁说明和一个“添加场景”动作；不显示空白的永久右栏；
-   - 当前结果优先展示实际视频播放器。运行历史折叠为紧凑时间列表，成功记录可设为当前，运行中可取消；
-   - 删除继续使用确认，不允许一击删除场景。
+3. **Scene Inspector**
+   - After selecting the scene, display it in the order of "Screen Prompts -> Model and Parameters -> Current Results -> History Records";
+   - The name and prompt word are saved as soon as they are out of focus; only the current field is affected during saving, and success feedback is displayed through a global 2-second prompt, which cannot cover the canvas title, scene number, or generate button; no gray nonsense is left;
+   - Display a concise description and an "Add Scene" action when no scene is selected; do not display a blank permanent right column;
+   - Current results prioritize showing the actual video player. The running history is folded into a compact time list, the successful record can be set to the current time, and the running history can be canceled;
+   - Deletion continues using confirmation, one-click deletion of scenes is not allowed.
 
-### 3.3 项目级设置
+### 3.3 Project-level settings
 
-项目默认视频模型不是与场景创作同等重要的表单字段。它位于项目栏的“默认模型”紧凑选择器：
+The project default video model is not a form field as important as scene creation. It's located in the "Default Model" compact selector in the project bar:
 
-- 已选时显示供应商显示名和模型名；
-- 未选时文案为“每个场景单独选择”；
-- 场景单独模型优先于项目默认模型；
-- 没有可运行视频模型时，显示“配置视频模型”并直达模型工作台的 video filter。
+- When selected, the supplier display name and model name are displayed;
+- When not selected, the text is "Select each scene individually";
+- The scene-specific model takes precedence over the project default model;
+- When there is no runnable video model, "Configure Video Model" is displayed and goes directly to the video filter of the model workbench.
 
-## 4. 生成前的安全与状态模型
+## 4. Security and status model before generation
 
-### 4.1 场景准备度
+### 4.1 Scenario readiness
 
-生产台的场景状态由真实数据推导，不新增持久状态：
+The scene state of the production platform is derived from real data, and no persistent state is added:
 
-| 状态 | 条件 | 画布/列表表现 | 可执行动作 |
+| Status | Conditions | Canvas/List Representation | Executable Actions |
 | --- | --- | --- | --- |
-| 待完善 | 缺少提示词或可运行模型 | 中性提示 | 编辑场景 |
-| 可生成 | 提示词、模型、比例、时长都满足当前 Adapter 能力 | 可生成标识 | 生成此场景 |
-| 生成中 | 最新关联任务处于 queued/running/approval | 运行中标识 | 查看任务/取消 |
-| 需处理 | 最新任务失败、取消或无可用产物 | 警告标识 | 查看原因/重新生成 |
-| 已选结果 | `selectedMediaSceneRunId` 对应成功视频 | 成功标识 | 播放/更换当前结果 |
+| To be improved | Missing prompt word or runnable model | Neutral prompt | Edit scene |
+| Can be generated | Prompt words, models, proportions, and duration all meet the current Adapter capabilities | Can generate logos | Generate this scene |
+| Generating | The latest associated task is queued/running/approval | Running flag | View task/cancel |
+| Need to be processed | The latest task failed, canceled or no available product | Warning mark | Check the reason/regenerate |
+| Selected result | `selectedMediaSceneRunId` corresponding to successful video | Success identification | Play/replace current result |
 
-后端在创建场景运行前仍是唯一的最终校验方。前端准备度只用于解释和防止无意义的点击，不能绕过 Provider capability、工作区素材边界或 API Key 校验。
+The backend remains the only final validator before creating a scenario and running it. Front-end readiness is only used to explain and prevent meaningless clicks, and cannot bypass Provider capability, workspace material boundaries, or API Key verification.
 
-### 4.2 批量生成确认
+### 4.2 Batch generation confirmation
 
-“按顺序生成”先打开确认面板，而非直接发送请求：
+"Generate in order" opens the confirmation panel instead of sending the request directly:
 
-- 显示“将提交 N 个场景”，按顺序列出可运行场景；
-- 缺少提示词、模型或处于运行中的场景列为“本次不提交”，给出可理解原因；
-- 没有可运行场景时，主按钮不可用，唯一主动作是定位第一个待完善场景；
-- 确认按钮文案是“生成 N 个场景”，不暗示合成最终成片；
-- 服务器只接收确认过的 scene id，并在所有入选场景通过最终校验后再创建任务，避免旧实现中前几个场景已创建、后一个出错造成的半提交。
+- Display "N scenarios will be submitted" and list the runnable scenarios in order;
+- Scenarios that lack prompt words, models, or are running are listed as "not submitted this time" and understandable reasons are given;
+- When there is no runnable scene, the main button is unavailable, and the only main action is to locate the first scene to be improved;
+- The confirmation button text is "Generate N scenes", which does not imply the final synthesis of the film;
+- The server only receives confirmed scene IDs and creates tasks after all selected scenes pass the final verification to avoid half-submission caused by an error in the first few scenes in the old implementation.
 
-生成已提交后，场景状态即时变为“生成中”；任务页和场景历史都可看到同一条任务。保存项目、编辑其他场景、移动节点或切换 tab 不触发生成。
+After the generation is submitted, the scene status immediately changes to "Building"; the same task can be seen on the task page and scene history. Saving the project, editing other scenes, moving nodes, or switching tabs does not trigger the build.
 
-## 5. 生成任务体验
+## 5. Generate task experience
 
-任务页是任务与结果的回看台，不应重复占用一个完整页面级 Header。
+The task page is a review platform for tasks and results, and should not repeatedly occupy a complete page-level header.
 
-- 嵌入媒体生产时使用紧凑工具栏：任务状态筛选、简短数量摘要、刷新、创建生成任务；
-- 列表优先显示真实结果缩略图/视频首帧、任务类型、模型、更新时间和状态；提示词只显示一行摘要；
-- 成功的视频不显示通用图片占位。详情中用 `<video controls preload="metadata">` 内联播放；浏览器无法播放时保留“打开结果”和“下载”回退；
-- 图片继续使用图片预览；非媒体 artifact 不占结果首屏；
-- 任务详情首屏按“结果 -> 主要动作 -> 提示词 -> 参数”排列，Provider ID、Job ID、原始错误只在“技术详情”展开区；
-- 状态文案统一为中文产品语言：待生成、生成中、需要处理、已完成。模型名和供应商专有名可保留。
+- Use the compact toolbar when embedding media production: task status filter, short quantity summary, refresh, create build tasks;
+- The list gives priority to displaying the real result thumbnail/first frame of the video, task type, model, update time and status; the prompt word only displays a one-line summary;
+- Successful videos do not display generic image placeholders. Use `<video controls preload="metadata">` in the details to play inline; when the browser cannot play, keep the "open result" and "download" fallback;
+- Images continue to use image preview; non-media artifacts do not occupy the first screen of results;
+- The first screen of task details is arranged according to "Result -> Main Action -> Prompt Word -> Parameter". Provider ID, Job ID, and original error are only in the "Technical Details" expansion area;
+- The status copy is unified into Chinese product language: to be generated, being generated, needs to be processed, and completed. Model names and vendor proprietary names may be reserved.
 
-### 5.1 新建生成任务
+### 5.1 Create a new build task
 
-创建对话框按操作收敛字段：
+Create a dialog box that converges fields by action:
 
-- 选择“视频生成”后，模型、提示词、画幅比例和时长属于主表单；水印进入“更多设置”；
-- 只有可真实运行的模型可被选择；选择模型后，比例和时长仅展示该模型真实声明的选项；
-- 提交按钮说明“创建任务”，不是“开始生成”。任务创建和实际运行保持现有两阶段语义；
-- 对话框不展示 JSON、Provider ID、Adapter、metadata 等实现词。
+- After selecting "Video Generation", the model, prompt words, aspect ratio and duration belong to the main form; the watermark enters "More Settings";
+- Only models that can be truly run can be selected; after selecting a model, the scale and duration only display options that are truly declared by the model;
+- The submit button says "Create task", not "Start build". Task creation and actual execution maintain the existing two-phase semantics;
+- The dialog box does not display implementation words such as JSON, Provider ID, Adapter, metadata, etc.
 
-## 6. 视觉和交互原则
+## 6. Vision and Interaction Principles
 
-- 延续频道设置与模型工作台的紧凑、清晰的行/面板语言：1px 边框、最多 8px 圆角、浅色选中背景加左侧黑色标识；
-- 普通信息不使用灰色厚底。灰底只表达选中、禁用、等待或空态；
-- 一页只允许一个明确主动作：场景选中时是“生成此场景”，项目级确认后是“生成 N 个场景”，任务页是“创建生成任务”；
-- 用图标按钮承载刷新、上移、下移、复制、删除，并提供 title/aria-label；文字按钮只用于清晰命令；
-- 分镜画布的缩放控件仅在至少两个场景时出现，缩略地图仅在五个及以上场景时出现；单场景不为将来可能的复杂度占用注意力；
-- hover、keyboard focus 和 disabled 状态都不能造成布局变化；
-- 成功短提示 2 秒后消失；保存失败、生成失败、删除确认和缺少模型提示保持可见直到用户处理。
+- Continuing the compact, clear line/panel language of Channel Settings and Model Workbench: 1px border, up to 8px rounded corners, light selected background with black logo on the left;
+- Gray thick soles are not used for general information. Gray background only expresses selected, disabled, waiting or empty states;
+- Only one clear main action is allowed on one page: "Generate this scene" when the scene is selected, "Generate N scenes" after project-level confirmation, and "Create a generation task" on the task page;
+- Use icon buttons to carry refresh, move up, move down, copy, delete, and provide title/aria-label; text buttons are only used for clear commands;
+- The zoom control of the storyboard canvas only appears when there are at least two scenes, and the thumbnail map only appears when there are five or more scenes; a single scene does not occupy attention for possible future complexity;
+- The hover, keyboard focus and disabled states cannot cause layout changes;
+- The short success prompt disappears after 2 seconds; the save failure, generation failure, deletion confirmation and missing model prompts remain visible until the user handles them.
 
-## 7. 模块与安全边界
+## 7. Modules and security boundaries
 
-| 模块 | 职责 | 禁止承担 |
+| Module | Responsibilities | Prohibited responsibilities |
 | --- | --- | --- |
-| `MediaProductionWorkspace` | 页头、tab、三栏装配 | API 调用和复杂场景派生 |
-| `use-media-production-controller` | 项目/场景请求、副作用、局部忙碌状态 | JSX 和视觉派生 |
-| `media-production-view-models` | 场景准备度、运行摘要、批量确认内容 | API 调用、React state |
-| `SceneOutline` | 场景序列和明确排序操作 | Provider 请求 |
-| `SceneInspector` / `SceneRunHistory` | 编辑、结果预览、历史选择 | 项目级副作用 |
-| `MediaArtifactPreview` | 图片/视频结果播放与回退 | Job 状态判断、数据加载 |
+| `MediaProductionWorkspace` | Header, tab, three-column assembly | API call and complex scene derivation |
+| `use-media-production-controller` | Project/scenario requests, side effects, local busy states | JSX and visual forks |
+| `media-production-view-models` | Scenario readiness, running summary, batch confirmation content | API call, React state |
+| `SceneOutline` | Scenario sequences and explicit ordering operations | Provider requests |
+| `SceneInspector` / `SceneRunHistory` | Editing, results preview, history selection | Project-level side effects |
+| `MediaArtifactPreview` | Picture/video result playback and rollback | Job status judgment, data loading |
 
-任何生产源文件保持在 800 行以下。媒体密钥、Authorization、外部任务句柄和原始 Provider 响应不能进入 UI props、截图、诊断默认层或浏览器日志。
+Keep any production source files under 800 lines. Media keys, Authorization, external task handles, and raw Provider responses cannot enter UI props, screenshots, diagnostic default layers, or browser logs.
 
-## 8. 验收标准
+## 8. Acceptance criteria
 
-- 1440x1000、1280x800 中文白天模式：页面壳不滚动，场景列表、画布、检查器和任务列表各自内部滚动；
-- 项目名称只出现一个可编辑入口；有 5 个以上场景时仍能看清顺序和选择状态；
-- 视频任务成功后，列表和详情都展示真实视频媒体，而不是通用文件/图片占位；
-- 批量确认只提交准备好的场景，后端不会因后续无效场景留下半提交任务；
-- 未配置或无法运行模型、空项目、空提示词、运行中、失败、完成、删除确认、视频播放失败等状态都有明确下一步；
-- 任务页不再出现两个大标题和重复主按钮；
-- 原有独立任务、场景运行、结果选用、取消、重试、媒体适配器和模型工作台路由保持兼容。
+- 1440x1000, 1280x800 Chinese daytime mode: the page shell does not scroll, the scene list, canvas, inspector and task list scroll internally;
+- Only one editable entry appears for the project name; when there are more than 5 scenes, the order and selection status can still be seen clearly;
+- After the video task is successful, the list and details will display the real video media instead of generic file/image placeholders;
+- Batch confirmation only submits prepared scenarios, and the backend will not leave half-submitted tasks due to subsequent invalid scenarios;
+- The status of not configured or unable to run the model, empty project, empty prompt word, running, failed, completed, deletion confirmation, video playback failure, etc. all have clear next steps;
+- There are no longer two large titles and duplicate main buttons on the task page;
+- The original independent tasks, scene running, result selection, cancellation, retry, media adapter and model workbench routing remain compatible.
 
-## 2026-11-17 P0 任务页低噪收口
+## 2026-11-17 P0 low-noise closing of task page
 
-- 生成任务为空且没有选中任务时，任务列表独占内容区，不保留永久空白检查器或右侧分栏；
-- 空状态只保留标题和一个主动作，删除重复解释性文案；
-- 有选中任务或正在初始加载时才显示检查器，保证详情状态仍有稳定承载面；
-- 该规则适用于有背景和纯色主题，任务列表自身不额外绘制贯穿页面的装饰分隔线。
+- When the generated task is empty and no task is selected, the task list occupies the content area exclusively and does not retain the permanently blank inspector or right column;
+- The empty state only retains the title and one main action, and deletes repeated explanatory copy;
+- The inspector is only displayed when a task is selected or during initial loading to ensure that the detailed status still has a stable bearing surface;
+- This rule applies to themes with backgrounds and solid colors, and the task list itself does not draw additional decorative dividers across the page.

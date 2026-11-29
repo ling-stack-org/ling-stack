@@ -1,55 +1,55 @@
-# H09 可见 QA 与固定人工报告：实施合同
+# H09 Visible QA vs Fixed Labor Report: Implementation Contract
 
-日期：2026-10-10。承接 `29ed9745`，不重新实现 159/160。
-仅专用 QA enrollment 和 Host 审阅的脱敏产物；用户政策已确认，没有新增待选项。
+Date: 2026-10-10. Inherits `29ed9745`, does not reimplement 159/160.
+Only desensitized products reviewed by QA enrollment and Host; the user policy has been confirmed and there are no new options to be added.
 
-## 模块边界
+## module boundaries
 
-- Contracts/Core：固定 namespace 下 enrollment JOIN 后分页，以及真实 SQLite 原子报告读回。
-- Daemon：私有 Main ingress、可信 lineage 校验和 report-only producer；不开放普通 API。
-- Desktop Main/preload：固定 canonical workspace、exact owner/URL、清理后的 epoch fence，
-  公开窄 `list` / `generateReport`，复用单项 `submit` / `cancel` / `inspect`。
-- Web 设置：启动与诊断内独立 QA 面板，纯异步 controller、视图和聚焦测试分开。
-  不把反馈表单或报告插入运行时间线，不新增会话复制/总结。
+- Contracts/Core: Fixed pagination after enrollment JOIN under namespace, and real SQLite atomic report readback.
+- Daemon: Private Main ingress, trusted lineage checksum and report-only producer; does not open ordinary API.
+- Desktop Main/preload: fixed canonical workspace, exact owner/URL, cleaned epoch fence,
+  Expose narrow `list` / `generateReport`, reuse single `submit` / `cancel` / `inspect`.
+- Web settings: independent QA panel within startup and diagnostics, pure asynchronous controller, view and focused testing separated.
+  No feedback forms or reports will be inserted into the running timeline, and no session copy/summary will be added.
 
-## 列表与隔离
+## Listing and Quarantine
 
-列表默认25项、最多50项，包含 completed/unknown 等所有明确 enrollment 的任务。
-游标必须属于同一固定 namespace；筛选和 JOIN 在 LIMIT 前完成，不能借 worker queued selector。
-Renderer 不选择 workspace/namespace、不提供任意路径或审阅 artifact 内容。
-Main 返回固定配置 workspaceCwd 与 canonicalWorkspaceCwd 的可信绑定；每次读操作前后核对
-配置路径 realpath 仍指向固定 canonical workspace，失效/别名重定向拒绝返回。UI 只接受这两个
-Host 验证路径之一，其他 cwd 拒绝整页；不通过 Renderer 自报别名或仅移除比较来放宽隔离。
-workspace/capability/选中任务切换立即擦除旧快照，迟到成功、错误和报告都不能回写新 scope。
-列表读取只在用户展开 QA 区域后发生；有界分页由用户触发，不后台采集或自动全量加载。
+The list has a default of 25 items and a maximum of 50 items, including completed/unknown and all tasks with clear enrollment.
+Cursors must belong to the same fixed namespace; filtering and JOIN are completed before LIMIT, and worker queued selectors cannot be used.
+The Renderer does not select a workspace/namespace, provide arbitrary paths, or review artifact content.
+Main returns the trusted binding of fixed configuration workspaceCwd and canonicalWorkspaceCwd; check before and after each read operation
+The configuration path realpath still points to the fixed canonical workspace, and invalid/alias redirects refuse to return. The UI only accepts these two
+One of the Host validation paths, the other cwd rejects the entire page; does not relax isolation through Renderer self-reporting aliases or just removing comparisons.
+Workspace/capability/ Select task switching to immediately erase the old snapshot. Late success, errors and reports cannot be written back to the new scope.
+List reading only occurs after the user expands the QA area; bounded paging is triggered by the user, without background collection or automatic full loading.
 
-## 单项反馈与未知提交
+## Single feedback and unknown submissions
 
-选中已登记任务后先 inspect，未取得可信当前 head 前不开放提交。
-无 head 仅 adjudicate；active head 可 correct/revoke，绑定 exact event；revoked head 不重新裁决。
-只有明确 submit 点击才创建新 requestId 和调用 native 单项确认；UI 表单本身不是身份认证。
-提交、报告和 inspect 串行；提交期间禁重复、可取消 exact requestId，但取消返回不代表已回滚。
-失响应或 submission_unknown 时不换 requestId 重发、不自动重新认证；先只读 inspect。
-pending/unknown 状态禁新提交。成功提交后也先 inspect 事实，而不是用按钮点击推断持久化。
-异常只显示固定安全错误码/说明，不渲染原始错误、栈、密钥或服务端正文。
+After selecting the registered task, inspect first, and do not open the submission before obtaining the trusted current head.
+No head only adjudicate; active head can correct/revoke, bound to exact event; revoked head does not re-adjudicate.
+Only a clear submit click creates a new requestId and calls the native single-item confirmation; the UI form itself is not identity authentication.
+Submit, report and inspect serially; duplication is prohibited during submission and exact requestId can be canceled, but canceling the return does not mean that it has been rolled back.
+When there is no response or submission_unknown, the requestId will not be changed and the requestId will not be changed and re-authentication will not be performed automatically; inspect will be read-only first.
+The pending/unknown status prohibits new submissions. Also inspect the fact first after a successful commit, rather than infer persistence with a button click.
+Exceptions only display the fixed security error code/description, and do not render the original error, stack, key or server body.
 
-## 固定 report-only producer
+## Fixed report-only producer
 
-用户显式以 `{taskId,eventId,revision}` 生成报告。报告绑定完整 enrollment/event/consumed intent、
-payload digest、durable audit seq/action、五个 artifact byte pins、配置和 rubric lineage。
-读回缺失、审计不符或 sealed bytes 漂移为 unavailable，不靠字段存在证明可信。
-报告不伪造137 humanGrade、不增加 promotion 样本/阈值、不消耗模型 quota。
-不泄露 OS binding、confirmation key、原始 artifact bodies、凭据或普通会话内容。
-生成时取得的是固定报告内容；后续 inspect 只改变独立 currentness（current/stale/unavailable）。
-纠正/撤回不覆盖旧报告、不回退旧 pass、不静默生成新报告；生成新报告必须再次显式点击。
-该报告是只读派生产物，不宣称新增 durable 报告表、后台报告存储或历史自动迁移。
+Users explicitly generate reports with `{taskId,eventId,revision}`. Report binding complete enrollment/event/consumed intent,
+payload digest, durable audit seq/action, five artifact byte pins, configuration, and rubric lineage.
+The readback is missing, audited inconsistently, or sealed bytes drift to unavailable, which does not rely on the existence of fields to prove trustworthiness.
+The report does not forge 137 humanGrade, does not increase promotion samples/thresholds, and does not consume model quota.
+Does not leak OS bindings, confirmation keys, original artifact bodies, credentials, or normal session content.
+What is obtained during generation is fixed report content; subsequent inspect only changes the independent currentness (current/stale/unavailable).
+Correction/withdrawal does not overwrite the old report, does not roll back the old pass, or silently generates a new report; generating a new report must be explicitly clicked again.
+This report is a read-only derived product and does not claim to add durable report tables, background report storage or historical automatic migration.
 
-## 验证与剩余门槛
+## Verification and remaining thresholds
 
-Core：真实临时 SQLite、分页普通前缀/foreign cursor、终态任务、lineage/pins/audit漂移与读事务。
-Daemon/Main：真实私有 HTTP、strict DTO、scope/owner/epoch、响应预算，no-auth escalation。
-Web：scope/selection迟到结果、重复提交、unknown只读恢复、分页、correct/revoke、stale报告保留；
-真实 TSX 渲染检查可见状态/无权限字段/有界列表，不把替身测试称 packaged 验收。
-原生窗口滚动/取消和真正用户认证、受预算 Provider completion、正式 Office source approval、
-Mobile native、owned macOS12类验收仍须独立真实证据。
-H10 根预算未答，不启 dynamic children；总目标 active。根 checkout 和独立 writer WIP 不修改。
+Core: real temporary SQLite, paging common prefix/foreign cursor, final task, lineage/pins/audit drift and read transactions.
+Daemon/Main: true private HTTP, strict DTO, scope/owner/epoch, response budget, no-auth escalation.
+Web: scope/selection late results, duplicate submission, unknown read-only recovery, paging, correct/revoke, stale report retention;
+Real TSX rendering checks for visible states/unauthorized fields/bounded lists and does not call surrogate tests packaged acceptance.
+Native window scrolling/cancellation and real user authentication, subject to budget Provider completion, official Office source approval,
+Mobile native and owned macOS12 type acceptance still requires independent and real evidence.
+H10 The root budget is not answered and dynamic children are not enabled; the overall goal is active. Root checkout and independent writer WIP are not modified.

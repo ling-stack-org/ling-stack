@@ -59,18 +59,17 @@ next step.
 
 ## Connect Your First Model
 
-1. Open **Settings → Model Workbench**. The first-run dialog also offers
-   **Open Model Workbench**.
+1. Open **Settings → Model Workbench**. The first-run dialog also offers**Open Model Workbench**.
 2. Choose **Add model** and select a model supplier. For a custom compatible endpoint,
-   enter its provider name, Base URL, and API protocol.
+ enter its provider name, Base URL, and API protocol.
 3. Enter the exact model identifier your provider supports and your API key. Choose a
-   chat-capable model for this tutorial. Image- or video-only presets serve different
-   purposes.
+ chat-capable model for this tutorial. Image- or video-only presets serve different
+ purposes.
 4. Save the preset and run **Check** if it has not already passed the save-time check.
-   Fix any key, endpoint, protocol, or model error reported by the check.
+ Fix any key, endpoint, protocol, or model error reported by the check.
 5. Confirm that the model is enabled and chat-ready. The first verified chat model
-   becomes the workspace default. Use **Chat model** under **Default uses** to choose
-   a different default later.
+ becomes the workspace default. Use **Chat model** under**Default uses** to choose
+ a different default later.
 
 Readiness checks contact the selected provider and may incur provider charges. A
 successful model listing alone does not verify that chat or tool calling works.
@@ -97,7 +96,7 @@ supported default and explains the change. Send a small prompt:
 > Help me turn these notes into three concrete action items: review the README,
 > check the startup guide, and prepare an alpha release description.
 
-Wait for the final response. Use the conversation's **Show details** and **Summary**
+Wait for the final response. Use the conversation's **Show details** and**Summary**
 views to inspect available run and environment information. Text-only work is a useful
 first check before assigning tools or asking for file changes.
 
@@ -114,7 +113,7 @@ Use **Run interactive preview** on a visualization with custom JavaScript to
 activate its controls in the reply. Use **Stop interactive preview** to return
 to the static preview. **Expand** provides more room and its own script session.
 
-On a paired phone, press **打开可视化** in the reply while the PC is connected.
+On a paired phone, press **Open visualization** in the reply while the PC is connected.
 The phone can use built-in HTML controls such as tabs and expandable sections.
 For custom JavaScript, open the reply on Web or Desktop. Mobile access follows
 the PC's conversation permissions and includes the default conversation in a
@@ -123,14 +122,14 @@ channel. See [Conversation Visualization Design](design/conversation/conversatio
 ## Start A Project Channel
 
 1. Open **Channels** and create a channel with a name, purpose, Ling Agent model, and
-   project directory. Use a disposable sample project while learning the workflow.
+ project directory. Use a disposable sample project while learning the workflow.
 2. For collaboration, create teammates in **Settings → Teammate Management**, configure
-   their models and permitted tools, then invite them when creating the channel or
-   manage members afterward.
+ their models and permitted tools, then invite them when creating the channel or
+ manage members afterward.
 3. Send a bounded request, such as reviewing a short document and reporting suggested
-   changes. Ask for inspection first while you learn how permissions behave.
+ changes. Ask for inspection first while you learn how permissions behave.
 4. Inspect participant responses, tool activity, approval requests, and the final report.
-   Open any resulting artifacts and check that they match the requested outcome.
+ Open any resulting artifacts and check that they match the requested outcome.
 
 Git-backed project channels can use isolated workspaces. Existing folders that are not
 Git repositories run locally in the selected folder. A teammate's role or skill does
@@ -140,13 +139,11 @@ Computer Use may remain unavailable until their platform gates are satisfied.
 ## Review Local Code Changes
 
 Open the root of an existing Git repository with at least one commit, then select
-**Code review and security**. Choose **Code review** or **Security scan**, a working-tree,
+**Code review and security**. Choose**Code review** or**Security scan**, a working-tree,
 branch or commit target, and an enabled chat model. Branch mode compares the merge-base
 with committed HEAD. Commit mode takes a full SHA and optionally a base revision;
 otherwise it compares the first parent. Both ignore dirty working-tree edits. Optional
-review instructions stay with the assessment and are reused by **Run again**.
-
-**Start** captures a bounded Diff and sends it to the selected model without analysis
+review instructions stay with the assessment and are reused by **Run again**.**Start** captures a bounded Diff and sends it to the selected model without analysis
 tools. Security runs threat modeling and code review as two visible stages. Findings
 link to exact captured lines, with unified/split/auto Diff layouts. Use severity/confidence/status
 filters, add anchored comments, acknowledge, ignore with a typed reason or reopen a
@@ -155,7 +152,7 @@ finding resolved requires a current snapshot and an explanation; it remains unve
 **Run again** captures a new result. Reports, comments and triage remain in history;
 finished results can be exported. Phase links open their ordinary Runs.
 
-The conversation's Right Dock also offers **Review → Code review** and **Security scan**.
+The conversation's Right Dock also offers **Review → Code review** and**Security scan**.
 Partial coverage is shown when sensitive, binary, oversized or unsupported content is
 excluded or redacted. Findings are unverified candidates; dismissal does not fix code.
 This local Diff feature does not scan the whole repository, verify exploits or apply

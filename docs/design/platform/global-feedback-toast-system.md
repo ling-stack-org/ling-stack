@@ -3,14 +3,14 @@
 ## Related Docs
 
 - [Ling Design System](../clients/ling-design-system.md)
-- [UI 2.0 Toast 与 InlineFeedback](../clients/ui/components/02-浮层与反馈.md)
-- [UI 2.0 全局反馈消息迁移矩阵](../clients/ui/migration/README.md)
+- [UI 2.0 Toast and InlineFeedback](../clients/ui/components/02-overlays-and-feedback.md)
+- [UI 2.0 global feedback message migration matrix](../clients/ui/migration/README.md)
 - [Settings Shell](../clients/ui/modules/settings/README.md)
 
 ## Summary
 
-> UI 2.0 note: 本文档保留最初产品方向和视觉决策。共享包架构、逐文件迁移和
-> 最终验收以上方 UI 2.0 文档为准。
+> UI 2.0 note: This document retains original product direction and visual decisions. Shared package architecture, file-by-file migration and
+> Final acceptance is subject to the UI 2.0 document above.
 
 Ling needs one global transient feedback pattern. Several surfaces currently render
 small success or action messages directly inside the page, so the layout shifts, the
@@ -38,7 +38,7 @@ must remain near the object they affect.
 
 | Feedback type | Use global toast? | Default location | Examples |
 | --- | --- | --- | --- |
-| Lightweight success | Yes | Top-center toast | `个人资料已保存`, `Profile saved`, `Copied`, `Skill governance policy saved` |
+| Lightweight success | Yes | Top-center toast | `Profile saved`, `Copied`, `Skill governance policy saved` |
 | Lightweight info | Yes | Top-center toast | `Goal paused`, `Source unavailable`, `Saved view limit reached` |
 | Non-blocking warning | Sometimes | Toast plus optional inline context | `Saved, but check failed` when the form still shows the repair path |
 | Blocking error | No, not as the only message | Inline alert near the failed object | Missing API key, daemon unavailable, failed provider check, invalid workflow |
@@ -203,7 +203,7 @@ Dark mode should use the same structure:
 
 ## Acceptance Criteria
 
-- `Profile saved` / `个人资料已保存` uses the new global toast, not an inline page chip.
+- `Profile saved` uses the new global toast, not an inline page chip.
 - At least Settings profile, personalization, skill governance, plugin action notices,
   and provider save success share the same visual toast component.
 - No feature defines a new one-off top-center toast style after the shared component

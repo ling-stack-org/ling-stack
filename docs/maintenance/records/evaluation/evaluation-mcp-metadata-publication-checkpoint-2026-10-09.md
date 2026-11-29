@@ -104,7 +104,7 @@ rewrite state or add events. Request tickets/revisions remain Host-private.
 Final source-bound verification (all processes completed with exit0):
 
 - Node 22 Core/publication/catalog/delegation/notification neighbors: **79/79**.
-- Node 22 HTTP focused: **14/14**; complete API file: **19/19**.
+- Node 22 HTTP focused: **14/14**; complete API file:**19/19**.
 - Node 24 combined same neighbors and HTTP: **98/98**.
 - Node 22 complete Core suite: **2,564/2,564**, zero fail/cancel/skip/todo.
 - Node 22 complete Daemon suite: **3,703/3,703**, zero fail/cancel/skip/todo.

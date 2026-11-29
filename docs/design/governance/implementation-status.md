@@ -78,8 +78,8 @@ counts, screenshots, hashes and run diaries belong in CI or Release artifacts.
 | [Mobile Remote Access](../integrations/plans/mobile-remote-access-implementation-plan.md) | Mobile remains outside current acceptance until explicitly reopened after security review |
 | [Ling Device Support Platform](../integrations/plans/ling-device-support-platform-implementation-plan.md) | Runtime slices are pending. D6 tracks PC-owned tasks over the Gateway and D9 tracks standalone Mobile. D10–D13 track developer sessions, PC assistance, first-party Ling Server connectivity, and hardware protocol work. D14–D22 define the cross-device AI execution fabric, edge runtimes, twins, events, resources, safety, fleet, model context, and conformance. [Runtime contract](../integrations/ling-device-support-platform-runtime-contract.md) · [Device Fabric](../integrations/ling-device-fabric.md) · [Implementation plan](../integrations/plans/ling-device-support-platform-implementation-plan.md) |
 | [Work Board Reopening](../clients/ui/modules/14-Work-Board-implementation-plan.md) | Reopen only after workspace projection and fresh browser acceptance |
-| [Startup And Diagnostics Reopening](../clients/ui/modules/settings/08-Startup与Diagnostics-implementation-plan.md) | Reopen only after product-copy and current-state revalidation |
-| [Workspace Tools Embedded Reopening](../clients/ui/modules/settings/09-Workspace-Tools嵌入态-implementation-plan.md) | Reopen only after shared shell, scroll and overlay revalidation |
+| [Startup And Diagnostics Reopening](../clients/ui/modules/settings/08-startup-and-diagnostics-implementation-plan.md) | Reopen only after product-copy and current-state revalidation |
+| [Workspace Tools Embedded Reopening](../clients/ui/modules/settings/09-workspace-tools-embedded-mode-implementation-plan.md) | Reopen only after shared shell, scroll and overlay revalidation |
 
 ## Tracked Follow-Ups Without Active Delivery Plan
 
