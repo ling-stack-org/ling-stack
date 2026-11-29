@@ -15,6 +15,7 @@ import { toPublicMcpServer } from "./secrets.js";
 import { bundledEmbeddedCuaDriverGateEnabled } from "../plugins/cua-driver-feature-gates.js";
 import { CUA_DRIVER_MCP_SERVER_ID } from "../plugins/presets.js";
 import { publishManualMcpMetadata } from "./metadata-publication.js";
+import { isOfficeDocumentToolAvailable } from "../document-processing/plugin-state.js";
 
 export async function handleMcpServersCollection(
   request: IncomingMessage,
@@ -93,7 +94,7 @@ export function handleMcpToolsCollection(
         serverId: url.searchParams.get("serverId") ?? undefined,
         enabled: readOptionalBooleanQuery(url, "enabled"),
         limit: readOptionalIntegerQuery(url, "limit", 1),
-      }),
+      }).filter((tool) => isOfficeDocumentToolAvailable(store, tool.serverId, tool.rawName)),
     });
   } catch (error) {
     writeJson(response, 400, {

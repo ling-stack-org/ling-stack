@@ -3,7 +3,7 @@ import { readVerifiedOfficialPluginRuntime } from "@ling-stack/core/official-plu
 
 export async function resolveOptionalPluginExecutable(input: {
   readonly packaged: boolean;
-  readonly pluginId: "official:chrome-browser" | "official:office-documents";
+  readonly pluginId: "official:chrome-browser" | "official:office-documents" | "official:office-processing" | "official:pdf-documents";
   readonly lingVersion: string;
   readonly executable: string;
   readonly bundledPath: string | undefined;

@@ -41,6 +41,8 @@ import { getSkillRegistryGeneration, listEffectiveSkillRegistryEntries } from ".
 import { listActiveWorkUnits, isStuckWorkUnit } from "../../runtime/work-units.js";
 import { listRunnerItems, loadWorkspaceRuntimeSettings } from "../../runtime/runner-settings.js";
 import { listRunnerReadinessSummaries } from "../../runtime/runner-readiness.js";
+import { isOfficeDocumentToolAvailable } from "../document-processing/plugin-state.js";
+import { OFFICE_DOCUMENTS_MCP_SERVER_ID } from "@ling-stack/contracts";
 
 export function readControlPlaneDomainSnapshot(
   domain: ControlPlaneDomain,
@@ -426,7 +428,8 @@ function toMemoryCandidateSummary(store: RunStore, memory: MemoryObject): Memory
 
 function readMcpSnapshot(store: RunStore, secretResolver: SecretResolver, now: string): McpDomainSnapshot {
   const servers = store.listMcpServers({ limit: 200 });
-  const tools = store.listMcpTools({ limit: 1000 });
+  const tools = store.listMcpTools({ limit: 1000 })
+    .filter((tool) => isOfficeDocumentToolAvailable(store, tool.serverId, tool.rawName));
   const summaries = servers.map((server) => {
     const statusSnapshot = store.getMcpStatusSnapshot(server.id, now);
     const secretRefs = mcpServerSecretRefs(server);
@@ -437,7 +440,9 @@ function readMcpSnapshot(store: RunStore, secretResolver: SecretResolver, now: s
       displayName: server.displayName,
       enabled: server.enabled,
       status: statusSnapshot?.status ?? server.status.kind,
-      toolCount: statusSnapshot?.toolCount ?? tools.filter((tool) => tool.serverId === server.id).length,
+      toolCount: server.id === OFFICE_DOCUMENTS_MCP_SERVER_ID
+        ? tools.filter((tool) => tool.serverId === server.id).length
+        : statusSnapshot?.toolCount ?? tools.filter((tool) => tool.serverId === server.id).length,
       missingSecretCount,
       legacySecretMigrationRequired: store.countLegacyMcpServerSecrets(server.id) > 0,
       updatedAt: server.updatedAt,

@@ -36,6 +36,13 @@ export interface BuildAttachmentPreviewInput {
   readonly attachmentsDir: string;
   readonly maxBytes?: number;
   readonly imageUrl?: string;
+  readonly documentProcessingAvailability?: {
+    readonly enabled: boolean;
+    readonly errorCode?: string;
+    readonly errorMessage?: string;
+    readonly pluginId?: string;
+    readonly runtimeMode?: "plugin";
+  };
 }
 
 export interface BuildWorkspaceFilePreviewInput {
@@ -394,6 +401,7 @@ async function extractAttachmentDocumentPreview(
     now: new Date().toISOString(),
     attachment,
     attachmentsDir: input.attachmentsDir,
+    documentProcessingAvailability: input.documentProcessingAvailability,
   });
   if (result.status !== "available" || !result.contentText?.trim()) {
     return undefined;

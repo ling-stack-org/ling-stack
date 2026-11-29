@@ -227,6 +227,37 @@ test("Office live stack gates tools by both capability and current runtime state
   }
 });
 
+test("Office file tools stay unavailable until the optional Office Processing plugin is enabled", async () => {
+  const workspace = await mkdtemp(resolve(tmpdir(), "ling-office-processing-gate-"));
+  const controller = new OfficeDriverController({ commandTimeoutMs: 25 });
+  const broker = officeBroker(workspace, controller, () => ({
+    enabled: false,
+    errorCode: "document_processing_plugin_disabled",
+    errorMessage: "Office document processing is disabled for this workspace.",
+  }));
+  try {
+    const listed = await broker.listTools(officeServer(), brokerOptions(workspace));
+    assert.equal(listed.tools.some((tool) => tool.rawName === "office_inspect_document"), false);
+    assert.equal(listed.statusSnapshot.errorCode, "document_processing_plugin_disabled");
+    assert.equal(listed.statusSnapshot.toolCount, 0);
+    const forbidden = () => { throw new Error("office_processing_runtime_should_not_start"); };
+    const gated = officeBroker(workspace, controller, () => ({
+      enabled: false,
+      errorCode: "document_processing_plugin_not_installed",
+      errorMessage: "Office document processing is not enabled for this workspace.",
+    }));
+    // The ordinary broker path must reject before it reaches the artifact service.
+    await assert.rejects(
+      gated.callTool(officeServer(), brokerOptions(workspace), "office_inspect_document", { path: "input.docx" }),
+      error => error.code === "document_processing_plugin_not_installed" && error.message.includes("not enabled"),
+    );
+    assert.throws(forbidden, /office_processing_runtime_should_not_start/u);
+  } finally {
+    controller.close();
+    await rm(workspace, { recursive: true, force: true });
+  }
+});
+
 test("Office live format schema projects only capabilities implemented by each platform", () => {
   const macFormat = officeToolsForCapabilities(["excel:format-basic"], "darwin")
     .find((tool) => tool.rawName === "office_format_range");
@@ -410,7 +441,7 @@ test("Office artifact writes reject path escape and preserve an existing target 
   }
 });
 
-function officeBroker(workspace, controller) {
+function officeBroker(workspace, controller, getDocumentProcessingAvailability) {
   return createOfficeDocumentsGenerationBroker({
     baseBroker: {
       async checkServer() { throw new Error("unexpected base broker check"); },
@@ -419,6 +450,7 @@ function officeBroker(workspace, controller) {
     },
     workspaceCwd: workspace,
     controller,
+    ...(getDocumentProcessingAvailability ? { getDocumentProcessingAvailability } : {}),
   });
 }
 

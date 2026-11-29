@@ -3,10 +3,10 @@ import { comparePluginVersions } from "@ling-stack/contracts";
 import { lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import JSZip from "jszip";
+import lockfile from "proper-lockfile";
 import { resolveUserConfigPaths, type LingStackRuntimePaths, type ManagedPluginStoreFacet } from "@ling-stack/core";
 import {
   isOfficialNativePluginId,
-  OFFICIAL_PLUGIN_ARTIFACT_PUBLIC_KEY,
   officialPluginRuntimePointerPath,
   pluginPackageCacheDir,
   usesHostPluginCache,
@@ -18,9 +18,14 @@ import {
 } from "@ling-stack/plugin-sdk";
 import { loadPluginPackageFromRoot, type LoadedPluginPackage } from "./manifest.js";
 import { downloadPluginBytes, isOfficialPluginReleaseUrl } from "./plugin-download.js";
+import { assertPackagedPluginTrustBoundary, officialArtifactPublicKey } from "./trust-policy.js";
 
 const DEFAULT_MAX_PACKAGE_BYTES = 1024 * 1024 * 1024;
+const MAX_PACKAGE_ENTRIES = 8_192;
+const MAX_PACKAGE_PATH_DEPTH = 32;
+const MAX_PACKAGE_CHECKSUM_FILES = 8_192;
 const pointerWrites = new Map<string, Promise<unknown>>();
+const remotePluginMutations = new Map<string, Promise<unknown>>();
 
 export interface RemotePluginInstallInput {
   readonly paths: LingStackRuntimePaths;
@@ -60,6 +65,39 @@ export interface RemotePluginPointer {
   readonly runtimeChecksumSignature?: string;
 }
 
+/**
+ * Serialize a remote plugin's pointer and store mutations across daemon
+ * processes. The pointer is shared host state for native runtimes, while the
+ * package record is workspace state; both must be committed under one lock.
+ */
+export async function withRemotePluginMutation<T>(pluginId: string, operation: () => Promise<T>): Promise<T> {
+  const lockRoot = resolveUserConfigPaths().pluginCacheDir;
+  const lockKey = `${lockRoot}:${pluginId}`;
+  const pending = remotePluginMutations.get(lockKey);
+  const next = (pending ? pending.catch(() => undefined) : Promise.resolve()).then(async () => {
+    const lockDirectory = join(lockRoot, ".mutation-locks", createHash("sha256").update(pluginId).digest("hex"));
+    await mkdir(lockDirectory, { recursive: true, mode: 0o700 });
+    const release = await lockfile.lock(lockDirectory, {
+      lockfilePath: `${lockDirectory}.lock`,
+      realpath: false,
+      stale: 120_000,
+      update: 10_000,
+      retries: { retries: 120, minTimeout: 25, maxTimeout: 250 },
+    });
+    try {
+      return await operation();
+    } finally {
+      await release();
+    }
+  });
+  remotePluginMutations.set(lockKey, next);
+  try {
+    return await next;
+  } finally {
+    if (remotePluginMutations.get(lockKey) === next) remotePluginMutations.delete(lockKey);
+  }
+}
+
 interface RemotePluginSelection extends RemotePluginPointer {
   readonly previous?: RemotePluginPointer;
 }
@@ -70,6 +108,7 @@ interface RemotePluginSelection extends RemotePluginPointer {
  * the current pointer is atomically replaced.
  */
 export async function installRemotePluginArtifact(input: RemotePluginInstallInput): Promise<RemotePluginInstallResult> {
+  assertPackagedPluginTrustBoundary({ artifactPublicKey: input.artifactPublicKey });
   validateLingPluginArtifactDescriptor(input.artifact);
   assertCompatibleVersion(input.artifact, input.lingVersion);
 
@@ -92,10 +131,7 @@ export async function installRemotePluginArtifact(input: RemotePluginInstallInpu
     throw new Error("Plugin package size does not match the catalog artifact.");
   }
   const artifactPublicKey = input.artifactPublicKey
-    ?? process.env.LING_PLUGIN_ARTIFACT_PUBLIC_KEY
-    ?? ((input.requireArtifactSignature || (!localBytes && isOfficialPluginReleaseUrl(input.artifact.url)))
-      ? OFFICIAL_PLUGIN_ARTIFACT_PUBLIC_KEY
-      : undefined);
+    ?? officialArtifactPublicKey({ officialReleaseUrl: input.requireArtifactSignature || (!localBytes && isOfficialPluginReleaseUrl(input.artifact.url)) });
   if (artifactPublicKey) {
     if (!input.artifact.signature) throw new Error("Plugin package signature is required but missing.");
     const encoded = input.artifact.signature.replace(/^ed25519:/u, "");
@@ -220,45 +256,66 @@ export async function syncOfficialNativePluginPackage(
   pluginId: string,
   lingVersion: string,
   now: string,
-): Promise<void> {
-  if (!isOfficialNativePluginId(pluginId)) return;
+): Promise<boolean> {
+  if (!isOfficialNativePluginId(pluginId)) return false;
+  assertPackagedPluginTrustBoundary();
   const cacheDir = resolveUserConfigPaths().pluginCacheDir;
   const pointerPath = officialPluginRuntimePointerPath(cacheDir, pluginId, "current");
-  await withPointerWrite(pointerPath, async () => {
+  return withPointerWrite(pointerPath, async () => {
     const selected = await readPointer(pointerPath);
     if (!selected || selected.pluginId !== pluginId || selected.platform !== process.platform
       || selected.arch !== process.arch || !selected.runtimeChecksumSignature
       || !selected.packageHash || !/^[a-f0-9]{64}$/u.test(selected.packageHash)
-      || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/u.test(selected.version)) return;
+      || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/u.test(selected.version)) return false;
     const cacheRef = `host/official-remote/${packageNameFromPluginId(pluginId)}/${selected.version}/${selected.platform}/${selected.arch}/${selected.packageHash.slice(0, 12)}`;
-    if (selected.cacheRef !== cacheRef) return;
+    if (selected.cacheRef !== cacheRef) return false;
     const previousVersion = selected.previous?.version;
     const existing = store.getManagedPluginPackage(pluginId);
     if (existing?.status === "uninstalled"
-      || (existing?.cacheRef === cacheRef && existing.previousVersion === previousVersion)) return;
+      || (existing?.cacheRef === cacheRef && existing.previousVersion === previousVersion)) return false;
 
     const packageRoot = join(cacheDir, cacheRef);
     let plugin;
     try {
       const checksums = await readFile(join(packageRoot, ".ling-plugin", "checksums.json"));
       if (!verifyOfficialRuntimeChecksumSignature(checksums, selected.runtimeChecksumSignature,
-        process.env.LING_PLUGIN_ARTIFACT_PUBLIC_KEY)) return;
+        officialArtifactPublicKey())) return false;
       await verifyPackageIntegrity(packageRoot, selected);
       plugin = loadPluginPackageFromRoot(packageRoot);
       if (!plugin.validation.ok || plugin.id !== pluginId || plugin.manifest.sourceKind !== "official-remote"
         || plugin.manifest.version !== selected.version || plugin.manifest.artifactId !== selected.artifactId
-        || plugin.manifest.platform !== selected.platform || plugin.manifest.arch !== selected.arch) return;
+        || plugin.manifest.platform !== selected.platform || plugin.manifest.arch !== selected.arch) return false;
       assertCompatibleVersion(plugin.manifest, lingVersion);
     } catch {
       // A failed cache check must leave the workspace's package and activation records available.
-      return;
+      return false;
     }
+    const previousHealth = store.getManagedPluginHealthSnapshot(pluginId);
     store.upsertManagedPluginPackage({
       pluginId, sourceKind: "official-remote", version: selected.version, status: "installed",
       cacheRef, packageHash: selected.packageHash, manifestJson: JSON.stringify(plugin.manifest),
       artifactId: selected.artifactId, platform: selected.platform, arch: selected.arch,
       sourceUrl: selected.sourceUrl, catalogVersion: selected.catalogVersion, previousVersion,
     }, now);
+    if (previousHealth?.status === "ready") {
+      store.upsertManagedPluginHealthSnapshot({
+        pluginId,
+        checkedAt: now,
+        expiresAt: now,
+        status: "unknown",
+        message: "The host runtime selection changed; run a plugin health check before using it.",
+        details: {
+          errorCode: "document_processing_plugin_health_unknown",
+          version: selected.version,
+          cacheRef,
+          packageHash: selected.packageHash,
+          artifactId: selected.artifactId,
+          platform: selected.platform,
+          arch: selected.arch,
+        },
+      }, now);
+    }
+    return true;
   });
 }
 
@@ -285,6 +342,7 @@ async function applyPluginRollback(
   current: RemotePluginSelection | undefined,
   rollbackPointer: RemotePluginPointer | undefined,
 ) {
+  assertPackagedPluginTrustBoundary();
   if (!rollbackPointer?.cacheRef) throw new Error("No previous plugin version is available for rollback.");
   const expectedRef = `${usesHostPluginCache(input.cacheRef) ? "host/" : ""}official-remote/${packageNameFromPluginId(input.pluginId)}/${rollbackPointer.version}/${rollbackPointer.platform}/${rollbackPointer.arch}/${rollbackPointer.packageHash?.slice(0, 12)}`;
   const packageRoot = resolve(cacheDir, rollbackPointer.cacheRef);
@@ -296,7 +354,7 @@ async function applyPluginRollback(
   if (usesHostPluginCache(input.cacheRef)) {
     const checksums = await readFile(join(packageRoot, ".ling-plugin", "checksums.json"));
     if (!rollbackPointer.runtimeChecksumSignature || !verifyOfficialRuntimeChecksumSignature(
-      checksums, rollbackPointer.runtimeChecksumSignature, process.env.LING_PLUGIN_ARTIFACT_PUBLIC_KEY,
+      checksums, rollbackPointer.runtimeChecksumSignature, officialArtifactPublicKey(),
     )) throw new Error("Previous plugin runtime checksum signature is invalid.");
   }
   const plugin = loadPluginPackageFromRoot(packageRoot);
@@ -343,9 +401,15 @@ async function extractZipSafely(bytes: Buffer, destination: string, maxBytes: nu
     throw new Error(`Plugin package is not a valid zip: ${error instanceof Error ? error.message : String(error)}`);
   }
   let extractedBytes = 0;
+  const seen = new Set<string>();
+  let entryCount = 0;
   for (const [entryName, entry] of Object.entries(zip.files)) {
     const normalized = normalizeZipEntry(entry.unsafeOriginalName ?? entryName);
     if (!normalized) continue;
+    if (++entryCount > MAX_PACKAGE_ENTRIES || seen.has(normalized)) {
+      throw new Error("Plugin package contains too many or duplicate entries.");
+    }
+    seen.add(normalized);
     const target = resolve(destination, normalized);
     if (!isPathInside(destination, target)) throw new Error("Plugin package contains a path traversal entry.");
     if (entry.dir) {
@@ -368,7 +432,8 @@ function normalizeZipEntry(entryName: string): string {
   const normalized = entryName.replace(/^\.\//u, "").replace(/\/+$/u, "");
   if (!normalized) return "";
   const segments = normalized.split("/");
-  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+  if (segments.length > MAX_PACKAGE_PATH_DEPTH
+    || segments.some((segment) => !segment || segment === "." || segment === "..")) {
     throw new Error("Plugin package contains an unsafe path.");
   }
   return normalized;
@@ -407,6 +472,9 @@ async function verifyPackageIntegrity(packageRoot: string, artifact: { readonly 
   if (checksums.algorithm !== "sha256" || !checksums.files || typeof checksums.files !== "object" || Array.isArray(checksums.files)) {
     throw new Error("Plugin package checksums.json must declare sha256 file digests.");
   }
+  if (Object.keys(checksums.files).length > MAX_PACKAGE_CHECKSUM_FILES) {
+    throw new Error("Plugin package checksums.json contains too many files.");
+  }
   if (provenance.schemaVersion !== 1 || (artifact.artifactId !== undefined && provenance.artifactId !== artifact.artifactId)) {
     throw new Error("Plugin package provenance does not match the catalog artifact.");
   }
@@ -438,12 +506,16 @@ async function verifyPackageIntegrity(packageRoot: string, artifact: { readonly 
 }
 
 async function listPackageFiles(root: string, current = ""): Promise<string[]> {
+  if (current.split("/").filter(Boolean).length > MAX_PACKAGE_PATH_DEPTH) {
+    throw new Error("Plugin package path depth exceeds the configured limit.");
+  }
   const result: string[] = [];
   for (const entry of await readdir(resolve(root, current), { withFileTypes: true })) {
     const relativePath = current ? `${current}/${entry.name}` : entry.name;
     if (entry.isDirectory()) result.push(...await listPackageFiles(root, relativePath));
     else if (entry.isFile()) result.push(relativePath);
     else throw new Error(`Plugin package contains a non-regular file: ${relativePath}`);
+    if (result.length > MAX_PACKAGE_ENTRIES) throw new Error("Plugin package contains too many files.");
   }
   return result;
 }

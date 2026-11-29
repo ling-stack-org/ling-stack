@@ -1,5 +1,5 @@
 import { createHash, verify } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, readFileSync } from "node:fs";
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { comparePluginVersions } from "@ling-stack/contracts";
@@ -14,11 +14,33 @@ MCowBQYDK2VwAyEA7ua9pbZ24GNj4qwssYOMEiwu7ypghh3pzluiMAX2xXw=
 -----END PUBLIC KEY-----`;
 
 export const OFFICIAL_PLUGIN_RUNTIME_SIGNATURE_CONTEXT = "ling-plugin-runtime-checksums/v1\0";
-export const OFFICIAL_NATIVE_PLUGIN_IDS = ["official:chrome-browser", "official:office-documents", "official:cua-driver"] as const;
+export const OFFICIAL_NATIVE_PLUGIN_IDS = [
+  "official:chrome-browser",
+  "official:office-documents",
+  "official:office-processing",
+  "official:pdf-documents",
+  "official:cua-driver",
+] as const;
 const metadataLimit = 512 * 1024;
 const nativeFileLimit = 1024 * 1024 * 1024;
 const digestPattern = /^[a-f0-9]{64}$/u;
 type NativePluginId = (typeof OFFICIAL_NATIVE_PLUGIN_IDS)[number];
+
+/**
+ * The host-level selection recorded when an official native plugin is
+ * installed.  Workspace package records and health snapshots use these
+ * fields to prove that they refer to the same immutable runtime tree.
+ */
+export interface OfficialPluginRuntimePointer {
+  readonly pluginId?: string;
+  readonly version?: string;
+  readonly cacheRef?: string;
+  readonly packageHash?: string;
+  readonly artifactId?: string;
+  readonly platform?: string;
+  readonly arch?: string;
+  readonly runtimeChecksumSignature?: string;
+}
 
 export function isOfficialNativePluginId(value: string): value is NativePluginId {
   return (OFFICIAL_NATIVE_PLUGIN_IDS as readonly string[]).includes(value);
@@ -34,6 +56,25 @@ export function pluginPackageCacheDir(paths: Pick<LingStackRuntimePaths, "plugin
 
 export function officialPluginRuntimePointerPath(cacheDir: string, pluginId: NativePluginId, pointer: "current" | "rollback"): string {
   return join(cacheDir, "host", pointer, `${pluginId.replace(":", "-")}.json`);
+}
+
+/**
+ * Read the current host selection without performing filesystem or checksum
+ * verification.  Execution gates use this synchronous snapshot to compare a
+ * workspace projection with the host pointer before allowing a request to
+ * start; the asynchronous verified reader remains authoritative for launch.
+ */
+export function readOfficialPluginRuntimePointerSync(input: {
+  readonly pluginId: NativePluginId;
+  readonly cacheDir?: string;
+}): OfficialPluginRuntimePointer | undefined {
+  const cacheDir = input.cacheDir ?? resolveUserConfigPaths().pluginCacheDir;
+  try {
+    return JSON.parse(readFileSync(officialPluginRuntimePointerPath(cacheDir, input.pluginId, "current"), "utf8")) as OfficialPluginRuntimePointer;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw error;
+  }
 }
 
 export function verifyOfficialRuntimeChecksumSignature(

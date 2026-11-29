@@ -6,7 +6,36 @@ import { join, resolve } from "node:path";
 import JSZip from "jszip";
 import test from "node:test";
 import { resolveStoragePaths } from "@ling-stack/core";
-import { installRemotePluginArtifact, readCurrentPluginPointer, rollbackRemotePluginArtifact } from "../dist/features/plugins/remote-package.js";
+import {
+  installRemotePluginArtifact,
+  readCurrentPluginPointer,
+  rollbackRemotePluginArtifact,
+  withRemotePluginMutation,
+} from "../dist/features/plugins/remote-package.js";
+
+test("remote plugin mutations serialize pointer and store transitions", async () => {
+  const root = await mkdtemp(resolve(tmpdir(), "ling-remote-plugin-lock-"));
+  const previousHome = process.env.LING_STACK_HOME;
+  process.env.LING_STACK_HOME = join(root, "config");
+  const order = [];
+  try {
+    const first = withRemotePluginMutation("official:test", async () => {
+      order.push("first:start");
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      order.push("first:end");
+    });
+    const second = withRemotePluginMutation("official:test", async () => {
+      order.push("second:start");
+      order.push("second:end");
+    });
+    await Promise.all([first, second]);
+    assert.deepEqual(order, ["first:start", "first:end", "second:start", "second:end"]);
+  } finally {
+    if (previousHome === undefined) delete process.env.LING_STACK_HOME;
+    else process.env.LING_STACK_HOME = previousHome;
+    await rm(root, { recursive: true, force: true });
+  }
+});
 
 test("remote plugin installation verifies identity, caches atomically, and rolls back", async () => {
   const root = await mkdtemp(resolve(tmpdir(), "ling-remote-plugin-"));

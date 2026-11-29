@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -46,7 +46,7 @@ for (const format of Object.keys(creates)) {
 test("inspection does not publish text after cancellation during asynchronous conversion", async t => {
   const { workspace, service } = await fixture(t);
   const path = join(workspace, "fixture.docx");
-  await writeFile(path, "fixture");
+  await creates.docx(service, workspace, path);
   const controller = new AbortController();
   const reason = new Error("cancelled during conversion");
   t.mock.method(OfficeParser, "parseOffice", async () => ({
@@ -60,12 +60,13 @@ test("inspection does not publish text after cancellation during asynchronous co
 });
 
 test("channel materialization retains a blocked result when asynchronous conversion fails", async t => {
-  const { workspace } = await fixture(t);
-  await writeFile(join(workspace, "fixture.docx"), "fixture");
+  const { workspace, service } = await fixture(t);
+  const path = join(workspace, "fixture.docx");
+  await creates.docx(service, workspace, path);
   t.mock.method(OfficeParser, "parseOffice", async () => ({ async to() { throw new Error("conversion failed"); } }));
   const result = await officeExtractorV1.materialize({
-    sourceKind: "attachment", attachment: { kind: "office", fileName: "fixture.docx", path: "fixture.docx", sizeBytes: 7 },
-    attachmentsDir: workspace, maxBytes: 1024, maxChars: 100,
+    sourceKind: "attachment", attachment: { kind: "office", fileName: "fixture.docx", path: "fixture.docx", sizeBytes: (await stat(path)).size },
+    attachmentsDir: workspace, maxBytes: 1024 * 1024, maxChars: 100,
   });
   assert.equal(result.status, "blocked");
   assert.equal(result.errorCode, "parser_failed");

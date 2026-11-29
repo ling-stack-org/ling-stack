@@ -32,6 +32,7 @@ Read the [design overview](../README.md) for the cross-domain map and [Implement
 - [Native engine dependency substitution and license check](native-execution-engines-license-review.md)
 - [Native Execution Engines](native-execution-engines.md)
 - [Office Documents Native Plugin](office-documents-native-plugin.md)
+- [Document Processing Plugins](document-processing-plugins.md)
 - [Office local directory native v2: fixed diagram and wiring contract](office-local-directory-native-v2.md)
 - [Independent plug-in packaging and distribution](plugin-independent-packaging.md)
 - [New local plug-in in plug-in management](plugin-manager-add-local-plugin.md)

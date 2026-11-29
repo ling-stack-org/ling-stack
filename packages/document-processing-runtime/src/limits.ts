@@ -1,0 +1,2 @@
+export const MAX_OFFICE_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_EXTRACTED_TEXT = 100_000;

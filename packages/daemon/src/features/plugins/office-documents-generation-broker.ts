@@ -18,6 +18,10 @@ import { OfficeArtifactService } from "../office-documents/artifacts.js";
 import type { OfficeDriverController } from "../office-documents/driver-controller.js";
 import { createMcpAuthStatus, createMcpStatusSnapshot } from "../mcp/status.js";
 import { createHostOfficeLocalGenerationFacade } from "../mcp/broker.js";
+import {
+  throwIfDocumentProcessingPluginUnavailable,
+  type DocumentProcessingPluginAvailability,
+} from "../document-processing/plugin-state.js";
 
 const FILE_TOOLS: readonly ReplaceMcpServerToolInput[] = [
   tool("office_inspect_document", "Inspect Office document", "Read bounded text and structural metadata from a local XLSX, DOCX, or PPTX file.", schema(["path"], { path: stringSchema(4096) }), "read"),
@@ -122,20 +126,28 @@ export function createOfficeDocumentsGenerationBroker(input: {
   readonly workspaceCwd: string;
   readonly controller: OfficeDriverController;
   readonly artifacts?: OfficeArtifactService;
+  /** Workspace-local resolver for the optional Office Processing runtime. */
+  readonly getDocumentProcessingAvailability?: (workspaceCwd: string) => DocumentProcessingPluginAvailability;
 }): McpBroker {
   const artifacts = input.artifacts ?? new OfficeArtifactService();
   const owned = (server: McpServer): boolean => server.id === OFFICE_DOCUMENTS_MCP_SERVER_ID;
+  const processingAvailability = (workspaceCwd: string): DocumentProcessingPluginAvailability =>
+    input.getDocumentProcessingAvailability?.(workspaceCwd) ?? { enabled: true };
+  const assertProcessingAvailable = (workspaceCwd: string): void => {
+    throwIfDocumentProcessingPluginUnavailable(processingAvailability(workspaceCwd));
+  };
   const facade: McpBroker = {
     cuaDriverRuntimeAuthority: input.baseBroker.cuaDriverRuntimeAuthority,
     async checkServer(server, options) {
       if (!owned(server)) return input.baseBroker.checkServer(server, options);
-      return { statusSnapshot: officeStatus(server, options, input.controller) };
+      return { statusSnapshot: officeStatus(server, options, input.controller, processingAvailability(options.workspaceCwd ?? input.workspaceCwd)) };
     },
     async listTools(server, options) {
       if (!owned(server)) return input.baseBroker.listTools(server, options);
-      const statusSnapshot = officeStatus(server, options, input.controller);
+      const processing = processingAvailability(options.workspaceCwd ?? input.workspaceCwd);
+      const statusSnapshot = officeStatus(server, options, input.controller, processing);
       const live = liveToolsFor(input.controller);
-      return { statusSnapshot, tools: server.enabled ? [...FILE_TOOLS, ...live] : [] };
+      return { statusSnapshot, tools: server.enabled ? [...(processing.enabled ? FILE_TOOLS : []), ...live] : [] };
     },
     async callTool(server, options, toolName, toolInput) {
       if (!owned(server)) return input.baseBroker.callTool(server, options, toolName, toolInput);
@@ -143,6 +155,7 @@ export function createOfficeDocumentsGenerationBroker(input: {
       options.signal?.throwIfAborted();
       let result: unknown;
       if (isOfficeDocumentToolName(toolName)) {
+        assertProcessingAvailable(input.workspaceCwd);
         if (toolName === "office_inspect_document") result = await artifacts.inspect(input.workspaceCwd, toolInput, options.signal);
         else if (toolName === "office_validate_document") result = await artifacts.validate(input.workspaceCwd, toolInput, options.signal);
         else if (toolName === "office_create_workbook") result = await artifacts.createWorkbook(input.workspaceCwd, toolInput);
@@ -171,7 +184,14 @@ export function createOfficeDocumentsGenerationBroker(input: {
       return toToolResult(toolName, result);
     },
   };
-  return createHostOfficeLocalGenerationFacade({ baseBroker: input.baseBroker, workspaceCwd: input.workspaceCwd, facade });
+  return createHostOfficeLocalGenerationFacade({
+    baseBroker: input.baseBroker,
+    workspaceCwd: input.workspaceCwd,
+    facade,
+    beforeOfficeLocalCall: (_server, options, toolName) => {
+      if (isOfficeDocumentToolName(toolName)) assertProcessingAvailable(options.workspaceCwd ?? input.workspaceCwd);
+    },
+  });
 }
 
 function liveToolsFor(controller: OfficeDriverController): readonly ReplaceMcpServerToolInput[] {
@@ -202,19 +222,34 @@ function assertLiveToolAvailable(toolName: OfficeLiveToolName, controller: Offic
   if (!entry || !availability?.capabilities.includes(entry.capability)) throw new Error("office_live_capability_unavailable");
 }
 
-function officeStatus(server: McpServer, options: McpBrokerOptions, controller: OfficeDriverController): McpRuntimeStatusSnapshot {
+function officeStatus(
+  server: McpServer,
+  options: McpBrokerOptions,
+  controller: OfficeDriverController,
+  processing: DocumentProcessingPluginAvailability,
+): McpRuntimeStatusSnapshot {
   const now = options.now?.() ?? new Date().toISOString();
   const liveTools = liveToolsFor(controller);
+  const fileToolCount = processing.enabled ? officeDocumentToolNames.length : 0;
+  const fileMessage = processing.enabled
+    ? "Office file tools are ready."
+    : processing.errorMessage ?? "Office file processing is unavailable.";
+  const status = !server.enabled
+    ? "disabled"
+    : !processing.enabled && liveTools.length === 0
+      ? "failed"
+      : "ready";
   return createMcpStatusSnapshot({
     server,
     now,
-    status: server.enabled ? "ready" : "disabled",
+    status,
     authStatus: createMcpAuthStatus([]),
     protocolVersion: OFFICE_DRIVER_PROTOCOL,
     serverInfo: { name: "ling-office-documents", version: "0.1.0" },
-    toolCount: server.enabled ? officeDocumentToolNames.length + liveTools.length : 0,
+    toolCount: server.enabled ? fileToolCount + liveTools.length : 0,
+    ...(processing.errorCode ? { errorCode: processing.errorCode } : {}),
     message: server.enabled
-      ? liveTools.length > 0 ? "Office file tools and live Excel tools are ready." : "Office file tools are ready. Live Excel requires Ling Desktop."
+      ? liveTools.length > 0 ? `${fileMessage} Live Excel tools are ready.` : `${fileMessage} Live Excel requires Ling Desktop.`
       : "Office Documents plugin is disabled.",
   });
 }

@@ -64,8 +64,8 @@ stored specs.
 `packages/contracts/src/artifacts.ts` gains `"pptx" | "docx" | "xlsx"` kinds.
 Rendering strategy, desktop-first:
 
-- pptx/docx: mammoth-style text+structure extraction already exists for docx
-  (`apps/desktop/main/local-files/preview.ts` uses `mammoth`); add pptx text
+- pptx/docx: text+structure extraction already exists for docx
+  (`packages/daemon/src/features/channels/materialization/extractors/office.ts`); add pptx text
   extraction (`pptx` unzip + slide XML parse — no new heavy dep, `fflate` is
   already a web devDependency and works server-side).
 - xlsx: covered by the spreadsheet viewer design

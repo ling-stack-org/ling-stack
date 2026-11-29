@@ -32,7 +32,7 @@ const edits = {
   pptx: { name: "office_edit_presentation", input: { path: "result.pptx", replacements: [{ slide: 1, search: "Original", replace: "Updated" }] } },
 };
 
-async function fixture(t) {
+async function fixture(t, options = {}) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ling-office-mcp-routes-")));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const task = { id: "office-mcp-task", title: "Fixed Office", prompt: "Original source Office" };
@@ -52,6 +52,7 @@ async function fixture(t) {
     controller: { execute: forbiddenDesktop, snapshot: () => ({ connected: false }) } });
   const office = createOfficeDocumentsGenerationBroker({ baseBroker: chrome, workspaceCwd: cwd,
     controller: { execute: forbiddenDesktop, snapshot: () => ({ connected: false }) },
+    ...(options.getDocumentProcessingAvailability ? { getDocumentProcessingAvailability: options.getDocumentProcessingAvailability } : {}),
     artifacts: { createWorkbook: forbiddenOld, editWorkbook: forbiddenOld, createDocument: forbiddenOld, editDocument: forbiddenOld,
       createPresentation: forbiddenOld, editPresentation: forbiddenOld, inspect: forbiddenOld } });
   const broker = createCuaDriverGenerationBroker({ baseBroker: office, bundledEnabled: true, workspaceCwd: cwd,
@@ -91,6 +92,25 @@ for (const format of Object.keys(creates)) {
     assert.equal(f.oldEffects, 0); assert.equal(f.desktopEffects, 0); assert.equal(f.projections, 2);
   });
 }
+
+test("packaged Office Documents file tools are blocked when Office Processing is disabled", async t => {
+  const f = await fixture(t, {
+    getDocumentProcessingAvailability: () => ({
+      enabled: false,
+      errorCode: "document_processing_plugin_disabled",
+      errorMessage: "Office document processing is disabled for this workspace.",
+    }),
+  });
+  const listed = await f.broker.listTools(f.server, { secretResolver: f.secretResolver, workspaceCwd: f.cwd });
+  assert.equal(listed.tools.some(tool => tool.rawName === creates.docx), false);
+  assert.equal(listed.statusSnapshot.status, "failed");
+  assert.equal(listed.statusSnapshot.errorCode, "document_processing_plugin_disabled");
+  await assert.rejects(f.handler()(f.request()), error => error.code === "document_processing_plugin_disabled");
+  assert.equal(f.oldEffects, 0);
+  assert.equal(f.desktopEffects, 0);
+  assert.equal(existsSync(join(f.cwd, "result.docx")), false);
+  assert.ok(f.rows().every(row => row.settlementKind === "known_no_start"));
+});
 
 for (const variant of ["cloned-factory", "replaced-callTool", "custom-broker"]) {
   test(`Office owned fixed route refuses ${variant} before legacy or physical effects`, async t => {
