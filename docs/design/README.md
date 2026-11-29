@@ -2,7 +2,7 @@
 
 Status: canonical documentation index
 Owner: repository maintainers
-Last verified: 2026-11-23 (three Settings feature plans indexed), 2026-11-20 (Ling App Server and Agent Operating Model, Ling Device Fabric and D14–D22, Ling Server Connectivity), 2026-11-19 (Ling Device Support Platform runtime, developer execution, and hardware protocol workbench designs indexed), 2026-11-18 (Ling Device Support Platform, 14-item delivery plan and Automations P2 plan indexed). Other delivery states retain their owners.
+Last verified: 2026-11-28 (documentation portal and dated-record navigation), 2026-11-23 (three Settings feature plans indexed), 2026-11-20 (Ling App Server and Agent Operating Model, Ling Device Fabric and D14–D22, Ling Server Connectivity), 2026-11-19 (Ling Device Support Platform runtime, developer execution, and hardware protocol workbench designs indexed), 2026-11-18 (Ling Device Support Platform, 14-item delivery plan and Automations P2 plan indexed). Other delivery states retain their owners.
 Document type: governance index
 Code and test anchors: each linked contract owns its anchors
 
@@ -12,9 +12,12 @@ This directory keeps current product contracts, long-lived architecture decision
 security, migration, recovery, API, and release boundaries. Completed implementation
 plans, version-by-version UI history, and screenshot evidence belong in Git history or
 CI/Release artifacts instead of the default documentation tree. Start with the
+[documentation portal](../README.md) for repository-wide navigation, the
 [repository overview](../../README.md) for source setup, and
 [Implementation Status](implementation-status.md) for current delivery boundaries.
 Maintenance-only transition notes are kept in [Development Handoffs](../maintenance/development-handoffs.md).
+All date-bearing checkpoints and review records are listed in
+[Documentation Records](../maintenance/documentation-records.md).
 
 ## Product And Architecture
 
@@ -66,13 +69,14 @@ Maintenance-only transition notes are kept in [Development Handoffs](../maintena
 
 - [Conversation Position Navigation](conversation-position-navigation.md)
 - [Conversation Surface Contract](conversation-surface-contract.md)
-- [会话内可视化设计](conversation-inline-visualizations.md)
-- [会话内可视化实施计划](conversation-inline-visualizations-implementation-plan.md)
+- [Conversation Inline Visualizations](conversation-inline-visualizations.md)
+- [Conversation Inline Visualizations Implementation Plan](conversation-inline-visualizations-implementation-plan.md)
 - [Conversation Experience And Test-Duration Contract](five-point-optimization-contract.md)
 - [Conversation Experience And Test-Duration Implementation Plan](five-point-optimization-implementation-plan.md)
 - [Conversation Surface Taxonomy](conversation-surface-taxonomy.md)
-- [频道下多会话](channel-sessions-detailed-design.md)
-  （含侧栏与空白会话线框、全部会话目录、状态反馈和迁移边界；[实现计划](channel-sessions-implementation-plan.md)）
+- [Multi-Session Channels](channel-sessions-detailed-design.md)
+  (sidebar and empty-session wireframes, the full session directory, state feedback, and
+  migration boundaries; [implementation plan](channel-sessions-implementation-plan.md))
 - [Conversation Composer Unification](conversation-composer-unification.md)
 - [Conversation Change Summary](conversation-change-summary.md)
 - [Conversation Model Binding And Creation Validation](conversation-model-binding-and-creation-validation.md)
@@ -139,7 +143,7 @@ retains the detailed implementation brief and historical checkpoint.
 - [Skill Source Sync](skill-source-sync-simplification-p15.md)
 - [External Agent Skill Discovery And Adoption](external-agent-skill-discovery.md)
 - [External Agent Skill Discovery Implementation Plan](external-agent-skill-discovery-implementation-plan.md)
-- [gstack 可选插件设计](gstack-optional-plugin.md)
+- [Optional GStack Plugin Design](gstack-optional-plugin.md)
 - [Bundled GStack Client Contract](gstack-bundled-client-upgrade.md)
 - [Bundled GStack Client Implementation Plan](gstack-bundled-client-upgrade-implementation-plan.md)
 - [Bundled GStack Acceptance Matrix](gstack-bundled-client-acceptance-matrix.md)
@@ -156,8 +160,8 @@ retains the detailed implementation brief and historical checkpoint.
 - [Multi-Agent App Detailed Design](multi-agent-app-detailed-design.md)
 - [Multi-Agent Orchestrator](multi-agent-orchestrator.md)
 - [Orchestrator Advanced](orchestrator-advanced.md)
-- [Ling 多 Agent 安全并发详细设计](ling-multi-agent-safe-concurrency-detailed-design.md)
-- [Ling 多 Agent 安全并发实施计划](ling-multi-agent-safe-concurrency-implementation-plan.md)
+- [Ling Multi-Agent Safe Concurrency Detailed Design](ling-multi-agent-safe-concurrency-detailed-design.md)
+- [Ling Multi-Agent Safe Concurrency Implementation Plan](ling-multi-agent-safe-concurrency-implementation-plan.md)
 - [Runtime Supervisor](runtime-supervisor.md)
 - [Runtime Control Plane](runtime-control-plane-roadmap.md)
 - [Secrets And Keychain](secrets-keychain.md)
@@ -206,7 +210,7 @@ part of the current product acceptance scope.
 - [Web E2E Acceptance Matrix](web-e2e-acceptance-matrix.md)
 - [Codex Window Shell Parity](codex-window-shell-parity.md)
 - [Desktop Shell](desktop-shell.md)
-- [Desktop 内置浏览器实施计划](desktop-browser-implementation-plan.md)
+- [Desktop In-App Browser Implementation Plan](desktop-browser-implementation-plan.md)
 - [Sidebar, Approval, And Proposal Dialogs Implementation Plan](sidebar-approval-proposal-dialogs-implementation-plan.md)
 - [Desktop Release](../release/desktop.md)
 
@@ -217,6 +221,19 @@ part of the current product acceptance scope.
 - [Security Policy](../../SECURITY.md)
 - [Contribution Guide](../../CONTRIBUTING.md)
 
+## Dated Records And Historical Context
+
+- [Documentation Records](../maintenance/documentation-records.md) is the complete index
+  of date-bearing checkpoints, reviews, audits, acceptance records, and evidence notes.
+- [Development Handoffs](../maintenance/development-handoffs.md) retains bounded transition
+  material for open implementation, recovery, and native safety gates.
+- [Documentation Cleanup Record](../maintenance/document-cleanup-inventory.md) records the
+  October 2026 cleanup and its retained classification.
+
+Dated records preserve a snapshot and do not override the current contract or delivery
+status. Read the owning contract and [Implementation Status](implementation-status.md)
+before acting on a historical note.
+
 ## Retention Rules
 
 - Keep one canonical product contract per capability or bounded subsystem.
@@ -226,5 +243,6 @@ part of the current product acceptance scope.
 - Move screenshots, test captures, hashes, and run-by-run evidence to CI or Release
   artifacts.
 - Use Git history instead of creating an archive directory.
+- Index date-bearing checkpoints and reviews in [Documentation Records](../maintenance/documentation-records.md).
 - Every new long-lived document must declare status, owner, last verification date,
   canonical replacement when applicable, and code or test anchors.

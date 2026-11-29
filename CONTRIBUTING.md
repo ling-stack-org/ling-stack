@@ -241,6 +241,27 @@ client's interface language coverage; not every supported locale has a README.
 
 Run the documentation-only validation commands above after changing translations.
 
+## Documentation Language And Lifecycle
+
+The [documentation portal](docs/README.md), design index, implementation status index,
+release policy, governance pages, and new canonical contracts use English. Legacy design,
+research, testing, and evidence records may remain in Chinese while they are being
+migrated.
+
+- Translate maintained headings, navigation, and normative explanations when revising a
+  Chinese document. Preserve code, paths, identifiers, user quotations, fixture data, and
+  evidence whose original language is needed for fidelity.
+- Use [Documentation Records](docs/maintenance/documentation-records.md) to find dated
+  checkpoints and reviews. Add a new dated record only when it preserves an unresolved
+  safety, recovery, implementation, or release boundary.
+- Put ephemeral screenshots, raw logs, hashes, and test-by-test output in CI or Release
+  artifacts. Consolidate durable rules into the owning contract when a gate closes.
+- Give every new long-lived document a status, owner, last verified date, document type,
+  canonical replacement when superseded, and code or test anchors.
+
+Read [Documentation Records](docs/maintenance/documentation-records.md) before creating a
+new date-based document so the tree remains navigable.
+
 ## AI-Assisted Contributions
 
 AI-assisted contributions are welcome. The human contributor remains responsible for
