@@ -22,15 +22,14 @@ snapshot based on `39349bea055103318757be73c8841d179c158052`, with product versi
 and `provider=false`. The review covers the current optional document-processing
 runtime and the independent Office Documents, Chrome, and Cua Driver boundaries.
 
-The review verifies all 2,028 fixed packaging inputs, including 55 generated
-locale catalogs, and all 15 Office native inputs. The 262,110-byte review record
-has SHA-256
-`61cfe02f38cebb049918b44140299a09763f8337ea3d41014e2731cbfe074f60`.
-The fixed-order packaging and native aggregate SHA-256 values are
-`985624a05de90eb8f4c6d0b164024eb4b8c2800c33baaaf9d30b31ef66401726`
-and `197a402f3c3de43d6b1a769d34973d09b3ee1e1a5509d1ab5d8e115a452b4696`.
-The digest refresh covers 54 changed inputs from the current main source
-closure. The record remains below the 262,144-byte reader limit.
+The fixed packaging inventory includes the shared document-processing contract,
+the Daemon's plugin state and runtime client, the document plugin descriptors,
+and the packaged trust policy. The 2,033 packaging inputs include 55 generated
+locale catalogs. All 15 Office native inputs retain their recorded digests.
+The 262,751-byte review record has SHA-256
+`dfb4cc6a36845f03400776679f431140546555f9507f81c65f9a8b5b30421b5c`.
+The reader caps the record at 320 KiB and requires an exact match of approved
+paths and digests.
 
 ## Optional skill pack distribution
 

@@ -11,7 +11,7 @@ const nativeRoot = join(repositoryRoot, "native/office-local");
 const reviewedSourcePath = join(nativeRoot, "reviewed-packaged-source-v1.json");
 const packagingPaths = PACKAGED_OFFICE_NATIVE_PACKAGING_SOURCE_INPUTS;
 // Independent review grows with the fixed authored closure, not the runtime literal.
-const sourceReviewMaximumBytes = 256 * 1024;
+const sourceReviewMaximumBytes = 320 * 1024;
 const headerNames = Object.freeze(["node_api.h", "js_native_api.h", "js_native_api_types.h", "node_api_types.h"]);
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
 const validHash = value => typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
