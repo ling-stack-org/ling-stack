@@ -1,6 +1,7 @@
 # Scoped macOS Development Packaging Review
 
-The current source prerequisite includes the [optional skill pack distribution](#optional-skill-pack-distribution),
+The current source prerequisite includes the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
+the [optional skill pack distribution](#optional-skill-pack-distribution),
 the [Desktop development prerelease version](#desktop-development-prerelease-version),
 [visualization and GStack history inputs](#visualization-and-gstack-history-inputs),
 [MP4 publication and packaging inputs](#mp4-publication-and-packaging-inputs),
@@ -12,6 +13,23 @@ the [Desktop development prerelease version](#desktop-development-prerelease-ver
 and [Official plugin packaging source closure](#official-plugin-packaging-source-closure).
 The [2026-11-03 dependency review](../../docs/release/macos-source-review-2026-11-03.md)
 and the dated reviews below retain their historical evidence and scope.
+
+## Desktop v0.1.0 inputs
+
+On 2026-11-29, a scoped in-host packaging review covered the candidate source
+snapshot based on `39349bea055103318757be73c8841d179c158052`, with product version
+`0.1.0`, hosted macOS arm64 development packaging, ad-hoc signing,
+and `provider=false`. The review covers the current optional document-processing
+runtime and the independent Office Documents, Chrome, and Cua Driver boundaries.
+
+The fixed packaging inventory includes the shared document-processing contract,
+the Daemon's plugin state and runtime client, the document plugin descriptors,
+and the packaged trust policy. The 2,033 packaging inputs include 55 generated
+locale catalogs. All 15 Office native inputs retain their recorded digests.
+The 262,751-byte review record has SHA-256
+`dfb4cc6a36845f03400776679f431140546555f9507f81c65f9a8b5b30421b5c`.
+The reader caps the record at 320 KiB and requires an exact match of approved
+paths and digests.
 
 ## Optional skill pack distribution
 

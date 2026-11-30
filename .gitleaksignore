@@ -773,3 +773,9 @@ f5a7a2dde2feb8a5abb1754cf71e5514453ed9d6:packages/daemon/test/app-server-release
 # Reviewed Office source digests introduced by the main merge.
 93a09ac5ea0727c70412680039f9a5aacdc2a50c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:278
 93a09ac5ea0727c70412680039f9a5aacdc2a50c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1160
+
+# SHA-256 source-review rows in the Desktop v0.1.0 packaging record, not credentials.
+b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
+b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
+580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
+580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157

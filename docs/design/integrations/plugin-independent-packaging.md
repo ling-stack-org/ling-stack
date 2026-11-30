@@ -46,12 +46,10 @@ Desktop retains up to two generations of validated GStack runtimes. When the cac
 
 `scripts/plugins/package-plugin.mjs` and `generate-catalog.mjs` provide local development tools. Producer repositories release fixed versions. The Official plugin catalog workflow of the main repository uses `LING_PLUGIN_ARTIFACT_PRIVATE_KEY` and `LING_PLUGIN_CATALOG_PRIVATE_KEY`. Select `verify-keys` in `main` to pre-check whether the two private keys match the client's built-in public key.
 
-The default `assemble` operation downloads two platform ZIPs and `.zip.json` manifests of the same name from each fixed Release. The manifest must declare the `stable` channel, and the asset address, size, digest, and Ling version constraints must be consistent with the audit input and package manifest. The workflow reviews the package content, generates a signature and uploads the catalog product. When `publish=true` is passed in, the workflow writes the directory and its signature to the same branch commit. `sources` Input is in the following format. [Directory Workflow](https://github.com/ling-stack-org/ling-stack/actions/workflows/plugin-release.yml)
+The default `assemble` operation downloads both platform ZIPs and their `.zip.json` sidecars from the Office Documents, Chrome, and Cua Driver releases pinned in `sources`. Each sidecar must declare the `stable` channel and match the asset URL, size, digest, and Ling version constraints. When `publish=true`, the workflow writes the catalog and its signature in one branch commit. PDF Documents and Office Processing have development archives. Both still need producer integration with this workflow. [Catalog workflow](https://github.com/ling-stack-org/ling-stack/actions/workflows/plugin-release.yml)
 
 ```json
 {
-  "official:pdf-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
-  "official:office-processing": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:office-documents": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:chrome-browser": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } },
   "official:cua-driver": { "tag": "vX.Y.Z", "sourceSha": "<commit>", "sha256": { "darwin-arm64": "<digest>", "win32-x64": "<digest>" } }
@@ -111,9 +109,33 @@ The 0.6.1 thin package of commit `fb48a9142201cd991a5e7a5e1848088199ca8aea` is l
 
 ### Desktop development pre-release
 
-A dual-platform thin package of `v0.6.2-alpha.1` built from `cf8f0b183349f5a34e66bafade0e0a6f37d56767` by GitHub Actions. The macOS arm64 DMG is 794,517,399 bytes, the ZIP is 787,671,659 bytes, and the Windows x64 Setup is 743,682,530 bytes. The downloads and SHA-256 verification files for both platforms are provided in the same Release. [Desktop pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1) · [Dual platform build](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
+GitHub Actions built the `v0.6.2-alpha.1` thin packages from `cf8f0b183349f5a34e66bafade0e0a6f37d56767`. The macOS arm64 DMG was 794,517,399 bytes, the ZIP was 787,671,659 bytes, and the Windows x64 Setup was 743,682,530 bytes. [Dual-platform build evidence](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
 
 macOS uses ad-hoc signing and has verified that the app is copied from the DMG, starts and connects to the Desktop native daemon, and exits gracefully. Windows Setup is unsigned and has verified installation, startup, overlay installation and uninstallation. Both platforms verified first download and cache reuse of the GStack browser component. The download, launch, update and rollback of manual interface interaction, models, Excel, Computer Use and the official plug-in directory are still pending acceptance.
+
+#### v0.1.0 paired development builds
+
+GitHub Actions built both profiles from `2876824e245588d278f8f2c4305494d1dd118b2c`
+on macOS arm64 and Windows x64. GStack and the Cua Driver provider payload are
+absent in both profiles. The on-demand profile also omits the Office Documents
+Excel helper, Chrome Native Host, and Chrome extension archive.
+[Compatibility build](https://github.com/ling-stack-org/ling-stack/actions/runs/46350968759) · [On-demand build](https://github.com/ling-stack-org/ling-stack/actions/runs/46350342513)
+
+| Asset or payload | Compatibility (bytes) | On-demand (bytes) | Reduction |
+| --- | ---: | ---: | ---: |
+| macOS arm64 DMG | 239,594,182 | 239,205,092 | 389,090 (0.16%) |
+| macOS arm64 ZIP | 234,383,894 | 233,961,083 | 422,811 (0.18%) |
+| macOS arm64 installed payload | 698,358,052 | 697,179,142 | 1,178,910 (0.17%) |
+| Windows x64 Setup | 261,074,175 | 214,628,865 | 46,445,310 (17.79%) |
+| Windows x64 installed payload | 970,188,215 | 829,671,173 | 140,517,042 (14.48%) |
+
+Both macOS profiles launched from a verified DMG copy, connected to their
+Desktop-managed daemon, and exited normally. Both Windows profiles passed
+installation, launch, same-version replacement, and uninstall. The public trial
+ships the on-demand archives and SHA-256 checksums for manual download. Official
+catalog installation, native operations, update, and offline rollback still
+require signed plugin releases and runtime acceptance.
+[Desktop v0.1.0 pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.1.0)
 
 ### macOS already has configuration switching
 
@@ -140,7 +162,7 @@ The same three-stage process uses the public `v0.6.2-alpha.1` Setup as the third
 ## Thin package comparison and switching
 
 1. Build thin packages that are compatible with the baseline and `LING_PLUGIN_EXTERNAL_ONLY=1` respectively, on the same independently reviewed source code commits and toolchains. Pre-publishing checks still need to be done through the platform's original Desktop.
-2. Cua Driver independent operation verification is set to `LING_CUA_DRIVER_CATALOG_MANAGED=1`. macOS reads `LING_CUA_DARWIN_EXPECTED_TEAM_ID` from the release environment. Windows reads `LING_CUA_PROVIDER_SIGNER_SUBJECT`, `LING_CUA_PROVIDER_SIGNER_SHA256`, `LING_CUA_CATALOG_SIGNER_SUBJECT`, and `LING_CUA_CATALOG_SIGNER_SHA256`. This information belongs to Desktop's production provider trust policy.
+2. Build the Cua Driver acceptance package with `catalog_managed_cua=true` and the reviewed platform signer identities. Confirm the package verification report records `cuaDriverProviderSource: official-cache`. [Desktop candidate workflow](../../release/github-actions.md#each-release)
 3. Verify offline boot and existing configuration migration on macOS arm64 and Windows x64 installations. Each platform downloads Office, Chrome and Cua Driver from the official signature directory for the first time. After restarting Desktop, perform Excel workbook operation, Chrome Native Messaging operation and Computer Use operation respectively. macOS's `office-local.node` is used by Desktop's file-level Office capabilities and is subject to the same set of independent reviews.
 4. Each plugin verifies updates with a second signed version, and after a reboot checks the actual running version. Disconnect the network, roll back and restart, and recheck the actual call and workspace configuration of the previous version. Logs directory commits, platform signatures, version and SHA-256 of actual running files, first download size, DMG and EXE bytes. Desktop package reports provide `pluginMode` and `installedPayloadBytes`.
 5. After the platform acceptance is passed, the default packaging will be switched, the duplicate native builds, resources and source codes of the three plug-ins will be cleaned up, and the Desktop release instructions will be updated.

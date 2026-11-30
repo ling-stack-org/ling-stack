@@ -8,6 +8,17 @@ release versions will follow [Semantic Versioning](https://semver.org/spec/v2.0.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
+### Changed
+
+- **Desktop uses independent optional plugin packages.** The macOS and Windows
+  development installers omit the GStack, Office Documents, Ling for Chrome,
+  and Cua Driver runtime payloads. Plugin Manager installs compatible packages
+  from the official catalog and enables them per workspace.
+- **Office Processing and PDF Documents are optional plugin runtimes** with
+  explicit installation, trust, and workspace state.
+
 ## [0.6.2-alpha.2] - 2026-11-27
 
 ### Changed
@@ -187,7 +198,7 @@ release versions will follow [Semantic Versioning](https://semver.org/spec/v2.0.
   any stale horizontal offset.
 - Added browser regression coverage for contained horizontal gestures and offset resets.
 
-## [0.1.0] - 2026-08-25
+## [0.1.0 development baseline] - 2026-08-25
 
 ### Added
 

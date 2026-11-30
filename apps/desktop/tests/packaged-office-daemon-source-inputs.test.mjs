@@ -633,10 +633,15 @@ function assertOriginalSourceOnlyBuild(f, bundle, index) {
   const authored = readFileSync(bridgePath);
   assert.equal(hash(authored), review.packagingSha256[reviewedLeaf]);
   for (const name of [
+    "packages/contracts/src/document-processing.ts",
     "packages/core/src/official-plugin-runtime.ts",
+    "packages/daemon/src/features/document-processing/plugin-state.ts",
+    "packages/daemon/src/features/document-processing/runtime-client.ts",
+    "packages/daemon/src/features/plugins/document-processing.ts",
     "packages/daemon/src/features/plugins/plugin-download.ts",
     "packages/daemon/src/features/plugins/remote-catalog.ts",
     "packages/daemon/src/features/plugins/remote-package.ts",
+    "packages/daemon/src/features/plugins/trust-policy.ts",
     "packages/plugin-sdk/src/distribution.ts",
   ]) {
     const path = join(f.root, name);
