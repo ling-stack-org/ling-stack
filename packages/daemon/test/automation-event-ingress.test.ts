@@ -30,7 +30,7 @@ test("generic signed events bind all routing headers, rotate keys and redact per
 
 test("GitHub events validate repository, issue shape and payload timestamp after raw-body authentication", () => {
   const github = { ...source, adapter: "github" as const, repository: "org/repo" };
-  const payload = { action: "opened", repository: { full_name: "org/repo" }, issue: { number: 12, updated_at: now, title: "Handle issue" } };
+  const payload = { action: "opened", repository: { full_name: "Org/Repo" }, issue: { number: 12, updated_at: now, title: "Handle issue" } };
   const body = Buffer.from(JSON.stringify(payload));
   const headers = { "x-github-event": "issues", "x-github-delivery": "delivery-1",
     "x-hub-signature-256": `sha256=${createHmac("sha256", "new-key").update(body).digest("hex")}` };
@@ -46,4 +46,18 @@ test("only the exact signed-ingress POST path uses source authentication", () =>
     assert.equal(isAutomationEventIngress(path, "POST"), false);
   }
   assert.equal(isAutomationEventIngress("/automation-event-sources/source/events", "GET"), false);
+});
+
+test("GitHub pull request and review events preserve their subject identity", () => {
+  const github = { ...source, adapter: "github" as const, repository: "org/repo" };
+  for (const [type, action, extra] of [
+    ["pull_request", "opened", { pull_request: { number: 13, updated_at: now } }],
+    ["pull_request_review", "submitted", { pull_request: { number: 13 }, review: { id: 4, submitted_at: now } }],
+    ["pull_request_review_comment", "created", { pull_request: { number: 13 }, comment: { id: 5, updated_at: now } }],
+  ] as const) {
+    const body = Buffer.from(JSON.stringify({ action, repository: { full_name: "org/repo" }, ...extra }));
+    const headers = { "x-github-event": type, "x-github-delivery": `delivery-${type}`,
+      "x-hub-signature-256": `sha256=${createHmac("sha256", "new-key").update(body).digest("hex")}` };
+    assert.equal(authenticateAutomationEvent({ source: github, headers, body, secretResolver, now }).type, `github.${type}.${action}`);
+  }
 });

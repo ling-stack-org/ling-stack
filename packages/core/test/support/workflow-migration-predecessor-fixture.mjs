@@ -75,6 +75,7 @@ const overlays = [
   { version: 238, name: "conversation_visualizations", tables: ["conversation_visualizations"],
     indexes: ["idx_conversation_visualizations_run"], triggers: [] },
   { version: 239, name: "conversation_visualization_document_limits", tables: [], indexes: [], triggers: [] },
+  { version: 240, name: "project_unresolved_work_item_device_effects", tables: [], indexes: [], triggers: [] },
 ];
 const schema = db => db.prepare("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name").all();
 const markers = db => db.prepare("SELECT * FROM schema_migrations ORDER BY version").all();
