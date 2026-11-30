@@ -14,8 +14,8 @@ release versions will follow [Semantic Versioning](https://semver.org/spec/v2.0.
 
 - **Desktop uses independent optional plugin packages.** The macOS and Windows
   development installers omit the GStack, Office Documents, Ling for Chrome,
-  and Cua Driver runtime payloads. Users can connect prepared packages from
-  Plugin Manager and enable them per workspace.
+  and Cua Driver runtime payloads. Plugin Manager installs compatible packages
+  from the official catalog and enables them per workspace.
 - **Office Processing and PDF Documents are optional plugin runtimes** with
   explicit installation, trust, and workspace state.
 

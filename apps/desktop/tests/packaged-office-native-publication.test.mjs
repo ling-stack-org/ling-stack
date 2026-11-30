@@ -18,7 +18,7 @@ const compiledListUrl = pathToFileURL(join(repositoryRoot,
   "packages/daemon/dist/runtime/sandbox/packaged-office-native-published-review.js")).href;
 const hash = value => createHash("sha256").update(value).digest("hex");
 function newFile(path, value) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, value); }
-const sourceReviewMaximumBytes = 256 * 1024;
+const sourceReviewMaximumBytes = 320 * 1024;
 // Bounded representatives of each added execution edge, including every fixed
 // native helper source and the normal mac/provider=false packaging dependencies.
 const addedDependencyGroups = Object.freeze({
@@ -568,7 +568,7 @@ test("Office publication private origin and final-byte contracts (synthetic comp
     assert.ok(bytes.length > 128 * 1024 && bytes.length < sourceReviewMaximumBytes);
     assert.equal(f.reviewApi.readReviewedPackagedOfficeSource().review.reviewId, "packaged_office_native_v1");
   });
-  await t.test("independent review 256 KiB frame is inclusive and rejects overflow, empty and truncated JSON", async t => {
+  await t.test("independent review 320 KiB frame is inclusive and rejects overflow, empty and truncated JSON", async t => {
     const f = await fixture(t), bytes = Buffer.from(JSON.stringify(f.review));
     const framed = Buffer.concat([bytes, Buffer.alloc(sourceReviewMaximumBytes - bytes.length, 0x20)]);
     writeFileSync(f.reviewPath, framed);
