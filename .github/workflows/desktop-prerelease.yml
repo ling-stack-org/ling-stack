@@ -55,6 +55,11 @@ on:
         type: string
         required: false
         default: bundled
+      catalog_managed_cua:
+        description: Include the official Cua Driver cache policy in an on-demand acceptance build
+        type: boolean
+        required: false
+        default: false
   # Explicit maintainer opt-in permits inspecting a new workflow before landing it.
   pull_request:
     types: [labeled]
