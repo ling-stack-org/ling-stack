@@ -736,3 +736,5 @@ f55acd1385a37b6db6d75c4caa53fef77cab4d95:native/office-local/reviewed-packaged-s
 # SHA-256 source-review rows in the Desktop v0.1.0 packaging record, not credentials.
 b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
 b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
+580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
+580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
