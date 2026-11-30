@@ -111,9 +111,33 @@ The 0.6.1 thin package of commit `fb48a9142201cd991a5e7a5e1848088199ca8aea` is l
 
 ### Desktop development pre-release
 
-A dual-platform thin package of `v0.6.2-alpha.1` built from `cf8f0b183349f5a34e66bafade0e0a6f37d56767` by GitHub Actions. The macOS arm64 DMG is 794,517,399 bytes, the ZIP is 787,671,659 bytes, and the Windows x64 Setup is 743,682,530 bytes. The downloads and SHA-256 verification files for both platforms are provided in the same Release. [Desktop pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1) · [Dual platform build](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
+GitHub Actions built the `v0.6.2-alpha.1` thin packages from `cf8f0b183349f5a34e66bafade0e0a6f37d56767`. The macOS arm64 DMG was 794,517,399 bytes, the ZIP was 787,671,659 bytes, and the Windows x64 Setup was 743,682,530 bytes. [Dual-platform build evidence](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
 
 macOS uses ad-hoc signing and has verified that the app is copied from the DMG, starts and connects to the Desktop native daemon, and exits gracefully. Windows Setup is unsigned and has verified installation, startup, overlay installation and uninstallation. Both platforms verified first download and cache reuse of the GStack browser component. The download, launch, update and rollback of manual interface interaction, models, Excel, Computer Use and the official plug-in directory are still pending acceptance.
+
+#### v0.1.0 paired development builds
+
+GitHub Actions built both profiles from `2876824e245588d278f8f2c4305494d1dd118b2c`
+on macOS arm64 and Windows x64. GStack and the Cua Driver provider payload are
+absent in both profiles. The on-demand profile also omits the Office Documents
+Excel helper, Chrome Native Host, and Chrome extension archive.
+[Compatibility build](https://github.com/ling-stack-org/ling-stack/actions/runs/46350968759) · [On-demand build](https://github.com/ling-stack-org/ling-stack/actions/runs/46350342513)
+
+| Asset or payload | Compatibility (bytes) | On-demand (bytes) | Reduction |
+| --- | ---: | ---: | ---: |
+| macOS arm64 DMG | 239,594,182 | 239,205,092 | 389,090 (0.16%) |
+| macOS arm64 ZIP | 234,383,894 | 233,961,083 | 422,811 (0.18%) |
+| macOS arm64 installed payload | 698,358,052 | 697,179,142 | 1,178,910 (0.17%) |
+| Windows x64 Setup | 261,074,175 | 214,628,865 | 46,445,310 (17.79%) |
+| Windows x64 installed payload | 970,188,215 | 829,671,173 | 140,517,042 (14.48%) |
+
+Both macOS profiles launched from a verified DMG copy, connected to their
+Desktop-managed daemon, and exited normally. Both Windows profiles passed
+installation, launch, same-version replacement, and uninstall. The public trial
+ships the on-demand archives and SHA-256 checksums for manual download. Official
+catalog installation, native operations, update, and offline rollback still
+require signed plugin releases and runtime acceptance.
+[Desktop v0.1.0 pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.1.0)
 
 ### macOS already has configuration switching
 

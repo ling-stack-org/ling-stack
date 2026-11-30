@@ -10,7 +10,7 @@ Ling's main installation package only retains gstack's plug-in entry and access 
 
 The default source of gstack is [garrytan/gstack](https://github.com/garrytan/gstack). Priority is given to reusing upstream source code, installation instructions and verifiable build products, and Ling's existing host adaptations are used. If a platform requires out-of-the-box installation assets provided by Ling, an existing build of the same locked version can be used to produce independent signed assets, reusing [Ling's official plug-in release mechanism](../integrations/plugin-independent-packaging.md). The upstream version and Ling adapted version are recorded separately.
 
-The macOS DMG for version `v0.6.2-alpha.1` is 794,517,399 bytes and the Windows installer is 743,682,530 bytes. The gstack resource after installation of this version of macOS is approximately 1.37 GB. Archive and decompression sizes are recorded for the main package and standalone runtime respectively. Chrome and TestSavant models are fetched on demand by the standalone runtime. [Pre-release and verification checklist](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1)
+The macOS DMG for version `v0.6.2-alpha.1` was 794,517,399 bytes and the Windows installer was 743,682,530 bytes. The installed macOS gstack resource was approximately 1.37 GB. The build recorded archive and unpacked sizes for the application and standalone runtime. The standalone runtime fetches Chrome and TestSavant models on demand. [Baseline build and verification](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
 
 ## Installation and connection
 
