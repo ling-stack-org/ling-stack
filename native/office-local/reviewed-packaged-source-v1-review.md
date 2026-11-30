@@ -1,6 +1,7 @@
 # Scoped macOS Development Packaging Review
 
-The current source prerequisite includes the [optional skill pack distribution](#optional-skill-pack-distribution),
+The current source prerequisite includes the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
+the [optional skill pack distribution](#optional-skill-pack-distribution),
 the [Desktop development prerelease version](#desktop-development-prerelease-version),
 [visualization and GStack history inputs](#visualization-and-gstack-history-inputs),
 [MP4 publication and packaging inputs](#mp4-publication-and-packaging-inputs),
@@ -12,6 +13,24 @@ the [Desktop development prerelease version](#desktop-development-prerelease-ver
 and [Official plugin packaging source closure](#official-plugin-packaging-source-closure).
 The [2026-11-03 dependency review](../../docs/release/macos-source-review-2026-11-03.md)
 and the dated reviews below retain their historical evidence and scope.
+
+## Desktop v0.1.0 inputs
+
+On 2026-11-29, a scoped in-host packaging review covered the candidate source
+snapshot based on `39349bea055103318757be73c8841d179c158052`, with product version
+`0.1.0`, hosted macOS arm64 development packaging, ad-hoc signing,
+and `provider=false`. The review covers the current optional document-processing
+runtime and the independent Office Documents, Chrome, and Cua Driver boundaries.
+
+The review verifies all 2,028 fixed packaging inputs, including 55 generated
+locale catalogs, and all 15 Office native inputs. The 262,110-byte review record
+has SHA-256
+`61cfe02f38cebb049918b44140299a09763f8337ea3d41014e2731cbfe074f60`.
+The fixed-order packaging and native aggregate SHA-256 values are
+`985624a05de90eb8f4c6d0b164024eb4b8c2800c33baaaf9d30b31ef66401726`
+and `197a402f3c3de43d6b1a769d34973d09b3ee1e1a5509d1ab5d8e115a452b4696`.
+The digest refresh covers 54 changed inputs from the current main source
+closure. The record remains below the 262,144-byte reader limit.
 
 ## Optional skill pack distribution
 
