@@ -111,8 +111,8 @@ gh workflow run desktop-prerelease.yml --repo ling-stack-org/ling-stack --ref ma
   -F create_draft=false
 ```
 
-Download the dual-platform thin package and SHA-256 file manually from GitHub Releases:
-[Desktop v0.6.2-alpha.1](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1).
+Download the macOS arm64 or Windows x64 thin package and its SHA-256 file from
+[Desktop v0.1.0](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.1.0).
 
 For the build source, measured scope, and size records, see [Independent plugin packaging and
 distribution](../design/integrations/plugin-independent-packaging.md#desktop-development-pre-release).
