@@ -22,6 +22,10 @@ on:
         type: choice
         options: [bundled, on-demand]
         default: bundled
+      catalog_managed_cua:
+        description: Include the official Cua Driver cache policy in an on-demand acceptance build
+        type: boolean
+        default: false
       create_draft:
         description: Create a Draft release after BOTH builds pass (source must be on main)
         type: boolean
@@ -98,6 +102,7 @@ jobs:
           DESKTOP_RELEASE_TAG: ${{ inputs.release_tag || '' }}
           DESKTOP_CREATE_DRAFT: ${{ inputs.create_draft && inputs.operation == 'build' }}
           DESKTOP_PLUGIN_MODE: ${{ inputs.plugin_mode || 'bundled' }}
+          DESKTOP_CATALOG_MANAGED_CUA: ${{ inputs.catalog_managed_cua && '1' || '0' }}
           DESKTOP_ALLOW_EXISTING_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
         run: |
           set -euo pipefail
@@ -108,6 +113,9 @@ jobs:
           node --input-type=module <<'NODE'
           import { appendFile } from "node:fs/promises";
           import { readCandidate } from "./.trusted-main/scripts/release/desktop-release.mjs";
+          if (process.env.DESKTOP_CATALOG_MANAGED_CUA === "1" && process.env.DESKTOP_PLUGIN_MODE !== "on-demand") {
+            throw new Error("Cua Driver catalog acceptance requires plugin_mode=on-demand.");
+          }
           if (process.env.DESKTOP_PLUGIN_MODE === "on-demand" && process.env.DESKTOP_CREATE_DRAFT === "true") {
             throw new Error("On-demand packages are validation candidates until installed acceptance passes.");
           }
@@ -150,6 +158,12 @@ jobs:
       LING_CUA_DISTRIBUTION_CHANNEL: development
       LING_CUA_DRIVER_PACKAGE_PROVIDER: "0"
       LING_PLUGIN_EXTERNAL_ONLY: ${{ inputs.plugin_mode == 'on-demand' && '1' || '0' }}
+      LING_CUA_DRIVER_CATALOG_MANAGED: ${{ inputs.catalog_managed_cua && '1' || '0' }}
+      LING_CUA_DARWIN_EXPECTED_TEAM_ID: ${{ inputs.catalog_managed_cua && vars.LING_CUA_DARWIN_EXPECTED_TEAM_ID || '' }}
+      LING_CUA_PROVIDER_SIGNER_SUBJECT: ${{ inputs.catalog_managed_cua && vars.LING_CUA_PROVIDER_SIGNER_SUBJECT || '' }}
+      LING_CUA_PROVIDER_SIGNER_SHA256: ${{ inputs.catalog_managed_cua && vars.LING_CUA_PROVIDER_SIGNER_SHA256 || '' }}
+      LING_CUA_CATALOG_SIGNER_SUBJECT: ${{ inputs.catalog_managed_cua && vars.LING_CUA_CATALOG_SIGNER_SUBJECT || '' }}
+      LING_CUA_CATALOG_SIGNER_SHA256: ${{ inputs.catalog_managed_cua && vars.LING_CUA_CATALOG_SIGNER_SHA256 || '' }}
     defaults:
       run:
         shell: bash
@@ -167,6 +181,23 @@ jobs:
         with:
           node-version: 22.22.1
           cache: pnpm
+      - name: Validate Cua Driver catalog signer configuration
+        if: env.LING_CUA_DRIVER_CATALOG_MANAGED == '1'
+        run: |
+          node --input-type=module <<'NODE'
+          import {
+            createCuaDriverPackageAuthorityDocuments,
+            packageAuthorityInputFromEnvironment,
+          } from "./apps/desktop/scripts/cua-driver-package-runtime-policy.mjs";
+          const platform = process.env.DESKTOP_TARGET === "macos-arm64" ? "darwin" : "win32-x64";
+          createCuaDriverPackageAuthorityDocuments(packageAuthorityInputFromEnvironment(platform, {
+            ...process.env,
+            LING_CUA_SIGNING_TIER: "production_signed",
+            LING_CUA_DISTRIBUTION_CHANNEL: "production",
+            LING_CUA_SIGNING_FIXTURE: "0",
+            LING_CUA_TEST_AUTHORITY_KIND: undefined,
+          }));
+          NODE
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         if: runner.os == 'Windows' && env.LING_PLUGIN_EXTERNAL_ONLY != '1'
         with:
@@ -225,7 +256,7 @@ jobs:
           export LING_BUN_ENTRY_PROBE_BINARY=bun
           node --test --test-concurrency=1 scripts/ci/desktop-release.test.mjs scripts/ci/desktop-package.test.mjs \
             scripts/ci/desktop-bun-entry.test.mjs \
-            apps/desktop/tests/distribution*.test.mjs
+            apps/desktop/tests/distribution*.test.mjs apps/desktop/tests/plugin-packaging-config.test.ts
       - name: Inspect current distribution inputs without approving redistribution
         run: |
           node apps/desktop/scripts/distribution/materials.mjs inspect \
