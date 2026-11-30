@@ -193,7 +193,7 @@ test("a failed plugin health check keeps the current selection when rollback can
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const artifactPublicKey = publicKey.export({ format: "pem", type: "spki" }).toString();
   const id = "official:rollback-fixture";
-  const previousLingVersion = "0.1.0";
+  const previousLingVersion = "0.0.9";
   const first = await createArtifact(privateKey, "1.0.0", "previous", { id, maxLingVersion: previousLingVersion });
   const second = await createArtifact(privateKey, "1.1.0", "current", { id });
   const install = (asset: Awaited<ReturnType<typeof createArtifact>>, lingVersion: string) => installRemotePluginArtifact({
