@@ -779,3 +779,9 @@ b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-s
 b7baf6e22a6381d3624e7a13dec8d8e971b4a74c:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
 580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
 580b31362a7efa53223abed3ae339830f47722f6:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
+
+# Reviewed source digest rows introduced by the current mainline merge.
+d193aa437890657e65835c678d5b692c9f3f221a:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
+d193aa437890657e65835c678d5b692c9f3f221a:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
+f1e653616f1c7179c320516180e4478b74d4e8bc:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
+f1e653616f1c7179c320516180e4478b74d4e8bc:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
