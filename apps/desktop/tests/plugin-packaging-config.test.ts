@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { withCuaDriverBuilderEnvironment } from "../scripts/cua-driver-builder-environment.mjs";
+import { verifyCandidateCuaDriverAuthority } from "../../../scripts/release/verify-desktop-package.mjs";
+import { CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY, createExternalOnlyCuaDriverPackageAuthority } from "../shared/cua-driver-package-authority-contract.mjs";
+import { writeCuaDriverPackageAuthorityFiles } from "../scripts/cua-driver-package-runtime-policy.mjs";
 
 type Resource = { readonly to?: string };
 type BuilderConfig = {
@@ -44,4 +50,35 @@ test("the macOS Builder merge excludes compatibility plugin resources in on-dema
       assert.equal(effective.files.some(entry => entry.filter.includes("!dist/office-driver{,/**/*}")), mode === "on-demand");
     });
   }
+});
+
+test("candidate verification checks the catalog authority and its actual packaged policy bytes", async t => {
+  const resources = await mkdtemp(join(tmpdir(), "ling-catalog-candidate-"));
+  t.after(() => rm(resources, { recursive: true, force: true }));
+  const outputRoot = join(resources, "providers", "cua-driver");
+  await mkdir(outputRoot, { recursive: true });
+  const signingProfile = { signingTier: "production_signed", distributionChannel: "production" };
+  const { hostAuthority, capabilitiesPath } = await writeCuaDriverPackageAuthorityFiles({
+    outputRoot, platform: "darwin", providerSource: "official-cache", expectedTeamId: "EXAMPLE001", signingProfile,
+  });
+  const metadata = { [CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]: hostAuthority };
+  const ordinaryMetadata = { [CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]: createExternalOnlyCuaDriverPackageAuthority() };
+  assert.equal(await verifyCandidateCuaDriverAuthority(ordinaryMetadata, resources, "darwin", false), "external-only");
+  assert.equal(await verifyCandidateCuaDriverAuthority(metadata, resources, "darwin", true), "official-cache");
+  await assert.rejects(verifyCandidateCuaDriverAuthority(metadata, resources, "darwin", false), /requested build/u);
+  await assert.rejects(verifyCandidateCuaDriverAuthority(metadata, resources, "win32", true), /requested build/u);
+  await assert.rejects(verifyCandidateCuaDriverAuthority(ordinaryMetadata, resources, "darwin", true), /requested build/u);
+  await writeFile(capabilitiesPath, "{}");
+  await assert.rejects(verifyCandidateCuaDriverAuthority(metadata, resources, "darwin", true), /does not match app.asar/u);
+
+  const winResources = join(resources, "win");
+  const winSigner = { subject: "CN=Test Publisher", certificateSha256: "a".repeat(64) };
+  const { hostAuthority: winAuthority, runtimeTrustPolicyPath } = await writeCuaDriverPackageAuthorityFiles({
+    outputRoot: join(winResources, "providers", "cua-driver"), platform: "win32-x64",
+    providerSource: "official-cache", signingProfile, providerSigner: winSigner, catalogSigner: winSigner,
+  });
+  const winMetadata = { [CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]: winAuthority };
+  assert.equal(await verifyCandidateCuaDriverAuthority(winMetadata, winResources, "win32", true), "official-cache");
+  await writeFile(runtimeTrustPolicyPath, "{}");
+  await assert.rejects(verifyCandidateCuaDriverAuthority(winMetadata, winResources, "win32", true), /does not match app.asar/u);
 });

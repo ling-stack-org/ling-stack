@@ -54,6 +54,7 @@ pointed to by every published tag.
    | `source_sha` | Full source SHA already merged into `main` |
    | `release_tag` | `v<version>` matching the product version |
    | `plugin_mode` | `bundled` for the compatibility package; `on-demand` for a thin-package acceptance candidate |
+   | `catalog_managed_cua` | Enable for testing the signed Cua Driver provider from the official catalog |
    | `create_draft` | `false` to retain candidate artifacts only; `true` to create a Draft after both platforms succeed |
 
    For thin-package acceptance, use `on-demand` with `create_draft=false`, then build a
@@ -63,6 +64,16 @@ pointed to by every published tag.
    Windows thin package does not require the .NET SDK for the Excel helper. The distribution
    manifest collects the native sources and licenses actually bundled for the selected mode,
    and archive verification checks that mode.
+
+   For Cua Driver acceptance, configure repository variables
+   `LING_CUA_DARWIN_EXPECTED_TEAM_ID`, `LING_CUA_PROVIDER_SIGNER_SUBJECT`,
+   `LING_CUA_PROVIDER_SIGNER_SHA256`, `LING_CUA_CATALOG_SIGNER_SUBJECT`, and
+   `LING_CUA_CATALOG_SIGNER_SHA256` with the reviewed provider signing identities.
+   These values are public certificate metadata. Run with `catalog_managed_cua=true`,
+   `plugin_mode=on-demand`, and `create_draft=false`. The development installer
+   embeds the provider trust policy and reports `cuaDriverProviderSource: official-cache`.
+   Verify installation and operation using the independently signed provider after
+   launch.
 
 4. Download and inspect the generated installer, per-platform verification JSON, distribution
    archive, and `checksums.txt`. Mac produces an arm64 DMG/ZIP; Windows produces an x64 Setup
