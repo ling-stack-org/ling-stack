@@ -1,6 +1,6 @@
 # Ling App Server 与开发工作流实施计划
 
-- **状态** App Server 本机传输、Turn 控制与恢复、Verify、Federation 和 Agent Operating Model 的工作项协作能力已在本分支完成代码接入与定向验收。下文按当前证据记录实现结果、外部验收和仍需发布准入的边界。
+- **状态** App Server 本机传输、Turn 控制与恢复、Verify、Federation 和 Agent Operating Model 的工作项协作能力已在 PR #761 合并到 `main`，并完成定向验收。下文按当前证据记录实现结果、外部验收和仍需发布准入的边界。
 - **维护者** Contracts、Daemon、Runtime、API Client、CLI 与开发工具维护者
 - **核对基线** `origin/main@39349bea055103318757be73c8841d179c158052`，已合入 `codex/ling-app-server-completion`
 - **类型** 开发准备、依赖顺序和验收计划
