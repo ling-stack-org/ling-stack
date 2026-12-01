@@ -1,5 +1,7 @@
 # Start page animation design
 
+The optional official MP4 startup animation plugin is specified in [犬夜叉开机动画插件](../integrations/inuyasha-startup-animation-plugin.md). This document describes the built-in Canvas fallback and theme reference image pipeline.
+
 ## Target
 
 The startup animation is the first screen transition layer. The application shell is mounted normally first, and the Canvas animation is overlaid on the shell. After the animation is completed, it fades out and is uninstalled. In this way, the startup animation will not participate in routing, session or workspace state, nor will it block the initialization of the first-screen business UI.
@@ -54,12 +56,12 @@ Theme designers only need to provide an in-package PNG/WebP reference image and 
 ## life cycle
 
 1. `App` mounts `AppShell` and `LaunchTransition`.
-2. `LaunchTransition` Create a Canvas controller immediately and start playing using the built-in reference image.
-3. If the current theme declares a startup animation reference image, the runtime reads the verified Blob asynchronously through the theme repository.
-4. After the resource is read successfully, the controller updates the current windmill diagram through `setReferenceImageUrl` without resetting the timeline or replaying the animation.
-5. The default windmill continues to be used when resources are missing, the theme repository is unavailable, Blob URL creation fails, or image decoding fails.
-6. The animation completes and enters a fade-out state, at which point the overlay is unloaded and the blob URL is released.
-7. `prefers-reduced-motion: reduce` directly renders the final state and completes the transition without entering a long animation loop.
+2. `LaunchTransition` checks the enabled startup animation plugin in the current workspace. A verified video plays in the overlay; when no video is available, the Canvas controller plays the built-in windmill animation. The transition exits within five seconds plus the fade.
+3. If the current theme declares a startup animation reference image, the runtime reads the verified Blob asynchronously through the theme repository for the Canvas path.
+4. After the image is read successfully, the Canvas controller updates the current windmill diagram through `setReferenceImageUrl` without resetting the timeline or replaying the animation.
+5. The default windmill continues to be used when the plugin is unavailable or video playback fails, or when theme resources are missing or cannot be decoded.
+6. The animation completes and enters a fade-out state, at which point the overlay is unloaded and the Blob URLs are released.
+7. `prefers-reduced-motion: reduce` directly completes the transition without entering a long animation loop.
 
 Intercept pointer events during overlay display, and set the application root node and independent pop-up window root node to `inert`. The window capture phase prevents keyboard events from being transmitted to the business processor, preventing the Escape listener of the hidden pop-up window or the global shortcut key from changing the application state; the browser default shortcut key with Ctrl/Meta can still be used. When exiting or uninstalling, restore the original status of each root node and remove the keyboard monitor. When Canvas initialization fails, the overlay is directly uninstalled and interaction is restored, and the application shell continues to run. After the topic repository restores the complete list, the startup resource configuration will be updated even if the topic name, ID, and token are consistent with the first screen snapshot.
 

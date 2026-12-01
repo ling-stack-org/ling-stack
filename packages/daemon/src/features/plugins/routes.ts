@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { readEnabledStartupAnimationVideo } from "./startup-animation.js";
 import type {
   ManagedPluginDescriptor,
   ManagedPluginHealthSnapshot,
@@ -245,6 +246,41 @@ export async function handleOfficialPluginCatalog(
       nextCursor: cursor + page.length < filtered.length ? String(cursor + page.length) : undefined,
       pageSize: limit,
     });
+  } catch (error) {
+    writeRouteError(response, error);
+  }
+}
+
+export async function handleStartupAnimationMedia(
+  request: IncomingMessage,
+  response: ServerResponse,
+  config: ResolvedDaemonConfig,
+  storeRegistry: RunStoreRegistry,
+): Promise<void> {
+  const url = new URL(request.url ?? "/", `http://${request.headers.host ?? `${config.host}:${config.port}`}`);
+  const cwd = url.searchParams.get("cwd");
+  if (!cwd) {
+    writeJson(response, 400, { error: "bad_request", message: "cwd query parameter is required" });
+    return;
+  }
+  if (request.method !== "GET") {
+    writeJson(response, 405, { error: "method_not_allowed", message: "Only GET is supported for startup animation media." });
+    return;
+  }
+  try {
+    const video = await readEnabledStartupAnimationVideo(storeRegistry.getStore(cwd));
+    if (!video) {
+      response.writeHead(204, { "Cache-Control": "no-store" });
+      response.end();
+      return;
+    }
+    response.writeHead(200, {
+      "Content-Type": "video/mp4",
+      "Content-Length": String(video.byteLength),
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+    });
+    response.end(video);
   } catch (error) {
     writeRouteError(response, error);
   }

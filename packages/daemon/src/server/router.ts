@@ -205,6 +205,7 @@ import {
   handlePluginItem,
   handlePluginPackageItem,
   handleOfficialPluginCatalog,
+  handleStartupAnimationMedia,
   handlePluginSourcesCollection,
   handlePluginsCollection,
   handlePluginsImport,
@@ -1019,6 +1020,11 @@ export async function routeRequest(
 
   if (url.pathname === "/plugins/catalog") {
     await handleOfficialPluginCatalog(request, response, config);
+    return;
+  }
+
+  if (url.pathname === "/plugins/startup-animation/media") {
+    await handleStartupAnimationMedia(request, response, config, storeRegistry);
     return;
   }
 
