@@ -8,8 +8,8 @@ import type { RunStore } from "@ling-stack/core";
 import { readEnabledStartupAnimationVideo, STARTUP_ANIMATION_PLUGIN_ID } from "../dist/features/plugins/startup-animation.js";
 
 const version = "1.0.0";
-const artifactId = `${STARTUP_ANIMATION_PLUGIN_ID}-${version}-darwin-arm64`;
-const cacheRef = "official-remote/official-inuyasha-startup-animation/1.0.0/darwin/arm64/123456789abc";
+const artifactId = `${STARTUP_ANIMATION_PLUGIN_ID}-${version}-linux-x64`;
+const cacheRef = "official-remote/official-inuyasha-startup-animation/1.0.0/linux/x64/123456789abc";
 const packageHash = "123456789abc".repeat(5) + "1234";
 const video = Buffer.from([0, 0, 0, 16, 102, 116, 121, 112, 105, 115, 111, 109, 0, 0, 0, 0]);
 
@@ -35,8 +35,8 @@ async function fixture(): Promise<{
     trustLevel: "official",
     trustSummary: "Official static animation",
     artifactId,
-    platform: "darwin",
-    arch: "arm64",
+    platform: "linux",
+    arch: "x64",
     contributions: [{ kind: "ui-feature", id: "startup-animation", path: "ui/startup-animation.json" }],
   };
   const descriptor = {
@@ -64,7 +64,7 @@ async function fixture(): Promise<{
     getManagedPlugin: () => ({ enabled, sourceKind: "official-remote" }),
     getManagedPluginPackage: () => ({
       status: "installed", sourceKind: "official-remote", version, artifactId,
-      cacheRef, packageHash, platform: "darwin", arch: "arm64",
+      cacheRef, packageHash, platform: "linux", arch: "x64",
     }),
   } as unknown as RunStore;
   return {
