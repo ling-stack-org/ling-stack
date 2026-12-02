@@ -1,0 +1,106 @@
+name: Desktop legacy upgrade development evidence
+
+on:
+  push:
+    branches: [codex/desktop-legacy-upgrade-evidence]
+    paths:
+      - .github/workflows/desktop-legacy-upgrade-evidence.yml
+      - scripts/release/desktop-legacy-upgrade-evidence.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  installed-upgrade:
+    name: Installed upgrade (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            material: darwin-arm64
+            runner: macos-26
+          - target: windows-x64
+            material: win32-x64
+            runner: windows-2025
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    env:
+      DESKTOP_SOURCE_SHA: 3801ae143493324b315e82b9843868ae363af267
+      DESKTOP_RELEASE_TAG: v0.1.0
+      DESKTOP_TARGET: ${{ matrix.target }}
+      DESKTOP_MATERIAL_PLATFORM: ${{ matrix.material }}
+      RUSTUP_TOOLCHAIN: 1.97.1
+      LING_CUA_SIGNING_TIER: unsigned_dev
+      LING_CUA_DISTRIBUTION_CHANNEL: development
+      LING_CUA_DRIVER_PACKAGE_PROVIDER: '0'
+      LING_PLUGIN_EXTERNAL_ONLY: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: evidence-driver
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.DESKTOP_SOURCE_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.0.0
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.1
+          cache: pnpm
+          cache-dependency-path: candidate/pnpm-lock.yaml
+      - uses: ilammy/msvc-dev-cmd@0b201ec74e22a50e3a14766b1fd81026a2986c12
+        if: runner.os == 'Windows'
+        with:
+          arch: x64
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.4
+      - name: Build exact development source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DESKTOP_SOURCE_SHA"
+          rustup toolchain install 1.97.1 --profile minimal --component rustfmt
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm --workspace-concurrency=1 --filter '@ling-stack/desktop...' build
+          if [[ "$DESKTOP_TARGET" == macos-arm64 ]]; then
+            rustup run 1.97.1 cargo fetch --locked --manifest-path native/sandbox/Cargo.toml
+          else
+            corepack pnpm --filter @ling-stack/daemon build:engine-supervisor
+          fi
+      - name: Exercise migration and shutdown regressions on the native host
+        run: |
+          node --test --test-concurrency=1 packages/core/test/sqlite-legacy-upgrade.test.ts packages/daemon/test/provider-startup-shutdown.test.ts
+      - name: Build the stock unsigned development installer
+        run: |
+          set -euo pipefail
+          node apps/desktop/scripts/distribution/materials.mjs prepare --platform "$DESKTOP_MATERIAL_PLATFORM"
+          if [[ "$DESKTOP_TARGET" == macos-arm64 ]]; then
+            export LING_OFFICE_NODE_HEADERS="$(node -p 'require("fs").realpathSync(require("path").resolve(require("path").dirname(process.execPath), "../include/node"))')"
+            node apps/desktop/scripts/package-macos-with-office.mjs
+          else
+            corepack pnpm --filter @ling-stack/desktop exec node scripts/cua-driver-electron-package.mjs --platform win32-x64 -- --win nsis --x64
+          fi
+          node scripts/release/verify-desktop-package.mjs
+      - name: Verify migration and clean exit in the installed application
+        run: node ../evidence-driver/scripts/release/desktop-legacy-upgrade-evidence.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: desktop-legacy-upgrade-${{ matrix.target }}
+          path: |
+            candidate/.codex-artifacts/desktop-release/*.json
+            candidate/apps/desktop/release/*.dmg
+            candidate/apps/desktop/release/*.zip
+            candidate/apps/desktop/release/*-setup.exe
+          if-no-files-found: warn
+          retention-days: 7
