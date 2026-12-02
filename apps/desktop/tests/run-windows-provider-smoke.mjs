@@ -1,4 +1,5 @@
 import electronPath from "electron";
+import { extractFile } from "@electron/asar";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,6 +13,11 @@ import {
   parseWindowsProviderHealthReport,
 } from "./windows-provider-smoke-support.mjs";
 import { spawnOwnedWindowsProcess } from "../scripts/cua-driver-package-atomic-publish.mjs";
+import { cuaDriverArtifactLayoutFor } from "../shared/cua-driver-artifact-layout.mjs";
+import {
+  CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY,
+  validateCuaDriverPackageAuthority,
+} from "../shared/cua-driver-package-authority-contract.mjs";
 
 const TARGET_CLOSE_REQUEST_MARKER = "Ling Stack Desktop Windows provider current target close requested";
 const DESKTOP_REVISION_A_LIVE_MARKER = "Ling Stack Desktop Windows provider descriptor A live";
@@ -53,20 +59,18 @@ async function runWindowsProviderSmoke() {
     if (!packagedExecutable) {
       throw new Error("windows_provider_smoke_packaged_desktop_required");
     }
-    const providerCommand = await resolveProviderCommand();
-    const expectedBundledProviderPath = join(
-      dirname(packagedExecutable),
-      "resources",
-      "providers",
-      "cua-driver",
-      "0.8.3-ling.1",
-      "win32-x64",
-      "payload",
-      "ling-cua-driver.exe",
+    const resourcesPath = join(dirname(packagedExecutable), "resources");
+    const officialRuntime = process.argv.includes("--official-cache")
+      ? await resolveOfficialCacheProvider(resourcesPath)
+      : undefined;
+    const providerCommand = officialRuntime?.executablePath ?? await resolveProviderCommand();
+    const expectedProviderPath = officialRuntime?.executablePath ?? join(
+      resourcesPath, "providers", "cua-driver", "0.8.3-ling.1",
+      cuaDriverArtifactLayoutFor("win32-x64").packagedExecutableRelativePath,
     );
     if (
       normalizeWindowsPath(providerCommand) !==
-      normalizeWindowsPath(expectedBundledProviderPath)
+      normalizeWindowsPath(expectedProviderPath)
     ) {
       throw new Error("windows_provider_smoke_expected_provider_not_packaged");
     }
@@ -81,7 +85,7 @@ async function runWindowsProviderSmoke() {
     ]);
     assertIndependentProviderTargets(targetAIdentity, targetBIdentity);
     const daemonPort = await availablePort();
-    const workspaceCwd = dirname(dirname(desktopRoot));
+    const workspaceCwd = officialRuntime ? join(desktopUserDataDirectory, "workspace") : dirname(dirname(desktopRoot));
     const desktopEnvironment = { ...process.env };
     delete desktopEnvironment.LING_CUA_DRIVER_COMMAND;
     delete desktopEnvironment.LING_CUA_DRIVER_SMOKE_EXPECTED_COMMAND;
@@ -112,12 +116,14 @@ async function runWindowsProviderSmoke() {
       workspaceCwd,
       desktop,
       timeoutMs: 45_000,
+      officialRuntime,
     });
     const firstRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: firstBundledActivation,
-      proof: await waitForBundledRuntimeProof(desktop, 45_000),
+      proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
       target: targetAIdentity,
-      expectedExecutablePath: expectedBundledProviderPath,
+      expectedExecutablePath: expectedProviderPath,
+      officialRuntime,
     });
 
     await waitForMarker(desktop, DESKTOP_REVISION_A_LIVE_MARKER, 30_000);
@@ -144,12 +150,14 @@ async function runWindowsProviderSmoke() {
       workspaceCwd,
       desktop,
       timeoutMs: 45_000,
+      officialRuntime,
     });
     const restartedRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: restartedBundledActivation,
-      proof: await waitForBundledRuntimeProof(desktop, 45_000),
+      proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
       target: targetBIdentity,
-      expectedExecutablePath: expectedBundledProviderPath,
+      expectedExecutablePath: expectedProviderPath,
+      officialRuntime,
     });
     if (
       restartedBundledActivation.desktopInstanceId ===
@@ -176,8 +184,16 @@ async function runWindowsProviderSmoke() {
     if (!output.includes(SUCCESS_MARKER)) {
       throw new Error(`desktop_success_marker_missing\n${output}`);
     }
+    if (officialRuntime) {
+      console.log(`LING_WINDOWS_OFFICIAL_CUA_PROOF=${JSON.stringify({
+        pluginVersion: officialRuntime.version,
+        firstRuntimeProof,
+        restartedRuntimeProof,
+      })}`);
+    }
+    const providerSource = officialRuntime ? "official-cache unsigned_dev" : "bundled";
     process.stdout.write(
-      `Desktop Windows packaged bundled provider lease/child/readiness and A-B capture lifecycle passed (${firstBundledActivation.toolCount}/${restartedBundledActivation.toolCount} tools)\n`,
+      `Desktop Windows packaged ${providerSource} provider lease/child/readiness and A-B capture lifecycle passed (${firstBundledActivation.toolCount}/${restartedBundledActivation.toolCount} tools)\n`,
     );
   } finally {
     if (desktop) {
@@ -197,7 +213,7 @@ async function runWindowsProviderSmoke() {
   }
 }
 
-async function waitForBundledRuntimeProof(desktop, timeoutMs) {
+async function waitForBundledRuntimeProof(desktop, timeoutMs, officialRuntime) {
   const deadline = Date.now() + timeoutMs;
   let lastFailure = "runtime_proof_not_emitted";
   while (Date.now() < deadline) {
@@ -208,7 +224,7 @@ async function waitForBundledRuntimeProof(desktop, timeoutMs) {
     }
     if (desktop.stdout.includes(BUNDLED_RUNTIME_READY_MARKER)) {
       try {
-        return parseWindowsBundledProviderRuntimeProof(desktop.stdout);
+        return parseWindowsBundledProviderRuntimeProof(desktop.stdout, officialRuntime);
       } catch (error) {
         lastFailure = error instanceof Error ? error.message : String(error);
       }
@@ -244,6 +260,7 @@ async function waitForBundledProviderActivation({
   workspaceCwd,
   desktop,
   timeoutMs,
+  officialRuntime,
 }) {
   const url = new URL(
     `/plugins/${encodeURIComponent("official:cua-driver")}/enable`,
@@ -272,7 +289,7 @@ async function waitForBundledProviderActivation({
         throw new Error("windows_bundled_provider_activation_json_invalid");
       }
       if (response.ok) {
-        return parseWindowsBundledProviderActivation(body);
+        return parseWindowsBundledProviderActivation(body, officialRuntime);
       }
       lastFailure = `${response.status}:${body?.error ?? "unknown"}`;
       if (
@@ -355,6 +372,38 @@ async function resolveProviderCommand() {
     throw new Error("windows_provider_smoke_cua_driver_not_found");
   }
   return resolution.command;
+}
+
+async function resolveOfficialCacheProvider(resourcesPath) {
+  if (!process.env.LING_STACK_HOME?.trim()) {
+    throw new Error("windows_provider_smoke_official_cache_requires_isolated_ling_home");
+  }
+  const metadata = JSON.parse(extractFile(join(resourcesPath, "app.asar"), "package.json").toString("utf8"));
+  const authority = validateCuaDriverPackageAuthority(metadata[CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]);
+  if (!authority.providerExpected || authority.providerSource !== "official-cache"
+    || authority.platform !== "win32" || authority.signingTier !== "unsigned_dev"
+    || typeof metadata.version !== "string") {
+    throw new Error("windows_provider_smoke_expected_official_unsigned_package");
+  }
+  const { readVerifiedOfficialPluginRuntime } = await import("@ling-stack/core/official-plugin-runtime");
+  const layout = cuaDriverArtifactLayoutFor("win32-x64");
+  const providerRoot = `runtime/providers/cua-driver/${authority.distributionRevision}`;
+  const executable = `${providerRoot}/${layout.packagedExecutableRelativePath}`;
+  const runtime = await readVerifiedOfficialPluginRuntime({
+    pluginId: "official:cua-driver",
+    lingVersion: metadata.version,
+    platform: "win32",
+    arch: "x64",
+    executable,
+  });
+  if (!runtime) throw new Error("windows_provider_smoke_verified_official_cache_missing");
+  return {
+    executablePath: runtime.executablePath,
+    executableSha256: runtime.runtimeChecksums[executable],
+    lockDigest: runtime.runtimeChecksums[`${providerRoot}/provider-lock.json`],
+    sealDigest: runtime.runtimeChecksums[`${providerRoot}/${layout.providerSealRelativePath}`],
+    version: runtime.version,
+  };
 }
 
 async function waitForExactProviderTarget(command, targetPid, timeoutMs) {
