@@ -226,8 +226,7 @@ export function applyDelegationMigration(input: DelegationMigrationInput): boole
   if (input.hasMigration(DELEGATION_MIGRATION_VERSION) !== recorded) {
     throw new Error("Delegation migration marker state mismatch.");
   }
-  const missing = inspectDefinitions(database, recorded);
-  if (recorded && missing.length === 0) {
+  if (recorded && inspectDefinitions(database, true).length === 0) {
     assertPostconditions(database);
     return false;
   }
@@ -237,6 +236,7 @@ export function applyDelegationMigration(input: DelegationMigrationInput): boole
   database.exec("BEGIN IMMEDIATE;");
   try {
     const currentMarker = readMigrationMarker(database);
+    if (!currentMarker) replaceEmptyDevelopmentDelegationTables(database);
     const currentMissing = inspectDefinitions(database, currentMarker);
     for (const definition of currentMissing) database.exec(definition.sql);
     assertPostconditions(database);
@@ -251,6 +251,31 @@ export function applyDelegationMigration(input: DelegationMigrationInput): boole
     rollbackOwnedSqliteTransaction(database);
     throw error;
   }
+}
+
+/** The 139 development schema stored budget counters inline and linked steps through delegation_roots. */
+function replaceEmptyDevelopmentDelegationTables(database: DatabaseSync): void {
+  const legacyMarker = database.prepare("SELECT name FROM schema_migrations WHERE version=139").get()?.name;
+  if (legacyMarker !== "create_delegation_tree") return;
+  const budgetColumnEnd = stepColumns.indexOf("idempotency_key");
+  const legacyStepColumns = [...stepColumns.slice(0, budgetColumnEnd),
+    "consumed_token_count", "consumed_cost_micros", "consumed_wall_time_ms", "budget_settled_at", ...stepColumns.slice(budgetColumnEnd)];
+  const readColumns = database.prepare("SELECT name FROM pragma_table_info(?) ORDER BY cid");
+  for (const [table, columns] of [["delegation_steps", legacyStepColumns], ["delegation_messages", messageColumns]] as const) {
+    const actual = readColumns.all(table);
+    if (actual.length !== columns.length || actual.some((row, index) => row.name !== columns[index])) return;
+  }
+  if (!database.prepare(`SELECT 1 FROM pragma_foreign_key_list('delegation_steps')
+    WHERE "from"='root_run_id' AND "table"='delegation_roots' AND "to"='root_run_id'`).get()) return;
+
+  const exists = database.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?");
+  for (const table of ["delegation_steps", "delegation_messages", "delegation_roots", "delegation_operations", "delegation_message_deliveries"]) {
+    if (!exists.get(table)) return;
+    if (database.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get()) {
+      throw new Error("Delegation migration cannot replace a populated historical development schema.");
+    }
+  }
+  database.exec("DROP TABLE delegation_messages; DROP TABLE delegation_steps;");
 }
 
 /** Reject both a conflicting version owner and a reused migration name at another version. */
