@@ -40,6 +40,17 @@ jobs:
           node-version: 22.22.1
           cache: pnpm
           cache-dependency-path: candidate/pnpm-lock.yaml
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+      - name: Bind Rust to the configured x64 MSVC linker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not $env:VCToolsInstallDir) { throw 'MSVC toolchain directory is unavailable.' }
+          $linker = Join-Path $env:VCToolsInstallDir 'bin\HostX64\x64\link.exe'
+          if (-not (Test-Path -LiteralPath $linker -PathType Leaf)) { throw 'MSVC linker is unavailable.' }
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linker" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Build the candidate daemon
         run: |
           set -euo pipefail
