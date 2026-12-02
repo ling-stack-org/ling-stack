@@ -502,6 +502,10 @@ async function openMainWindowOnce(attempt: DesktopStartupOpenAttempt): Promise<b
         workspaceCwd: defaultWorkspaceCwd,
         resourcesRoot: resources.resourcesRoot,
         cuaDriverProviderResourcesPath: cuaDriverPackagedStartupAuthority?.providerResourcesPath,
+        cuaDriverRuntimeChecksums: cuaDriverPackagedStartupAuthority?.runtimeChecksums,
+        cuaDriverCatalogSourceBuild: cuaDriverPackagedStartupAuthority?.authority?.providerExpected === true
+          && cuaDriverPackagedStartupAuthority.authority.providerSource === "official-cache"
+          && cuaDriverPackagedStartupAuthority.authority.signingTier === "unsigned_dev",
         userDataPath: app.getPath("userData"),
         lockedTaskContinuationPreferenceStore: new FileLockedTaskContinuationPreferenceStore(
           resolve(app.getPath("userData"), "locked-task-continuation-preference.json"),

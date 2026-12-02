@@ -164,11 +164,6 @@ jobs:
       LING_CUA_DRIVER_PACKAGE_PROVIDER: "0"
       LING_PLUGIN_EXTERNAL_ONLY: ${{ inputs.plugin_mode == 'on-demand' && '1' || '0' }}
       LING_CUA_DRIVER_CATALOG_MANAGED: ${{ inputs.catalog_managed_cua && '1' || '0' }}
-      LING_CUA_DARWIN_EXPECTED_TEAM_ID: ${{ inputs.catalog_managed_cua && vars.LING_CUA_DARWIN_EXPECTED_TEAM_ID || '' }}
-      LING_CUA_PROVIDER_SIGNER_SUBJECT: ${{ inputs.catalog_managed_cua && vars.LING_CUA_PROVIDER_SIGNER_SUBJECT || '' }}
-      LING_CUA_PROVIDER_SIGNER_SHA256: ${{ inputs.catalog_managed_cua && vars.LING_CUA_PROVIDER_SIGNER_SHA256 || '' }}
-      LING_CUA_CATALOG_SIGNER_SUBJECT: ${{ inputs.catalog_managed_cua && vars.LING_CUA_CATALOG_SIGNER_SUBJECT || '' }}
-      LING_CUA_CATALOG_SIGNER_SHA256: ${{ inputs.catalog_managed_cua && vars.LING_CUA_CATALOG_SIGNER_SHA256 || '' }}
     defaults:
       run:
         shell: bash
@@ -186,7 +181,7 @@ jobs:
         with:
           node-version: 22.22.1
           cache: pnpm
-      - name: Validate Cua Driver catalog signer configuration
+      - name: Validate the Cua Driver catalog runtime policy
         if: env.LING_CUA_DRIVER_CATALOG_MANAGED == '1'
         run: |
           node --input-type=module <<'NODE'
@@ -195,13 +190,10 @@ jobs:
             packageAuthorityInputFromEnvironment,
           } from "./apps/desktop/scripts/cua-driver-package-runtime-policy.mjs";
           const platform = process.env.DESKTOP_TARGET === "macos-arm64" ? "darwin" : "win32-x64";
-          createCuaDriverPackageAuthorityDocuments(packageAuthorityInputFromEnvironment(platform, {
-            ...process.env,
-            LING_CUA_SIGNING_TIER: "production_signed",
-            LING_CUA_DISTRIBUTION_CHANNEL: "production",
-            LING_CUA_SIGNING_FIXTURE: "0",
-            LING_CUA_TEST_AUTHORITY_KIND: undefined,
-          }));
+          createCuaDriverPackageAuthorityDocuments({
+            ...packageAuthorityInputFromEnvironment(platform),
+            providerSource: "official-cache",
+          });
           NODE
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         if: runner.os == 'Windows' && env.LING_PLUGIN_EXTERNAL_ONLY != '1'

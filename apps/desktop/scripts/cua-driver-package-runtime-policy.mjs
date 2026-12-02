@@ -31,7 +31,7 @@ export function createCuaDriverPackageAuthorityDocuments(input) {
     win32: platform === "win32-x64",
   });
   if (platform === "darwin") {
-    const expectedTeamId = requireTeamId(input?.expectedTeamId);
+    const useAdHoc = input.providerSource === "official-cache" && signingProfile.signingTier === "unsigned_dev";
     return Object.freeze({
       capabilities,
       runtimeTrustPolicy: Object.freeze({
@@ -39,7 +39,7 @@ export function createCuaDriverPackageAuthorityDocuments(input) {
         componentId: "cua-driver",
         distributionRevision: CUA_DRIVER_PACKAGE_REVISION,
         platform: "darwin",
-        expectedTeamId,
+        ...(useAdHoc ? { signatureMode: "ad-hoc" } : { expectedTeamId: requireTeamId(input.expectedTeamId) }),
       }),
       signingProfile,
     });

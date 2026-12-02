@@ -688,6 +688,7 @@ function createIdentityFixture(options = {}) {
     teamId: TEAM_ID,
     architectures: ["arm64"],
     codeIdentifier: IDENTIFIER,
+    hardenedRuntime: true,
     cdhashes: CDHASHES,
     designatedRequirement: REQUIREMENT,
     designatedRequirementSha256: sha256(REQUIREMENT),

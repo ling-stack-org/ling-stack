@@ -173,13 +173,7 @@ export async function runCuaDriverElectronPackageCli(
     let catalogAuthority;
     if (catalogManaged) {
       catalogPolicyRoot = await mkdtemp(join(tmpdir(), "ling-cua-driver-catalog-policy-"));
-      const authorityInput = packageAuthorityInputFromEnvironment(platform, {
-        ...environment,
-        LING_CUA_SIGNING_TIER: "production_signed",
-        LING_CUA_DISTRIBUTION_CHANNEL: "production",
-        LING_CUA_SIGNING_FIXTURE: "0",
-        LING_CUA_TEST_AUTHORITY_KIND: undefined,
-      });
+      const authorityInput = packageAuthorityInputFromEnvironment(platform, environment);
       catalogAuthority = await writeCuaDriverPackageAuthorityFiles({
         ...authorityInput, outputRoot: catalogPolicyRoot, providerSource: "official-cache",
       });

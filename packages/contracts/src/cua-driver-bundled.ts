@@ -357,7 +357,17 @@ export interface DarwinBundledProviderSealV1 {
   readonly stateSchemaVersion: 1;
 }
 
-export type BundledCuaDriverProviderSeal = DarwinBundledProviderSealV1 | WindowsBundledProviderSealV2;
+export interface DarwinCatalogSourceProviderSeal extends Omit<DarwinBundledProviderSealV1, "hardenedRuntime"> {
+  readonly hardenedRuntime: false;
+  readonly signingTier: "unsigned_dev";
+  readonly distributionChannel: "development";
+  readonly productionEligible: false;
+}
+
+export type BundledCuaDriverProviderSeal =
+  | DarwinBundledProviderSealV1
+  | DarwinCatalogSourceProviderSeal
+  | WindowsBundledProviderSealV2;
 
 export interface BundledCuaDriverUpstreamV1 {
   readonly repository: "https://github.com/trycua/cua";

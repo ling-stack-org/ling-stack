@@ -90,7 +90,9 @@ export function createCuaDriverDesktopPlatformOwner(
       throw new CuaDriverDesktopPlatformOwnerError("platform_mismatch", options.platform);
     }
     const adapter = createDarwinCuaDriverAdapter({
-      expectedTeamId: options.policy.expectedTeamId,
+      ...(options.policy.signatureMode === "ad-hoc"
+        ? { signatureMode: "ad-hoc" as const }
+        : { expectedTeamId: options.policy.expectedTeamId }),
       ...(options.identityCommandRunner ? { identityCommandRunner: options.identityCommandRunner } : {}),
       ...(options.spawn ? { spawn: options.spawn } : {}),
       ...(options.permissionPort ? { permissionPort: options.permissionPort } : {}),

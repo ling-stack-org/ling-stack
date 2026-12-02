@@ -114,6 +114,8 @@ export interface DesktopRuntimeOptions {
   readonly workspaceCwd: string;
   readonly resourcesRoot: string;
   readonly cuaDriverProviderResourcesPath?: string;
+  readonly cuaDriverRuntimeChecksums?: Readonly<Record<string, string>>;
+  readonly cuaDriverCatalogSourceBuild?: boolean;
   readonly userDataPath: string;
   readonly platform?: string;
   readonly architecture?: string;
@@ -720,6 +722,8 @@ export class DesktopRuntime {
       platform,
       architecture,
       resourcesPath: this.options.cuaDriverProviderResourcesPath ?? this.resourcesRoot,
+      runtimeChecksums: this.options.cuaDriverRuntimeChecksums,
+      catalogSourceBuild: this.options.cuaDriverCatalogSourceBuild,
       userDataPath: this.userDataPath,
       workspaceCwd: this.workspaceCwd,
       daemonBaseUrl: this.options.daemonBaseUrl,

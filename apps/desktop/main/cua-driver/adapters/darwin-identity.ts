@@ -146,14 +146,17 @@ export function createDarwinExecFileCommandRunner(options: {
   });
 }
 
+export type DarwinCuaDriverSignaturePolicy =
+  | { readonly expectedTeamId: string; readonly signatureMode?: never }
+  | { readonly expectedTeamId?: never; readonly signatureMode: "ad-hoc" };
+
 export class DarwinCuaDriverIdentityVerifier implements CuaDriverPlatformIdentityVerifier {
   private readonly runner: DarwinIdentityCommandRunner;
 
-  constructor(private readonly options: {
-    readonly expectedTeamId: string;
+  constructor(private readonly options: DarwinCuaDriverSignaturePolicy & {
     readonly runner?: DarwinIdentityCommandRunner;
   }) {
-    if (!/^[A-Z0-9]{10}$/u.test(options.expectedTeamId)) {
+    if (options.signatureMode !== "ad-hoc" && !/^[A-Z0-9]{10}$/u.test(options.expectedTeamId)) {
       throw new Error("darwin_cua_driver_expected_team_id_invalid");
     }
     this.runner = options.runner ?? createDarwinExecFileCommandRunner();
@@ -178,11 +181,13 @@ export class DarwinCuaDriverIdentityVerifier implements CuaDriverPlatformIdentit
       throw new Error("darwin_cua_driver_identity_platform_mismatch");
     }
     const seal = input.seal;
+    const adHoc = this.options.signatureMode === "ad-hoc";
+    const expectedTeamId = adHoc ? "not set" : this.options.expectedTeamId;
     const platformLock = platformLockFor(input.lock, "darwin");
     if (platformLock.componentId !== "cua-driver-darwin") {
       throw new Error("darwin_cua_driver_lock_platform_mismatch");
     }
-    if (seal.teamId !== this.options.expectedTeamId) {
+    if (seal.teamId !== expectedTeamId || seal.hardenedRuntime !== !adHoc) {
       throw new Error("darwin_cua_driver_seal_team_id_mismatch");
     }
 
@@ -217,9 +222,10 @@ export class DarwinCuaDriverIdentityVerifier implements CuaDriverPlatformIdentit
         args: ["--display", "--verbose=4", "--arch", architecture, input.paths.executablePath],
       });
       const details = parseCodesignDetails(`${detailsResult.stdout}\n${detailsResult.stderr}`);
-      if (details.teamId !== this.options.expectedTeamId
+      if (details.teamId !== expectedTeamId
         || details.identifier !== seal.codeIdentifier
-        || details.hardenedRuntime !== true
+        || details.hardenedRuntime !== !adHoc
+        || details.adHoc !== adHoc
         || details.cdhash !== seal.cdhashes[architecture]) {
         throw new Error("darwin_cua_driver_codesign_identity_mismatch");
       }
@@ -234,6 +240,7 @@ export class DarwinCuaDriverIdentityVerifier implements CuaDriverPlatformIdentit
       });
       const requirement = normalizeDesignatedRequirement(
         `${requirementResult.stdout}\n${requirementResult.stderr}`,
+        adHoc,
       );
       if (requirement !== seal.designatedRequirement
         || sha256Utf8(requirement) !== seal.designatedRequirementSha256) {
@@ -248,6 +255,14 @@ export class DarwinCuaDriverIdentityVerifier implements CuaDriverPlatformIdentit
         executable: DARWIN_SYSTEM_TOOLS.codesign,
         args: ["--display", "--entitlements", "-", "--xml", "--arch", architecture, input.paths.executablePath],
       });
+      if (adHoc) {
+        const reportedEntitlements = `${entitlementsResult.stdout}\n${entitlementsResult.stderr}`
+          .split(/\r?\n/u).some((line) => line.trim() && !line.startsWith("Executable="));
+        if (reportedEntitlements || seal.entitlementsCanonicalSha256 !== sha256Utf8("{}")) {
+          throw new Error("darwin_cua_driver_ad_hoc_entitlements_mismatch");
+        }
+        continue;
+      }
       const entitlementsPlist = extractPlist(entitlementsResult.stdout, entitlementsResult.stderr);
       const entitlementsJson = await this.runner.run({
         executable: DARWIN_SYSTEM_TOOLS.plutil,
@@ -297,6 +312,7 @@ function parseCodesignDetails(output: string): {
   readonly teamId: string;
   readonly cdhash: string;
   readonly hardenedRuntime: boolean;
+  readonly adHoc: boolean;
 } {
   const lines = output.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean);
   const valueFor = (prefix: string): string | undefined =>
@@ -313,18 +329,19 @@ function parseCodesignDetails(output: string): {
     teamId,
     cdhash,
     hardenedRuntime: /(?:\(|,)runtime(?:\)|,)/u.test(codeDirectory),
+    adHoc: valueFor("Signature=") === "adhoc",
   };
 }
 
-function normalizeDesignatedRequirement(output: string): string {
+function normalizeDesignatedRequirement(output: string, adHoc: boolean): string {
   const line = output
     .split(/\r?\n/u)
     .map((value) => value.trim())
-    .find((value) => value.startsWith("designated =>"));
+    .find((value) => value.startsWith(adHoc ? "# designated =>" : "designated =>"));
   if (!line) {
     throw new Error("darwin_cua_driver_designated_requirement_missing");
   }
-  return line.replace(/^designated\s*=>\s*/u, "").trim();
+  return line.replace(/^(?:# )?designated\s*=>\s*/u, "").trim();
 }
 
 function extractPlist(stdout: string, stderr: string): string {

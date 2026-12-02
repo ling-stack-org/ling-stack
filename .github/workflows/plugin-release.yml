@@ -10,7 +10,7 @@ on:
         type: choice
         options: [assemble, verify-keys]
       sources:
-        description: Stable Release tags, source commits and asset SHA-256 digests required for assembly
+        description: One or more stable Release pins per plugin with exact source commits and asset SHA-256 digests
         required: false
         type: string
       publish:

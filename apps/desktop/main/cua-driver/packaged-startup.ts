@@ -21,6 +21,7 @@ export interface DesktopCuaDriverPackagedStartupAuthority {
   readonly runtimeEligible: boolean;
   readonly policy?: CuaDriverRuntimeTrustPolicyV1;
   readonly providerResourcesPath?: string;
+  readonly runtimeChecksums?: Readonly<Record<string, string>>;
   readonly failure?: unknown;
 }
 
@@ -122,6 +123,7 @@ export async function resolveDesktopCuaDriverPackagedStartupAuthority(
       return Object.freeze({
         authority, featureFlags, policy, runtimeEligible: true,
         providerResourcesPath: join(runtime.root, "runtime"),
+        runtimeChecksums: runtime.runtimeChecksums,
       });
     }
     return Object.freeze({ authority, featureFlags, policy, runtimeEligible: true });

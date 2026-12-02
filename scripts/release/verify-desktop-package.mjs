@@ -46,11 +46,14 @@ function describePayloadDifference(actual, expected, limit = 20) {
   return { expectedCount: expected.length, actualCount: actual.length, missing, extra, changed };
 }
 
-export async function verifyCandidateCuaDriverAuthority(metadata, resources, platform, catalogManaged) {
+export async function verifyCandidateCuaDriverAuthority(metadata, resources, platform, catalogManaged, expectedSigningTier) {
   const authority = validateCuaDriverPackageAuthority(metadata[CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]);
-  if (!catalogManaged && !authority.providerExpected) return "external-only";
+  if (!catalogManaged && !authority.providerExpected) return { cuaDriverProviderSource: "external-only" };
   if (!catalogManaged || authority.providerSource !== "official-cache" || authority.platform !== platform) {
     throw new Error("Packaged Cua Driver authority does not match the requested build");
+  }
+  if (expectedSigningTier && authority.signingTier !== expectedSigningTier) {
+    throw new Error("Packaged Cua Driver signing tier does not match the requested build");
   }
   const policyRoot = join(resources, "providers", "cua-driver");
   const [capabilities, policy] = await Promise.all([
@@ -60,7 +63,7 @@ export async function verifyCandidateCuaDriverAuthority(metadata, resources, pla
   if (capabilities.sha256 !== authority.capabilitiesSha256 || policy.sha256 !== authority.runtimeTrustPolicySha256) {
     throw new Error("Packaged Cua Driver catalog policy does not match app.asar");
   }
-  return authority.providerSource;
+  return { cuaDriverProviderSource: authority.providerSource, cuaDriverProviderSigningTier: authority.signingTier };
 }
 
 async function inspectApplication(app, candidate, target, expectedDistribution) {
@@ -77,8 +80,9 @@ async function inspectApplication(app, candidate, target, expectedDistribution) 
   if (pluginMode !== "bundled" && pluginMode !== "on-demand") throw new Error("Unknown Desktop plugin resource mode");
   const expectedPluginMode = process.env.LING_PLUGIN_EXTERNAL_ONLY === "1" ? "on-demand" : "bundled";
   if (pluginMode !== expectedPluginMode) throw new Error("Packaged plugin resource mode does not match the requested build");
-  const cuaDriverProviderSource = await verifyCandidateCuaDriverAuthority(
+  const cuaDriver = await verifyCandidateCuaDriverAuthority(
     metadata, resources, mac ? "darwin" : "win32", process.env.LING_CUA_DRIVER_CATALOG_MANAGED === "1",
+    process.env.LING_CUA_SIGNING_TIER || "unsigned_dev",
   );
   execFileSync(process.execPath, [join(desktopRoot, "scripts/distribution/materials.mjs"), "verify", "--platform", mac ? "darwin-arm64" : "win32-x64",
     "--plugin-mode", pluginMode, "--resources", resources], { cwd: root, encoding: "utf8", timeout: 120_000, maxBuffer: 4 * 1024 * 1024 });
@@ -122,7 +126,7 @@ async function inspectApplication(app, candidate, target, expectedDistribution) 
     || asar.listPackage(archive).some(name => /(?:^|[/\\])dist[/\\](?:office-driver|daemon[/\\]bundled)(?:[/\\]|$)/u.test(name)))) {
     throw new Error("Unexpected bundled plugin resource in the on-demand Desktop payload");
   }
-  return { files, payload, pluginMode, cuaDriverProviderSource, installedPayloadBytes: payload.reduce((sum, file) => sum + (file.sizeBytes ?? 0), 0),
+  return { files, payload, pluginMode, ...cuaDriver, installedPayloadBytes: payload.reduce((sum, file) => sum + (file.sizeBytes ?? 0), 0),
     distributionFileCount: distribution.length };
 }
 

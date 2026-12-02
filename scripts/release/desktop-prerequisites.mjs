@@ -111,7 +111,9 @@ export async function inspectDesktopPrerequisites() {
       const { readReviewedCodesignSource } = await import("../../apps/desktop/scripts/packaged-codesign-review-publication.mjs");
       const { review } = readReviewedCodesignSource();
       if (!runtimeObservation || !isDeepStrictEqual(runtimeObservation.runtime, review.runtime)
-        || !isDeepStrictEqual(runtimeObservation.os, review.os)) throw new Error("Restricted-command runtime/OS review does not match the observed Electron host");
+        || ![review.os, ...(review.additionalOs ?? [])].some(os => isDeepStrictEqual(runtimeObservation.os, os))) {
+        throw new Error("Restricted-command runtime/OS review does not match the observed Electron host");
+      }
       return { reviewId: review.reviewId };
     });
   }
