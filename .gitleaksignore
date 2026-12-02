@@ -785,3 +785,7 @@ d193aa437890657e65835c678d5b692c9f3f221a:native/office-local/reviewed-packaged-s
 d193aa437890657e65835c678d5b692c9f3f221a:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
 f1e653616f1c7179c320516180e4478b74d4e8bc:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:275
 f1e653616f1c7179c320516180e4478b74d4e8bc:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:1157
+
+# SHA-256 source-review rows introduced by the App Server packaging closure.
+4ad6b1138138146786fa3055a6b1a022146e3f26:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:791
+4ad6b1138138146786fa3055a6b1a022146e3f26:native/office-local/reviewed-packaged-source-v1.json:generic-api-key:2075
