@@ -368,8 +368,8 @@ blocker; contradictory residual evidence still fails. `Preflight.summary.status=
 
 The Desktop candidate workflow accepts `windows_catalog_smoke=true` alongside
 `plugin_mode=on-demand` and `catalog_managed_cua=true`. The Windows job checks for an unlocked
-interactive session, loads the canonical catalog through the installed Desktop daemon, installs
-the signed Cua Driver plugin into a fresh profile, and runs the installed Desktop smoke. See
+interactive session, verifies the canonical catalog signature through the installed Desktop daemon,
+installs Cua Driver into a fresh profile, and runs the installed Desktop smoke. See
 `windows-official-cua-smoke.json` in the job's evidence artifact for the session and result.
 If the runner has no unlocked interactive desktop, its result is `blocked`.
 

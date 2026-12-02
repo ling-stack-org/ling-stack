@@ -34,6 +34,14 @@ The 15 Office native files and 19 sandbox source files match their existing
 records. The reviewed compiler, SDK, headers, runtime and signing profiles apply.
 Hosted artifact and installed runtime acceptance are tracked separately.
 
+The independent review of the opt-in Windows catalog smoke at `c63308353`
+covers one packaging input, `apps/desktop/main/main.ts`, with SHA-256
+`71f9245b9ec3eca7936ad425606139992918d989ea8f546736a536b4cc6beae2`.
+The source record SHA-256 is
+`85936720192df007babf59a4057f44b617956b6a8dc84b211f504de1d5f5a7a7`.
+Its packaging aggregate SHA-256 is
+`de64d020794fbc3fd88587f4a03ceaf4f0b012689edba70f78d7cf5e609400df`.
+
 ## Desktop v0.1.0 inputs
 
 On 2026-11-29, a scoped in-host packaging review covered the candidate source
