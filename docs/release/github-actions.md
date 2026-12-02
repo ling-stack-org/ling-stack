@@ -67,7 +67,8 @@ pointed to by every published tag.
 
    For open-source Cua Driver acceptance, run with `catalog_managed_cua=true`,
    `plugin_mode=on-demand`, and `create_draft=false`. The installer embeds
-   the provider trust policy and reports `cuaDriverProviderSource: official-cache`.
+   the provider trust policy and reports `cuaDriverProviderSource: official-cache`
+   and `cuaDriverProviderSigningTier: unsigned_dev`.
    Install the provider from the Ling Ed25519 catalog, restart Desktop and verify
    the provider operation. The macOS provider uses ad-hoc signing and the Windows
    provider has no Authenticode signature. No platform certificate variables are
