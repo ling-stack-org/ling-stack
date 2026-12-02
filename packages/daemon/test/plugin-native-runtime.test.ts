@@ -475,6 +475,7 @@ async function createArtifact(key: KeyObject, version: string, payload: string, 
   });
   const files = {
     [manifestPath]: manifest, [executable]: payload,
+    "runtime/node_modules/@napi-rs/canvas/package.json": "{}",
     "mcp-server.json": id === pluginId ? "{}" : JSON.stringify({ transport: { type: "streamable-http", url: "http://127.0.0.1:1/" } }),
   };
   const checksums = Buffer.from(JSON.stringify({

@@ -362,6 +362,7 @@
     "test/provider-runtime-invocations.test.mjs",
     "test/provider-runtime-observation-scope.test.mjs",
     "test/provider-runtime-orchestrator.test.mjs",
+    "test/provider-startup-shutdown.test.ts",
     "test/providers-api.test.mjs",
     "test/providers-model-metadata.test.mjs",
     "test/providers-model-pagination.test.mjs",

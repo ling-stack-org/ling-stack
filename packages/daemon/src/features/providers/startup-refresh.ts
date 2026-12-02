@@ -20,7 +20,7 @@ export class ProviderStartupRefreshService {
   private readonly refreshesByCwd = new Map<string, Promise<readonly ProviderCheckResult[]>>();
   private readonly refreshGenerationsByCwd = new Map<string, number>();
   private readonly inFlight = new Set<Promise<readonly ProviderCheckResult[]>>();
-  private stopped = false;
+  private readonly shutdownController = new AbortController();
 
   constructor(
     private readonly dependencies: {
@@ -31,7 +31,8 @@ export class ProviderStartupRefreshService {
   ) {}
 
   start(cwd: string, store: ProviderStartupRefreshStore, options: { readonly force?: boolean } = {}): Promise<readonly ProviderCheckResult[]> {
-    if (this.stopped) return Promise.resolve([]);
+    const signal = this.shutdownController.signal;
+    if (signal.aborted) return Promise.resolve([]);
     const existing = this.refreshesByCwd.get(cwd);
     if (existing && !options.force) {
       return existing;
@@ -39,7 +40,7 @@ export class ProviderStartupRefreshService {
     const generation = (this.refreshGenerationsByCwd.get(cwd) ?? 0) + 1;
     if (!Number.isSafeInteger(generation)) throw new Error("Provider startup refresh generation exhausted.");
     this.refreshGenerationsByCwd.set(cwd, generation);
-    const isCurrent = (): boolean => !this.stopped && this.refreshGenerationsByCwd.get(cwd) === generation;
+    const isCurrent = (): boolean => !signal.aborted && this.refreshGenerationsByCwd.get(cwd) === generation;
     this.markWarming(cwd);
     const refresh = refreshProvidersOnStartup({
       cwd,
@@ -47,6 +48,7 @@ export class ProviderStartupRefreshService {
       secretResolver: this.dependencies.secretResolver,
       controlPlaneEvents: this.dependencies.controlPlaneEvents,
       isCurrent,
+      signal,
     })
       .then((results) => {
         if (isCurrent()) this.markFinished(cwd, store);
@@ -63,7 +65,7 @@ export class ProviderStartupRefreshService {
     return refresh;
   }
 
-  beginShutdown(): void { this.stopped = true; }
+  beginShutdown(): void { this.shutdownController.abort(); }
 
   async waitForIdle(): Promise<void> { while (this.inFlight.size) await Promise.allSettled([...this.inFlight]); }
 
@@ -128,19 +130,21 @@ export async function refreshProvidersOnStartup(input: {
   readonly controlPlaneEvents: ControlPlaneEventHub;
   /** A superseded workspace refresh must not admit its remaining candidates. */
   readonly isCurrent?: () => boolean;
+  readonly signal?: AbortSignal;
 }): Promise<readonly ProviderCheckResult[]> {
   const candidates = input.store
     .listProviderPresets()
     .filter((provider) => shouldRefreshProviderOnStartup(input.store, provider, input.secretResolver));
   const results: ProviderCheckResult[] = [];
   for (const provider of candidates) {
-    if (input.isCurrent && !input.isCurrent()) break;
+    if (input.signal?.aborted || (input.isCurrent && !input.isCurrent())) break;
     const current = input.store.getProviderPreset(provider.id);
     if (!current || !shouldRefreshProviderOnStartup(input.store, current, input.secretResolver)) continue;
     const admission = input.store.beginProviderCheckRequest(provider.id, "startup");
     if (!admission) continue;
-    const result = withStartupRefreshMessage(await checkProviderPreset(input.store, admission.provider, input.secretResolver));
-    const publication = publishProviderCheckResult(input.store, input.controlPlaneEvents, admission.ticket, result, input.cwd);
+    const result = await checkProviderPreset(input.store, admission.provider, input.secretResolver, { signal: input.signal });
+    if (input.signal?.aborted) break;
+    const publication = publishProviderCheckResult(input.store, input.controlPlaneEvents, admission.ticket, withStartupRefreshMessage(result), input.cwd);
     if (publication.status === "published" && publication.provider.lastCheck) results.push(publication.provider.lastCheck);
   }
   return results;

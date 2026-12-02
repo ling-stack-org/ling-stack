@@ -173,7 +173,7 @@ async function readMetadata(path: string): Promise<string> {
 
 function safeRuntimePath(value: string): boolean {
   return value.startsWith("runtime/") && !isAbsolute(value)
-    && value.split("/").every((part) => /^[A-Za-z0-9_. -]+$/u.test(part) && part !== "." && part !== "..");
+    && value.split("/").every((part) => /^[A-Za-z0-9_@. -]+$/u.test(part) && part !== "." && part !== "..");
 }
 
 async function listRuntimeFiles(root: string, directory: string, depth = 0): Promise<string[]> {

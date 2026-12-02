@@ -281,6 +281,7 @@ const AUTOMATION_MONITOR_SNAPSHOTS_MIGRATION_VERSION = 142;
 const AUTOMATION_MONITOR_SNAPSHOTS_MIGRATION_NAME = "create_automation_monitor_snapshots";
 const PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_VERSION = 143;
 const PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_NAME = "add_plugin_distribution_fields";
+const PLUGIN_DISTRIBUTION_FIELDS = ["artifact_id", "platform", "arch", "source_url", "catalog_version", "previous_version"] as const;
 
 export function configureSqliteRunStoreDatabase(database: DatabaseSync): void {
   database.exec(`
@@ -2456,31 +2457,13 @@ export function applySqliteRunStoreMigrations(context: SqliteRunStoreMigrationCo
       }
     }
 
-    const hasPluginDistributionFieldsMigration = context.hasMigration(PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_VERSION);
-    if (!hasPluginDistributionFieldsMigration || !context.hasTable("managed_plugin_packages")) {
-      if (context.hasTable("managed_plugin_packages")) {
-        if (!context.hasColumn("managed_plugin_packages", "artifact_id")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN artifact_id TEXT;");
-        }
-        if (!context.hasColumn("managed_plugin_packages", "platform")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN platform TEXT;");
-        }
-        if (!context.hasColumn("managed_plugin_packages", "arch")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN arch TEXT;");
-        }
-        if (!context.hasColumn("managed_plugin_packages", "source_url")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN source_url TEXT;");
-        }
-        if (!context.hasColumn("managed_plugin_packages", "catalog_version")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN catalog_version TEXT;");
-        }
-        if (!context.hasColumn("managed_plugin_packages", "previous_version")) {
-          database.exec("ALTER TABLE managed_plugin_packages ADD COLUMN previous_version TEXT;");
-        }
-      }
-      if (!hasPluginDistributionFieldsMigration) {
-        context.recordMigration(PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_VERSION, PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_NAME);
-      }
+    // Historical development profiles can already record compaction recovery at 143.
+    const packageColumns = new Set(database.prepare("PRAGMA table_info(managed_plugin_packages)").all().map(row => row.name));
+    for (const field of PLUGIN_DISTRIBUTION_FIELDS) {
+      if (!packageColumns.has(field)) database.exec(`ALTER TABLE managed_plugin_packages ADD COLUMN ${field} TEXT`);
+    }
+    if (!context.hasMigration(PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_VERSION)) {
+      context.recordMigration(PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_VERSION, PLUGIN_DISTRIBUTION_FIELDS_MIGRATION_NAME);
     }
 
     const hasSkillAwareRunMigration = context.hasMigration(SKILL_AWARE_RUN_MIGRATION_VERSION);
@@ -6145,6 +6128,23 @@ export function applySqliteRunStoreMigrations(context: SqliteRunStoreMigrationCo
     hasTable: context.hasTable.bind(context),
     recordMigration: context.recordMigration.bind(context),
   });
+  // An archived cron definition with no runs can supply the metadata for its missing owner thread.
+  database.exec(`
+    INSERT INTO ling_threads (id, workspace_id, kind, channel_id, title, objective, status, created_at, updated_at, archived_at)
+    SELECT automation.thread_id, automation.workspace_id, 'automation', automation.channel_id, automation.title,
+      json_extract(automation.prompt_template_json, '$.promptMarkdown'),
+      'archived', automation.created_at, automation.updated_at, automation.updated_at
+    FROM automation_definitions AS automation
+    WHERE automation.status = 'archived' AND automation.automation_mode = 'cron'
+      AND automation.target_thread_id IS NULL AND automation.last_run_id IS NULL
+      AND automation.thread_id <> ''
+      AND CASE WHEN json_valid(automation.prompt_template_json)
+        THEN json_type(automation.prompt_template_json, '$.promptMarkdown') = 'text' ELSE 0 END
+      AND NOT EXISTS (SELECT 1 FROM ling_threads WHERE id = automation.thread_id)
+      AND NOT EXISTS (SELECT 1 FROM automation_runs WHERE automation_id = automation.id)
+      AND NOT EXISTS (SELECT 1 FROM automation_definitions AS other WHERE other.thread_id = automation.thread_id AND other.id <> automation.id)
+      AND NOT EXISTS (SELECT 1 FROM retention_tombstones WHERE entity_type = 'conversation-thread' AND entity_id = automation.thread_id)
+  `);
   ensureHostCommandJournalIndex(database);
   ensureLingTurnCursorIndexes(database);
   applyHostOperationJournalMigration({

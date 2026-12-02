@@ -57,18 +57,16 @@ export function resolveDocumentProcessingPluginAvailability(
     };
   }
   if (process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin") {
-    const getManagedPluginPackage = store?.getManagedPluginPackage;
-    const packageRecord = getManagedPluginPackage?.(pluginId);
-    if (getManagedPluginPackage && (!packageRecord || packageRecord.status !== "installed")) {
+    const packageRecord = store?.getManagedPluginPackage?.(pluginId);
+    if (store?.getManagedPluginPackage && packageRecord?.status !== "installed") {
       return {
         enabled: false,
         errorCode: "document_processing_plugin_not_installed",
         errorMessage: `${label} document processing package is not installed for this workspace.`,
       };
     }
-    const getManagedPluginHealthSnapshot = store?.getManagedPluginHealthSnapshot;
-    const health = getManagedPluginHealthSnapshot?.(pluginId, new Date().toISOString());
-    if (getManagedPluginHealthSnapshot && health?.status !== "ready") {
+    const health = store?.getManagedPluginHealthSnapshot?.(pluginId, new Date().toISOString());
+    if (store?.getManagedPluginHealthSnapshot && health?.status !== "ready") {
       const errorCode = health?.status === "failed" || health?.status === "expired"
         ? documentProcessingHealthErrorCode(health.details)
         : "document_processing_plugin_health_unknown";
@@ -78,7 +76,7 @@ export function resolveDocumentProcessingPluginAvailability(
         errorMessage: health?.message ?? `${label} document processing runtime health has not been verified.`,
       };
     }
-    if (getManagedPluginHealthSnapshot && packageRecord && usesHostPluginCache(packageRecord.cacheRef)) {
+    if (store?.getManagedPluginHealthSnapshot && packageRecord && usesHostPluginCache(packageRecord.cacheRef)) {
       const selectionError = resolveHostSelectionError(pluginId, packageRecord, health);
       if (selectionError) return { enabled: false, ...selectionError };
     }
