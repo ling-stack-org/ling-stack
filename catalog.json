@@ -1,0 +1,297 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "ling-stack-org/ling-stack",
+    "releaseTag": "official-plugin-catalog",
+    "sourceSha": "b916520938ddb3261431a89fe96d6958aeee7477"
+  },
+  "generatedAt": "2026-12-02T13:19:57.084Z",
+  "plugins": [
+    {
+      "pluginId": "official:chrome-browser",
+      "displayName": "Ling for Chrome",
+      "description": "The Ling for Chrome extension and Native Messaging Host.",
+      "homepageUrl": "https://github.com/ling-stack-org/ling-plugin-chrome-browser",
+      "trustSummary": "Official browser extension package. Browser actions remain subject to Ling approvals and the extension pairing session.",
+      "latestStableVersion": "0.1.2",
+      "manifest": {
+        "contributions": [
+          {
+            "kind": "mcp-server",
+            "id": "mcp:official-chrome-browser",
+            "path": "./mcp-server.json"
+          }
+        ],
+        "defaultApprovals": [
+          {
+            "contributionId": "mcp:official-chrome-browser",
+            "decision": "ask",
+            "reason": "Browser content and interactions may affect signed-in websites."
+          }
+        ],
+        "healthChecks": [
+          {
+            "id": "chrome-extension",
+            "kind": "descriptor",
+            "label": "Chrome extension"
+          },
+          {
+            "id": "chrome-host",
+            "kind": "binary",
+            "label": "Chrome native messaging host"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "artifactId": "official:chrome-browser-0.1.1-darwin-arm64",
+          "pluginId": "official:chrome-browser",
+          "version": "0.1.1",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/download/v0.1.1/official-chrome-browser-0.1.1-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 290624,
+          "sha256": "930b43f9a1d42a67df9b300ba9438ea106e868f1400253948fffc5cde51caea0",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:niFSzi3kzuK3Q584uHcoxvw9pzkVTXc88mYn1cQJCXvvBZBppF1PRnj0M7qlB7QUG1sX3+nmqcDSQkfts0vfBQ==",
+          "runtimeChecksumSignature": "ed25519:YYYTssh2kto7gioMzHlrC+OSuqnpfPWBXLqfXiEykMy0QkbpSOL/ytkY4xLVtHTYsu1lin5t19tdxLJ/czkBBg=="
+        },
+        {
+          "artifactId": "official:chrome-browser-0.1.1-win32-x64",
+          "pluginId": "official:chrome-browser",
+          "version": "0.1.1",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/download/v0.1.1/official-chrome-browser-0.1.1-win32-x64.ling-plugin.zip",
+          "sizeBytes": 189875,
+          "sha256": "84d88581a00ac917fcbe6c5c7ac96a9a2527d8429bb82624f6d229cf21f14330",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:+kwlLp1Gs6w3M8wrZgnELMrh+7fqovJ/nOkT/Fds+ofOAAWWDYG8/MXeeruHoOVuqkFnzWilY2qLJXsxiTkIAA==",
+          "runtimeChecksumSignature": "ed25519:nyRsPHl7mO7qgOkeiwyOKED3zZNUfq37Ni4zPakC93gv5bMQkLGNcQyUjChyRPIjTKqnnSLDmVNRE1xVvdBGBw=="
+        },
+        {
+          "artifactId": "official:chrome-browser-0.1.2-darwin-arm64",
+          "pluginId": "official:chrome-browser",
+          "version": "0.1.2",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/download/v0.1.2/official-chrome-browser-0.1.2-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 290630,
+          "sha256": "b532c47f2c02fc84ca0b6840f2681a1a1108dd0c38f78c88f7020f39fed43a7b",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:tHKr90mWbQ4QlF+E3+GJxT4oGKLWq07V2BvYh3NeOyV64WEuHb1pXLY342Vq8CWBkbROWhLaZXZbmy0ACiCHCQ==",
+          "runtimeChecksumSignature": "ed25519:7pnpOqBisqO3kWLoDWIa2TIlZA62lO9tFsQvamhaU9b1ICKPvyznjr1oAVvj6N05XVYafEVJ0q2dWeJbqx+RDA=="
+        },
+        {
+          "artifactId": "official:chrome-browser-0.1.2-win32-x64",
+          "pluginId": "official:chrome-browser",
+          "version": "0.1.2",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/download/v0.1.2/official-chrome-browser-0.1.2-win32-x64.ling-plugin.zip",
+          "sizeBytes": 189872,
+          "sha256": "6a1cf99bb4f257c48f401032a192db1550370bec2329e4970ad28ab294f1827c",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:Yk6HhPr+gtZEKjYWbPrXgEcWkRvJ0U2qHMJbpS/omBXCGcbK1+1PdablF6CD1fNXYvjHLYLGdBI9F7WRxJ9LDA==",
+          "runtimeChecksumSignature": "ed25519:v53Yvy6wcqJrAFeOQvJVxxnwi73Ndgxv1fX1uwgpUQcIufHXl/ERx4duuAQuEVh/ikzZqJfKEKrDeJwq/3piAQ=="
+        }
+      ]
+    },
+    {
+      "pluginId": "official:office-documents",
+      "displayName": "Ling Office Documents",
+      "description": "The native Excel helper for Ling Desktop.",
+      "homepageUrl": "https://github.com/ling-stack-org/ling-plugin-office-documents",
+      "trustSummary": "Official local Office helper. Document writes remain subject to Ling approvals.",
+      "latestStableVersion": "0.1.1",
+      "manifest": {
+        "contributions": [
+          {
+            "kind": "mcp-server",
+            "id": "mcp:official-office-documents",
+            "path": "./mcp-server.json"
+          }
+        ],
+        "defaultApprovals": [
+          {
+            "contributionId": "mcp:official-office-documents",
+            "decision": "ask",
+            "reason": "Office writes can change local documents."
+          }
+        ],
+        "healthChecks": [
+          {
+            "id": "office-helper",
+            "kind": "binary",
+            "label": "Office helper"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "artifactId": "official:office-documents-0.1.0-darwin-arm64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.0",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.0/official-office-documents-0.1.0-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 61262,
+          "sha256": "9af71611ba7da7c51dc435899e9146fbd2b80e19c2d88c3e5ff63ef8b77ce3c1",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:cLxNrNxUNgjLfqhllqUQq52N9ngdt03wcy+zAD06fniAfHe5KMrfypojtu7XGcjF2NxcM8tvgwwlFx/t4TG4BQ==",
+          "runtimeChecksumSignature": "ed25519:Osfnm7Aluqm1e/3DK2r5bHagh2WfCq5fn9bHZy3Iw/0maP2HUwE8nPVGZmggknRs23+LlpiLE07EqEfDGyyzDg=="
+        },
+        {
+          "artifactId": "official:office-documents-0.1.0-win32-x64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.0",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.0/official-office-documents-0.1.0-win32-x64.ling-plugin.zip",
+          "sizeBytes": 29514899,
+          "sha256": "5d762ed083df56eb00db620785f43d3444b4876c98d66156fc0dbf3eede9c66d",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:h7ytx/plxMARyxQejh52VwttaVg6X08twFPFg6wD4ZIaN8swcwpRsn/DsNj37tonmOrVfAz6wKiwJegt9PfwCQ==",
+          "runtimeChecksumSignature": "ed25519:ZKKnYofTCgSbsVUZA7pBGewjFZbVOUQJHljEBr/qU40FAuw+cr49YWc/PZxclJgUGYyqTPGuINLiQilUgLGeCA=="
+        },
+        {
+          "artifactId": "official:office-documents-0.1.1-darwin-arm64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.1",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.1/official-office-documents-0.1.1-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 61310,
+          "sha256": "f6723681c0a013e8ea5879413b4da197ae5d4e194bb5c6a28701ea8d4c98da25",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:d4NzJIG5eZuJPEiPzWebv0h/VIOlfuuQ1QEOF1knpgzaqN/voDpSVxmgyn8t5hwiS2dzyjCXsoJ6N5m42oOmCw==",
+          "runtimeChecksumSignature": "ed25519:TG58ffcyDsSR7vYhC1t6s/tKmdsLyUSi6Vpfrc664FV9xNRbppml+8CI0OYeN7VBUmR71cVesiew8tflnL0lBw=="
+        },
+        {
+          "artifactId": "official:office-documents-0.1.1-win32-x64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.1",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.1/official-office-documents-0.1.1-win32-x64.ling-plugin.zip",
+          "sizeBytes": 29514893,
+          "sha256": "f94e754b6589be6f373d4951875f5a489913b6d29a07917ca075724577c4f011",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:2ollRtwkoma6rSRlAct9+i1XS5l1n5E8PDwQzZRSt+cBcpGmnWKIix3mRIh3J78v5VpEeBIMUZSbgr5MZnQsCg==",
+          "runtimeChecksumSignature": "ed25519:39KX9A4a8cs8k+biiyJa/jizwayliyMApI9EG36D8m8DuLpBNBS4/vAfWLJpOUBlGe+lb4YBRDqcHehKFgzGBA=="
+        }
+      ]
+    },
+    {
+      "pluginId": "official:cua-driver",
+      "displayName": "Cua Driver",
+      "description": "Adds the Cua Driver provider for native computer control in Ling Desktop.",
+      "homepageUrl": "https://github.com/ling-stack-org/ling-plugin-cua-driver",
+      "trustSummary": "Uses Ling Desktop's operating-system permissions, interactive session, tool approvals and process leases.",
+      "latestStableVersion": "0.2.3",
+      "manifest": {
+        "contributions": [
+          {
+            "kind": "mcp-server",
+            "id": "mcp:cua-driver",
+            "path": "./mcp-server.json"
+          }
+        ],
+        "defaultApprovals": [
+          {
+            "contributionId": "mcp:cua-driver",
+            "decision": "ask",
+            "reason": "GUI automation and screen access require explicit approval."
+          }
+        ],
+        "healthChecks": [
+          {
+            "id": "manifest",
+            "kind": "descriptor",
+            "label": "Official provider manifest"
+          },
+          {
+            "id": "binary",
+            "kind": "binary",
+            "label": "cua-driver binary"
+          },
+          {
+            "id": "mcp",
+            "kind": "mcp",
+            "label": "Cua Driver MCP server"
+          }
+        ]
+      },
+      "artifacts": [
+        {
+          "artifactId": "official:cua-driver-0.2.2-darwin-arm64",
+          "pluginId": "official:cua-driver",
+          "version": "0.2.2",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/download/v0.2.2/official-cua-driver-0.2.2-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 6666918,
+          "sha256": "698492ff816d4907ccbfa792dc86c527544397ba150cf8ea072edef4f46793ce",
+          "minLingVersion": "0.1.0",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:pWe14XBVOtguQj5zN+g29jDxWT3oy9/ML8pAYc+x1V28UtANe66MsMNVvmQJu+ThEmUpVECOBPMG40HzIy9MCA==",
+          "runtimeChecksumSignature": "ed25519:ditxFe4ro0OPN7od6W0l70uXkYmq82Ss1zxv3Tuqd43rnNRQe5EjZjMuWrCqXHcZV6X0l8GfK9ZdD8n7BwE7Dg=="
+        },
+        {
+          "artifactId": "official:cua-driver-0.2.2-win32-x64",
+          "pluginId": "official:cua-driver",
+          "version": "0.2.2",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/download/v0.2.2/official-cua-driver-0.2.2-win32-x64.ling-plugin.zip",
+          "sizeBytes": 7115707,
+          "sha256": "11ba7b93c4f178e82256f8cd323447d036da39be2a0f82212b129b76892cb805",
+          "minLingVersion": "0.1.0",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:gPJb2DeaudfFf4g96oMTnz2UrH9SEFMcRAZka1AGqxdN3mT8BC5oyXd8LV+qfBhysw9nMKSdbNQRYkwPOTsdDQ==",
+          "runtimeChecksumSignature": "ed25519:349y/RTJMHFohFwu/CgIz9oskcB0rG6jCvhBwC6Hoefsctl3f2sKgII6dEtEU09/LPTcvsEunvuy6xHXrx0JCQ=="
+        },
+        {
+          "artifactId": "official:cua-driver-0.2.3-darwin-arm64",
+          "pluginId": "official:cua-driver",
+          "version": "0.2.3",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/download/v0.2.3/official-cua-driver-0.2.3-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 6666922,
+          "sha256": "55c23e80f28ea89b728c788b2a212bd0f1dd04bd1df2ee4c766a281078d55d6f",
+          "minLingVersion": "0.1.0",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:V4p4nc9/l3fDzwbOGXNqJ2HaldAlcT7kOLHV5LZ0ncOPMM5uY2RdUzeaZYjnUGkuG3z6cKOKCcJv8laah37/CQ==",
+          "runtimeChecksumSignature": "ed25519:imZbedtwIgMn82OuGWkgVjISVLb0Dl+jJllrWGxf1wE+GQyC5ONkaXE4nQbeLkJ5GWo8tUi2qkEt4/rMF5T1DQ=="
+        },
+        {
+          "artifactId": "official:cua-driver-0.2.3-win32-x64",
+          "pluginId": "official:cua-driver",
+          "version": "0.2.3",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/download/v0.2.3/official-cua-driver-0.2.3-win32-x64.ling-plugin.zip",
+          "sizeBytes": 7115710,
+          "sha256": "ff588c2226736dab2822ea8204ba597c09b1f8a9073c97f67a82526c7a9695a0",
+          "minLingVersion": "0.1.0",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:w5c2By/uLuAU7F6LauYfMDuHUtZOxOThssr5yRMKIddBDCbld15vTDjBLqEgDz7Ir0FfiuPK4tOVKJRKI0egBQ==",
+          "runtimeChecksumSignature": "ed25519:YEYAGI6I3y9WrsZFxlfdSbhaZ3MxWDnFp/3Bs53s0G5kJpz6aQ7olQL4CLByIKTgRVmseMRLt9ie/wSnSnsOBg=="
+        }
+      ]
+    }
+  ]
+}
