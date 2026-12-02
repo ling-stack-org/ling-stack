@@ -91,6 +91,24 @@ jobs:
       - name: Exercise migration and shutdown regressions on the native host
         run: |
           node --test --test-concurrency=1 packages/core/test/sqlite-legacy-upgrade.test.ts packages/daemon/test/provider-startup-shutdown.test.ts
+      - name: Materialize the pinned Electron runtime and its distribution notices
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { createRequire } from "node:module";
+          import { resolve } from "node:path";
+          const root = createRequire(resolve("package.json"));
+          const desktop = createRequire(resolve("apps/desktop/package.json"));
+          const expected = root("./package.json").devDependencies.electron;
+          assert.equal(desktop("electron/package.json").version, expected);
+          const executable = desktop("electron");
+          const actual = JSON.parse(execFileSync(executable,
+            ["-p", "JSON.stringify({ version:process.versions.electron, platform:process.platform, arch:process.arch })"],
+            { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, encoding: "utf8", timeout: 30_000 }));
+          assert.deepEqual(actual, { version: expected, platform: process.platform, arch: process.arch });
+          console.log(JSON.stringify(actual));
+          NODE
       - name: Build the stock unsigned development installer
         run: |
           set -euo pipefail
