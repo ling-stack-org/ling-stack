@@ -98,9 +98,8 @@ jobs:
           import { execFileSync } from "node:child_process";
           import { createRequire } from "node:module";
           import { resolve } from "node:path";
-          const root = createRequire(resolve("package.json"));
           const desktop = createRequire(resolve("apps/desktop/package.json"));
-          const expected = root("./package.json").devDependencies.electron;
+          const expected = desktop("./package.json").devDependencies.electron;
           assert.equal(desktop("electron/package.json").version, expected);
           const executable = desktop("electron");
           const actual = JSON.parse(execFileSync(executable,
