@@ -26,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 75
     env:
-      DESKTOP_SOURCE_SHA: 3801ae143493324b315e82b9843868ae363af267
+      DESKTOP_SOURCE_SHA: 8032c67101fdc54830c858f966f28f11361c95e1
       DESKTOP_RELEASE_TAG: v0.1.0
       DESKTOP_TARGET: ${{ matrix.target }}
       DESKTOP_MATERIAL_PLATFORM: ${{ matrix.material }}
@@ -58,7 +58,7 @@ jobs:
           node-version: 22.22.1
           cache: pnpm
           cache-dependency-path: candidate/pnpm-lock.yaml
-      - uses: ilammy/msvc-dev-cmd@0b201ec74e22a50e3a14766b1fd81026a2986c12
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
         if: runner.os == 'Windows'
         with:
           arch: x64
@@ -73,6 +73,8 @@ jobs:
           corepack pnpm install --frozen-lockfile
           corepack pnpm --workspace-concurrency=1 --filter '@ling-stack/desktop...' build
           if [[ "$DESKTOP_TARGET" == macos-arm64 ]]; then
+            uname -r
+            sw_vers
             rustup run 1.97.1 cargo fetch --locked --manifest-path native/sandbox/Cargo.toml
           else
             corepack pnpm --filter @ling-stack/daemon build:engine-supervisor
