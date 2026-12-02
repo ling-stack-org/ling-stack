@@ -29,7 +29,7 @@ ConvertTo-Json -Compress -Depth 4 @{ entries = @($keys | ForEach-Object {
 `;
 
 /** Fresh hosted runner only; this does not establish end-user GUI acceptance. */
-export async function smokeWindowsInstaller({ installer, unpacked, candidate }) {
+export async function smokeWindowsInstaller({ installer, unpacked, candidate, officialCuaEvidencePath }) {
   if (process.platform !== "win32" || process.arch !== "x64" || process.env.GITHUB_ACTIONS !== "true"
     || process.env.RUNNER_ENVIRONMENT !== "github-hosted" || !process.env.RUNNER_TEMP) {
     throw new Error("Installer smoke requires a fresh GitHub-hosted Windows x64 runner");
@@ -52,6 +52,7 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
   const baseline = await inventoryApplicationTree(unpacked);
   let installed = false;
   let installedStartup;
+  let officialCua;
   try {
     const before = inspect();
     if (before.entries.length || before.installKeys.length || before.shortcuts.length) throw new Error("Refusing installer smoke over an existing Ling installation or shortcut");
@@ -85,13 +86,23 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
       }
       if (iteration === 0) installedStartup = await smokeInstalledDesktopStartup(join(installPath, "Ling Stack.exe"), temporary);
     }
+    if (officialCuaEvidencePath) {
+      const { smokeWindowsOfficialCua } = await import("./windows-official-cua-smoke.mjs");
+      officialCua = await smokeWindowsOfficialCua({
+        executable: join(installPath, "Ling Stack.exe"),
+        ...await prepareInstalledStartup(join(temporary, "official-cua")),
+        powershell,
+        evidencePath: officialCuaEvidencePath,
+      });
+    }
     runUninstaller();
     installed = false;
     const after = inspect();
     if (after.entries.length || after.installKeys.length || after.shortcuts.length) throw new Error("Uninstaller left its application registration or shortcuts behind");
     await lstat(installPath).then(() => { throw new Error("Uninstaller left its application directory behind"); }, error => { if (error.code !== "ENOENT") throw error; });
     return { status: "passed", environment: "github-hosted-windows-x64", install: "passed", sameVersionUpgrade: "passed",
-      installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run" };
+      installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run",
+      ...(officialCua ? { officialCuaStatus: officialCua.status } : {}) };
   } catch (error) {
     // Diagnose only this invocation's new directory and its installer process
     // tree. Preserve the original failure and the unchanged acceptance limits.
@@ -137,18 +148,8 @@ for ($i = 0; $i -lt 8; $i++) {
 
 /** Exercise the installed packaged shell with isolated state before uninstalling it. */
 async function smokeInstalledDesktopStartup(executable, temporary) {
-  const profile = join(temporary, "desktop-startup");
-  const userData = join(profile, "user-data");
-  const workspace = join(profile, "workspace");
+  const { userData, workspace, env } = await prepareInstalledStartup(join(temporary, "desktop-startup"));
   await mkdir(workspace, { recursive: true });
-  const port = await availableLoopbackPort();
-  const env = { ...process.env,
-    LING_STACK_HOME: join(profile, "ling-home"),
-    LING_STACK_DEFAULT_WORKSPACE_CWD: workspace,
-    LING_STACK_DAEMON_URL: `http://127.0.0.1:${port}`,
-  };
-  delete env.ELECTRON_RUN_AS_NODE;
-  delete env.NODE_OPTIONS;
   console.log("Windows installer smoke: starting the installed Desktop with an empty profile");
   const started = performance.now();
   let launchError;
@@ -182,6 +183,18 @@ async function smokeInstalledDesktopStartup(executable, temporary) {
   }
   return { status: "passed", durationMs: Math.round(performance.now() - started),
     resourcePreparationMs, desktopOwnedDaemon: true, normalExit: true };
+}
+
+async function prepareInstalledStartup(profile) {
+  const workspace = join(profile, "workspace");
+  const env = { ...process.env,
+    LING_STACK_HOME: join(profile, "ling-home"),
+    LING_STACK_DEFAULT_WORKSPACE_CWD: workspace,
+    LING_STACK_DAEMON_URL: `http://127.0.0.1:${await availableLoopbackPort()}`,
+  };
+  delete env.ELECTRON_RUN_AS_NODE;
+  delete env.NODE_OPTIONS;
+  return { userData: join(profile, "user-data"), workspace, env };
 }
 
 async function availableLoopbackPort() {
