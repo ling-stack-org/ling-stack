@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "type": "startup-animation",
+  "video": "assets/startup.mp4",
+  "maxDurationMs": 5000,
+  "muted": true,
+  "fit": "cover"
+}

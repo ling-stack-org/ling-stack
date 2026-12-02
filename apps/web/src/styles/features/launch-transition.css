@@ -19,6 +19,162 @@
   height: 100%;
 }
 
+.ling-launch-transition[data-mode="video"],
+.ling-launch-transition[data-mode="loading"] {
+  background: #fff;
+}
+
+.ling-launch-transition[data-mode="video"] {
+  transition: background calc(var(--ling-motion-attention) * 0.7) var(--ling-ease-standard), opacity 220ms ease;
+}
+
+@property --ling-launch-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: -15%;
+}
+
+.ling-launch-video-stage {
+  --ling-launch-reveal: -15%;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  mask-image: radial-gradient(circle at center, transparent var(--ling-launch-reveal), #000 calc(var(--ling-launch-reveal) + 15%));
+  transition: --ling-launch-reveal calc(var(--ling-motion-attention) * 0.8) var(--ling-ease-enter);
+}
+
+.ling-launch-transition video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ling-launch-transition[data-handoff="true"] {
+  background: transparent;
+}
+
+.ling-launch-transition[data-handoff="true"] .ling-launch-video-stage {
+  --ling-launch-reveal: 100%;
+}
+
+.ling-launch-brand {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+}
+
+.ling-launch-brand-emblem {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(76px, 8vw, 100px);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  background: #1c2030;
+  box-shadow: 0 18px 40px rgb(37 34 70 / 14%);
+  transform: translate(-50%, -50%);
+  animation: ling-launch-tap calc(var(--ling-motion-slow) * 3) var(--ling-ease-standard) both;
+}
+
+.ling-launch-brand-emblem img {
+  width: 78%;
+  height: 78%;
+}
+
+.ling-launch-hand {
+  position: absolute;
+  top: calc(47% + 8px);
+  left: calc(50% - 28px);
+  width: clamp(210px, 22vw, 300px);
+  height: auto;
+  transform-origin: 25% 18%;
+  animation: ling-launch-hand-tap calc(var(--ling-motion-slow) * 3) var(--ling-ease-standard) both;
+}
+
+.ling-launch-brand-ripple {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  width: 110px;
+  aspect-ratio: 1;
+  border: 2px solid #a48af4;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: ling-launch-ripple calc(var(--ling-motion-slow) * 3) var(--ling-ease-exit) both;
+}
+
+.ling-launch-transition[data-mode="video"] .ling-launch-brand {
+  animation: ling-launch-reveal calc(var(--ling-motion-attention) / 2) var(--ling-ease-enter) forwards;
+}
+
+.ling-launch-skip {
+  position: absolute;
+  top: 24px;
+  right: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgb(32 36 54 / 18%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 78%);
+  color: #24283a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.ling-launch-skip kbd {
+  font: inherit;
+  opacity: 0.72;
+}
+
+.ling-launch-skip:hover,
+.ling-launch-skip:focus-visible {
+  background: #fff;
+}
+
+.ling-launch-transition[data-mode="video"] .ling-launch-skip {
+  border-color: rgb(255 255 255 / 32%);
+  background: rgb(16 20 30 / 50%);
+  color: #fff;
+}
+
+.ling-launch-transition[data-mode="video"] .ling-launch-skip:hover,
+.ling-launch-transition[data-mode="video"] .ling-launch-skip:focus-visible {
+  background: rgb(16 20 30 / 76%);
+}
+
+@keyframes ling-launch-reveal {
+  to { opacity: 0; visibility: hidden; }
+}
+
+@keyframes ling-launch-hand-tap {
+  0% { transform: translate(110px, 105px) rotate(9deg); opacity: 0; }
+  25% { opacity: 1; }
+  56% { transform: translate(2px, 2px) rotate(0); }
+  68% { transform: translate(-7px, -5px) rotate(-3deg); }
+  100% { transform: translate(0, 0) rotate(0); }
+}
+
+@keyframes ling-launch-tap {
+  0%, 56% { transform: translate(-50%, -50%) scale(1); }
+  68% { transform: translate(-50%, -50%) scale(0.9); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+
+@keyframes ling-launch-ripple {
+  0%, 60% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  68% { opacity: 0.65; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.3); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ling-launch-transition {
     transition-duration: 180ms;

@@ -455,7 +455,7 @@ function assertRemoteManifest(plugin: LoadedPluginPackage, artifact: LingPluginA
   }
 }
 
-async function verifyPackageIntegrity(packageRoot: string, artifact: { readonly artifactId?: string }): Promise<void> {
+export async function verifyPackageIntegrity(packageRoot: string, artifact: { readonly artifactId?: string }): Promise<void> {
   const root = await lstat(packageRoot);
   if (!root.isDirectory()) throw new Error("Plugin package must be a regular directory.");
   const actualFiles = await listPackageFiles(packageRoot);

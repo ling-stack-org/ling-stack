@@ -1,0 +1,19 @@
+{
+  "id": "official:inuyasha-startup-animation",
+  "displayName": "犬夜叉启动动画",
+  "version": "1.0.0",
+  "manifestVersion": 2,
+  "lingInterfaceVersion": "2",
+  "sourceKind": "official-remote",
+  "trustLevel": "official",
+  "description": "Ling 启动时播放犬夜叉主题短动画。",
+  "trustSummary": "静态视频资源，由 Ling 宿主播放，不执行插件脚本。",
+  "contributions": [
+    {
+      "kind": "ui-feature",
+      "id": "startup-animation",
+      "path": "ui/startup-animation.json"
+    }
+  ],
+  "rollbackAllowed": true
+}

@@ -22,7 +22,9 @@ const repositories = new Map([
   ["official:chrome-browser", "ling-stack-org/ling-plugin-chrome-browser"],
   ["official:office-documents", "ling-stack-org/ling-plugin-office-documents"],
   ["official:cua-driver", "ling-stack-org/ling-plugin-cua-driver"],
+  ["official:inuyasha-startup-animation", "ling-stack-org/ling-plugin-inuyasha-startup-animation"],
 ]);
+const requiredPluginIds = ["official:chrome-browser", "official:office-documents", "official:cua-driver"];
 const targets = [["darwin", "arm64"], ["win32", "x64"]];
 const manifestPath = ".ling-plugin/plugin.json";
 const checksumsPath = ".ling-plugin/checksums.json";
@@ -30,9 +32,9 @@ const provenancePath = ".ling-plugin/provenance.json";
 
 const sources = JSON.parse(process.env.LING_PLUGIN_RELEASE_SOURCES || "null");
 if (sources === null || typeof sources !== "object" || Array.isArray(sources)
-  || Object.keys(sources).length !== repositories.size
-  || [...repositories.keys()].some((id) => !Object.hasOwn(sources, id))) {
-  throw new Error("Release sources must identify each of the three official plugins.");
+  || requiredPluginIds.some((id) => !Object.hasOwn(sources, id))
+  || Object.keys(sources).some((id) => !repositories.has(id))) {
+  throw new Error("Release sources must identify the required official plugins and may include the startup animation plugin.");
 }
 const key = requireOfficialSigningKey(process.env.LING_PLUGIN_ARTIFACT_PRIVATE_KEY,
   OFFICIAL_PLUGIN_ARTIFACT_PUBLIC_KEY, "LING_PLUGIN_ARTIFACT_PRIVATE_KEY");
@@ -41,6 +43,7 @@ const root = await mkdtemp(join(tmpdir(), "ling-plugin-releases-"));
 try {
   const plugins = [];
   for (const [pluginId, repository] of repositories) {
+    if (!Object.hasOwn(sources, pluginId)) continue;
     const pin = sources[pluginId];
     if (!pin || !/^v\d+\.\d+\.\d+$/u.test(pin.tag) || !/^[a-f0-9]{40}$/u.test(pin.sourceSha)
       || !pin.sha256 || targets.some(([platform, arch]) => !/^[a-f0-9]{64}$/u.test(pin.sha256[`${platform}-${arch}`]))) {
@@ -141,7 +144,9 @@ async function verifyRuntimeMembers(zip, index, pluginId, platform) {
   const isWindows = platform === "win32";
   const cuaRoot = `runtime/providers/cua-driver/${CUA_DRIVER_PACKAGE_REVISION}`;
   const cuaLayout = cuaDriverArtifactLayoutFor(cuaDriverArtifactPlatformForRuntime(platform));
-  const required = pluginId === "official:chrome-browser"
+  const required = pluginId === "official:inuyasha-startup-animation"
+    ? ["ui/startup-animation.json", "assets/startup.mp4"]
+    : pluginId === "official:chrome-browser"
     ? ["runtime/ling-for-chrome.zip", `runtime/ling-browser-host${isWindows ? ".exe" : ""}`]
     : pluginId === "official:office-documents"
       ? isWindows ? ["runtime/office-driver/win32-x64/ling-office-driver.exe"] : [
@@ -168,6 +173,25 @@ async function verifyRuntimeMembers(zip, index, pluginId, platform) {
     if ((entry.unsafeOriginalName ?? entry.name) !== entry.name
       || !Object.hasOwn(index.files, entry.name) && entry.name !== checksumsPath && entry.name !== provenancePath) {
       throw new Error(`Plugin archive contains an unexpected member ${entry.name}.`);
+    }
+  }
+  if (pluginId === "official:inuyasha-startup-animation") {
+    const manifest = JSON.parse((await readMember(zip, manifestPath)).toString("utf8"));
+    const descriptor = JSON.parse((await readMember(zip, "ui/startup-animation.json")).toString("utf8"));
+    const video = await readMember(zip, "assets/startup.mp4");
+    if (manifest.contributions?.length !== 1
+      || manifest.contributions[0]?.kind !== "ui-feature"
+      || manifest.contributions[0]?.id !== "startup-animation"
+      || manifest.contributions[0]?.path !== "ui/startup-animation.json"
+      || descriptor.schemaVersion !== 1 || descriptor.type !== "startup-animation"
+      || descriptor.video !== "assets/startup.mp4" || descriptor.maxDurationMs !== 5000
+      || descriptor.muted !== true || descriptor.fit !== "cover"
+      || Object.keys(descriptor).some((key) => !["schemaVersion", "type", "video", "maxDurationMs", "muted", "fit"].includes(key))
+      || video.length < 12 || video.length > 12 * 1024 * 1024
+      || video.toString("ascii", 4, 8) !== "ftyp"
+      || names.length !== 3
+      || names.some((path) => ![manifestPath, "ui/startup-animation.json", "assets/startup.mp4"].includes(path))) {
+      throw new Error("Startup animation package must contain one static UI feature and a bounded MP4.");
     }
   }
   if (pluginId === "official:cua-driver") {
