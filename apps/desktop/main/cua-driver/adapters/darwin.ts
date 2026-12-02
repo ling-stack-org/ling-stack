@@ -1,6 +1,7 @@
 import type { DarwinCuaDriverPlatformBinding } from "../platform-binding.js";
 import {
   DarwinCuaDriverIdentityVerifier,
+  type DarwinCuaDriverSignaturePolicy,
   type DarwinIdentityCommandRunner,
 } from "./darwin-identity.js";
 import {
@@ -27,8 +28,7 @@ export interface DarwinCuaDriverAdapter {
  * and stop monitoring with requested enablement, then rotate the provider
  * generation from `onPermissionChanged`.
  */
-export function createDarwinCuaDriverAdapter(options: {
-  readonly expectedTeamId: string;
+export function createDarwinCuaDriverAdapter(options: DarwinCuaDriverSignaturePolicy & {
   readonly identityCommandRunner?: DarwinIdentityCommandRunner;
   readonly spawn?: DarwinDirectSpawn;
   readonly permissionPort?: DarwinHostPermissionPort;
@@ -51,7 +51,9 @@ export function createDarwinCuaDriverAdapter(options: {
     platform: "darwin",
     availability: Object.freeze({ status: "available" as const }),
     platformIdentityVerifier: new DarwinCuaDriverIdentityVerifier({
-      expectedTeamId: options.expectedTeamId,
+      ...(options.signatureMode === "ad-hoc"
+        ? { signatureMode: "ad-hoc" as const }
+        : { expectedTeamId: options.expectedTeamId }),
       ...(options.identityCommandRunner ? { runner: options.identityCommandRunner } : {}),
     }),
     processLifecycle: createDarwinCuaDriverProcessLifecycle({

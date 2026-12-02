@@ -65,15 +65,13 @@ pointed to by every published tag.
    manifest collects the native sources and licenses actually bundled for the selected mode,
    and archive verification checks that mode.
 
-   For Cua Driver acceptance, configure repository variables
-   `LING_CUA_DARWIN_EXPECTED_TEAM_ID`, `LING_CUA_PROVIDER_SIGNER_SUBJECT`,
-   `LING_CUA_PROVIDER_SIGNER_SHA256`, `LING_CUA_CATALOG_SIGNER_SUBJECT`, and
-   `LING_CUA_CATALOG_SIGNER_SHA256` with the reviewed provider signing identities.
-   These values are public certificate metadata. Run with `catalog_managed_cua=true`,
-   `plugin_mode=on-demand`, and `create_draft=false`. The development installer
-   embeds the provider trust policy and reports `cuaDriverProviderSource: official-cache`.
-   Verify installation and operation using the independently signed provider after
-   launch.
+   For open-source Cua Driver acceptance, run with `catalog_managed_cua=true`,
+   `plugin_mode=on-demand`, and `create_draft=false`. The installer embeds
+   the provider trust policy and reports `cuaDriverProviderSource: official-cache`.
+   Install the provider from the Ling Ed25519 catalog, restart Desktop and verify
+   the provider operation. The macOS provider uses ad-hoc signing and the Windows
+   provider has no Authenticode signature. No platform certificate variables are
+   required for this candidate.
 
 4. Download and inspect the generated installer, per-platform verification JSON, distribution
    archive, and `checksums.txt`. Mac produces an arm64 DMG/ZIP; Windows produces an x64 Setup

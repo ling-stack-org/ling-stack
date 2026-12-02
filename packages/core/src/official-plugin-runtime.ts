@@ -95,7 +95,12 @@ export async function readVerifiedOfficialPluginRuntime(input: {
   readonly platform?: string;
   readonly arch?: string;
   readonly publicKey?: string;
-}): Promise<{ readonly root: string; readonly executablePath: string; readonly version: string } | undefined> {
+}): Promise<{
+  readonly root: string;
+  readonly executablePath: string;
+  readonly version: string;
+  readonly runtimeChecksums: Readonly<Record<string, string>>;
+} | undefined> {
   const cacheDir = input.cacheDir ?? resolveUserConfigPaths().pluginCacheDir;
   let pointer;
   try {
@@ -144,13 +149,13 @@ export async function readVerifiedOfficialPluginRuntime(input: {
     throw new Error("Official plugin runtime does not match this Ling release and platform.");
   }
   const runtimeFiles = await listRuntimeFiles(root, join(root, "runtime"));
-  const expectedFiles = Object.keys(index.files).filter(safeRuntimePath);
-  if (runtimeFiles.length !== expectedFiles.length) throw new Error("Official plugin runtime file inventory changed.");
+  const runtimeChecksums = Object.fromEntries(Object.entries(index.files).filter(([path]) => safeRuntimePath(path)));
+  if (runtimeFiles.length !== Object.keys(runtimeChecksums).length) throw new Error("Official plugin runtime file inventory changed.");
   for (const key of runtimeFiles) {
     const path = join(root, key);
-    const expected = index.files[key];
+    const expected = runtimeChecksums[key];
     const info = await lstat(path);
-    if (!Object.hasOwn(index.files, key) || !digestPattern.test(expected ?? "")
+    if (!Object.hasOwn(runtimeChecksums, key) || !digestPattern.test(expected ?? "")
       || !info.isFile() || info.size > nativeFileLimit || await realpath(path) !== path) {
       throw new Error("Official plugin runtime file is invalid.");
     }
@@ -162,7 +167,7 @@ export async function readVerifiedOfficialPluginRuntime(input: {
   if (platform === "darwin" && !((await lstat(executablePath)).mode & 0o100)) {
     throw new Error("Official plugin runtime executable mode is missing.");
   }
-  return { root, executablePath, version: pointer.version };
+  return { root, executablePath, version: pointer.version, runtimeChecksums: Object.freeze(runtimeChecksums) };
 }
 
 async function readMetadata(path: string): Promise<string> {

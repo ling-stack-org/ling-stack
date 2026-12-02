@@ -115,6 +115,8 @@ export interface CuaDriverCoordinatorOptions {
   readonly featureFlags?: CuaDriverFeatureFlags;
   readonly packaged?: boolean;
   readonly requireReleaseEvidence?: boolean;
+  readonly runtimeChecksums?: Readonly<Record<string, string>>;
+  readonly catalogSourceBuild?: boolean;
   /** Negotiated with the daemon; old daemons must not receive detail fields. */
   readonly readinessDetailsV1?: boolean;
   /** Preferred production composition boundary for one coherent OS adapter. */
@@ -559,6 +561,8 @@ export class CuaDriverDesktopCoordinator {
         lock,
         platformIdentityVerifier: this.platformIdentityVerifier,
         requirePlatformIdentityVerification: this.options.packaged === true,
+        runtimeChecksums: this.options.runtimeChecksums,
+        catalogSourceBuild: this.options.catalogSourceBuild,
       });
       this.assertHostNotDraining();
       const stateRoot = await createCuaDriverStateRoot({
@@ -600,6 +604,8 @@ export class CuaDriverDesktopCoordinator {
               lock: liveLock,
               platformIdentityVerifier: this.platformIdentityVerifier,
               requirePlatformIdentityVerification: this.options.packaged === true,
+              runtimeChecksums: this.options.runtimeChecksums,
+              catalogSourceBuild: this.options.catalogSourceBuild,
             });
             signal.throwIfAborted();
             if (

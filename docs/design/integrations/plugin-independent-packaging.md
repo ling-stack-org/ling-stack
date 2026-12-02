@@ -2,7 +2,7 @@
 
 ## state
 
-The package sources, builds, and release documents are maintained according to runtime responsibility. This repository provides dual-platform development candidate archives for PDF Documents and Office Processing; Office Documents, Chrome, and Cua Driver maintain their native or extension sources and release processes in their respective repositories. Desktop also provides two-platform thin packages for manual trial. The official plug-in catalog is pending release, and the required macOS Developer ID signing and notarization, Windows Authenticode signing, and Cua Driver integrity catalog signing are not yet ready. Desktop uses compatible packaging by default, and will be switched after officially signed assets and the official catalog pass installation acceptance.
+Office Documents, Ling for Chrome, and Cua Driver maintain their sources, builds, and release instructions in their own repositories. This repository provides macOS and Windows development archives for PDF Documents and Office Processing. Desktop has thin packages for manual trial and uses compatibility packaging by default until catalog installation and runtime acceptance pass on both platforms.
 
 The upstream installation, runtime integration, and built-in migration of gstack are documented by [gstack Optional Plug-in Design](../agents/gstack-optional-plugin.md), with status as proposal.
 
@@ -33,7 +33,7 @@ The daemon verifies the archive signature and decompresses it to the staging dir
 
 Select records to save the current version and the previous version in the same atomic replacement. Recheck packages, platforms, and Ling versions before rolling back. When the user exits normally and then restarts Ling, Desktop verifies the selected version of the running file offline and takes over the new process. The workspace reads the version and rollback status of the same user-level signed package, and each saves the plug-in enablement status, authorization, and auditing. The plugin still needs to be enabled in the workspace after installing the package for the first time.
 
-Office helper and Chrome Native Host preferentially use verified caches, and compatible builds can use in-package resources. The Cua Driver's on-demand mode is provided by the Desktop package to run the trust policy. It inherits platform code signing, system permissions, interactive sessions, process isolation, and lease checks. When Cua Driver has no cache, it retains the Desktop management boundary, and external processes cannot obtain the managed running rights.
+The Office helper and Chrome Native Host prefer verified caches. Compatibility builds can also use their bundled copies. A Desktop build with the Cua Driver catalog policy validates the signed runtime inventory and keeps that inventory in memory. It rechecks the provider files against those digests before spawning. The macOS policy checks the binary's ad-hoc signature, architecture and deployment target. The Windows policy checks the standard x64 PE and requires an unsigned binary without a Windows integrity catalog. The provider still runs under Desktop's system permissions, interactive session, process isolation and leases. Without a verified cache, Desktop cannot start the managed Cua Driver.
 
 Desktop retains up to two generations of validated GStack runtimes. When the cache is full for two generations, Desktop starts and parses existing runtimes by summary of task and workspace records. Snapshot releases for third-generation packages are delayed, and uninitialized workspaces are also waiting. Older versions of Desktop can read the same cache. Before recycling, you need to confirm the repo-local workspace, rollback snapshots and frozen task references. Currently, there is no complete basis for recycling. Unknown directories, tampering, incomplete writes, and failed checksums will still prevent booting. [GStack Resource Retention Convention](../agents/gstack-bundled-client-upgrade.md#source-publication-and-upgrade)
 
@@ -56,7 +56,9 @@ The default `assemble` operation downloads both platform ZIPs and their `.zip.js
 }
 ```
 
-Release records should include platform signatures, actual operation, third-party licenses and source code evidence. Cua Driver only accepts locked builds and production signed payloads that have been elevated for the corresponding platform, and saves the seal, lock file, and license with the package. Windows also requires a verified integrity catalog.
+To retain an earlier version for installation followed by update and offline rollback, provide an array of distinct release pins for that plugin. Each pin must satisfy the same tag, source, and asset checks. All versions of Cua Driver in one catalog snapshot use the same provider signature policy.
+
+Release records include the observed OS signature status, runtime results, third-party licenses, and source evidence. The catalog verifies each Cua Driver archive against the lock at the pinned source commit. For the open-source distribution, the runtime seal records the locked ad-hoc macOS binary or unsigned Windows PE. Ling authenticates the catalog, the archive and the installed runtime inventory with Ed25519. A Cua Driver package with a production platform signature follows its separate publisher verification policy and includes the signed Windows integrity catalog on Windows.
 
 ## candidate build evidence
 
@@ -75,7 +77,7 @@ Before downloading, you can check the source code submission, platform signature
 | [Ling for Chrome v0.1.1-dev.1](https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/tag/v0.1.1-dev.1) | `.ling-plugin.zip` | 290,624 | 189,875 |
 | [Cua Driver v0.2.0-dev.1](https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/tag/v0.2.0-dev.1) | Before signing `.tar.gz` | 6,690,425 | 7,140,210 |
 
-Development kits for Office and Chrome are available for trial use in source code environments. Cua Driver provides dual-platform pre-signing archiving for build reproduction and signature preparation. The official catalog uses platform-signed stable assets.
+Development kits for Office and Chrome are available for trial use in source code environments. Cua Driver's pre-signing archives preserve the audited build inputs. The official catalog selects reviewed stable assets with matching producer sidecars.
 
 ### Desktop installation package comparison
 
@@ -133,8 +135,8 @@ Both macOS profiles launched from a verified DMG copy, connected to their
 Desktop-managed daemon, and exited normally. Both Windows profiles passed
 installation, launch, same-version replacement, and uninstall. The public trial
 ships the on-demand archives and SHA-256 checksums for manual download. Official
-catalog installation, native operations, update, and offline rollback still
-require signed plugin releases and runtime acceptance.
+catalog installation, native operations, updates and offline rollback require
+separate acceptance with the Ed25519 catalog.
 [Desktop v0.1.0 pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.1.0)
 
 ### macOS already has configuration switching
@@ -162,7 +164,7 @@ The same three-stage process uses the public `v0.6.2-alpha.1` Setup as the third
 ## Thin package comparison and switching
 
 1. Build thin packages that are compatible with the baseline and `LING_PLUGIN_EXTERNAL_ONLY=1` respectively, on the same independently reviewed source code commits and toolchains. Pre-publishing checks still need to be done through the platform's original Desktop.
-2. Build the Cua Driver acceptance package with `catalog_managed_cua=true` and the reviewed platform signer identities. Confirm the package verification report records `cuaDriverProviderSource: official-cache`. [Desktop candidate workflow](../../release/github-actions.md#each-release)
+2. Build the thin acceptance package with `catalog_managed_cua=true`. Confirm that the package report records `cuaDriverProviderSource: official-cache` and that the build uses the open-source catalog runtime policy. [Desktop candidate workflow](../../release/github-actions.md#each-release)
 3. Verify offline boot and existing configuration migration on macOS arm64 and Windows x64 installations. Each platform downloads Office, Chrome and Cua Driver from the official signature directory for the first time. After restarting Desktop, perform Excel workbook operation, Chrome Native Messaging operation and Computer Use operation respectively. macOS's `office-local.node` is used by Desktop's file-level Office capabilities and is subject to the same set of independent reviews.
 4. Each plugin verifies updates with a second signed version, and after a reboot checks the actual running version. Disconnect the network, roll back and restart, and recheck the actual call and workspace configuration of the previous version. Logs directory commits, platform signatures, version and SHA-256 of actual running files, first download size, DMG and EXE bytes. Desktop package reports provide `pluginMode` and `installedPayloadBytes`.
 5. After the platform acceptance is passed, the default packaging will be switched, the duplicate native builds, resources and source codes of the three plug-ins will be cleaned up, and the Desktop release instructions will be updated.

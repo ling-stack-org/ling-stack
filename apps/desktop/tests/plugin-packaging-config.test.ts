@@ -82,3 +82,27 @@ test("candidate verification checks the catalog authority and its actual package
   await writeFile(runtimeTrustPolicyPath, "{}");
   await assert.rejects(verifyCandidateCuaDriverAuthority(winMetadata, winResources, "win32", true), /does not match app.asar/u);
 });
+
+test("the catalog candidate creates a trust policy on both platforms without publisher certificates", async t => {
+  const root = await mkdtemp(join(tmpdir(), "ling-catalog-source-candidates-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  for (const [platform, target] of [["darwin", "darwin"], ["win32-x64", "win32"]] as const) {
+    const resources = join(root, target);
+    const { hostAuthority, runtimeTrustPolicy } = await writeCuaDriverPackageAuthorityFiles({
+      outputRoot: join(resources, "providers", "cua-driver"), platform, providerSource: "official-cache",
+      signingProfile: { signingTier: "unsigned_dev", distributionChannel: "development" },
+    });
+    assert.ok(hostAuthority.providerExpected);
+    assert.equal(hostAuthority.signingTier, "unsigned_dev");
+    if (target === "darwin") {
+      assert.ok(runtimeTrustPolicy.platform === "darwin" && "signatureMode" in runtimeTrustPolicy);
+      assert.equal(runtimeTrustPolicy.signatureMode, "ad-hoc");
+    } else {
+      assert.equal(runtimeTrustPolicy.platform, "win32");
+      if (runtimeTrustPolicy.platform !== "win32") assert.fail("Windows policy required");
+      assert.equal(runtimeTrustPolicy.signingPolicy.signingTier, "unsigned_dev");
+    }
+    const metadata = { [CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]: hostAuthority };
+    assert.equal(await verifyCandidateCuaDriverAuthority(metadata, resources, target, true), "official-cache");
+  }
+});

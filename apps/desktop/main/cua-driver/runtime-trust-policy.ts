@@ -26,11 +26,12 @@ interface CuaDriverRuntimeTrustPolicyBaseV1 {
   readonly platform: Exclude<BundledCuaDriverPlatform, "unsupported">;
 }
 
-export interface DarwinCuaDriverRuntimeTrustPolicyV1
-  extends CuaDriverRuntimeTrustPolicyBaseV1 {
-  readonly platform: "darwin";
-  readonly expectedTeamId: string;
-}
+export type DarwinCuaDriverRuntimeTrustPolicyV1 = CuaDriverRuntimeTrustPolicyBaseV1
+  & { readonly platform: "darwin" }
+  & (
+    | { readonly expectedTeamId: string; readonly signatureMode?: never }
+    | { readonly expectedTeamId?: never; readonly signatureMode: "ad-hoc" }
+  );
 
 export interface Win32CuaDriverRuntimeTrustPolicyV1
   extends CuaDriverRuntimeTrustPolicyBaseV1 {
@@ -131,6 +132,12 @@ export async function loadCuaDriverRuntimeTrustPolicy(
     ) {
       throw new CuaDriverRuntimeTrustPolicyError("schema_invalid", resource.path);
     }
+    if (policy.platform === "darwin" && (
+      (policy.signatureMode === "ad-hoc")
+      !== (options.authority.providerSource === "official-cache" && options.authority.signingTier === "unsigned_dev")
+    )) {
+      throw new CuaDriverRuntimeTrustPolicyError("schema_invalid", resource.path);
+    }
     return policy;
   } catch (error) {
     if (error instanceof CuaDriverRuntimeTrustPolicyError) {
@@ -160,6 +167,16 @@ export function validateCuaDriverRuntimeTrustPolicy(
   }
 
   if (platform === "darwin") {
+    const common = {
+      schemaVersion: 1,
+      componentId: "cua-driver",
+      distributionRevision: CUA_DRIVER_DISTRIBUTION_REVISION,
+      platform: "darwin",
+    } as const;
+    if (value.signatureMode === "ad-hoc") {
+      assertExactKeys(value, [...Object.keys(common), "signatureMode"]);
+      return Object.freeze({ ...common, signatureMode: "ad-hoc" as const });
+    }
     assertExactKeys(value, [
       "schemaVersion",
       "componentId",
@@ -171,10 +188,7 @@ export function validateCuaDriverRuntimeTrustPolicy(
       throw new CuaDriverRuntimeTrustPolicyError("schema_invalid");
     }
     return Object.freeze({
-      schemaVersion: 1,
-      componentId: "cua-driver",
-      distributionRevision: CUA_DRIVER_DISTRIBUTION_REVISION,
-      platform: "darwin",
+      ...common,
       expectedTeamId: value.expectedTeamId,
     });
   }

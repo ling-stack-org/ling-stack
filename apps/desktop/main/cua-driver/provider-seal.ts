@@ -1,13 +1,15 @@
 import { lstat, readFile, stat } from "node:fs/promises";
+import { relative, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type {
   BundledCuaDriverDistributionLockV2,
   BundledCuaDriverPlatform,
   BundledCuaDriverProviderSeal,
   CuaDriverArchitecture,
-  DarwinBundledProviderSealV1,
   WindowsBundledProviderSealV2,
 } from "@ling-stack/contracts";
 import { cuaDriverArtifactLayoutFor } from "../../shared/cua-driver-artifact-layout.mjs";
+import { validateCuaDriverCatalogSourceSeal } from "../../shared/cua-driver-catalog-source-seal.mjs";
 import { sha256Bytes } from "./artifact-lock.js";
 import type { CuaDriverResourcePaths } from "./resource-path.js";
 import { assertCuaDriverResourceTree } from "./resource-path.js";
@@ -17,8 +19,8 @@ export const CUA_DRIVER_PROVIDER_SEAL_MAX_BYTES = 256 * 1024;
 export class CuaDriverProviderSealError extends Error {
   readonly code = "cua_driver_provider_seal_invalid" as const;
 
-  constructor(message: string, readonly path?: string) {
-    super(message);
+  constructor(message: string, readonly path?: string, cause?: unknown) {
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "CuaDriverProviderSealError";
   }
 }
@@ -60,6 +62,10 @@ export async function readCuaDriverProviderSeal(
   platform: BundledCuaDriverPlatform,
   maxBytes = CUA_DRIVER_PROVIDER_SEAL_MAX_BYTES,
 ): Promise<BundledCuaDriverProviderSeal> {
+  return parseSealBytes(await readSealBytes(filePath, maxBytes), filePath, platform);
+}
+
+async function readSealBytes(filePath: string, maxBytes = CUA_DRIVER_PROVIDER_SEAL_MAX_BYTES): Promise<Buffer> {
   const metadata = await stat(filePath);
   if (!metadata.isFile() || metadata.size > maxBytes) {
     throw new CuaDriverProviderSealError("provider_seal_oversized", filePath);
@@ -68,6 +74,15 @@ export async function readCuaDriverProviderSeal(
   if (bytes.byteLength > maxBytes) {
     throw new CuaDriverProviderSealError("provider_seal_oversized", filePath);
   }
+  return bytes;
+}
+
+function parseSealBytes(
+  bytes: Buffer,
+  filePath: string,
+  platform: BundledCuaDriverPlatform,
+  catalogSourceBuild = false,
+): BundledCuaDriverProviderSeal {
   let parsed: unknown;
   try {
     parsed = JSON.parse(bytes.toString("utf8")) as unknown;
@@ -75,7 +90,7 @@ export async function readCuaDriverProviderSeal(
     throw new CuaDriverProviderSealError("provider_seal_json_invalid", filePath);
   }
   try {
-    return validateCuaDriverProviderSeal(parsed, platform);
+    return validateCuaDriverProviderSeal(parsed, platform, catalogSourceBuild);
   } catch (error) {
     if (error instanceof CuaDriverProviderSealError) {
       throw new CuaDriverProviderSealError(error.message, filePath);
@@ -87,13 +102,14 @@ export async function readCuaDriverProviderSeal(
 export function validateCuaDriverProviderSeal(
   value: unknown,
   platform: BundledCuaDriverPlatform,
+  catalogSourceBuild = false,
 ): BundledCuaDriverProviderSeal {
   if (!isRecord(value)) {
     throw new CuaDriverProviderSealError("provider_seal_not_object");
   }
   assertCommonSeal(value);
   if (platform === "darwin") {
-    assertDarwinSeal(value);
+    assertDarwinSeal(value, catalogSourceBuild);
   } else {
     assertWindowsSeal(value);
   }
@@ -108,6 +124,8 @@ export interface VerifyCuaDriverProviderArtifactsInput {
   readonly platformIdentityVerifier?: CuaDriverPlatformIdentityVerifier;
   /** Packaged gates set this true; fixture-only core tests may inspect bytes without native tools. */
   readonly requirePlatformIdentityVerification?: boolean;
+  readonly runtimeChecksums?: Readonly<Record<string, string>>;
+  readonly catalogSourceBuild?: boolean;
 }
 
 /**
@@ -117,23 +135,27 @@ export interface VerifyCuaDriverProviderArtifactsInput {
 export async function verifyCuaDriverProviderArtifacts(
   input: VerifyCuaDriverProviderArtifactsInput,
 ): Promise<VerifiedCuaDriverArtifacts> {
-  const seal = await readCuaDriverProviderSeal(input.paths.sealPath, input.platform);
+  if (input.catalogSourceBuild && (!input.runtimeChecksums || !input.platformIdentityVerifier)) {
+    throw new CuaDriverProviderSealError("catalog_source_build_authority_missing");
+  }
+  const sealBytes = await readSealBytes(input.paths.sealPath);
+  const seal = parseSealBytes(sealBytes, input.paths.sealPath, input.platform, input.catalogSourceBuild);
   const windowsSeal = input.platform === "win32" ? seal as WindowsBundledProviderSealV2 : undefined;
   const requiresCatalog = windowsSeal !== undefined && windowsSeal.signingTier !== "unsigned_dev";
   await assertCuaDriverResourceTree(input.paths, { requireCatalog: requiresCatalog });
   if (windowsSeal?.signingTier === "unsigned_dev" && input.paths.catalogPath && await pathExists(input.paths.catalogPath)) {
     throw new CuaDriverProviderSealError("unsigned_provider_catalog_forbidden", input.paths.catalogPath);
   }
-  const [lockBytes, licenseBytes, noticesBytes, executableBytes, sealBytes, catalogBytes] = await Promise.all([
+  const [lockBytes, licenseBytes, noticesBytes, executableBytes, catalogBytes] = await Promise.all([
     readFile(input.paths.lockPath),
     readFile(input.paths.licensePath),
     readFile(input.paths.noticesPath),
     readFile(input.paths.executablePath),
-    readFile(input.paths.sealPath),
     requiresCatalog && input.paths.catalogPath ? readFile(input.paths.catalogPath) : Promise.resolve(undefined),
   ]);
   const lockDigest = sha256Bytes(lockBytes);
-  if (sha256Bytes(licenseBytes) !== input.lock.upstream.licenseSha256) {
+  const licenseDigest = sha256Bytes(licenseBytes);
+  if (licenseDigest !== input.lock.upstream.licenseSha256) {
     throw new CuaDriverProviderSealError("provider_license_digest_mismatch", input.paths.licensePath);
   }
   if (noticesBytes.byteLength === 0 || noticesBytes.byteLength > 4 * 1024 * 1024) {
@@ -142,13 +164,41 @@ export async function verifyCuaDriverProviderArtifacts(
   const executableDigest = sha256Bytes(executableBytes);
   const sealDigest = sha256Bytes(sealBytes);
   const catalogDigest = catalogBytes ? sha256Bytes(catalogBytes) : undefined;
+  if (input.runtimeChecksums) {
+    const files = new Map([
+      [input.paths.lockPath, lockDigest], [input.paths.licensePath, licenseDigest],
+      [input.paths.noticesPath, sha256Bytes(noticesBytes)], [input.paths.executablePath, executableDigest],
+      [input.paths.sealPath, sealDigest],
+    ]);
+    if (input.paths.catalogPath && catalogDigest) files.set(input.paths.catalogPath, catalogDigest);
+    for (const [path, digest] of files) {
+      const key = `runtime/${relative(input.paths.resourcesPath, path).split(sep).join("/")}`;
+      if (input.runtimeChecksums[key] !== digest) {
+        throw new CuaDriverProviderSealError("catalog_runtime_checksum_mismatch", path);
+      }
+    }
+    if (!isDeepStrictEqual(input.lock, JSON.parse(lockBytes.toString("utf8")))) {
+      throw new CuaDriverProviderSealError("catalog_runtime_lock_changed", input.paths.lockPath);
+    }
+  }
+  if (input.catalogSourceBuild) {
+    if (input.platform !== "darwin" && input.platform !== "win32") {
+      throw new CuaDriverProviderSealError("catalog_source_build_platform_invalid");
+    }
+    try {
+      validateCuaDriverCatalogSourceSeal({
+        platform: input.platform, lock: input.lock, lockDigest, executableDigest, seal,
+      });
+    } catch (cause) {
+      throw new CuaDriverProviderSealError("catalog_source_build_seal_invalid", input.paths.sealPath, cause);
+    }
+  }
   if (seal.lockSha256 !== lockDigest) {
     throw new CuaDriverProviderSealError("provider_seal_lock_digest_mismatch", input.paths.sealPath);
   }
   if (input.platform === "darwin") {
-    const darwinSeal = seal as DarwinBundledProviderSealV1;
-    if (darwinSeal.executableSha256 !== executableDigest
-      || darwinSeal.executableRelativePath
+    if (seal.componentId !== "cua-driver-darwin" || seal.executableSha256 !== executableDigest
+      || seal.executableRelativePath
         !== cuaDriverArtifactLayoutFor("darwin").packagedExecutableName) {
       throw new CuaDriverProviderSealError("provider_seal_executable_digest_mismatch", input.paths.executablePath);
     }
@@ -195,7 +245,7 @@ function assertCommonSeal(value: Readonly<Record<string, unknown>>): void {
   }
 }
 
-function assertDarwinSeal(value: Readonly<Record<string, any>>): void {
+function assertDarwinSeal(value: Readonly<Record<string, any>>, catalogSourceBuild: boolean): void {
   if (value.schemaVersion !== 1
     || value.componentId !== "cua-driver-darwin"
     || value.executableRelativePath
@@ -205,7 +255,7 @@ function assertDarwinSeal(value: Readonly<Record<string, any>>): void {
   if (!isSha256(value.executableSha256) || !Array.isArray(value.architectures) || value.architectures.join(",") !== "arm64") {
     throw new CuaDriverProviderSealError("provider_seal_darwin_binary_mismatch");
   }
-  if (value.hardenedRuntime !== true || !hasText(value.codeIdentifier) || !hasText(value.teamId) || !hasText(value.designatedRequirement)) {
+  if (value.hardenedRuntime !== !catalogSourceBuild || !hasText(value.codeIdentifier) || !hasText(value.teamId) || !hasText(value.designatedRequirement)) {
     throw new CuaDriverProviderSealError("provider_seal_darwin_signing_mismatch");
   }
   if (!isSha256(value.designatedRequirementSha256) || !isSha256(value.entitlementsCanonicalSha256)) {

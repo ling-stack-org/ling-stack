@@ -86,7 +86,7 @@ export function validateCuaDriverPackageAuthority(value) {
   if (!validSigningPair(value.signingTier, value.distributionChannel)) {
     fail("cua_driver_package_authority_signing_pair_invalid");
   }
-  if (value.providerSource === "official-cache" && value.signingTier !== "production_signed") {
+  if (value.providerSource === "official-cache" && value.signingTier === "test_signed_internal") {
     fail("cua_driver_package_authority_cache_signing_invalid");
   }
   if (!isSha256(value.capabilitiesSha256) || !isSha256(value.runtimeTrustPolicySha256)) {
