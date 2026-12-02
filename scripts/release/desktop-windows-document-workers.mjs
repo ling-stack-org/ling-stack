@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { createRequire, registerHooks } from 'node:module';
@@ -58,6 +59,7 @@ await writeFile(process.env.LING_PLUGIN_CATALOG_FILE, JSON.stringify(catalog));
 
 const { createDaemonServer } = await import(pathToFileURL(join(repo, 'packages/daemon/dist/index.js')).href);
 const client = await import(pathToFileURL(join(repo, 'packages/daemon/dist/features/document-processing/runtime-client.js')).href);
+const runtimeVerifier = await import(officialRuntimeUrl);
 const daemon = createDaemonServer({ host: '127.0.0.1', port: 0, defaultWorkspaceCwd: cwd });
 await daemon.start();
 const base = 'http://127.0.0.1:' + daemon.server.address().port;
@@ -89,6 +91,29 @@ try {
     entry.cacheRef = installed.json.package.cacheRef;
     if (spec.runtime) {
       const enabled = await request(route + '/enable', {});
+      if (enabled.status !== 200) {
+        try { await client.checkDocumentProcessingRuntime(id); }
+        catch (error) { entry.healthFailure = { code: error.code, message: error.message, cause: error.cause?.message }; }
+        try {
+          const selected = await runtimeVerifier.readVerifiedOfficialPluginRuntime({
+            pluginId: id, lingVersion: '0.1.0', executable: 'runtime/ling-document-processing.mjs',
+          });
+          entry.verifiedRuntime = Boolean(selected);
+          if (selected) {
+            const keys = ['PATH', 'SystemRoot', 'WINDIR', 'PATHEXT', 'COMSPEC', 'TMPDIR', 'TMP', 'TEMP', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ'];
+            const env = Object.fromEntries(keys.filter(key => process.env[key] !== undefined).map(key => [key, process.env[key]]));
+            const worker = spawnSync(process.execPath, [selected.executablePath], {
+              env: { ...env, ELECTRON_RUN_AS_NODE: '1', LING_DOCUMENT_PROCESSING_PLUGIN: '1',
+                LING_DOCUMENT_PROCESSING_PLUGIN_ID: id, LING_DOCUMENT_PROCESSING_PLUGIN_VERSION: selected.version },
+              input: JSON.stringify({ protocol: 'ling.document-processing.v1', id: 'health-qa', capability: 'health',
+                deadlineAt: new Date(Date.now() + 15_000).toISOString() }) + '\n', encoding: 'utf8', timeout: 16000,
+            });
+            entry.worker = { status: worker.status, signal: worker.signal, error: worker.error?.message,
+              stderr: worker.stderr?.slice(-1500), stdout: worker.stdout?.slice(-750) };
+          }
+        } catch (error) { entry.runtimeVerificationFailure = error.message; }
+        console.error(JSON.stringify({ id, diagnostics: entry }));
+      }
       const check = await request(route + '/check', {});
       assert.equal(enabled.status, 200, JSON.stringify({ id, enabled }));
       assert.equal(check.status, 200, JSON.stringify({ id, check }));
