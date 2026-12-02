@@ -121,7 +121,9 @@ final class OfficeDriver {
         let source = """
         tell application id "com.microsoft.Excel"
           set output to {}
-          repeat with wb in workbooks
+          set openWorkbooks to get every workbook
+          repeat with workbookRef in openWorkbooks
+            set wb to contents of workbookRef
             set workbookPath to ""
             try
               set workbookPath to full name of wb as text
