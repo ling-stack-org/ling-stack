@@ -1,0 +1,89 @@
+name: Windows official plugin development evidence
+
+on:
+  push:
+    branches: [codex/desktop-legacy-upgrade-evidence]
+    paths:
+      - .github/workflows/desktop-windows-plugin-evidence.yml
+      - scripts/release/desktop-windows-native-plugins.mjs
+      - scripts/release/desktop-windows-document-workers.mjs
+
+permissions:
+  contents: read
+
+jobs:
+  plugins:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    env:
+      DESKTOP_SOURCE_SHA: 8032c67101fdc54830c858f966f28f11361c95e1
+    defaults:
+      run:
+        shell: bash
+        working-directory: candidate
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: evidence-driver
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.DESKTOP_SOURCE_SHA }}
+          path: candidate
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+        with:
+          version: 10.0.0
+          run_install: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.1
+          cache: pnpm
+          cache-dependency-path: candidate/pnpm-lock.yaml
+      - name: Build the candidate daemon
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$DESKTOP_SOURCE_SHA"
+          corepack pnpm install --frozen-lockfile
+          corepack pnpm --workspace-concurrency=1 --filter '@ling-stack/daemon...' build:ci
+      - name: Download Windows official plugin archives and sidecars
+        run: |
+          set -euo pipefail
+          download_plugin() {
+            local id="$1" repo="$2" name="$3" version="$4"
+            local file="official-$name-$version-win32-x64.ling-plugin.zip"
+            mkdir -p "qa-evidence/releases/$id"
+            for suffix in "" ".json"; do
+              curl --fail --location --silent --show-error --retry 3 \
+                --output "qa-evidence/releases/$id/$file$suffix" \
+                "https://github.com/ling-stack-org/$repo/releases/download/v$version/$file$suffix"
+            done
+          }
+          download_plugin chrome ling-plugin-chrome-browser chrome-browser 0.1.1
+          download_plugin office ling-plugin-office-documents office-documents 0.1.0
+          download_plugin cua ling-plugin-cua-driver cua-driver 0.2.0
+      - name: Install the archives and invoke the Windows binaries
+        run: node ../evidence-driver/scripts/release/desktop-windows-native-plugins.mjs
+      - name: Package and run PDF and Office Processing in Electron
+        if: always()
+        run: |
+          set -euo pipefail
+          node scripts/plugins/package-document-processing.mjs --platform win32 --arch x64 --output qa-evidence/workers
+          node --input-type=module <<'NODE'
+          import { createRequire } from "node:module";
+          import { spawnSync } from "node:child_process";
+          import { resolve } from "node:path";
+          const require = createRequire(resolve("apps/desktop/package.json"));
+          const result = spawnSync(require("electron"), [resolve("../evidence-driver/scripts/release/desktop-windows-document-workers.mjs")], {
+            env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, stdio: "inherit",
+          });
+          if (result.error) throw result.error;
+          if (result.status !== 0) process.exitCode = 1;
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: desktop-windows-plugin-evidence
+          path: candidate/qa-evidence/*-result.json
+          if-no-files-found: warn
+          retention-days: 7
