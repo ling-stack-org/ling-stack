@@ -24,6 +24,28 @@ function withPluginMode(t: TestContext): void {
   });
 }
 
+test("document processing availability reads package and health from the owning store", (t) => {
+  withPluginMode(t);
+  const store = {
+    enabledPluginId: pluginId,
+    getManagedPlugin(id: string) {
+      return id === this.enabledPluginId ? { enabled: true } as never : undefined;
+    },
+    getManagedPluginPackage(id: string) {
+      return id === this.enabledPluginId ? { status: "installed" } as never : undefined;
+    },
+    getManagedPluginHealthSnapshot(id: string) {
+      return id === this.enabledPluginId ? { status: "ready" } as never : undefined;
+    },
+  };
+
+  assert.deepEqual(resolveDocumentProcessingPluginAvailability(store, "office"), {
+    enabled: true,
+    pluginId,
+    runtimeMode: "plugin",
+  });
+});
+
 test("document processing availability rejects an installed plugin with failed health", (t) => {
   withPluginMode(t);
   const availability = resolveDocumentProcessingPluginAvailability({

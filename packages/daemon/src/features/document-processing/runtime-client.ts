@@ -300,8 +300,9 @@ class PluginProcess {
 
   constructor(pluginId: string, executablePath: string, version: string) {
     this.pluginId = pluginId;
-    const command = executablePath.endsWith(".mjs") ? process.execPath : executablePath;
-    const args = executablePath.endsWith(".mjs") ? [executablePath] : [];
+    const nodeWorker = executablePath.endsWith(".mjs");
+    const command = nodeWorker ? process.execPath : executablePath;
+    const args = nodeWorker ? [executablePath] : [];
     const env: NodeJS.ProcessEnv = {};
     for (const key of CHILD_ENV_KEYS) {
       const value = process.env[key];
@@ -309,6 +310,7 @@ class PluginProcess {
     }
     this.child = spawn(command, args, { stdio: ["pipe", "pipe", "pipe"], env: {
       ...env,
+      ...(nodeWorker && process.versions.electron ? { ELECTRON_RUN_AS_NODE: "1" } : {}),
       LING_DOCUMENT_PROCESSING_PLUGIN: "1",
       LING_DOCUMENT_PROCESSING_PLUGIN_ID: pluginId,
       LING_DOCUMENT_PROCESSING_PLUGIN_VERSION: version,
