@@ -11,6 +11,8 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const BUNDLED_RUNTIME_READY_PREFIX =
   "Ling Stack Desktop Windows bundled provider runtime ready ";
 
+/** @typedef {{ lockDigest: string, sealDigest: string, executableSha256: string }} OfficialRuntimeDigests */
+
 /**
  * Parse the provider-owned schema-v1 health report. This is deliberately
  * independent from Ling's daemon parser so the VM smoke proves the CLI/MCP
@@ -62,8 +64,10 @@ export function parseWindowsProviderHealthReport(stdout) {
  * Validate the daemon response that can only become ready after packaged
  * Desktop publishes a verified lease and the daemon initializes that exact
  * bundled child through Desktop's loopback MCP proxy.
+ *
+ * @param {OfficialRuntimeDigests} [officialRuntime]
  */
-export function parseWindowsBundledProviderActivation(value) {
+export function parseWindowsBundledProviderActivation(value, officialRuntime) {
   if (!isRecord(value)) {
     throw new Error("windows_bundled_provider_activation_shape_invalid");
   }
@@ -100,7 +104,9 @@ export function parseWindowsBundledProviderActivation(value) {
     || !positiveInteger(details.desktopInstanceEpoch)
     || !positiveInteger(details.generation)
     || !SHA256_PATTERN.test(details.providerSealDigest ?? "")
-    || !SHA256_PATTERN.test(details.providerCatalogDigest ?? "")
+    || (officialRuntime
+      ? details.providerCatalogDigest !== undefined || details.providerSealDigest !== officialRuntime.sealDigest
+      : !SHA256_PATTERN.test(details.providerCatalogDigest ?? ""))
     || !isRecord(statusSnapshot)
     || statusSnapshot.status !== "ready"
     || tools.length === 0
@@ -126,8 +132,10 @@ export function parseWindowsBundledProviderActivation(value) {
  * Parse the structured proof emitted only after packaged Desktop asks the
  * daemon to call list_windows through the current generation proxy and the
  * daemon returns the exact PID/HWND owner.
+ *
+ * @param {OfficialRuntimeDigests} [officialRuntime]
  */
-export function parseWindowsBundledProviderRuntimeProof(stdout) {
+export function parseWindowsBundledProviderRuntimeProof(stdout, officialRuntime) {
   if (typeof stdout !== "string") {
     throw new Error("windows_bundled_provider_runtime_proof_output_invalid");
   }
@@ -157,7 +165,11 @@ export function parseWindowsBundledProviderRuntimeProof(stdout) {
     || !SHA256_PATTERN.test(value.providerChildInstanceNonceSha256 ?? "")
     || !SHA256_PATTERN.test(value.lockDigest ?? "")
     || !SHA256_PATTERN.test(value.providerSealDigest ?? "")
-    || !SHA256_PATTERN.test(value.providerCatalogDigest ?? "")
+    || (officialRuntime
+      ? value.providerSource !== "official-cache" || value.signingTier !== "unsigned_dev"
+        || value.providerCatalogDigest !== undefined || !SHA256_PATTERN.test(value.executableSha256 ?? "")
+      : value.providerSource !== undefined || value.signingTier !== undefined
+        || !SHA256_PATTERN.test(value.providerCatalogDigest ?? ""))
     || !isRecord(target)
     || target.platform !== "windows"
     || !positiveInteger(target.processId)
@@ -176,6 +188,11 @@ export function parseWindowsBundledProviderRuntimeProof(stdout) {
     lockDigest: value.lockDigest,
     providerSealDigest: value.providerSealDigest,
     providerCatalogDigest: value.providerCatalogDigest,
+    ...(officialRuntime ? {
+      providerSource: value.providerSource,
+      signingTier: value.signingTier,
+      executableSha256: value.executableSha256,
+    } : {}),
     target: {
       processId: target.processId,
       nativeWindowId: target.nativeWindowId,
@@ -188,6 +205,7 @@ export function assertWindowsBundledRuntimeProof({
   proof,
   target,
   expectedExecutablePath,
+  officialRuntime = /** @type {OfficialRuntimeDigests | undefined} */ (undefined),
 }) {
   if (
     proof.desktopInstanceId !== activation.desktopInstanceId
@@ -195,6 +213,11 @@ export function assertWindowsBundledRuntimeProof({
     || proof.generation !== activation.generation
     || proof.providerSealDigest !== activation.providerSealDigest
     || proof.providerCatalogDigest !== activation.providerCatalogDigest
+    || (officialRuntime && (
+      proof.lockDigest !== officialRuntime.lockDigest
+      || proof.executableSha256 !== officialRuntime.executableSha256
+      || proof.providerSealDigest !== officialRuntime.sealDigest
+    ))
     || proof.target.processId !== target.processId
     || proof.target.nativeWindowId !== target.nativeWindowId
     || normalizeWindowsPath(proof.executablePath) !== normalizeWindowsPath(expectedExecutablePath)

@@ -22,8 +22,8 @@ import { installBrowserHost } from "@ling-stack/browser-host";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -1838,21 +1838,29 @@ async function exerciseWindowsProviderRestartRecovery(
 }
 
 async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
+  const startup = cuaDriverPackagedStartupAuthority;
+  const authority = startup?.authority;
   if (
     process.platform !== "win32"
     || process.arch !== "x64"
     || !app.isPackaged
-    || cuaDriverPackagedStartupAuthority?.runtimeEligible !== true
-    || cuaDriverPackagedStartupAuthority.authority?.providerExpected !== true
-    || cuaDriverPackagedStartupAuthority.authority.platform !== "win32"
-    || cuaDriverPackagedStartupAuthority.policy?.platform !== "win32"
+    || startup?.runtimeEligible !== true
+    || authority?.providerExpected !== true
+    || authority.platform !== "win32"
+    || startup.policy?.platform !== "win32"
     || !cuaDriverFeatureFlags
     || !desktopBundledCuaDriverGateEnabled(cuaDriverFeatureFlags, "win32")
   ) {
     throw new Error("desktop_windows_bundled_provider_authority_not_eligible");
   }
+  const officialUnsigned = authority.providerSource === "official-cache"
+    && authority.signingTier === "unsigned_dev";
+  const cacheResourcesPath = startup.providerResourcesPath;
+  if (authority.providerSource === "official-cache" && !cacheResourcesPath) {
+    throw new Error("desktop_windows_provider_verified_cache_missing");
+  }
   const expectedPaths = resolveCuaDriverResourcePaths({
-    resourcesPath: process.resourcesPath,
+    resourcesPath: cacheResourcesPath ?? process.resourcesPath,
     platform: "win32",
     architecture: "x86_64",
   });
@@ -1881,7 +1889,7 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
     || snapshot.integrityCoverage !== "standard"
     || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.lockDigest ?? "")
     || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.providerSealDigest ?? "")
-    || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.providerCatalogDigest ?? "")
+    || !windowsSmokeCatalogDigestValid(snapshot.artifacts?.providerCatalogDigest, officialUnsigned)
   ) {
     throw new Error("desktop_windows_bundled_provider_child_not_ready");
   }
@@ -1889,6 +1897,21 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   const expectedExecutablePath = resolve(expectedPaths.executablePath).toLowerCase();
   if (observedExecutablePath !== expectedExecutablePath) {
     throw new Error("desktop_windows_bundled_provider_executable_path_mismatch");
+  }
+  let executableSha256: string | undefined;
+  if (officialUnsigned) {
+    const checksumFor = (path: string) => startup.runtimeChecksums?.[
+      `runtime/${relative(expectedPaths.resourcesPath, path).split(sep).join("/")}`
+    ];
+    executableSha256 = createHash("sha256").update(await readFile(host.executablePath)).digest("hex");
+    if (
+      executableSha256 !== checksumFor(expectedPaths.executablePath)
+      || snapshot.artifacts?.lockDigest !== checksumFor(expectedPaths.lockPath)
+      || snapshot.artifacts?.providerSealDigest !== checksumFor(expectedPaths.sealPath)
+      || (expectedPaths.catalogPath && checksumFor(expectedPaths.catalogPath) !== undefined)
+    ) {
+      throw new Error("desktop_windows_provider_signed_runtime_checksum_mismatch");
+    }
   }
   const descriptor = realCaptureSmokeDescriptor;
   const processId = readSafePositiveInteger(descriptor?.target.processId);
@@ -1905,7 +1928,7 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   const daemonProof = await verifyWindowsDaemonBundledProviderTarget({
     processId,
     nativeWindowId,
-  });
+  }, officialUnsigned);
   if (
     daemonProof.runtime.desktopInstanceId !== desktopRuntime?.desktopInstanceId
     || daemonProof.runtime.generation !== host.generation
@@ -1923,13 +1946,18 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
       desktopInstanceEpoch: daemonProof.runtime.desktopInstanceEpoch,
       generation: host.generation,
       providerProcessId: host.pid,
-      executablePath: expectedPaths.executablePath,
+      executablePath: host.executablePath,
       providerChildInstanceNonceSha256: createHash("sha256")
         .update(host.childInstanceNonce, "utf8")
         .digest("hex"),
       lockDigest: daemonProof.runtime.lockDigest,
       providerSealDigest: daemonProof.runtime.providerSealDigest,
       providerCatalogDigest: daemonProof.runtime.providerCatalogDigest,
+      ...(officialUnsigned ? {
+        providerSource: authority.providerSource,
+        signingTier: authority.signingTier,
+        executableSha256,
+      } : {}),
       target: daemonProof.target,
     })}`,
   );
@@ -1949,14 +1977,14 @@ interface WindowsBundledProviderTargetProof {
     readonly providerVersion: "0.8.3";
     readonly lockDigest: string;
     readonly providerSealDigest: string;
-    readonly providerCatalogDigest: string;
+    readonly providerCatalogDigest?: string;
   };
 }
 
 async function verifyWindowsDaemonBundledProviderTarget(target: {
   readonly processId: number;
   readonly nativeWindowId: string;
-}): Promise<WindowsBundledProviderTargetProof> {
+}, officialUnsigned: boolean): Promise<WindowsBundledProviderTargetProof> {
   const bridgeToken = desktopBridgeToken;
   if (!bridgeToken) {
     throw new Error("desktop_windows_bundled_provider_bridge_token_missing");
@@ -2004,11 +2032,15 @@ async function verifyWindowsDaemonBundledProviderTarget(target: {
     || runtime.providerVersion !== "0.8.3"
     || !/^[0-9a-f]{64}$/u.test(String(runtime.lockDigest ?? ""))
     || !/^[0-9a-f]{64}$/u.test(String(runtime.providerSealDigest ?? ""))
-    || !/^[0-9a-f]{64}$/u.test(String(runtime.providerCatalogDigest ?? ""))
+    || !windowsSmokeCatalogDigestValid(runtime.providerCatalogDigest, officialUnsigned)
   ) {
     throw new Error("desktop_windows_bundled_provider_target_proof_invalid");
   }
   return value as unknown as WindowsBundledProviderTargetProof;
+}
+
+function windowsSmokeCatalogDigestValid(value: unknown, officialUnsigned: boolean): boolean {
+  return officialUnsigned ? value === undefined : typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
 }
 
 function assertWindowsProviderSmokeSourceLive(

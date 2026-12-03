@@ -364,6 +364,42 @@ uploads diagnostic JSON after install/uninstall preflight. Missing dual displays
 retention make the candidate `BLOCKED` without making an unsigned job fail merely for the expected
 blocker; contradictory residual evidence still fails. `Preflight.summary.status=PASS` is not full release PASS.
 
+### Windows official-cache development smoke
+
+The Desktop candidate workflow accepts `windows_catalog_smoke=true` alongside
+`plugin_mode=on-demand` and `catalog_managed_cua=true`. The Windows job checks for an unlocked
+interactive session, verifies the canonical catalog signature through the installed Desktop daemon,
+installs Cua Driver into a fresh profile, and runs the installed Desktop smoke. See
+`windows-official-cua-smoke.json` in the job's evidence artifact for the session and result.
+If the runner has no unlocked interactive desktop, its result is `blocked`.
+
+On an unlocked Windows x64 desktop, install the Desktop candidate that reports
+`cuaDriverProviderSource: official-cache` and `cuaDriverProviderSigningTier: unsigned_dev`.
+Use its matching source checkout and a new Ling profile. In PowerShell, set the installed
+executable path and start Desktop in that profile.
+
+```powershell
+$env:LING_STACK_HOME = Join-Path ([IO.Path]::GetTempPath()) ("ling-official-cua-" + [guid]::NewGuid())
+$env:LING_DESKTOP_SMOKE_EXECUTABLE = 'C:\path\to\installed\Ling Stack.exe'
+$seedDesktopProfile = Join-Path $env:LING_STACK_HOME 'desktop'
+Start-Process -FilePath $env:LING_DESKTOP_SMOKE_EXECUTABLE -ArgumentList ('--user-data-dir="{0}"' -f $seedDesktopProfile)
+```
+
+Open Plugins, install Cua Driver from the built-in catalog, and exit Desktop. In the same
+PowerShell session, build the smoke runner's workspace dependency and run the installed-package
+smoke. Once the cache has been populated, the smoke can run offline.
+
+```powershell
+corepack pnpm --filter @ling-stack/core build
+node apps/desktop/tests/run-windows-provider-smoke.mjs --official-cache
+```
+
+The smoke verifies the cache with Ling's built-in Ed25519 runtime key. On initial launch and
+restart it binds the executable path, executable, lock and seal digests, child identity, and
+PID/HWND ownership to Desktop's current daemon lease. It exercises live capture, replaces the
+target, and checks that closing either target has the expected effect. Retain the emitted JSON
+and success marker as evidence for the open-source Windows runtime.
+
 ### Bundled target profiles
 
 Windows Setup installs only Ling's `cua-driver.exe` as a versioned private helper under

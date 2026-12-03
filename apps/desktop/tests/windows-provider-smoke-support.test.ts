@@ -89,11 +89,11 @@ test("Windows smoke rejects fake, external, or incomplete bundled activation evi
     statusSnapshot: { status: "ready" },
     tools: [bundledTool("list_windows")],
   };
-  const cases = [
+  const cases: readonly (readonly [string, (value: typeof ready) => void])[] = [
     ["external projection", (value) => { value.plugin.setup.distribution = "external_local"; }],
     ["not ready", (value) => { value.health.status = "failed"; }],
-    ["missing provider seal", (value) => { delete value.health.details.providerSealDigest; }],
-    ["missing catalog", (value) => { delete value.health.details.providerCatalogDigest; }],
+    ["missing provider seal", (value) => { Reflect.deleteProperty(value.health.details, "providerSealDigest"); }],
+    ["missing catalog", (value) => { Reflect.deleteProperty(value.health.details, "providerCatalogDigest"); }],
     ["no tools", (value) => { value.tools = []; }],
     ["wrong tool", (value) => { value.tools = [bundledTool("click")]; }],
     ["duplicate tool", (value) => { value.tools.push(bundledTool("list_windows")); }],
@@ -182,6 +182,83 @@ test("Windows smoke fails closed on malformed, duplicated, or cross-generation r
     }),
     /runtime_proof_activation_mismatch/u,
   );
+});
+
+test("Windows smoke binds an unsigned official-cache child to the verified cache and current daemon lease", () => {
+  const officialRuntime = {
+    executableSha256: "a".repeat(64),
+    sealDigest: "b".repeat(64),
+    lockDigest: "c".repeat(64),
+  };
+  const status = {
+    plugin: { id: "official:cua-driver", setup: { distribution: "bundled_embedded", providerState: "ready" } },
+    health: {
+      status: "ready",
+      details: {
+        providerState: "ready",
+        platform: "win32",
+        providerVersion: "0.8.3",
+        providerDistributionRevision: "ling.1",
+        integrityCoverage: "standard",
+        desktopInstanceId: "desktop-fixture",
+        desktopInstanceEpoch: 2,
+        generation: 3,
+        providerSealDigest: officialRuntime.sealDigest,
+      },
+    },
+    statusSnapshot: { status: "ready" },
+    tools: [bundledTool("list_windows")],
+  };
+  const activation = parseWindowsBundledProviderActivation(status, officialRuntime);
+  assert.throws(() => parseWindowsBundledProviderActivation(status), /activation_not_ready/u);
+  for (const details of [
+    { ...status.health.details, providerSealDigest: "d".repeat(64) },
+    { ...status.health.details, providerCatalogDigest: "e".repeat(64) },
+  ]) {
+    assert.throws(
+      () => parseWindowsBundledProviderActivation({ ...status, health: { ...status.health, details } }, officialRuntime),
+      /activation_not_ready/u,
+    );
+  }
+  const executablePath = "C:\\Ling Smoke\\plugins\\cache\\host\\official-remote\\provider\\ling-cua-driver.exe";
+  const target = { platform: "windows", processId: 8765, nativeWindowId: "9988" };
+  const child = {
+    schemaVersion: 1,
+    providerSource: "official-cache",
+    signingTier: "unsigned_dev",
+    desktopInstanceId: activation.desktopInstanceId,
+    desktopInstanceEpoch: activation.desktopInstanceEpoch,
+    generation: activation.generation,
+    providerProcessId: 4321,
+    executablePath,
+    executableSha256: officialRuntime.executableSha256,
+    providerChildInstanceNonceSha256: "d".repeat(64),
+    lockDigest: officialRuntime.lockDigest,
+    providerSealDigest: officialRuntime.sealDigest,
+    target,
+  };
+  const output = (value: typeof child & { providerCatalogDigest?: string }) =>
+    `Ling Stack Desktop Windows bundled provider runtime ready ${JSON.stringify(value)}\n`;
+  const proof = parseWindowsBundledProviderRuntimeProof(output(child), officialRuntime);
+  const expected = { activation, target, expectedExecutablePath: executablePath, officialRuntime };
+  assert.equal(assertWindowsBundledRuntimeProof({ ...expected, proof }), proof);
+  assert.throws(() => parseWindowsBundledProviderRuntimeProof(output(child)), /runtime_proof_invalid/u);
+  for (const value of [
+    { ...child, providerSource: "bundled" },
+    { ...child, signingTier: "production_signed" },
+    { ...child, providerCatalogDigest: "e".repeat(64) },
+  ]) {
+    assert.throws(() => parseWindowsBundledProviderRuntimeProof(output(value), officialRuntime), /runtime_proof_invalid/u);
+  }
+  for (const value of [
+    { ...child, executableSha256: "e".repeat(64) },
+    { ...child, executablePath: "C:\\Ling Stack\\resources\\providers\\ling-cua-driver.exe" },
+    { ...child, lockDigest: "e".repeat(64) },
+    { ...child, generation: 4 },
+  ]) {
+    const mismatched = parseWindowsBundledProviderRuntimeProof(output(value), officialRuntime);
+    assert.throws(() => assertWindowsBundledRuntimeProof({ ...expected, proof: mismatched }), /runtime_proof_activation_mismatch/u);
+  }
 });
 
 test("Windows provider smoke rejects multiple HWNDs owned by the exact target PID", () => {
@@ -284,7 +361,7 @@ test("Windows provider smoke rejects unreviewed, degraded, and Session-0-like re
   );
 });
 
-function bundledTool(rawName) {
+function bundledTool(rawName: string) {
   return {
     serverId: "mcp_cua_driver",
     rawName,

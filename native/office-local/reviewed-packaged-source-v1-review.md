@@ -1,6 +1,7 @@
 # Scoped macOS Development Packaging Review
 
-The current source prerequisite includes the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
+The current source prerequisite includes the [App Server and official plugin inputs](#app-server-and-official-plugin-inputs),
+the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
 the [optional skill pack distribution](#optional-skill-pack-distribution),
 the [Desktop development prerelease version](#desktop-development-prerelease-version),
 [visualization and GStack history inputs](#visualization-and-gstack-history-inputs),
@@ -13,6 +14,33 @@ the [Desktop development prerelease version](#desktop-development-prerelease-ver
 and [Official plugin packaging source closure](#official-plugin-packaging-source-closure).
 The [2026-11-03 dependency review](../../docs/release/macos-source-review-2026-11-03.md)
 and the dated reviews below retain their historical evidence and scope.
+
+## App Server and official plugin inputs
+
+On 2026-12-02, an independent source review covered commit
+`4f8cbdcc565c0d9c57ba367fc7e6085b114a2848` for the hosted Darwin 25.6.0 arm64
+`unsigned_dev` package with ad-hoc signing and `provider=false`. The fixed
+inventory includes 65 additional authored App Server inputs observed by both the
+Daemon esbuild and AST dependency graphs. The existing 2,033 inputs have 200
+updated digests, including 55 independently regenerated locale files and the
+inventory itself. The review included the document worker launch path and the
+official Cua Driver cache verification path.
+
+The 271,098-byte record has SHA-256
+`d76e2180bf775105f2c2c45f70746295e05fd7ea721b00295755e6e70981d71c`.
+Its 2,098 packaging entries have fixed-order aggregate SHA-256
+`a9b3e3e976d9984dc262b5c3d81c829415d0d5e44702d4d82f80abe83217fb60`.
+The 15 Office native files and 19 sandbox source files match their existing
+records. The reviewed compiler, SDK, headers, runtime and signing profiles apply.
+Hosted artifact and installed runtime acceptance are tracked separately.
+
+The independent review of the opt-in Windows catalog smoke at `c63308353`
+covers one packaging input, `apps/desktop/main/main.ts`, with SHA-256
+`71f9245b9ec3eca7936ad425606139992918d989ea8f546736a536b4cc6beae2`.
+The source record SHA-256 is
+`85936720192df007babf59a4057f44b617956b6a8dc84b211f504de1d5f5a7a7`.
+Its packaging aggregate SHA-256 is
+`de64d020794fbc3fd88587f4a03ceaf4f0b012689edba70f78d7cf5e609400df`.
 
 ## Desktop v0.1.0 inputs
 
