@@ -33,25 +33,29 @@ process.stdin.on("data", (chunk) => {
   }
 });
 
-await app.whenReady();
-targetWindow = new BrowserWindow({
-  width: 640,
-  height: 400,
-  show: true,
-  title: `Ling Windows Provider Smoke Target ${label}`,
-  webPreferences: {
-    contextIsolation: true,
-    nodeIntegration: false,
-    sandbox: true,
-  },
+void app.whenReady().then(async () => {
+  targetWindow = new BrowserWindow({
+    width: 640,
+    height: 400,
+    show: true,
+    title: `Ling Windows Provider Smoke Target ${label}`,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+    },
+  });
+  targetWindow.once("closed", () => {
+    console.log(CLOSED_MARKER);
+  });
+  const html = `<!doctype html><html><head><meta charset="utf-8">` +
+    `<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;color:#eef6ff;` +
+    `font:600 28px system-ui;background:linear-gradient(135deg,#12233c,#274f88)}div{padding:28px 36px;` +
+    `border:1px solid #ffffff55;border-radius:18px;background:#08111fcc}</style></head>` +
+    `<body><div>Ling Windows provider smoke target ${label}</div></body></html>`;
+  await targetWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+  console.log(`${READY_MARKER} pid=${process.pid}`);
+}).catch(error => {
+  console.error(error);
+  app.exit(1);
 });
-targetWindow.once("closed", () => {
-  console.log(CLOSED_MARKER);
-});
-const html = `<!doctype html><html><head><meta charset="utf-8">` +
-  `<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;color:#eef6ff;` +
-  `font:600 28px system-ui;background:linear-gradient(135deg,#12233c,#274f88)}div{padding:28px 36px;` +
-  `border:1px solid #ffffff55;border-radius:18px;background:#08111fcc}</style></head>` +
-  `<body><div>Ling Windows provider smoke target ${label}</div></body></html>`;
-await targetWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
-console.log(`${READY_MARKER} pid=${process.pid}`);

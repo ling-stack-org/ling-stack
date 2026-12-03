@@ -78,10 +78,12 @@ async function runWindowsProviderSmoke() {
     process.stdout.write(`Windows provider health passed (${health.driverVersion})\n`);
 
     targetA = await startTarget("A", targetAUserDataDirectory);
+    const targetAPid = await waitForTargetPid(targetA, "A");
     targetB = await startTarget("B", targetBUserDataDirectory);
+    const targetBPid = await waitForTargetPid(targetB, "B");
     const [targetAIdentity, targetBIdentity] = await Promise.all([
-      waitForExactProviderTarget(providerCommand, targetA.providerTargetPid, 15_000),
-      waitForExactProviderTarget(providerCommand, targetB.providerTargetPid, 15_000),
+      waitForExactProviderTarget(providerCommand, targetAPid, 15_000),
+      waitForExactProviderTarget(providerCommand, targetBPid, 15_000),
     ]);
     assertIndependentProviderTargets(targetAIdentity, targetBIdentity);
     const daemonPort = await availablePort();
@@ -328,7 +330,7 @@ async function readProviderHealth(command) {
 }
 
 async function startTarget(label, userDataDirectory) {
-  const target = observeChild(await spawnOwnedWindowsProcess(electronPath, [
+  return observeChild(await spawnOwnedWindowsProcess(electronPath, [
     join(desktopRoot, "tests", "windows-provider-target"),
     `--user-data-dir=${userDataDirectory}`,
     `--ling-windows-provider-target-label=${label}`,
@@ -337,6 +339,9 @@ async function startTarget(label, userDataDirectory) {
     env: process.env,
     stdio: ["pipe", "pipe", "pipe"],
   }));
+}
+
+async function waitForTargetPid(target, label) {
   if (!target.child.pid) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_pid_missing`);
   }
@@ -346,8 +351,7 @@ async function startTarget(label, userDataDirectory) {
   if (!Number.isSafeInteger(providerTargetPid) || providerTargetPid <= 0) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_pid_marker_missing`);
   }
-  target.providerTargetPid = providerTargetPid;
-  return target;
+  return providerTargetPid;
 }
 
 function assertIndependentProviderTargets(targetA, targetB) {
