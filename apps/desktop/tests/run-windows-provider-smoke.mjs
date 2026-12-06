@@ -208,9 +208,9 @@ async function runWindowsProviderSmoke() {
       await terminateObservedChild(targetB, true);
     }
     await Promise.all([
-      rm(targetAUserDataDirectory, { recursive: true, force: true }),
-      rm(targetBUserDataDirectory, { recursive: true, force: true }),
-      rm(desktopUserDataDirectory, { recursive: true, force: true }),
+      rm(targetAUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
+      rm(targetBUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
+      rm(desktopUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
     ]);
   }
 }
