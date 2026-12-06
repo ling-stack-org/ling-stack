@@ -235,6 +235,12 @@ function registerPrimaryDesktopLifecycle(): void {
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
+      // The real-capture provenance probe creates temporary BrowserWindows
+      // before the main window. Their cleanup must not make a smoke process
+      // exit before the packaged Desktop has started its capture lifecycle.
+      if (realCaptureSmokeMode && !mainWindow && !loadingMainWindow && !desktopExitLifecycle.isExitRequested()) {
+        return;
+      }
       void desktopExitLifecycle.requestExit(0);
     }
   });
