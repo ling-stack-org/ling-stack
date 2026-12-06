@@ -1,6 +1,6 @@
 import electronPath from "electron";
 import { extractFile } from "@electron/asar";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -221,7 +221,7 @@ async function waitForBundledRuntimeProof(desktop, timeoutMs, officialRuntime) {
   while (Date.now() < deadline) {
     if (desktop.result) {
       throw new Error(
-        `windows_provider_smoke_desktop_exited_before_runtime_proof:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${desktop.stdout}\n${desktop.stderr}`,
+        `windows_provider_smoke_desktop_exited_before_runtime_proof:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${await readDesktopStartupLog(desktop)}\n${desktop.stdout}\n${desktop.stderr}`,
       );
     }
     if (desktop.stdout.includes(BUNDLED_RUNTIME_READY_MARKER)) {
@@ -274,7 +274,7 @@ async function waitForBundledProviderActivation({
   while (Date.now() < deadline) {
     if (desktop.result) {
       throw new Error(
-        `windows_provider_smoke_desktop_exited_before_bundled_activation:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${desktop.stdout}\n${desktop.stderr}`,
+        `windows_provider_smoke_desktop_exited_before_bundled_activation:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${await readDesktopStartupLog(desktop)}\n${desktop.stdout}\n${desktop.stderr}`,
       );
     }
     try {
@@ -318,6 +318,15 @@ async function waitForBundledProviderActivation({
   }
   throw new Error(
     `windows_bundled_provider_activation_timeout:${lastFailure}\n${desktop.stdout}\n${desktop.stderr}`,
+  );
+}
+
+async function readDesktopStartupLog(desktop) {
+  const userDataArgument = desktop.child.spawnargs.find((argument) => argument.startsWith("--user-data-dir="));
+  if (!userDataArgument) return "desktop_startup_log_unavailable";
+  const userData = userDataArgument.slice("--user-data-dir=".length);
+  return await readFile(join(userData, "desktop-startup.log"), "utf8").catch((error) =>
+    error?.code === "ENOENT" ? "desktop_startup_log_missing" : `desktop_startup_log_read_failed:${error.message}`,
   );
 }
 
