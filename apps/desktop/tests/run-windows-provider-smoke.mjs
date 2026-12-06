@@ -291,7 +291,16 @@ async function waitForBundledProviderActivation({
         throw new Error("windows_bundled_provider_activation_json_invalid");
       }
       if (response.ok) {
-        return parseWindowsBundledProviderActivation(body, officialRuntime);
+        try {
+          return parseWindowsBundledProviderActivation(body, officialRuntime);
+        } catch (error) {
+          if (error instanceof Error && error.message === "windows_bundled_provider_activation_not_ready") {
+            lastFailure = `${response.status}:${error.message}:${bodyText}`;
+            await delay(100);
+            continue;
+          }
+          throw error;
+        }
       }
       lastFailure = `${response.status}:${body?.error ?? "unknown"}`;
       if (
