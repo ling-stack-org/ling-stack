@@ -2,7 +2,9 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { Buffer } from "node:buffer";
 import { win32 } from "node:path";
 
-export const WIN32_CUA_DRIVER_COMMAND_TIMEOUT_MS = 10_000;
+// Windows may scan a freshly extracted unsigned provider with PowerShell and
+// Authenticode before returning its identity evidence.
+export const WIN32_CUA_DRIVER_COMMAND_TIMEOUT_MS = 30_000;
 export const WIN32_CUA_DRIVER_STDOUT_MAX_BYTES = 256 * 1024;
 export const WIN32_CUA_DRIVER_STDERR_MAX_BYTES = 64 * 1024;
 /** Kernel-owned NT object-manager alias; no caller environment selects it. */

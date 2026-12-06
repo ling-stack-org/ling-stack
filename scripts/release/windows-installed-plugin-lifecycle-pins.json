@@ -1,0 +1,56 @@
+{
+  "official:office-documents": [
+    {
+      "tag": "v0.1.0",
+      "sourceSha": "44003d7280132bb11c82ae73d8d293fa2ef39593",
+      "sha256": {
+        "darwin-arm64": "9af71611ba7da7c51dc435899e9146fbd2b80e19c2d88c3e5ff63ef8b77ce3c1",
+        "win32-x64": "5d762ed083df56eb00db620785f43d3444b4876c98d66156fc0dbf3eede9c66d"
+      }
+    },
+    {
+      "tag": "v0.1.1",
+      "sourceSha": "158b8dbadacb09bd2cfe24d0d7007d36bd7882f4",
+      "sha256": {
+        "darwin-arm64": "f6723681c0a013e8ea5879413b4da197ae5d4e194bb5c6a28701ea8d4c98da25",
+        "win32-x64": "f94e754b6589be6f373d4951875f5a489913b6d29a07917ca075724577c4f011"
+      }
+    }
+  ],
+  "official:chrome-browser": [
+    {
+      "tag": "v0.1.1",
+      "sourceSha": "09b4e5525051da7a0a6833b85e3e7547436c478c",
+      "sha256": {
+        "darwin-arm64": "930b43f9a1d42a67df9b300ba9438ea106e868f1400253948fffc5cde51caea0",
+        "win32-x64": "84d88581a00ac917fcbe6c5c7ac96a9a2527d8429bb82624f6d229cf21f14330"
+      }
+    },
+    {
+      "tag": "v0.1.2",
+      "sourceSha": "7f33a7e5169c171a28970ce4e0b7bae7e3dcab51",
+      "sha256": {
+        "darwin-arm64": "b532c47f2c02fc84ca0b6840f2681a1a1108dd0c38f78c88f7020f39fed43a7b",
+        "win32-x64": "6a1cf99bb4f257c48f401032a192db1550370bec2329e4970ad28ab294f1827c"
+      }
+    }
+  ],
+  "official:cua-driver": [
+    {
+      "tag": "v0.2.2",
+      "sourceSha": "c3fcbcbe52e83f2c91548d5ec952c212c6de3dfa",
+      "sha256": {
+        "darwin-arm64": "698492ff816d4907ccbfa792dc86c527544397ba150cf8ea072edef4f46793ce",
+        "win32-x64": "11ba7b93c4f178e82256f8cd323447d036da39be2a0f82212b129b76892cb805"
+      }
+    },
+    {
+      "tag": "v0.2.3",
+      "sourceSha": "004638a31d0fcad32c6ebc9706ee180ef3392f74",
+      "sha256": {
+        "darwin-arm64": "55c23e80f28ea89b728c788b2a212bd0f1dd04bd1df2ee4c766a281078d55d6f",
+        "win32-x64": "ff588c2226736dab2822ea8204ba597c09b1f8a9073c97f67a82526c7a9695a0"
+      }
+    }
+  ]
+}

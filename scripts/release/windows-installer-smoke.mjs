@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:net";
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { runOwnedWindowsProcess } from "../../apps/desktop/scripts/cua-driver-package-atomic-publish.mjs";
 import { inventoryApplicationTree } from "./desktop-payload.mjs";
@@ -53,6 +54,7 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
   let installed = false;
   let installedStartup;
   let officialCua;
+  let pluginLifecycleStatus;
   try {
     const before = inspect();
     if (before.entries.length || before.installKeys.length || before.shortcuts.length) throw new Error("Refusing installer smoke over an existing Ling installation or shortcut");
@@ -94,6 +96,18 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
         powershell,
         evidencePath: officialCuaEvidencePath,
       });
+      const evidencePath = join(dirname(officialCuaEvidencePath), "windows-installed-plugin-lifecycle.json");
+      if (officialCua.status === "passed") {
+        pluginLifecycleStatus = await smokeInstalledPluginLifecycle(join(installPath, "Ling Stack.exe"), evidencePath);
+        if (pluginLifecycleStatus !== "passed") {
+          throw new Error("Windows installed plugin lifecycle acceptance failed");
+        }
+      } else {
+        pluginLifecycleStatus = "blocked";
+        await writeFile(evidencePath, JSON.stringify({
+          status: "blocked", reason: "unlocked_interactive_desktop_unavailable",
+        }, null, 2) + "\n", { flag: "wx" });
+      }
     }
     runUninstaller();
     installed = false;
@@ -102,7 +116,7 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
     await lstat(installPath).then(() => { throw new Error("Uninstaller left its application directory behind"); }, error => { if (error.code !== "ENOENT") throw error; });
     return { status: "passed", environment: "github-hosted-windows-x64", install: "passed", sameVersionUpgrade: "passed",
       installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run",
-      ...(officialCua ? { officialCuaStatus: officialCua.status } : {}) };
+      ...(officialCua ? { officialCuaStatus: officialCua.status, pluginLifecycleStatus } : {}) };
   } catch (error) {
     // Diagnose only this invocation's new directory and its installer process
     // tree. Preserve the original failure and the unchanged acceptance limits.
@@ -143,6 +157,24 @@ for ($i = 0; $i -lt 8; $i++) {
       const exists = await lstat(installPath).then(() => true, error => { if (error.code !== "ENOENT") throw error; return false; });
       if (!exists) await rm(temporary, { recursive: true });
     }
+  }
+}
+
+async function smokeInstalledPluginLifecycle(executable, evidencePath) {
+  const harness = fileURLToPath(new URL("./windows-installed-plugin-lifecycle.mjs", import.meta.url));
+  try {
+    await runOwnedWindowsProcess(process.execPath, [harness, executable, evidencePath], {
+      timeout: 1_080_000, encoding: "utf8", maxBuffer: 2 * 1024 * 1024,
+    });
+    const result = JSON.parse(await readFile(evidencePath, "utf8"));
+    if (result.status !== "passed") throw new Error("Installed plugin lifecycle did not produce passing evidence");
+    return "passed";
+  } catch (error) {
+    console.error("Windows installed plugin lifecycle failed: " + error.message);
+    await writeFile(evidencePath, JSON.stringify({
+      status: "failed", error: error.message, stdout: error.stdout, stderr: error.stderr,
+    }, null, 2) + "\n", { flag: "wx" }).catch(writeError => { if (writeError.code !== "EEXIST") throw writeError; });
+    return "failed";
   }
 }
 
