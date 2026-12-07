@@ -54,6 +54,7 @@ async function runWindowsProviderSmoke() {
   let targetA;
   let targetB;
   let desktop;
+  let smokeFailed = false;
   try {
     const packagedExecutable = process.env.LING_DESKTOP_SMOKE_EXECUTABLE?.trim();
     if (!packagedExecutable) {
@@ -197,21 +198,21 @@ async function runWindowsProviderSmoke() {
     process.stdout.write(
       `Desktop Windows packaged ${providerSource} provider lease/child/readiness and A-B capture lifecycle passed (${firstBundledActivation.toolCount}/${restartedBundledActivation.toolCount} tools)\n`,
     );
+  } catch (error) {
+    smokeFailed = true;
+    throw error;
   } finally {
-    if (desktop) {
-      await terminateObservedChild(desktop);
+    try {
+      if (desktop) await terminateObservedChild(desktop);
+      if (targetA) await terminateObservedChild(targetA, true);
+      if (targetB) await terminateObservedChild(targetB, true);
+      await Promise.all([targetAUserDataDirectory, targetBUserDataDirectory, desktopUserDataDirectory].map(directory =>
+        rm(directory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
+      ));
+    } catch (error) {
+      if (!smokeFailed) throw error;
+      console.error("Windows provider smoke cleanup failed:", error);
     }
-    if (targetA) {
-      await terminateObservedChild(targetA, true);
-    }
-    if (targetB) {
-      await terminateObservedChild(targetB, true);
-    }
-    await Promise.all([
-      rm(targetAUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
-      rm(targetBUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
-      rm(desktopUserDataDirectory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
-    ]);
   }
 }
 
