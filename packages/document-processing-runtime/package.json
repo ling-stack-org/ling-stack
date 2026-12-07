@@ -25,7 +25,7 @@
     "xlsx-populate": "1.21.0"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.11",
     "typescript": "7.0.2"
   }
 }
