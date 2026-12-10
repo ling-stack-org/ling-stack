@@ -1,0 +1,23 @@
+name: Windows catalog state check
+
+on:
+  push:
+    branches: [codex/windows-catalog-state-check]
+
+permissions:
+  contents: read
+
+jobs:
+  state:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.1
+      - name: Inspect the production protector on an isolated NTFS directory
+        shell: bash
+        run: node .github/windows-catalog-state-check.mjs
