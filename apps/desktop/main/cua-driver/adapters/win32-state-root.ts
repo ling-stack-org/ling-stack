@@ -174,13 +174,22 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
     }
     for (let index = 0; index < paths.length; index += 1) {
       const item = evidence.paths[index];
-      if (!samePath(item.path, paths[index])
-        || !samePath(item.fullName, paths[index])
-        || !item.directory
-        || item.reparsePoint) {
-        throw stateRootError("windows_state_path_reparse_forbidden", paths[index]);
+      const path = paths[index];
+      if (!samePath(item.path, path) || !item.directory || item.reparsePoint
+        || !await this.matchesDirectory(item.fullName, path)) {
+        throw new CuaDriverStateRootError("windows_state_path_reparse_forbidden", path, {
+          pathMatches: samePath(item.path, path), fullName: item.fullName,
+          directory: item.directory, reparsePoint: item.reparsePoint,
+        });
       }
     }
+  }
+
+  private async matchesDirectory(left: string, right: string): Promise<boolean> {
+    if (samePath(left, right)) return true;
+    // PowerShell may expand an 8.3 alias returned by the Windows temp directory.
+    const [leftReal, rightReal] = await Promise.all([this.fileSystem.realpath(left), this.fileSystem.realpath(right)]);
+    return samePath(leftReal, rightReal);
   }
 
   private async applyAndVerifyAcl(
@@ -204,7 +213,7 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
       throw new CuaDriverStateRootError("windows_state_root_acl_unavailable", stateRootPath, evidence.errorId);
     }
     if (evidence.verdict !== "observed"
-      || !samePath(evidence.stateRootPath ?? "", stateRootPath)
+      || !evidence.stateRootPath || !await this.matchesDirectory(evidence.stateRootPath, stateRootPath)
       || !hasText(evidence.currentUserSid)
       || evidence.ownerSid !== evidence.currentUserSid
       || evidence.protected !== true
