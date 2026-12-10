@@ -126,7 +126,7 @@ function windowsProviderSeal({ providerSha256, providerLockSha256, lock }) {
   };
 }
 
-function windowsProviderLock() {
+export function windowsProviderLock() {
   const digest = (character) => character.repeat(64);
   return {
     schemaVersion: 2,

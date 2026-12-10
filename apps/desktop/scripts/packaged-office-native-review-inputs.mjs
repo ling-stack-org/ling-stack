@@ -260,6 +260,7 @@ export const PACKAGED_OFFICE_NATIVE_PACKAGING_SOURCE_INPUTS = Object.freeze([
   "packages/daemon/src/features/plugins/bundled/cua-driver/README.md",
   "apps/desktop/scripts/build-restricted-command-helper.mjs",
   "apps/desktop/scripts/cua-driver-binary-identity.mjs",
+  "apps/desktop/shared/cua-driver-windows-pe.mjs",
   "apps/desktop/scripts/cua-driver-builder-environment.mjs",
   "apps/desktop/scripts/cua-driver-electron-builder.config.mjs",
   "apps/desktop/scripts/cua-driver-electron-package.mjs",

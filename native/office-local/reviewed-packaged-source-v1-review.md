@@ -42,6 +42,13 @@ The source record SHA-256 is
 Its packaging aggregate SHA-256 is
 `c4bbd69a381129c9b1078ba227ecb3d3a373c07ebfd1aff99576f7669e5dc347`.
 
+The Windows catalog PE reader is shared by Desktop runtime verification and
+provider build verification. Its import is part of the fixed packaging input
+list. The 271,214-byte record has SHA-256
+`3cba29a7683f8cd94f9c6751256c34bff803357da54c6864a081f007c1543838`.
+Its 2,099 packaging inputs have fixed-order aggregate SHA-256
+`fa2601ef4353d4865936196d051267f174c7d47a06ee6f5de5fe3db1f961b2cf`.
+
 ## Desktop v0.1.0 inputs
 
 On 2026-11-29, a scoped in-host packaging review covered the candidate source
