@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { createServer } from "node:net";
-import { lstat, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
-import { join, relative, resolve } from "node:path";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { runOwnedWindowsProcess } from "../../apps/desktop/scripts/cua-driver-package-atomic-publish.mjs";
 import { inventoryApplicationTree } from "./desktop-payload.mjs";
@@ -29,7 +30,7 @@ ConvertTo-Json -Compress -Depth 4 @{ entries = @($keys | ForEach-Object {
 `;
 
 /** Fresh hosted runner only; this does not establish end-user GUI acceptance. */
-export async function smokeWindowsInstaller({ installer, unpacked, candidate }) {
+export async function smokeWindowsInstaller({ installer, unpacked, candidate, officialCuaEvidencePath }) {
   if (process.platform !== "win32" || process.arch !== "x64" || process.env.GITHUB_ACTIONS !== "true"
     || process.env.RUNNER_ENVIRONMENT !== "github-hosted" || !process.env.RUNNER_TEMP) {
     throw new Error("Installer smoke requires a fresh GitHub-hosted Windows x64 runner");
@@ -52,6 +53,8 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
   const baseline = await inventoryApplicationTree(unpacked);
   let installed = false;
   let installedStartup;
+  let officialCua;
+  let pluginLifecycleStatus;
   try {
     const before = inspect();
     if (before.entries.length || before.installKeys.length || before.shortcuts.length) throw new Error("Refusing installer smoke over an existing Ling installation or shortcut");
@@ -85,13 +88,35 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
       }
       if (iteration === 0) installedStartup = await smokeInstalledDesktopStartup(join(installPath, "Ling Stack.exe"), temporary);
     }
+    if (officialCuaEvidencePath) {
+      const { smokeWindowsOfficialCua } = await import("./windows-official-cua-smoke.mjs");
+      officialCua = await smokeWindowsOfficialCua({
+        executable: join(installPath, "Ling Stack.exe"),
+        ...await prepareInstalledStartup(join(temporary, "official-cua")),
+        powershell,
+        evidencePath: officialCuaEvidencePath,
+      });
+      const evidencePath = join(dirname(officialCuaEvidencePath), "windows-installed-plugin-lifecycle.json");
+      if (officialCua.status !== "blocked" && officialCua.session) {
+        pluginLifecycleStatus = await smokeInstalledPluginLifecycle(join(installPath, "Ling Stack.exe"), evidencePath);
+      } else {
+        pluginLifecycleStatus = "blocked";
+        await writeFile(evidencePath, JSON.stringify({
+          status: "blocked", reason: "unlocked_interactive_desktop_unavailable",
+        }, null, 2) + "\n", { flag: "wx" });
+      }
+    }
     runUninstaller();
     installed = false;
     const after = inspect();
     if (after.entries.length || after.installKeys.length || after.shortcuts.length) throw new Error("Uninstaller left its application registration or shortcuts behind");
     await lstat(installPath).then(() => { throw new Error("Uninstaller left its application directory behind"); }, error => { if (error.code !== "ENOENT") throw error; });
+    if (officialCua?.status === "failed" || pluginLifecycleStatus === "failed") {
+      throw new Error(`Windows installation checks failed (Cua Driver capture: ${officialCua?.status}, plugin lifecycle: ${pluginLifecycleStatus})`);
+    }
     return { status: "passed", environment: "github-hosted-windows-x64", install: "passed", sameVersionUpgrade: "passed",
-      installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run" };
+      installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run",
+      ...(officialCua ? { officialCuaStatus: officialCua.status, pluginLifecycleStatus } : {}) };
   } catch (error) {
     // Diagnose only this invocation's new directory and its installer process
     // tree. Preserve the original failure and the unchanged acceptance limits.
@@ -135,20 +160,28 @@ for ($i = 0; $i -lt 8; $i++) {
   }
 }
 
+async function smokeInstalledPluginLifecycle(executable, evidencePath) {
+  const harness = fileURLToPath(new URL("./windows-installed-plugin-lifecycle.mjs", import.meta.url));
+  try {
+    await runOwnedWindowsProcess(process.execPath, [harness, executable, evidencePath], {
+      timeout: 1_080_000, encoding: "utf8", maxBuffer: 2 * 1024 * 1024,
+    });
+    const result = JSON.parse(await readFile(evidencePath, "utf8"));
+    if (result.status !== "passed") throw new Error("Installed plugin lifecycle did not produce passing evidence");
+    return "passed";
+  } catch (error) {
+    console.error("Windows installed plugin lifecycle failed: " + error.message);
+    await writeFile(evidencePath, JSON.stringify({
+      status: "failed", error: error.message, stdout: error.stdout, stderr: error.stderr,
+    }, null, 2) + "\n", { flag: "wx" }).catch(writeError => { if (writeError.code !== "EEXIST") throw writeError; });
+    return "failed";
+  }
+}
+
 /** Exercise the installed packaged shell with isolated state before uninstalling it. */
 async function smokeInstalledDesktopStartup(executable, temporary) {
-  const profile = join(temporary, "desktop-startup");
-  const userData = join(profile, "user-data");
-  const workspace = join(profile, "workspace");
+  const { userData, workspace, env } = await prepareInstalledStartup(join(temporary, "desktop-startup"));
   await mkdir(workspace, { recursive: true });
-  const port = await availableLoopbackPort();
-  const env = { ...process.env,
-    LING_STACK_HOME: join(profile, "ling-home"),
-    LING_STACK_DEFAULT_WORKSPACE_CWD: workspace,
-    LING_STACK_DAEMON_URL: `http://127.0.0.1:${port}`,
-  };
-  delete env.ELECTRON_RUN_AS_NODE;
-  delete env.NODE_OPTIONS;
   console.log("Windows installer smoke: starting the installed Desktop with an empty profile");
   const started = performance.now();
   let launchError;
@@ -182,6 +215,18 @@ async function smokeInstalledDesktopStartup(executable, temporary) {
   }
   return { status: "passed", durationMs: Math.round(performance.now() - started),
     resourcePreparationMs, desktopOwnedDaemon: true, normalExit: true };
+}
+
+async function prepareInstalledStartup(profile) {
+  const workspace = join(profile, "workspace");
+  const env = { ...process.env,
+    LING_STACK_HOME: join(profile, "ling-home"),
+    LING_STACK_DEFAULT_WORKSPACE_CWD: workspace,
+    LING_STACK_DAEMON_URL: `http://127.0.0.1:${await availableLoopbackPort()}`,
+  };
+  delete env.ELECTRON_RUN_AS_NODE;
+  delete env.NODE_OPTIONS;
+  return { userData: join(profile, "user-data"), workspace, env };
 }
 
 async function availableLoopbackPort() {

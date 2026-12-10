@@ -1,5 +1,6 @@
 import electronPath from "electron";
-import { mkdtemp, rm } from "node:fs/promises";
+import { extractFile } from "@electron/asar";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -12,6 +13,11 @@ import {
   parseWindowsProviderHealthReport,
 } from "./windows-provider-smoke-support.mjs";
 import { spawnOwnedWindowsProcess } from "../scripts/cua-driver-package-atomic-publish.mjs";
+import { cuaDriverArtifactLayoutFor } from "../shared/cua-driver-artifact-layout.mjs";
+import {
+  CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY,
+  validateCuaDriverPackageAuthority,
+} from "../shared/cua-driver-package-authority-contract.mjs";
 
 const TARGET_CLOSE_REQUEST_MARKER = "Ling Stack Desktop Windows provider current target close requested";
 const DESKTOP_REVISION_A_LIVE_MARKER = "Ling Stack Desktop Windows provider descriptor A live";
@@ -44,29 +50,28 @@ if (process.platform !== "win32") {
 async function runWindowsProviderSmoke() {
   const targetAUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-target-a-"));
   const targetBUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-target-b-"));
-  const desktopUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-desktop-"));
+  const desktopUserDataDirectory = await realpath(await mkdtemp(join(tmpdir(), "ling-windows-provider-desktop-")));
   let targetA;
   let targetB;
   let desktop;
+  let smokeFailed = false;
   try {
     const packagedExecutable = process.env.LING_DESKTOP_SMOKE_EXECUTABLE?.trim();
     if (!packagedExecutable) {
       throw new Error("windows_provider_smoke_packaged_desktop_required");
     }
-    const providerCommand = await resolveProviderCommand();
-    const expectedBundledProviderPath = join(
-      dirname(packagedExecutable),
-      "resources",
-      "providers",
-      "cua-driver",
-      "0.8.3-ling.1",
-      "win32-x64",
-      "payload",
-      "ling-cua-driver.exe",
+    const resourcesPath = join(dirname(packagedExecutable), "resources");
+    const officialRuntime = process.argv.includes("--official-cache")
+      ? await resolveOfficialCacheProvider(resourcesPath)
+      : undefined;
+    const providerCommand = officialRuntime?.executablePath ?? await resolveProviderCommand();
+    const expectedProviderPath = officialRuntime?.executablePath ?? join(
+      resourcesPath, "providers", "cua-driver", "0.8.3-ling.1",
+      cuaDriverArtifactLayoutFor("win32-x64").packagedExecutableRelativePath,
     );
     if (
       normalizeWindowsPath(providerCommand) !==
-      normalizeWindowsPath(expectedBundledProviderPath)
+      normalizeWindowsPath(expectedProviderPath)
     ) {
       throw new Error("windows_provider_smoke_expected_provider_not_packaged");
     }
@@ -74,62 +79,74 @@ async function runWindowsProviderSmoke() {
     process.stdout.write(`Windows provider health passed (${health.driverVersion})\n`);
 
     targetA = await startTarget("A", targetAUserDataDirectory);
+    const targetAPid = await waitForTargetPid(targetA, "A");
     targetB = await startTarget("B", targetBUserDataDirectory);
+    const targetBPid = await waitForTargetPid(targetB, "B");
     const [targetAIdentity, targetBIdentity] = await Promise.all([
-      waitForExactProviderTarget(providerCommand, targetA.providerTargetPid, 15_000),
-      waitForExactProviderTarget(providerCommand, targetB.providerTargetPid, 15_000),
+      waitForExactProviderTarget(providerCommand, targetAPid, 15_000),
+      waitForExactProviderTarget(providerCommand, targetBPid, 15_000),
     ]);
     assertIndependentProviderTargets(targetAIdentity, targetBIdentity);
     const daemonPort = await availablePort();
-    const workspaceCwd = dirname(dirname(desktopRoot));
+    const workspaceCwd = officialRuntime ? join(desktopUserDataDirectory, "workspace") : dirname(dirname(desktopRoot));
     const desktopEnvironment = { ...process.env };
     delete desktopEnvironment.LING_CUA_DRIVER_COMMAND;
     delete desktopEnvironment.LING_CUA_DRIVER_SMOKE_EXPECTED_COMMAND;
-    const startDesktop = async (descriptor, restartPhase = false) => observeChild(await spawnOwnedWindowsProcess(
-      packagedExecutable,
-      [
-        "--ling-desktop-smoke-headless",
-        "--ling-desktop-windows-provider-capture-smoke",
-        ...(restartPhase ? ["--ling-desktop-windows-provider-capture-restart-phase"] : [
-          "--ling-desktop-windows-provider-capture-restart-smoke",
-        ]),
-        `--user-data-dir=${desktopUserDataDirectory}`,
-      ],
-      {
-        cwd: desktopRoot,
-        env: {
-          ...desktopEnvironment,
-          LING_DESKTOP_WINDOWS_PROVIDER_DESCRIPTOR: JSON.stringify(descriptor),
-          LING_STACK_DAEMON_URL: `http://127.0.0.1:${daemonPort}`,
-          LING_STACK_DEFAULT_WORKSPACE_CWD: workspaceCwd,
+    const startDesktop = async (descriptor, restartPhase = false) => {
+      const phase = restartPhase ? "restart" : "initial";
+      const commandDirectory = join(desktopUserDataDirectory, "windows-provider-smoke", phase);
+      await mkdir(commandDirectory, { recursive: true });
+      const observed = observeChild(await spawnOwnedWindowsProcess(
+        packagedExecutable,
+        [
+          "--ling-desktop-smoke-headless",
+          "--ling-desktop-windows-provider-capture-smoke",
+          restartPhase ? "--ling-desktop-windows-provider-capture-restart-phase"
+            : "--ling-desktop-windows-provider-capture-restart-smoke",
+          `--user-data-dir=${desktopUserDataDirectory}`,
+        ],
+        {
+          cwd: desktopRoot,
+          env: {
+            ...desktopEnvironment,
+            LING_DESKTOP_WINDOWS_PROVIDER_DESCRIPTOR: JSON.stringify(descriptor),
+            LING_STACK_DAEMON_URL: `http://127.0.0.1:${daemonPort}`,
+            LING_STACK_DEFAULT_WORKSPACE_CWD: workspaceCwd,
+          },
+          standardUser: true,
+          stdio: ["ignore", "pipe", "pipe"],
         },
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    ));
+      ));
+      observed.commandDirectory = commandDirectory;
+      return observed;
+    };
     desktop = await startDesktop(targetAIdentity);
     const firstBundledActivation = await waitForBundledProviderActivation({
       daemonPort,
       workspaceCwd,
       desktop,
       timeoutMs: 45_000,
+      officialRuntime,
     });
+    await sendDesktopCommand(desktop, { type: "provider_activated" });
     const firstRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: firstBundledActivation,
-      proof: await waitForBundledRuntimeProof(desktop, 45_000),
+      proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
       target: targetAIdentity,
-      expectedExecutablePath: expectedBundledProviderPath,
+      expectedExecutablePath: expectedProviderPath,
+      officialRuntime,
     });
 
     await waitForMarker(desktop, DESKTOP_REVISION_A_LIVE_MARKER, 30_000);
-    sendDesktopCommand(desktop, {
+    await sendDesktopCommand(desktop, {
       type: "replace_descriptor",
       descriptor: targetBIdentity,
     });
     await waitForMarker(desktop, DESKTOP_REVISION_B_LIVE_MARKER, 30_000);
     await requestTargetClose(targetA, "A");
-    sendDesktopCommand(desktop, { type: "old_target_closed" });
+    await sendDesktopCommand(desktop, { type: "old_target_closed" });
     await waitForMarker(desktop, OLD_TARGET_ISOLATED_MARKER, 30_000);
-    sendDesktopCommand(desktop, { type: "restart_desktop" });
+    await sendDesktopCommand(desktop, { type: "restart_desktop" });
     await waitForMarker(desktop, RESTART_REQUESTED_MARKER, 30_000);
     const firstDesktop = desktop;
     const firstResult = await waitForExit(firstDesktop, positiveInteger(process.env.LING_DESKTOP_SMOKE_TIMEOUT_MS, 45_000));
@@ -144,12 +161,15 @@ async function runWindowsProviderSmoke() {
       workspaceCwd,
       desktop,
       timeoutMs: 45_000,
+      officialRuntime,
     });
+    await sendDesktopCommand(desktop, { type: "provider_activated" });
     const restartedRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: restartedBundledActivation,
-      proof: await waitForBundledRuntimeProof(desktop, 45_000),
+      proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
       target: targetBIdentity,
-      expectedExecutablePath: expectedBundledProviderPath,
+      expectedExecutablePath: expectedProviderPath,
+      officialRuntime,
     });
     if (
       restartedBundledActivation.desktopInstanceId ===
@@ -176,39 +196,56 @@ async function runWindowsProviderSmoke() {
     if (!output.includes(SUCCESS_MARKER)) {
       throw new Error(`desktop_success_marker_missing\n${output}`);
     }
+    if (officialRuntime) {
+      console.log(`LING_WINDOWS_OFFICIAL_CUA_PROOF=${JSON.stringify({
+        pluginVersion: officialRuntime.version,
+        firstRuntimeProof,
+        restartedRuntimeProof,
+      })}`);
+    }
+    const providerSource = officialRuntime ? "official-cache unsigned_dev" : "bundled";
     process.stdout.write(
-      `Desktop Windows packaged bundled provider lease/child/readiness and A-B capture lifecycle passed (${firstBundledActivation.toolCount}/${restartedBundledActivation.toolCount} tools)\n`,
+      `Desktop Windows packaged ${providerSource} provider lease/child/readiness and A-B capture lifecycle passed (${firstBundledActivation.toolCount}/${restartedBundledActivation.toolCount} tools)\n`,
     );
-  } finally {
+  } catch (error) {
+    smokeFailed = true;
     if (desktop) {
-      await terminateObservedChild(desktop);
+      const startup = await readDesktopStartupLog(desktop);
+      const providerDiagnostics = startup.split(/\r?\n/u)
+        .filter((line) => /"event":"(?:desktop_runtime\.cua_driver_|app\.(?:startup|shutdown)_failed|computer_use\.)/u.test(line))
+        .slice(-45);
+      if (providerDiagnostics.length > 0) console.error(providerDiagnostics.join("\n"));
+      if (desktop.stdout) console.error(desktop.stdout.slice(-8_000));
+      if (desktop.stderr) console.error(desktop.stderr.slice(-8_000));
     }
-    if (targetA) {
-      await terminateObservedChild(targetA, true);
+    throw error;
+  } finally {
+    try {
+      if (desktop) await terminateObservedChild(desktop);
+      if (targetA) await terminateObservedChild(targetA, true);
+      if (targetB) await terminateObservedChild(targetB, true);
+      await Promise.all([targetAUserDataDirectory, targetBUserDataDirectory, desktopUserDataDirectory].map(directory =>
+        rm(directory, { recursive: true, force: true, maxRetries: 8, retryDelay: 500 }),
+      ));
+    } catch (error) {
+      if (!smokeFailed) throw error;
+      console.error("Windows provider smoke cleanup failed:", error);
     }
-    if (targetB) {
-      await terminateObservedChild(targetB, true);
-    }
-    await Promise.all([
-      rm(targetAUserDataDirectory, { recursive: true, force: true }),
-      rm(targetBUserDataDirectory, { recursive: true, force: true }),
-      rm(desktopUserDataDirectory, { recursive: true, force: true }),
-    ]);
   }
 }
 
-async function waitForBundledRuntimeProof(desktop, timeoutMs) {
+async function waitForBundledRuntimeProof(desktop, timeoutMs, officialRuntime) {
   const deadline = Date.now() + timeoutMs;
   let lastFailure = "runtime_proof_not_emitted";
   while (Date.now() < deadline) {
     if (desktop.result) {
       throw new Error(
-        `windows_provider_smoke_desktop_exited_before_runtime_proof:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${desktop.stdout}\n${desktop.stderr}`,
+        `windows_provider_smoke_desktop_exited_before_runtime_proof:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${await readDesktopStartupLog(desktop)}\n${desktop.stdout}\n${desktop.stderr}`,
       );
     }
     if (desktop.stdout.includes(BUNDLED_RUNTIME_READY_MARKER)) {
       try {
-        return parseWindowsBundledProviderRuntimeProof(desktop.stdout);
+        return parseWindowsBundledProviderRuntimeProof(desktop.stdout, officialRuntime);
       } catch (error) {
         lastFailure = error instanceof Error ? error.message : String(error);
       }
@@ -244,6 +281,7 @@ async function waitForBundledProviderActivation({
   workspaceCwd,
   desktop,
   timeoutMs,
+  officialRuntime,
 }) {
   const url = new URL(
     `/plugins/${encodeURIComponent("official:cua-driver")}/enable`,
@@ -255,7 +293,7 @@ async function waitForBundledProviderActivation({
   while (Date.now() < deadline) {
     if (desktop.result) {
       throw new Error(
-        `windows_provider_smoke_desktop_exited_before_bundled_activation:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${desktop.stdout}\n${desktop.stderr}`,
+        `windows_provider_smoke_desktop_exited_before_bundled_activation:${desktop.result.exitCode ?? desktop.result.signal ?? "unknown"}\n${await readDesktopStartupLog(desktop)}\n${desktop.stdout}\n${desktop.stderr}`,
       );
     }
     try {
@@ -272,7 +310,16 @@ async function waitForBundledProviderActivation({
         throw new Error("windows_bundled_provider_activation_json_invalid");
       }
       if (response.ok) {
-        return parseWindowsBundledProviderActivation(body);
+        try {
+          return parseWindowsBundledProviderActivation(body, officialRuntime);
+        } catch (error) {
+          if (error instanceof Error && error.message === "windows_bundled_provider_activation_not_ready") {
+            lastFailure = `${response.status}:${error.message}:${bodyText}`;
+            await delay(100);
+            continue;
+          }
+          throw error;
+        }
       }
       lastFailure = `${response.status}:${body?.error ?? "unknown"}`;
       if (
@@ -302,6 +349,15 @@ async function waitForBundledProviderActivation({
   );
 }
 
+async function readDesktopStartupLog(desktop) {
+  const userDataArgument = desktop.child.spawnargs.find((argument) => argument.startsWith("--user-data-dir="));
+  if (!userDataArgument) return "desktop_startup_log_unavailable";
+  const userData = userDataArgument.slice("--user-data-dir=".length);
+  return await readFile(join(userData, "desktop-startup.log"), "utf8").catch((error) =>
+    error?.code === "ENOENT" ? "desktop_startup_log_missing" : `desktop_startup_log_read_failed:${error.message}`,
+  );
+}
+
 async function readProviderHealth(command) {
   const result = await runFiniteProcess(command, ["call", "health_report"], 10_000);
   if (result.exitCode !== 0) {
@@ -311,15 +367,21 @@ async function readProviderHealth(command) {
 }
 
 async function startTarget(label, userDataDirectory) {
-  const target = observeChild(await spawnOwnedWindowsProcess(electronPath, [
+  const observed = observeChild(await spawnOwnedWindowsProcess(electronPath, [
     join(desktopRoot, "tests", "windows-provider-target"),
     `--user-data-dir=${userDataDirectory}`,
     `--ling-windows-provider-target-label=${label}`,
   ], {
     cwd: desktopRoot,
     env: process.env,
-    stdio: ["pipe", "pipe", "pipe"],
+    standardUser: true,
+    stdio: ["ignore", "pipe", "pipe"],
   }));
+  observed.closeRequestPath = join(userDataDirectory, "windows-provider-smoke-close");
+  return observed;
+}
+
+async function waitForTargetPid(target, label) {
   if (!target.child.pid) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_pid_missing`);
   }
@@ -329,8 +391,7 @@ async function startTarget(label, userDataDirectory) {
   if (!Number.isSafeInteger(providerTargetPid) || providerTargetPid <= 0) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_pid_marker_missing`);
   }
-  target.providerTargetPid = providerTargetPid;
-  return target;
+  return providerTargetPid;
 }
 
 function assertIndependentProviderTargets(targetA, targetB) {
@@ -355,6 +416,38 @@ async function resolveProviderCommand() {
     throw new Error("windows_provider_smoke_cua_driver_not_found");
   }
   return resolution.command;
+}
+
+async function resolveOfficialCacheProvider(resourcesPath) {
+  if (!process.env.LING_STACK_HOME?.trim()) {
+    throw new Error("windows_provider_smoke_official_cache_requires_isolated_ling_home");
+  }
+  const metadata = JSON.parse(extractFile(join(resourcesPath, "app.asar"), "package.json").toString("utf8"));
+  const authority = validateCuaDriverPackageAuthority(metadata[CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]);
+  if (!authority.providerExpected || authority.providerSource !== "official-cache"
+    || authority.platform !== "win32" || authority.signingTier !== "unsigned_dev"
+    || typeof metadata.version !== "string") {
+    throw new Error("windows_provider_smoke_expected_official_unsigned_package");
+  }
+  const { readVerifiedOfficialPluginRuntime } = await import("@ling-stack/core/official-plugin-runtime");
+  const layout = cuaDriverArtifactLayoutFor("win32-x64");
+  const providerRoot = `runtime/providers/cua-driver/${authority.distributionRevision}`;
+  const executable = `${providerRoot}/${layout.packagedExecutableRelativePath}`;
+  const runtime = await readVerifiedOfficialPluginRuntime({
+    pluginId: "official:cua-driver",
+    lingVersion: metadata.version,
+    platform: "win32",
+    arch: "x64",
+    executable,
+  });
+  if (!runtime) throw new Error("windows_provider_smoke_verified_official_cache_missing");
+  return {
+    executablePath: runtime.executablePath,
+    executableSha256: runtime.runtimeChecksums[executable],
+    lockDigest: runtime.runtimeChecksums[`${providerRoot}/provider-lock.json`],
+    sealDigest: runtime.runtimeChecksums[`${providerRoot}/${layout.providerSealRelativePath}`],
+    version: runtime.version,
+  };
 }
 
 async function waitForExactProviderTarget(command, targetPid, timeoutMs) {
@@ -386,8 +479,7 @@ async function requestTargetClose(target, label) {
   if (target.child.exitCode !== null || target.child.signalCode !== null) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_closed_early`);
   }
-  target.child.stdin.write("close\n");
-  target.child.stdin.end();
+  await writeFile(target.closeRequestPath, "", { flag: "wx" });
   await waitForMarker(
     target,
     `Ling Windows provider smoke target ${label} close accepted`,
@@ -402,11 +494,11 @@ async function requestTargetClose(target, label) {
   }
 }
 
-function sendDesktopCommand(desktop, command) {
-  if (!desktop.child.stdin?.writable) {
-    throw new Error("windows_provider_smoke_desktop_stdin_unavailable");
-  }
-  desktop.child.stdin.write(`${JSON.stringify(command)}\n`);
+async function sendDesktopCommand(desktop, command) {
+  const path = join(desktop.commandDirectory, `${command.type}.json`);
+  const pending = `${path}.tmp`;
+  await writeFile(pending, `${JSON.stringify(command)}\n`, { flag: "wx" });
+  await rename(pending, path);
 }
 
 function observeChild(child) {
@@ -461,10 +553,9 @@ async function terminateObservedChild(observed, requestGracefulClose = false) {
   if (observed.result) {
     return;
   }
-  if (requestGracefulClose && observed.child.stdin.writable) {
-    observed.child.stdin.write("close\n");
-    observed.child.stdin.end();
+  if (requestGracefulClose && observed.closeRequestPath) {
     try {
+      await writeFile(observed.closeRequestPath, "", { flag: "a" });
       await waitForExit(observed, 1_000);
       return;
     } catch {
@@ -494,6 +585,7 @@ async function runFiniteProcess(executable, args, timeoutMs) {
       ...process.env,
       CUA_DRIVER_RS_TELEMETRY_ENABLED: "false",
     },
+    standardUser: true,
     stdio: ["ignore", "pipe", "pipe"],
   }));
   try {

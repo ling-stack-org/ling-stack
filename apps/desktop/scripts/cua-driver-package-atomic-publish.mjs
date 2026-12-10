@@ -565,7 +565,7 @@ export async function spawnOwnedWindowsProcess(command, args, options = {}) {
       "owned process options must be an object",
     );
   }
-  const allowedOptions = new Set(["cwd", "env", "signal", "stdio", "windowsHide"]);
+  const allowedOptions = new Set(["cwd", "env", "signal", "standardUser", "stdio", "windowsHide"]);
   const unexpected = Object.keys(options).find((key) => !allowedOptions.has(key));
   if (unexpected !== undefined) {
     throw new CuaDriverAtomicPublishError(
@@ -573,12 +573,19 @@ export async function spawnOwnedWindowsProcess(command, args, options = {}) {
       `unsupported owned process option: ${unexpected}`,
     );
   }
+  const { standardUser = false, ...spawnOptions } = options;
+  if (typeof standardUser !== "boolean") {
+    throw new CuaDriverAtomicPublishError(
+      "staging_owned_process_options_invalid",
+      "standardUser must be a boolean",
+    );
+  }
   const nativePublisher = await getNativePublisher();
   await assertNativePublisherIdentity(nativePublisher);
   return spawn(
     nativePublisher.path,
-    ["run-owned", command, ...args],
-    { ...options, windowsHide: true },
+    [standardUser ? "run-owned-standard-user" : "run-owned", command, ...args],
+    { ...spawnOptions, windowsHide: true },
   );
 }
 

@@ -38,7 +38,7 @@ export interface CuaDriverPlatformIdentityVerificationInput {
 }
 
 export interface CuaDriverPlatformIdentityVerifier {
-  verify(input: CuaDriverPlatformIdentityVerificationInput): Promise<void>;
+  verify(input: CuaDriverPlatformIdentityVerificationInput, catalogWindowsExecutable?: Buffer): Promise<void>;
 }
 
 export type CuaDriverPlatformIdentityFailureKind = "invalid" | "unavailable";
@@ -46,8 +46,8 @@ export type CuaDriverPlatformIdentityFailureKind = "invalid" | "unavailable";
 export class CuaDriverPlatformIdentityVerificationError extends Error {
   readonly code = "cua_driver_platform_identity_verification_failed" as const;
 
-  constructor(readonly failureKind: CuaDriverPlatformIdentityFailureKind) {
-    super(`platform_identity_${failureKind}`);
+  constructor(readonly failureKind: CuaDriverPlatformIdentityFailureKind, cause?: unknown) {
+    super(`platform_identity_${failureKind}`, cause === undefined ? undefined : { cause });
     this.name = "CuaDriverPlatformIdentityVerificationError";
   }
 }
@@ -222,7 +222,8 @@ export async function verifyCuaDriverProviderArtifacts(
     ...(catalogDigest ? { catalogDigest } : {}),
   };
   if (input.platformIdentityVerifier) {
-    await input.platformIdentityVerifier.verify(identityInput);
+    const catalogWindowsExecutable = input.catalogSourceBuild && input.platform === "win32" ? executableBytes : undefined;
+    await input.platformIdentityVerifier.verify(identityInput, catalogWindowsExecutable);
   } else if (input.requirePlatformIdentityVerification) {
     throw new CuaDriverProviderSealError("platform_identity_verifier_required", input.paths.executablePath);
   }

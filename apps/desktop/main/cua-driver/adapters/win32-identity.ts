@@ -5,6 +5,8 @@ import type {
   WindowsSigningTier,
 } from "@ling-stack/contracts";
 import { cuaDriverArtifactLayoutFor } from "../../../shared/cua-driver-artifact-layout.mjs";
+import { inspectWindowsPe } from "../../../shared/cua-driver-windows-pe.mjs";
+import { sha256Bytes } from "../artifact-lock.js";
 import {
   CuaDriverPlatformIdentityVerificationError,
   type CuaDriverPlatformIdentityVerificationInput,
@@ -113,19 +115,12 @@ export class Win32CuaDriverIdentityVerifier implements CuaDriverPlatformIdentity
     ));
   }
 
-  async verify(input: CuaDriverPlatformIdentityVerificationInput): Promise<void> {
+  async verify(input: CuaDriverPlatformIdentityVerificationInput, catalogWindowsExecutable?: Buffer): Promise<void> {
     const seal = windowsSeal(input);
     if (!matchesPolicyTuple(seal.signingTier, seal.distributionChannel, this.policy)) {
       throw invalidIdentity();
     }
     assertSealSignerPolicy(seal, this.policy);
-
-    let executables: ReturnType<typeof resolveWin32SystemExecutables>;
-    try {
-      executables = resolveWin32SystemExecutables(this.options.systemRoot);
-    } catch {
-      throw unavailableIdentity();
-    }
 
     const requiresCatalog = seal.signingTier !== "unsigned_dev";
     if (requiresCatalog && (!input.paths.catalogPath || !input.catalogDigest)) {
@@ -133,6 +128,32 @@ export class Win32CuaDriverIdentityVerifier implements CuaDriverPlatformIdentity
     }
     if (!requiresCatalog && input.catalogDigest !== undefined) {
       throw invalidIdentity();
+    }
+
+    if (catalogWindowsExecutable) {
+      // The official cache supplies the exact bytes authenticated by its Ed25519 inventory.
+      // Verify the unsigned PE and its execution manifest directly.
+      if (requiresCatalog || sha256Bytes(catalogWindowsExecutable) !== input.executableDigest) {
+        throw invalidIdentity();
+      }
+      let identity;
+      try {
+        identity = inspectWindowsPe(catalogWindowsExecutable);
+      } catch (cause) {
+        throw new CuaDriverPlatformIdentityVerificationError("invalid", cause);
+      }
+      if (identity.embeddedCertificateTablePresent || identity.manifest.uiAccess
+        || identity.manifest.sha256 !== seal.main.peManifestCanonicalSha256) {
+        throw invalidIdentity();
+      }
+      return;
+    }
+
+    let executables: ReturnType<typeof resolveWin32SystemExecutables>;
+    try {
+      executables = resolveWin32SystemExecutables(this.options.systemRoot);
+    } catch {
+      throw unavailableIdentity();
     }
 
     let result: unknown;

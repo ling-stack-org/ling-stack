@@ -5,9 +5,9 @@ the entry point for an official tag is [Desktop release candidate](../../.github
 The tag entry point takes one complete source SHA and builds on native macOS arm64 and Windows
 x64 runners. By default it produces **Actions artifacts** only. A manual `create_draft=true`
 selection or a new `v<major>.<minor>.<patch>` tag creates one **Draft release** after both
-platforms succeed; it does not force the prerelease flag. macOS uses ad-hoc signing without
-Developer ID or notarization, and Windows has no Authenticode publisher signature. Neither
-development package requires purchasing a code-signing certificate.
+platforms succeed. The on-demand package is the default for workflow dispatch and release
+tags. The open-source macOS build uses ad-hoc signing, and the Windows build uses the unsigned
+development profile.
 
 ## First-time setup
 
@@ -53,11 +53,12 @@ pointed to by every published tag.
    | `operation` | Run `inspect` first; after blockers are resolved, run `build` |
    | `source_sha` | Full source SHA already merged into `main` |
    | `release_tag` | `v<version>` matching the product version |
-   | `plugin_mode` | `bundled` for the compatibility package; `on-demand` for a thin-package acceptance candidate |
-   | `catalog_managed_cua` | Enable for testing the signed Cua Driver provider from the official catalog |
+   | `plugin_mode` | `on-demand` by default. Select `bundled` for a compatibility comparison |
+   | `catalog_managed_cua` | Enabled by default with `on-demand` to load the verified official Cua Driver |
+   | `windows_catalog_smoke` | Enabled by default with `on-demand` to check the installed plugin lifecycle and Cua Driver capture |
    | `create_draft` | `false` to retain candidate artifacts only; `true` to create a Draft after both platforms succeed |
 
-   For thin-package acceptance, use `on-demand` with `create_draft=false`, then build a
+   For package size comparisons, use `on-demand` with `create_draft=false`, then build a
    compatibility package from the same source SHA and record the comparison data in
    [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md#thin-package-comparison-and-switching).
    `on-demand` skips the Excel helper, Chrome Native Host, and extension ZIP builds, so the
@@ -65,14 +66,17 @@ pointed to by every published tag.
    manifest collects the native sources and licenses actually bundled for the selected mode,
    and archive verification checks that mode.
 
-   For open-source Cua Driver acceptance, run with `catalog_managed_cua=true`,
-   `plugin_mode=on-demand`, and `create_draft=false`. The installer embeds
+   The on-demand installer embeds
    the provider trust policy and reports `cuaDriverProviderSource: official-cache`
    and `cuaDriverProviderSigningTier: unsigned_dev`.
    Install the provider from the Ling Ed25519 catalog, restart Desktop and verify
    the provider operation. The macOS provider uses ad-hoc signing and the Windows
    provider has no Authenticode signature. No platform certificate variables are
    required for this candidate.
+   A Windows on-demand Draft requires passing installed plugin lifecycle and Cua Driver
+   capture evidence from the native runner.
+   The lifecycle check uses the current and rollback catalog versions recorded in
+   [the reviewed plugin pins](../../scripts/release/windows-installed-plugin-lifecycle-pins.json).
 
 4. Download and inspect the generated installer, per-platform verification JSON, distribution
    archive, and `checksums.txt`. Mac produces an arm64 DMG/ZIP; Windows produces an x64 Setup
@@ -91,19 +95,17 @@ pointed to by every published tag.
    load, and normal exit, and save `macos-installed-startup.json` in the evidence artifact.
    Skill-pack installation, browser downloads, and page interaction are separate connected-runtime
    acceptance steps.
-6. The maintainer reviews the Draft and evidence, completes the applicable signing and release
-   gates, and decides whether to publish manually. The workflow does not cancel a Draft,
-   complete signing or acceptance, publish a Release, rewrite a tag, or overwrite existing
-   assets. Only a qualifying Release published in `ling-stack-org/ling-stack` with
-   `draft=false` and `prerelease=false` can be returned by GitHub's
-   `/repos/ling-stack-org/ling-stack/releases/latest`; Drafts and prereleases do not appear
-   there. An unsigned development candidate or Draft from this workflow is not proof of release eligibility.
+6. The maintainer reviews the Draft and native acceptance evidence and decides whether to
+   publish manually. Open-source prereleases use the ad-hoc macOS and unsigned Windows
+   packages. Record their platform signature status in English release notes. Preserve the
+   published tags and assets. GitHub's `/repos/ling-stack-org/ling-stack/releases/latest`
+   endpoint selects qualifying releases published with `draft=false` and `prerelease=false`.
 
 ## Development prereleases
 
 When the maintainer authorizes a public trial, choose a new SemVer prerelease such as
 `v0.6.2-alpha.1` and build it from a reviewed `main` commit. Run Desktop candidate with
-`plugin_mode=on-demand` and `create_draft=false` for the thin package. Download the two
+`create_draft=false` for the default on-demand package. Download the two
 candidate artifacts from the same run, then use `scripts/release/desktop-release.mjs assemble`
 to verify and assemble the assets. After checking the archive, install/startup evidence,
 distribution materials, and checksums, publish both platform packages in the same GitHub
@@ -117,7 +119,6 @@ gh workflow run desktop-prerelease.yml --repo ling-stack-org/ling-stack --ref ma
   -f operation=build \
   -f source_sha=REPLACE_WITH_REVIEWED_FULL_COMMIT_SHA \
   -f release_tag=REPLACE_WITH_APPROVED_RELEASE_TAG \
-  -f plugin_mode=on-demand \
   -F create_draft=false
 ```
 

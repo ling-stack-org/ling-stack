@@ -327,6 +327,12 @@ test("Win32 state root applies and verifies current-user-only ACL with pre/post 
   }
 });
 
+test("Win32 state root accepts the reported long path for the same directory", async () => {
+  const fixture = stateRootFixture({ reportLongPath: true });
+  await createWin32CuaDriverStateRootProtector(fixture.options).protect(fixture.input);
+  assert.equal(fixture.reparseCallCount(), 2);
+});
+
 test("Win32 state root rejects symlinks, canonical escapes and reparse points", async (t) => {
   await t.test("symlink", async () => {
     const fixture = stateRootFixture({ symbolicPath: stateRootPaths().root });
@@ -812,8 +818,10 @@ function stateRootFixture({
   reparseOnCall,
   mutateAcl,
   runnerThrows = false,
+  reportLongPath = false,
 } = {}) {
   const { userData, root } = stateRootPaths();
+  const longPath = `${root}-expanded`;
   const invocations = [];
   let reparseCalls = 0;
   const fileSystem = {
@@ -824,6 +832,7 @@ function stateRootFixture({
       };
     },
     async realpath(path) {
+      if (reportLongPath && path === longPath) return root;
       return path === canonicalEscapePath ? "/tmp/outside-canonical-root" : path;
     },
   };
@@ -844,7 +853,7 @@ function stateRootFixture({
           verdict: "observed",
           paths: paths.map((path, index) => ({
             path,
-            fullName: path,
+            fullName: reportLongPath && path === root ? longPath : path,
             directory: true,
             reparsePoint: reparseCalls === reparseOnCall && index === paths.length - 1,
           })),
@@ -855,7 +864,7 @@ function stateRootFixture({
       const acl = {
         schemaVersion: 1,
         verdict: "observed",
-        stateRootPath: root,
+        stateRootPath: reportLongPath ? longPath : root,
         currentUserSid: sid,
         ownerSid: sid,
         protected: true,
@@ -871,7 +880,7 @@ function stateRootFixture({
     input: { userDataPath: userData, stateRootPath: root, createdPaths: [] },
     options: {
       systemRoot: "C:\\Windows",
-      baseEnvironment: { SystemRoot: "C:\\Windows", PATH: "C:\\untrusted" },
+      baseEnvironment: { SystemRoot: "C:\\untrusted", WINDIR: "C:\\untrusted", PATH: "C:\\untrusted" },
       fileSystem,
       commandRunner,
     },

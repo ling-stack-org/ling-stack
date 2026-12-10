@@ -4,11 +4,17 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import test from "node:test";
+import { inspectWindowsPe } from "../shared/cua-driver-windows-pe.mjs";
 import { DarwinCuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapters/darwin-identity.js";
+import { createWin32CuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapters/win32-identity.js";
 import { readCuaDriverProviderLock } from "../dist/main/cua-driver/artifact-lock.js";
 import { resolveDesktopCuaDriverPackagedStartupAuthority } from "../dist/main/cua-driver/packaged-startup.js";
+import { createPackagedCuaDriverDesktopPlatformOwner } from "../dist/main/cua-driver/platform-owner-composition.js";
 import { verifyCuaDriverProviderArtifacts } from "../dist/main/cua-driver/provider-seal.js";
 import { resolveCuaDriverResourcePaths } from "../dist/main/cua-driver/resource-path.js";
+import { createCuaDriverStateRoot, reverifyCuaDriverStateRoot } from "../dist/main/cua-driver/state-root.js";
+import { makeWindowsPe } from "./fixtures/cua-driver-windows-pe.ts";
+import { windowsProviderLock } from "./windows-installed-provider-fixture.mjs";
 
 const input = {
   packaged: true,
@@ -141,7 +147,107 @@ test("catalog source providers require both the verified runtime inventory and t
   }), /catalog_runtime_checksum_mismatch/u);
 });
 
-function sha256(value: string): string {
+test("Windows verifies the unsigned official cache PE without consulting publisher trust", async (t) => {
+  const executable = makeWindowsPe();
+  const manifestSha256 = inspectWindowsPe(executable).manifest.sha256;
+  const uiAccess = makeWindowsPe({ uiAccess: true });
+  let shellCalls = 0;
+  const platformIdentityVerifier = createWin32CuaDriverIdentityVerifier({
+    policy: { signingTier: "unsigned_dev", distributionChannel: "development" },
+    systemRoot: "C:\\Windows",
+    commandRunner: { async run() { shellCalls++; throw new Error("PowerShell unavailable"); } },
+  });
+  for (const [title, bytes, expectedManifest, accepted] of [
+    ["standard x64", executable, manifestSha256, true],
+    ["wrong architecture", makeWindowsPe({ machine: 0x014c }), manifestSha256, false],
+    ["embedded certificate", makeWindowsPe({ signed: true }), manifestSha256, false],
+    ["UIAccess", uiAccess, inspectWindowsPe(uiAccess).manifest.sha256, false],
+    ["manifest digest mismatch", executable, "a".repeat(64), false],
+  ] as const) {
+    await t.test(title, async (t) => {
+      const root = await mkdtemp(join(tmpdir(), "ling-cua-windows-cache-test-"));
+      t.after(() => rm(root, { force: true, recursive: true }));
+      const platform = "win32", architecture = "x86_64";
+      const paths = resolveCuaDriverResourcePaths({ resourcesPath: root, platform, architecture });
+      const lockDocument = windowsProviderLock();
+      const license = "fixture license";
+      lockDocument.upstream.licenseSha256 = sha256(license);
+      const platformLock = lockDocument.platforms.win32X64;
+      platformLock.sourceBuild.binariesSha256BeforeSigning.main = sha256(bytes);
+      platformLock.binary.mainManifestCanonicalSha256 = expectedManifest;
+      const lockBytes = JSON.stringify(lockDocument);
+      const seal = {
+        schemaVersion: 2, componentId: "cua-driver-win32-x64", platform,
+        signingTier: "unsigned_dev", distributionChannel: "development", productionEligible: false,
+        lockSha256: sha256(lockBytes), providerVersion: "0.8.3", distributionRevision: "ling.1",
+        integrityCatalogRelativePath: null, limitations: platformLock.runtime.limitations,
+        main: {
+          relativePath: platformLock.binary.mainRelativePath, architecture,
+          sha256: sha256(bytes), peManifestCanonicalSha256: expectedManifest, authenticodeStatus: "NotSigned",
+        },
+        serverInitializeProtocolVersion: "2025-06-18", healthSchemaVersion: "1", stateSchemaVersion: 1,
+        toolsListCanonicalSha256: platformLock.compatibility.toolsListSha256,
+      };
+      const files = new Map<string, string | Buffer>([
+        [paths.lockPath, lockBytes], [paths.licensePath, license], [paths.noticesPath, "notices"],
+        [paths.executablePath, bytes], [paths.sealPath, JSON.stringify(seal)],
+      ]);
+      await mkdir(dirname(paths.executablePath), { recursive: true });
+      for (const [path, contents] of files) await writeFile(path, contents);
+      const lock = await readCuaDriverProviderLock(paths.lockPath, { platform, architecture });
+      const runtimeChecksums = Object.fromEntries([...files].map(([path, contents]) => [
+        `runtime/${relative(root, path).split(sep).join("/")}`, sha256(contents),
+      ]));
+      const input = { platform, architecture, paths, lock, runtimeChecksums, platformIdentityVerifier, catalogSourceBuild: true } as const;
+      if (!accepted) {
+        await assert.rejects(verifyCuaDriverProviderArtifacts(input), /platform_identity_invalid/u);
+        return;
+      }
+      const verified = await verifyCuaDriverProviderArtifacts(input);
+      assert.equal(verified.signingTier, "unsigned_dev");
+      assert.equal(verified.executableDigest, sha256(bytes));
+      await assert.rejects(verifyCuaDriverProviderArtifacts({
+        ...input, runtimeChecksums: undefined,
+      }), /catalog_source_build_authority_missing/u);
+      await writeFile(paths.executablePath, makeWindowsPe({ signed: true }));
+      await assert.rejects(verifyCuaDriverProviderArtifacts(input), /catalog_runtime_checksum_mismatch/u);
+    });
+  }
+  assert.equal(shellCalls, 0);
+});
+
+test("the packaged Windows catalog owner protects state and acquires the native executable lease", {
+  skip: process.platform !== "win32",
+  timeout: 120_000,
+}, async (t) => {
+  const userDataPath = await mkdtemp(join(tmpdir(), "ling-cua-catalog-state-"));
+  t.after(() => rm(userDataPath, { force: true, recursive: true, maxRetries: 5 }));
+  const owner = await createPackagedCuaDriverDesktopPlatformOwner({
+    platform: "win32",
+    policy: {
+      schemaVersion: 1, componentId: "cua-driver", platform: "win32", distributionRevision: "0.8.3-ling.1",
+      signingPolicy: { signingTier: "unsigned_dev", distributionChannel: "development" },
+    },
+    win32PowerMonitor: { on() {}, off() {} },
+  });
+  const state = await createCuaDriverStateRoot({
+    platform: "win32", userDataPath, platformProtector: owner.binding.stateRootProtector,
+  });
+  assert.equal(state.rootPath, state.environment.CUA_DRIVER_STATE_HOME);
+  await reverifyCuaDriverStateRoot({
+    stateRoot: state, platform: "win32", platformProtector: owner.binding.stateRootProtector,
+  });
+  const executablePath = join(userDataPath, "ling-cua-driver.exe");
+  const bytes = "Windows executable lease fixture";
+  await writeFile(executablePath, bytes);
+  assert.ok(owner.binding.processLifecycle.prepareSpawn);
+  const lease = await owner.binding.processLifecycle.prepareSpawn({
+    executablePath, executableDigest: sha256(bytes), signal: t.signal,
+  });
+  await lease.release();
+});
+
+function sha256(value: string | Buffer): string {
   return createHash("sha256").update(value).digest("hex");
 }
 

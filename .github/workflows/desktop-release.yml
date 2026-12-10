@@ -20,5 +20,6 @@ jobs:
       operation: build
       source_sha: ${{ github.sha }}
       release_tag: ${{ github.ref_name }}
+      plugin_mode: on-demand
       create_draft: true
     secrets: inherit

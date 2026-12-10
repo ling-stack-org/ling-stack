@@ -22,8 +22,8 @@ import { installBrowserHost } from "@ling-stack/browser-host";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { dirname, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
@@ -145,10 +145,6 @@ const windowsProviderCaptureSmokeMode = process.argv.includes("--ling-desktop-wi
   windowsProviderCaptureRestartSmokeMode ||
   windowsProviderCaptureRestartPhase;
 const realCaptureSmokeMode = directRealCaptureSmokeMode || windowsProviderCaptureSmokeMode;
-const windowsProviderSmokeCommandReader = windowsProviderCaptureSmokeMode
-  ? createInterface({ input: process.stdin, crlfDelay: Infinity })
-  : undefined;
-const windowsProviderSmokeCommandIterator = windowsProviderSmokeCommandReader?.[Symbol.asyncIterator]();
 const macosTccRevocationCommandReader = macosTccRevocationSmokeMode
   ? createInterface({ input: process.stdin, crlfDelay: Infinity })
   : undefined;
@@ -235,6 +231,12 @@ function registerPrimaryDesktopLifecycle(): void {
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") {
+      // The real-capture provenance probe creates temporary BrowserWindows
+      // before the main window. Their cleanup must not make a smoke process
+      // exit before the packaged Desktop has started its capture lifecycle.
+      if (realCaptureSmokeMode && !mainWindow && !loadingMainWindow && !desktopExitLifecycle.isExitRequested()) {
+        return;
+      }
       void desktopExitLifecycle.requestExit(0);
     }
   });
@@ -1760,7 +1762,11 @@ async function exerciseWindowsProviderRevisionAndTargetClose(
   }
   await verifyWindowsPackagedBundledProviderRuntime();
   const initialRevision = smokeComputerUseProjection.preview?.revision ?? 1;
-  assertWindowsProviderSmokeSourceLive(coordinator, initialRevision, "descriptor_a_not_live");
+  await waitForSmokeCondition(
+    () => windowsProviderSmokeSourceIsLive(coordinator, initialRevision),
+    "desktop_windows_provider_smoke_descriptor_a_not_live",
+    15_000,
+  );
   console.log("Ling Stack Desktop Windows provider descriptor A live");
 
   const replaceCommand = await readWindowsProviderSmokeCommand("replace_descriptor", 30_000);
@@ -1779,17 +1785,16 @@ async function exerciseWindowsProviderRevisionAndTargetClose(
     updatedAt: new Date().toISOString(),
   });
   await waitForSmokeCondition(
-    () => {
-      const snapshot = coordinator.getRendererSnapshot();
-      return snapshot?.sourceRevision === replacementRevision && snapshot.frameReady && snapshot.sourceStatus === "live";
-    },
+    () => windowsProviderSmokeSourceIsLive(coordinator, replacementRevision),
     "desktop_windows_provider_smoke_revision_timeout",
     15_000,
   );
   console.log("Ling Stack Desktop Windows provider descriptor B live");
 
   await readWindowsProviderSmokeCommand("old_target_closed", 30_000);
-  assertWindowsProviderSmokeSourceLive(coordinator, replacementRevision, "stale_source_end_regression");
+  if (!windowsProviderSmokeSourceIsLive(coordinator, replacementRevision)) {
+    throw new Error("desktop_windows_provider_smoke_stale_source_end_regression");
+  }
   console.log("Ling Stack Desktop Windows provider old target close isolated");
 
   if (windowsProviderCaptureRestartSmokeMode) {
@@ -1823,7 +1828,11 @@ async function exerciseWindowsProviderRestartRecovery(
   if (!expectedRevision) {
     throw new Error("desktop_windows_provider_smoke_restart_revision_missing");
   }
-  assertWindowsProviderSmokeSourceLive(coordinator, expectedRevision, "restart_descriptor_not_live");
+  await waitForSmokeCondition(
+    () => windowsProviderSmokeSourceIsLive(coordinator, expectedRevision),
+    "desktop_windows_provider_smoke_restart_descriptor_not_live",
+    15_000,
+  );
   console.log("Ling Stack Desktop Windows provider descriptor replay live");
   console.log("Ling Stack Desktop Windows provider current target close requested");
   await waitForSmokeCondition(
@@ -1838,21 +1847,30 @@ async function exerciseWindowsProviderRestartRecovery(
 }
 
 async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
+  await readWindowsProviderSmokeCommand("provider_activated", 45_000);
+  const startup = cuaDriverPackagedStartupAuthority;
+  const authority = startup?.authority;
   if (
     process.platform !== "win32"
     || process.arch !== "x64"
     || !app.isPackaged
-    || cuaDriverPackagedStartupAuthority?.runtimeEligible !== true
-    || cuaDriverPackagedStartupAuthority.authority?.providerExpected !== true
-    || cuaDriverPackagedStartupAuthority.authority.platform !== "win32"
-    || cuaDriverPackagedStartupAuthority.policy?.platform !== "win32"
+    || startup?.runtimeEligible !== true
+    || authority?.providerExpected !== true
+    || authority.platform !== "win32"
+    || startup.policy?.platform !== "win32"
     || !cuaDriverFeatureFlags
     || !desktopBundledCuaDriverGateEnabled(cuaDriverFeatureFlags, "win32")
   ) {
     throw new Error("desktop_windows_bundled_provider_authority_not_eligible");
   }
+  const officialUnsigned = authority.providerSource === "official-cache"
+    && authority.signingTier === "unsigned_dev";
+  const cacheResourcesPath = startup.providerResourcesPath;
+  if (authority.providerSource === "official-cache" && !cacheResourcesPath) {
+    throw new Error("desktop_windows_provider_verified_cache_missing");
+  }
   const expectedPaths = resolveCuaDriverResourcePaths({
-    resourcesPath: process.resourcesPath,
+    resourcesPath: cacheResourcesPath ?? process.resourcesPath,
     platform: "win32",
     architecture: "x86_64",
   });
@@ -1881,7 +1899,7 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
     || snapshot.integrityCoverage !== "standard"
     || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.lockDigest ?? "")
     || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.providerSealDigest ?? "")
-    || !/^[0-9a-f]{64}$/u.test(snapshot.artifacts?.providerCatalogDigest ?? "")
+    || !windowsSmokeCatalogDigestValid(snapshot.artifacts?.providerCatalogDigest, officialUnsigned)
   ) {
     throw new Error("desktop_windows_bundled_provider_child_not_ready");
   }
@@ -1889,6 +1907,21 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   const expectedExecutablePath = resolve(expectedPaths.executablePath).toLowerCase();
   if (observedExecutablePath !== expectedExecutablePath) {
     throw new Error("desktop_windows_bundled_provider_executable_path_mismatch");
+  }
+  let executableSha256: string | undefined;
+  if (officialUnsigned) {
+    const checksumFor = (path: string) => startup.runtimeChecksums?.[
+      `runtime/${relative(expectedPaths.resourcesPath, path).split(sep).join("/")}`
+    ];
+    executableSha256 = createHash("sha256").update(await readFile(host.executablePath)).digest("hex");
+    if (
+      executableSha256 !== checksumFor(expectedPaths.executablePath)
+      || snapshot.artifacts?.lockDigest !== checksumFor(expectedPaths.lockPath)
+      || snapshot.artifacts?.providerSealDigest !== checksumFor(expectedPaths.sealPath)
+      || (expectedPaths.catalogPath && checksumFor(expectedPaths.catalogPath) !== undefined)
+    ) {
+      throw new Error("desktop_windows_provider_signed_runtime_checksum_mismatch");
+    }
   }
   const descriptor = realCaptureSmokeDescriptor;
   const processId = readSafePositiveInteger(descriptor?.target.processId);
@@ -1905,7 +1938,7 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   const daemonProof = await verifyWindowsDaemonBundledProviderTarget({
     processId,
     nativeWindowId,
-  });
+  }, officialUnsigned);
   if (
     daemonProof.runtime.desktopInstanceId !== desktopRuntime?.desktopInstanceId
     || daemonProof.runtime.generation !== host.generation
@@ -1923,13 +1956,18 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
       desktopInstanceEpoch: daemonProof.runtime.desktopInstanceEpoch,
       generation: host.generation,
       providerProcessId: host.pid,
-      executablePath: expectedPaths.executablePath,
+      executablePath: host.executablePath,
       providerChildInstanceNonceSha256: createHash("sha256")
         .update(host.childInstanceNonce, "utf8")
         .digest("hex"),
       lockDigest: daemonProof.runtime.lockDigest,
       providerSealDigest: daemonProof.runtime.providerSealDigest,
       providerCatalogDigest: daemonProof.runtime.providerCatalogDigest,
+      ...(officialUnsigned ? {
+        providerSource: authority.providerSource,
+        signingTier: authority.signingTier,
+        executableSha256,
+      } : {}),
       target: daemonProof.target,
     })}`,
   );
@@ -1949,14 +1987,14 @@ interface WindowsBundledProviderTargetProof {
     readonly providerVersion: "0.8.3";
     readonly lockDigest: string;
     readonly providerSealDigest: string;
-    readonly providerCatalogDigest: string;
+    readonly providerCatalogDigest?: string;
   };
 }
 
 async function verifyWindowsDaemonBundledProviderTarget(target: {
   readonly processId: number;
   readonly nativeWindowId: string;
-}): Promise<WindowsBundledProviderTargetProof> {
+}, officialUnsigned: boolean): Promise<WindowsBundledProviderTargetProof> {
   const bridgeToken = desktopBridgeToken;
   if (!bridgeToken) {
     throw new Error("desktop_windows_bundled_provider_bridge_token_missing");
@@ -2004,29 +2042,27 @@ async function verifyWindowsDaemonBundledProviderTarget(target: {
     || runtime.providerVersion !== "0.8.3"
     || !/^[0-9a-f]{64}$/u.test(String(runtime.lockDigest ?? ""))
     || !/^[0-9a-f]{64}$/u.test(String(runtime.providerSealDigest ?? ""))
-    || !/^[0-9a-f]{64}$/u.test(String(runtime.providerCatalogDigest ?? ""))
+    || !windowsSmokeCatalogDigestValid(runtime.providerCatalogDigest, officialUnsigned)
   ) {
     throw new Error("desktop_windows_bundled_provider_target_proof_invalid");
   }
   return value as unknown as WindowsBundledProviderTargetProof;
 }
 
-function assertWindowsProviderSmokeSourceLive(
+function windowsSmokeCatalogDigestValid(value: unknown, officialUnsigned: boolean): boolean {
+  return officialUnsigned ? value === undefined : typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
+}
+
+function windowsProviderSmokeSourceIsLive(
   coordinator: ComputerUsePreviewCoordinator,
   expectedRevision: number,
-  reason: string,
-): void {
+): boolean {
   const snapshot = coordinator.getRendererSnapshot();
-  if (
-    snapshot?.sourceRevision !== expectedRevision
-    || !snapshot.frameReady
-    || snapshot.sourceStatus !== "live"
-  ) {
-    throw new Error(`desktop_windows_provider_smoke_${reason}`);
-  }
+  return snapshot?.sourceRevision === expectedRevision && snapshot.frameReady && snapshot.sourceStatus === "live";
 }
 
 type WindowsProviderSmokeCommand =
+  | { readonly type: "provider_activated" }
   | { readonly type: "replace_descriptor"; readonly descriptor: unknown }
   | { readonly type: "old_target_closed" }
   | { readonly type: "restart_desktop" };
@@ -2070,42 +2106,26 @@ async function readWindowsProviderSmokeCommand<T extends WindowsProviderSmokeCom
   expectedType: T,
   timeoutMs: number,
 ): Promise<Extract<WindowsProviderSmokeCommand, { readonly type: T }>> {
-  const iterator = windowsProviderSmokeCommandIterator;
-  if (!iterator) {
-    throw new Error("desktop_windows_provider_smoke_command_channel_missing");
-  }
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const next = await Promise.race([
-      iterator.next(),
-      new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(
-          () => reject(new Error(`desktop_windows_provider_smoke_command_timeout:${expectedType}`)),
-          timeoutMs,
-        );
-      }),
-    ]);
-    if (next.done) {
-      throw new Error(`desktop_windows_provider_smoke_command_channel_closed:${expectedType}`);
-    }
-    let command: unknown;
+  const phase = windowsProviderCaptureRestartPhase ? "restart" : "initial";
+  const commandPath = join(app.getPath("userData"), "windows-provider-smoke", phase, `${expectedType}.json`);
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    let bytes: string;
     try {
-      command = JSON.parse(next.value);
-    } catch {
-      throw new Error("desktop_windows_provider_smoke_command_invalid");
+      bytes = await readFile(commandPath, "utf8");
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+      await new Promise<void>((resolveWait) => setTimeout(resolveWait, 25));
+      continue;
     }
-    if (!isRecord(command) || command.type !== expectedType) {
-      throw new Error(`desktop_windows_provider_smoke_command_unexpected:${String(isRecord(command) ? command.type : "invalid")}`);
-    }
-    if (expectedType === "replace_descriptor" && !("descriptor" in command)) {
-      throw new Error("desktop_windows_provider_smoke_command_descriptor_missing");
+    const command: unknown = JSON.parse(bytes);
+    if (!isRecord(command) || command.type !== expectedType
+      || (expectedType === "replace_descriptor" && !("descriptor" in command))) {
+      throw new Error(`desktop_windows_provider_smoke_command_invalid:${expectedType}`);
     }
     return command as Extract<WindowsProviderSmokeCommand, { readonly type: T }>;
-  } finally {
-    if (timeout) {
-      clearTimeout(timeout);
-    }
   }
+  throw new Error(`desktop_windows_provider_smoke_command_timeout:${expectedType}`);
 }
 
 async function waitForSmokeCondition(
@@ -2154,7 +2174,6 @@ async function shutdown(): Promise<void> {
   await attemptCleanup(() => activeUnregisterLockedControlPreview?.());
   await attemptCleanup(() => activeComputerUse?.dispose());
 
-  await attemptCleanup(() => windowsProviderSmokeCommandReader?.close());
   await attemptCleanup(() => macosTccRevocationCommandReader?.close());
 
   const activeUnregisterThemePackageIpc = unregisterThemePackageIpc;
@@ -2205,7 +2224,6 @@ async function shutdown(): Promise<void> {
   realCaptureSmokeDescriptorRegistry = undefined;
   realCaptureSmokeProjectionClient = undefined;
 
-  await attemptCleanup(() => windowsProviderSmokeCommandReader?.close());
   await attemptCleanup(() => mainSession?.closeAllConnections());
 
   const activeOfficeDriverRuntime = officeDriverRuntime;

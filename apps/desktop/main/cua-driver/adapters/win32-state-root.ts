@@ -34,6 +34,7 @@ export interface Win32CuaDriverStateRootProtectorOptions {
 interface ReparseEvidence {
   readonly schemaVersion: 1;
   readonly verdict: "observed" | "invalid" | "unavailable";
+  readonly errorId?: string;
   readonly paths?: readonly {
     readonly path: string;
     readonly fullName: string;
@@ -45,6 +46,7 @@ interface ReparseEvidence {
 interface AclEvidence {
   readonly schemaVersion: 1;
   readonly verdict: "observed" | "invalid" | "unavailable";
+  readonly errorId?: string;
   readonly stateRootPath?: string;
   readonly currentUserSid?: string;
   readonly ownerSid?: string;
@@ -165,20 +167,29 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
     );
     const evidence = parseReparseEvidence(result);
     if (evidence.verdict === "unavailable") {
-      throw stateRootError("windows_state_root_verifier_unavailable");
+      throw new CuaDriverStateRootError("windows_state_root_verifier_unavailable", undefined, evidence.errorId);
     }
     if (evidence.verdict !== "observed" || !evidence.paths || evidence.paths.length !== paths.length) {
       throw stateRootError("windows_state_path_reparse_forbidden");
     }
     for (let index = 0; index < paths.length; index += 1) {
       const item = evidence.paths[index];
-      if (!samePath(item.path, paths[index])
-        || !samePath(item.fullName, paths[index])
-        || !item.directory
-        || item.reparsePoint) {
-        throw stateRootError("windows_state_path_reparse_forbidden", paths[index]);
+      const path = paths[index];
+      if (!samePath(item.path, path) || !item.directory || item.reparsePoint
+        || !await this.matchesDirectory(item.fullName, path)) {
+        throw new CuaDriverStateRootError("windows_state_path_reparse_forbidden", path, {
+          pathMatches: samePath(item.path, path), fullName: item.fullName,
+          directory: item.directory, reparsePoint: item.reparsePoint,
+        });
       }
     }
+  }
+
+  private async matchesDirectory(left: string, right: string): Promise<boolean> {
+    if (samePath(left, right)) return true;
+    // PowerShell may expand an 8.3 alias returned by the Windows temp directory.
+    const [leftReal, rightReal] = await Promise.all([this.fileSystem.realpath(left), this.fileSystem.realpath(right)]);
+    return samePath(leftReal, rightReal);
   }
 
   private async applyAndVerifyAcl(
@@ -199,10 +210,10 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
     );
     const evidence = parseAclEvidence(result);
     if (evidence.verdict === "unavailable") {
-      throw stateRootError("windows_state_root_acl_unavailable", stateRootPath);
+      throw new CuaDriverStateRootError("windows_state_root_acl_unavailable", stateRootPath, evidence.errorId);
     }
     if (evidence.verdict !== "observed"
-      || !samePath(evidence.stateRootPath ?? "", stateRootPath)
+      || !evidence.stateRootPath || !await this.matchesDirectory(evidence.stateRootPath, stateRootPath)
       || !hasText(evidence.currentUserSid)
       || evidence.ownerSid !== evidence.currentUserSid
       || evidence.protected !== true
@@ -285,7 +296,7 @@ function parseReparseEvidence(result: unknown): ReparseEvidence {
     throw stateRootError("windows_state_root_verifier_unavailable");
   }
   if (parsed.verdict !== "observed") {
-    return { schemaVersion: 1, verdict: parsed.verdict };
+    return { schemaVersion: 1, verdict: parsed.verdict, errorId: hasText(parsed.errorId) ? parsed.errorId : undefined };
   }
   if (!Array.isArray(parsed.paths)) {
     throw stateRootError("windows_state_root_verifier_unavailable");
@@ -311,7 +322,7 @@ function parseAclEvidence(result: unknown): AclEvidence {
     throw stateRootError("windows_state_root_acl_unavailable");
   }
   if (parsed.verdict !== "observed") {
-    return { schemaVersion: 1, verdict: parsed.verdict };
+    return { schemaVersion: 1, verdict: parsed.verdict, errorId: hasText(parsed.errorId) ? parsed.errorId : undefined };
   }
   if (!hasText(parsed.stateRootPath)
     || !hasText(parsed.currentUserSid)
@@ -398,7 +409,7 @@ try {
   Microsoft.PowerShell.Core\Import-Module -Name $utilityModule -Force -ErrorAction Stop
   function Write-LingJson([object]$Value) { [Console]::Out.WriteLine(($Value | Microsoft.PowerShell.Utility\ConvertTo-Json -Compress -Depth 6)) }
   $json = $utf8.GetString([Convert]::FromBase64String($env:LING_CUA_STATE_PATHS_BASE64))
-  $paths = @($json | Microsoft.PowerShell.Utility\ConvertFrom-Json)
+  $paths = Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject $json
   $items = @()
   foreach ($path in $paths) {
     if (!(Microsoft.PowerShell.Management\Test-Path -LiteralPath $path -PathType Container)) {
@@ -415,7 +426,7 @@ try {
   }
   Write-LingJson ([ordered]@{ schemaVersion = 1; verdict = 'observed'; paths = $items })
 } catch {
-  Write-LingJson ([ordered]@{ schemaVersion = 1; verdict = 'unavailable' })
+  Write-LingJson ([ordered]@{ schemaVersion = 1; verdict = 'unavailable'; errorId = $_.FullyQualifiedErrorId })
 }
 `;
 
@@ -504,6 +515,6 @@ try {
     rules = $rules
   })
 } catch {
-  Write-LingJson ([ordered]@{ schemaVersion = 1; verdict = 'unavailable' })
+  Write-LingJson ([ordered]@{ schemaVersion = 1; verdict = 'unavailable'; errorId = $_.FullyQualifiedErrorId })
 }
 `;

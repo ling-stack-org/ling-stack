@@ -176,8 +176,16 @@ export async function verifyDesktopPackage() {
   const runtime = JSON.parse(probe.split(/\r?\n/u).find(line => line.startsWith("LING_DESKTOP_RUNTIME="))?.slice(21) ?? "null");
   const expectedElectron = JSON.parse(await readFile(join(desktopRoot, "package.json"), "utf8")).devDependencies.electron;
   if (runtime?.electron !== expectedElectron) throw new Error("Packaged Electron runtime did not start with the pinned version");
+  const officialCuaEvidencePath = process.env.DESKTOP_WINDOWS_CATALOG_SMOKE === "1"
+    ? join(evidenceRoot, "windows-official-cua-smoke.json") : undefined;
+  if (!mac && officialCuaEvidencePath
+    && (baseline.cuaDriverProviderSource !== "official-cache" || baseline.cuaDriverProviderSigningTier !== "unsigned_dev")) {
+    throw new Error("Windows official Cua Driver smoke requires a catalog-managed unsigned candidate");
+  }
   const runnerInstallerSmoke = mac ? { status: "not_run" }
-    : await smokeWindowsInstaller({ installer: join(releaseRoot, targetAssets(candidate, target)[0]), unpacked, candidate });
+    : await smokeWindowsInstaller({
+      installer: join(releaseRoot, targetAssets(candidate, target)[0]), unpacked, candidate, officialCuaEvidencePath,
+    });
   await writeFile(join(evidenceRoot, "runner-installer-smoke.json"),
     JSON.stringify({ ...candidate, target, ...runnerInstallerSmoke }, null, 2) + "\n", { flag: "wx" });
   for (const record of archives) {

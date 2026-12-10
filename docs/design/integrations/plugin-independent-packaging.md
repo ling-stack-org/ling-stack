@@ -2,9 +2,7 @@
 
 ## state
 
-Office Documents, Ling for Chrome, and Cua Driver maintain their sources, builds, and release instructions in their own repositories. This repository provides macOS and Windows development archives for PDF Documents and Office Processing. Desktop has thin packages for manual trial and uses compatibility packaging by default until catalog installation and runtime acceptance pass on both platforms.
-
-The upstream installation, runtime integration, and built-in migration of gstack are documented by [gstack Optional Plug-in Design](../agents/gstack-optional-plugin.md), with status as proposal.
+Office Documents, Ling for Chrome, and Cua Driver maintain their sources, builds, and release instructions in their own repositories. This repository provides macOS and Windows development archives for PDF Documents and Office Processing. GitHub Desktop releases build the on-demand profile by default for macOS arm64 and Windows x64. The `bundled` profile is available for compatibility comparisons.
 
 | Plug-in | Independent repository responsibility | Ling main repository responsibility |
 | --- | --- | --- |
@@ -33,9 +31,7 @@ The daemon verifies the archive signature and decompresses it to the staging dir
 
 Select records to save the current version and the previous version in the same atomic replacement. Recheck packages, platforms, and Ling versions before rolling back. When the user exits normally and then restarts Ling, Desktop verifies the selected version of the running file offline and takes over the new process. The workspace reads the version and rollback status of the same user-level signed package, and each saves the plug-in enablement status, authorization, and auditing. The plugin still needs to be enabled in the workspace after installing the package for the first time.
 
-The Office helper and Chrome Native Host prefer verified caches. Compatibility builds can also use their bundled copies. A Desktop build with the Cua Driver catalog policy validates the signed runtime inventory and keeps that inventory in memory. It rechecks the provider files against those digests before spawning. The macOS policy checks the binary's ad-hoc signature, architecture and deployment target. The Windows policy checks the standard x64 PE and requires an unsigned binary without a Windows integrity catalog. The provider still runs under Desktop's system permissions, interactive session, process isolation and leases. Without a verified cache, Desktop cannot start the managed Cua Driver.
-
-Desktop retains up to two generations of validated GStack runtimes. When the cache is full for two generations, Desktop starts and parses existing runtimes by summary of task and workspace records. Snapshot releases for third-generation packages are delayed, and uninitialized workspaces are also waiting. Older versions of Desktop can read the same cache. Before recycling, you need to confirm the repo-local workspace, rollback snapshots and frozen task references. Currently, there is no complete basis for recycling. Unknown directories, tampering, incomplete writes, and failed checksums will still prevent booting. [GStack Resource Retention Convention](../agents/gstack-bundled-client-upgrade.md#source-publication-and-upgrade)
+The Office helper and Chrome Native Host prefer verified caches. Compatibility builds can also use their bundled copies. A Desktop build with the Cua Driver catalog policy validates the signed runtime inventory and keeps that inventory in memory. It rechecks the provider files against those digests before spawning. The macOS policy checks the binary's ad-hoc signature, architecture and deployment target. For an open-source Windows catalog provider, Desktop checks the authenticated x64 PE bytes for the pinned `asInvoker` manifest, disabled UIAccess and an empty certificate table. The package must omit the Windows integrity catalog. The provider runs under Desktop's system permissions, interactive session, process isolation and leases. Desktop starts the managed catalog provider only from a verified cache.
 
 ## release
 
@@ -79,6 +75,8 @@ Before downloading, you can check the source code submission, platform signature
 
 Development kits for Office and Chrome are available for trial use in source code environments. Cua Driver's pre-signing archives preserve the audited build inputs. The official catalog selects reviewed stable assets with matching producer sidecars.
 
+The open-source producer releases include [Office Documents v0.1.2](https://github.com/ling-stack-org/ling-plugin-office-documents/releases/tag/v0.1.2), [Ling for Chrome v0.1.2](https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/tag/v0.1.2), and [Cua Driver v0.2.3](https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/tag/v0.2.3). Office Documents v0.1.1 and v0.1.2 support reading workbooks on macOS. The v0.1.2 helper preserves the JSON type of numeric cell values. Ling Desktop verifies the catalog and runtime inventory of these releases with Ed25519.
+
 ### Desktop installation package comparison
 
 Legacy 0.6.1 pair builds are all built from `14be1bdebd3d295a4f822981ae8cc18a32b9dd51`, using Electron 45.3.1. Each runner generates a resource list independently. Windows candidates are unsigned, macOS candidates are ad-hoc signed. None of the four development packages include an official Cua Driver provider. [0.6.1 compatible package](https://github.com/ling-stack-org/ling-stack/actions/runs/45187207804) · [0.6.1 thin package](https://github.com/ling-stack-org/ling-stack/actions/runs/45187216178)
@@ -99,9 +97,9 @@ Both the compatible package and the thin package of commit `b258ac2215f1f3ca59dd
 
 The unpacked Windows regular file dropped from 2,669,022,013 bytes to 2,528,504,971 bytes, a reduction of 140,517,042 bytes (5.265%). macOS regular files dropped from 2,214,969,183 bytes to 2,213,790,273 bytes, a reduction of 1,178,910 bytes (0.053%). Distribution material dropped from 68,020,557 bytes to 63,107,540 bytes on Windows and from 46,004,066 bytes to 45,915,927 bytes on macOS. Both modes boot via macOS arm64 DMG copy, Windows x64 installation, same version overlay installation and uninstallation. Thin package build does not switch the default packaging. [0.6.2 Paired Build](https://github.com/ling-stack-org/ling-stack/actions/runs/45851832576) · [0.6.2 Thin Package](https://github.com/ling-stack-org/ling-stack/actions/runs/45851628780)
 
-A complete asset summary, distribution file count, and installation receipt for both modes can be found in [Pair Build Evidence](../../release/evidence/desktop-on-demand-paired-build-20261127.json). The official signature directories built in this batch have not yet been accepted during runtime, and the default packaging remains in compatibility mode.
+A complete asset summary, distribution file count, and installation receipt for both modes can be found in [Pair Build Evidence](../../release/evidence/desktop-on-demand-paired-build-20261127.json). This comparison used the compatibility profile as the release default and covered package installation and startup.
 
-All four groups passed resource authentication, connected to Desktop's own daemon, loaded the main window and exited normally under isolation configuration. The Windows two groups also install, install and uninstall via same version coverage. macOS two sets cold boot after copying apps from a verified DMG. The resource authentication times of the compatible package and the thin package are 78.603 and 114.198 seconds respectively on Windows and 84.168 and 141.566 seconds on macOS. The interactive interface, formal plug-in calling and existing configuration migration are still pending acceptance of the signed version.
+All four groups passed resource authentication, connected to Desktop's own daemon, loaded the main window, and exited normally under an isolated configuration. Both Windows profiles passed installation, same-version replacement, and uninstall. Both macOS profiles started after copying the app from a verified DMG. Resource authentication took 78.603 and 114.198 seconds on Windows and 84.168 and 141.566 seconds on macOS for the compatibility and on-demand profiles, respectively.
 
 A full launch of earlier macOS runners times out during the resource preparation phase. The daemon-only probe of the same batch of DMG recorded the resource authentication time of compatible packages and thin packages, which were 115.672 and 136.420 seconds respectively, both exceeding the original upper limit of 60 seconds. Current macOS and Windows installations reserve 180 seconds for resource authentication, and have an independent 20-second service readiness time limit after receiving the authentication receipt. [Measurement operation](https://github.com/ling-stack-org/ling-stack/actions/runs/45177615505)
 
@@ -113,7 +111,7 @@ The 0.6.1 thin package of commit `fb48a9142201cd991a5e7a5e1848088199ca8aea` is l
 
 GitHub Actions built the `v0.6.2-alpha.1` thin packages from `cf8f0b183349f5a34e66bafade0e0a6f37d56767`. The macOS arm64 DMG was 794,517,399 bytes, the ZIP was 787,671,659 bytes, and the Windows x64 Setup was 743,682,530 bytes. [Dual-platform build evidence](https://github.com/ling-stack-org/ling-stack/actions/runs/45796383293)
 
-macOS uses ad-hoc signing and has verified that the app is copied from the DMG, starts and connects to the Desktop native daemon, and exits gracefully. Windows Setup is unsigned and has verified installation, startup, overlay installation and uninstallation. Both platforms verified first download and cache reuse of the GStack browser component. The download, launch, update and rollback of manual interface interaction, models, Excel, Computer Use and the official plug-in directory are still pending acceptance.
+The macOS run verified startup from an ad-hoc signed app copied from the DMG, connection to the native daemon, and normal exit. The unsigned Windows Setup passed installation, startup, same-version replacement, and uninstall. Both runs verified first download and cache reuse of the GStack browser component included in that release.
 
 #### v0.1.0 paired development builds
 
@@ -134,10 +132,24 @@ Excel helper, Chrome Native Host, and Chrome extension archive.
 Both macOS profiles launched from a verified DMG copy, connected to their
 Desktop-managed daemon, and exited normally. Both Windows profiles passed
 installation, launch, same-version replacement, and uninstall. The public trial
-ships the on-demand archives and SHA-256 checksums for manual download. Official
-catalog installation, native operations, updates and offline rollback require
-separate acceptance with the Ed25519 catalog.
+ships the on-demand archives and SHA-256 checksums for manual download.
 [Desktop v0.1.0 pre-release](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.1.0)
+
+#### Installed catalog acceptance
+
+The macOS arm64 installation used the signed catalog for all three plugins.
+The Excel helper read a workbook on both the updated and rolled-back Office
+versions, and Chrome reconnected through Native Messaging with both Chrome
+packages. Cua Driver reached a ready lease using the catalog cache. The two macOS
+Cua packages contain the same executable bytes.
+[macOS candidate build](https://github.com/ling-stack-org/ling-stack/actions/runs/47809131699)
+
+The Windows x64 installation passed first download, update, offline rollback,
+and restart for all three plugins. Chrome connected through the verified Native
+Host, and Cua Driver passed the live window capture and target switch checks.
+The Office helper started and returned `office_missing` on the GitHub-hosted
+runner.
+[Windows installed acceptance](https://github.com/ling-stack-org/ling-stack/actions/runs/48595335607/job/149327148444)
 
 ### macOS already has configuration switching
 
@@ -153,6 +165,14 @@ macOS arm64 launches the `14be1bdeb` compatible package, the `b60f0c396` thin pa
 
 ### Windows already has a configuration switch
 
+The Windows x64 `v0.1.0` compatibility and on-demand installers from commit
+`2876824e245588d278f8f2c4305494d1dd118b2c` passed replacement in the same profile.
+Both installed payloads matched their verified archives. The primary workspace
+retained its Office and Chrome plugin settings, write policy, MCP bindings, and
+plugin event identities. The secondary workspace retained its own Office setting
+and write policy. The runner uninstalled the final package successfully.
+[v0.1.0 profile migration evidence](https://github.com/ling-stack-org/ling-stack/actions/runs/48592319470)
+
 Windows x64 first installs the 0.6.1 compatibility package of `14be1bdeb` on the isolated runner to a custom path, and then uses the 0.6.1 thin package of `b60f0c396` to overwrite the installation along the registration path. The files after both installations match the complete verification list of the corresponding candidate package. Both versions of Desktop connect to their respective started daemons, load the main window, and exit normally.
 
 After overwriting the installation, Office and Chrome are still enabled in the primary workspace, and Office is still disabled in the secondary workspace. MCP binding, write approval of the two workspaces, and existing plug-in start and stop events are all the same as before the switch. Uninstalling cleans up the test installation directory. [Windows Migration Verification](https://github.com/ling-stack-org/ling-stack/actions/runs/45317805635)
@@ -165,6 +185,6 @@ The same three-stage process uses the public `v0.6.2-alpha.1` Setup as the third
 
 1. Build thin packages that are compatible with the baseline and `LING_PLUGIN_EXTERNAL_ONLY=1` respectively, on the same independently reviewed source code commits and toolchains. Pre-publishing checks still need to be done through the platform's original Desktop.
 2. Build the thin acceptance package with `catalog_managed_cua=true`. Confirm that the package report records `cuaDriverProviderSource: official-cache` and that the build uses the open-source catalog runtime policy. [Desktop candidate workflow](../../release/github-actions.md#each-release)
-3. Verify offline boot and existing configuration migration on macOS arm64 and Windows x64 installations. Each platform downloads Office, Chrome and Cua Driver from the official signature directory for the first time. After restarting Desktop, perform Excel workbook operation, Chrome Native Messaging operation and Computer Use operation respectively. macOS's `office-local.node` is used by Desktop's file-level Office capabilities and is subject to the same set of independent reviews.
+3. Verify offline boot and existing configuration migration on installed macOS arm64 and Windows x64 packages. Download Office, Chrome, and Cua Driver from the official catalog. After restarting Desktop, verify the native Excel helper, Chrome Native Messaging, and the Cua Driver lease. Exercise a workbook where Excel is installed. The hosted Windows runner checks helper startup and the `office_missing` response.
 4. Each plugin verifies updates with a second signed version, and after a reboot checks the actual running version. Disconnect the network, roll back and restart, and recheck the actual call and workspace configuration of the previous version. Logs directory commits, platform signatures, version and SHA-256 of actual running files, first download size, DMG and EXE bytes. Desktop package reports provide `pluginMode` and `installedPayloadBytes`.
-5. After the platform acceptance is passed, the default packaging will be switched, the duplicate native builds, resources and source codes of the three plug-ins will be cleaned up, and the Desktop release instructions will be updated.
+5. Build release candidates with the on-demand profile. The compatibility profile can reproduce the bundled baseline for a same-source comparison. [Desktop release workflow](../../release/github-actions.md)

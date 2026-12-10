@@ -59,11 +59,12 @@ function fixture(prepare) {
     mainWindow: window, loadingMainWindow: undefined, desktopRuntime: runtime, computerUse,
     officeDriverRuntime: office, hostCapabilityRuntime: { async stop() { events.push("host-capabilities"); } },
     unregisterLockedControlPreview() { events.push("preview-ipc"); },
-    windowsProviderSmokeCommandReader: undefined, macosTccRevocationCommandReader: undefined,
+    macosTccRevocationCommandReader: undefined,
     unregisterBackgroundIpc() { events.push("background-ipc"); }, backgroundRepository: background,
     unregisterThemePackageIpc() { events.push("theme-ipc"); },
     humanEvaluation: { async dispose() { events.push("human-evaluation"); } },
-    unregisterIpc() { events.push("ipc"); }, captureSmokeTargetWindows: [],
+    unregisterCompanionWindowIpc: undefined, unregisterIpc() { events.push("ipc"); },
+    unregisterBrowserIpc: undefined, desktopBrowserRuntime: undefined, captureSmokeTargetWindows: [],
     realCaptureSmokeDescriptorRegistry: undefined, realCaptureSmokeProjectionClient: undefined,
   });
   const shutdown = vm.runInContext(`${compiled.code}\nshutdown;`, context);

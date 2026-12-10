@@ -42,6 +42,7 @@ const cuaDriverReadOnlyTools = new Set([
 
 const cuaDriverBundledDeniedTools = new Set([
   "check_for_update",
+  "debug_window_info",
   "install_ffmpeg",
 ]);
 
@@ -319,8 +320,9 @@ export function applyCuaDriverToolApprovalOverrides(
  * Fail-closed policy for the pinned embedded 0.8.3 tool surface.
  *
  * Provider annotations are advisory. A compromised or newer provider cannot
- * make an input/capture tool read-only, and updater/install tools never enter
- * the daemon catalog. Any other new tool requires an explicit reviewed update.
+ * make an input/capture tool read-only. Internal diagnostic and maintenance
+ * tools are excluded from the daemon catalog. Any other new tool requires an
+ * explicit reviewed update.
  */
 export function applyBundledCuaDriverToolPolicy(
   tools: readonly ReplaceMcpServerToolInput[],

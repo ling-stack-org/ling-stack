@@ -1,6 +1,7 @@
 # Scoped macOS Development Packaging Review
 
-The current source prerequisite includes the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
+The current source prerequisite includes the [App Server and official plugin inputs](#app-server-and-official-plugin-inputs),
+the [Desktop v0.1.0 inputs](#desktop-v010-inputs),
 the [optional skill pack distribution](#optional-skill-pack-distribution),
 the [Desktop development prerelease version](#desktop-development-prerelease-version),
 [visualization and GStack history inputs](#visualization-and-gstack-history-inputs),
@@ -13,6 +14,62 @@ the [Desktop development prerelease version](#desktop-development-prerelease-ver
 and [Official plugin packaging source closure](#official-plugin-packaging-source-closure).
 The [2026-11-03 dependency review](../../docs/release/macos-source-review-2026-11-03.md)
 and the dated reviews below retain their historical evidence and scope.
+
+## App Server and official plugin inputs
+
+On 2026-12-02, an independent source review covered commit
+`4f8cbdcc565c0d9c57ba367fc7e6085b114a2848` for the hosted Darwin 25.6.0 arm64
+`unsigned_dev` package with ad-hoc signing and `provider=false`. The fixed
+inventory includes 65 additional authored App Server inputs observed by both the
+Daemon esbuild and AST dependency graphs. The existing 2,033 inputs have 200
+updated digests, including 55 independently regenerated locale files and the
+inventory itself. The review included the document worker launch path and the
+official Cua Driver cache verification path.
+
+The 271,098-byte record has SHA-256
+`d76e2180bf775105f2c2c45f70746295e05fd7ea721b00295755e6e70981d71c`.
+Its 2,098 packaging entries have fixed-order aggregate SHA-256
+`a9b3e3e976d9984dc262b5c3d81c829415d0d5e44702d4d82f80abe83217fb60`.
+The 15 Office native files and 19 sandbox source files match their existing
+records. The reviewed compiler, SDK, headers, runtime and signing profiles apply.
+Hosted artifact and installed runtime acceptance are tracked separately.
+
+The independent review of the opt-in Windows catalog smoke at `a56526379`
+covers one packaging input, `apps/desktop/main/main.ts`, with SHA-256
+`0323ffd665d989b369c63f2d2437c66a4a312efe426b45579e23835eaa688ce3`.
+The source record SHA-256 is
+`a91d6ead6c7f191f27f0a8568bfa85edb5a609cd74bf68a0d7ad03237c82cdaa`.
+Its packaging aggregate SHA-256 is
+`c4bbd69a381129c9b1078ba227ecb3d3a373c07ebfd1aff99576f7669e5dc347`.
+
+The Windows catalog PE reader is shared by Desktop runtime verification and
+provider build verification. Its import is part of the fixed packaging input
+list. The 271,214-byte record has SHA-256
+`3cba29a7683f8cd94f9c6751256c34bff803357da54c6864a081f007c1543838`.
+Its 2,099 packaging inputs have fixed-order aggregate SHA-256
+`fa2601ef4353d4865936196d051267f174c7d47a06ee6f5de5fe3db1f961b2cf`.
+
+The Windows standard-user probe at `ba72f03ee` changes its explicit spawn option
+and the Windows-only C++ branch. Preprocessing the two C++ revisions for macOS
+arm64 produced identical output with SHA-256
+`bf8017ba60065185d56fedcb68e28db254a5cfeef1b1523e04dbafb0383a9684`.
+The JavaScript option is contained in the Windows-only process entry point.
+The 271,214-byte record binds the two source digests and has SHA-256
+`d73b111b2497d85a93feeb5d30eaf1356fadefb8a6abdec2b1493348c4e91315`.
+
+The Windows capture probe waits for the daemon to publish the active provider
+before requesting its target proof. The daemon excludes the Windows provider's
+`debug_window_info` entry through the existing tool policy. Unknown names still
+fail catalog publication. The 271,214-byte record binds both source digests and
+has SHA-256 `66cf7f0a6460e406610c8c5377215c4a53959b4592ccbc4e210bf301a06ac7fd`.
+
+The Windows capture runner exchanges test commands through the isolated Desktop
+profile. It publishes each command with a rename before the Windows fixture
+reads it. The probe waits for a live renderer snapshot at each initial target.
+The macOS TCC revocation fixture uses its own command reader. The Desktop runtime
+forwards the Cua Driver lease publication state to the shared availability
+publisher for normal and restricted sessions. The source record has SHA-256
+`c76e7f6fbe5cd6470f77961833ce94edd331e62740e5ad8f640a47772c8d6ecd`.
 
 ## Desktop v0.1.0 inputs
 

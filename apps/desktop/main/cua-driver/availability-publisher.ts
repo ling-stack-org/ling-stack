@@ -111,13 +111,13 @@ export class CuaDriverAvailabilityPublisher {
     readonly onError?: (error: unknown, report: DesktopCuaDriverAvailabilityV1) => void;
   }) {}
 
-  publish(snapshot: CuaDriverCoordinatorSnapshot): Promise<void> {
+  publish(snapshot: CuaDriverCoordinatorSnapshot, publication: "availability" | "lease" = "availability"): Promise<void> {
     if (this.closed) {
       return Promise.resolve();
     }
-    if (snapshot.providerState === "ready") {
-      // Ready is never an availability report, but its legal generation still
-      // fences observations waiting in the independent publication queue.
+    if (publication === "lease" || snapshot.providerState === "ready") {
+      // The lease owns activation during lazy startup. An availability report
+      // would retire it. Its generation still fences queued observations.
       if (!Number.isSafeInteger(snapshot.generation) || snapshot.generation < 0) {
         return Promise.reject(new CuaDriverAvailabilityPublisherError("availability_contract_invalid"));
       }

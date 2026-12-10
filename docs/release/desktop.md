@@ -18,7 +18,7 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | `signingTier` | `distributionChannel` | Allowed conclusion |
 | --- | --- | --- |
-| `unsigned_dev` | `development` | Engineering verification; no promotion |
+| `unsigned_dev` | `development` | Engineering verification and public open-source prereleases |
 | `test_signed_internal` | `internal` | `INTERNAL_TEST_PASS`; fixed `releaseReady=false` |
 | `production_signed` | `production` | `RELEASE_PASS` / `releaseReady=true` only after all production gates pass |
 
@@ -26,15 +26,15 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | Platform | Target | Current evidence boundary |
 | --- | --- | --- |
-| macOS | Apple Silicon arm64 | Intel Macs are unsupported. A native provider-bearing DMG was built with the locked tag/Cargo.lock, patches 1–4, and an Apple Development identity and passed bundled/coexistence smoke. Developer ID, notarization, clean-machine TCC, and upgrade/rollback remain public-release gates. |
-| Windows | x86_64 | Source build, private `ling-cua-driver.exe` layout, Setup packaging, and cross-platform contracts are implemented. The current workflow produces an `unsigned_dev + development` Setup; Windows operators still must perform real-machine install/coexistence/uninstall acceptance. Authenticode, Publisher, SmartScreen, and WDAC remain public-release gates. |
+| macOS | Apple Silicon arm64 | Open-source DMGs use ad-hoc signing. A native provider-bearing DMG built with the locked tag and Cargo.lock, patches 1–4, and an Apple Development identity passed the bundled and coexistence smoke checks. Developer ID and notarization apply to publisher-trusted distribution. |
+| Windows | x86_64 | The open-source Setup uses `unsigned_dev + development` and the plugin catalog verifies cached provider bytes. Authenticode and publisher policy apply to publisher-trusted distribution. Windows installation, coexistence and uninstall evidence records the tested host. |
 | Windows | ARM64 | Unsupported; no installer or provider payload is produced. |
 | Linux | — | Unsupported; the provider gate must fail closed. |
 
-Compatibility-package and thin-package development candidates record archive size, installation
-startup, and resource-authentication evidence for both platforms. A formal switch requires
-signature verification of the plugin's first download, real invocation, update, offline rollback,
-and existing-configuration migration. See [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
+On-demand Desktop candidates record archive size, installation startup and resource-authentication
+evidence for both platforms. The installed plugin checks cover signature verification of the first
+download, native invocation, update, offline rollback, and existing-configuration migration. See
+[Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
 
 ## Chrome Native Messaging Host boundaries
 
@@ -363,6 +363,47 @@ archive SHA and PE-architecture checks are not signing conclusions. The unsigned
 uploads diagnostic JSON after install/uninstall preflight. Missing dual displays, NVDA, or state
 retention make the candidate `BLOCKED` without making an unsigned job fail merely for the expected
 blocker; contradictory residual evidence still fails. `Preflight.summary.status=PASS` is not full release PASS.
+
+### Windows official-cache development smoke
+
+The Desktop candidate workflow accepts `windows_catalog_smoke=true` alongside
+`plugin_mode=on-demand` and `catalog_managed_cua=true`. The Windows job checks for an unlocked
+interactive session, verifies the canonical catalog signature through the installed Desktop daemon,
+installs Cua Driver into a fresh profile, and runs the installed Desktop smoke. See
+`windows-official-cua-smoke.json` in the job's evidence artifact for the session and result.
+If the runner has no unlocked interactive desktop, its result is `blocked`.
+
+On an unlocked Windows x64 desktop, install the Desktop candidate that reports
+`cuaDriverProviderSource: official-cache` and `cuaDriverProviderSigningTier: unsigned_dev`.
+Use its matching source checkout and a new Ling profile. In PowerShell, set the installed
+executable path and start Desktop in that profile.
+
+```powershell
+$env:LING_STACK_HOME = Join-Path ([IO.Path]::GetTempPath()) ("ling-official-cua-" + [guid]::NewGuid())
+$env:LING_DESKTOP_SMOKE_EXECUTABLE = 'C:\path\to\installed\Ling Stack.exe'
+$seedDesktopProfile = Join-Path $env:LING_STACK_HOME 'desktop'
+Start-Process -FilePath $env:LING_DESKTOP_SMOKE_EXECUTABLE -ArgumentList ('--user-data-dir="{0}"' -f $seedDesktopProfile)
+```
+
+Open Plugins, install Cua Driver from the built-in catalog, and exit Desktop. In the same
+PowerShell session, build the smoke runner's workspace dependency and run the installed-package
+smoke. Once the cache has been populated, the smoke can run offline.
+
+```powershell
+corepack pnpm --filter @ling-stack/core build
+node apps/desktop/tests/run-windows-provider-smoke.mjs --official-cache
+```
+
+The smoke verifies the cache with Ling's built-in Ed25519 runtime key. On initial launch and
+restart it binds the executable path, executable, lock and seal digests, child identity, and
+PID/HWND ownership to Desktop's current daemon lease. It exercises live capture, replaces the
+target, and checks that closing either target has the expected effect. Retain the emitted JSON
+and success marker as evidence for the open-source Windows runtime.
+
+The installed lifecycle check blocks outbound HTTPS for its test installation
+with a temporary Windows Firewall rule. It verifies that the packaged daemon
+cannot fetch the official catalog, then rolls back and restarts with the same
+rule active. The runner removes the rule after the check.
 
 ### Bundled target profiles
 

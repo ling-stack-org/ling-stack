@@ -1,3 +1,4 @@
+import { realpath } from "node:fs/promises";
 import type { BundledCuaDriverPlatform } from "@ling-stack/contracts";
 import type { DarwinHostPermissionSnapshot } from "./adapters/darwin-permissions.js";
 import { WIN32_KERNEL_SYSTEM_ROOT } from "./adapters/win32-command.js";
@@ -42,10 +43,12 @@ export async function createPackagedCuaDriverDesktopPlatformOwner(
         : {}),
     });
   }
+  // PowerShell and its modules need the DOS path for the kernel's system root.
+  const systemRoot = options.win32SystemRoot ?? await realpath(WIN32_KERNEL_SYSTEM_ROOT);
   return createCuaDriverDesktopPlatformOwner({
     platform,
     policy,
-    systemRoot: options.win32SystemRoot ?? WIN32_KERNEL_SYSTEM_ROOT,
+    systemRoot,
     ...(options.win32PowerMonitor ? { powerMonitor: options.win32PowerMonitor } : {}),
     ...(options.baseEnvironment ? { baseEnvironment: options.baseEnvironment } : {}),
   });
