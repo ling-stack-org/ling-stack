@@ -400,6 +400,11 @@ PID/HWND ownership to Desktop's current daemon lease. It exercises live capture,
 target, and checks that closing either target has the expected effect. Retain the emitted JSON
 and success marker as evidence for the open-source Windows runtime.
 
+The installed lifecycle check blocks outbound HTTPS for its test installation
+with a temporary Windows Firewall rule. It verifies that the packaged daemon
+cannot fetch the official catalog, then rolls back and restarts with the same
+rule active. The runner removes the rule after the check.
+
 ### Bundled target profiles
 
 Windows Setup installs only Ling's `cua-driver.exe` as a versioned private helper under

@@ -9,8 +9,10 @@ import { DarwinCuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapter
 import { createWin32CuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapters/win32-identity.js";
 import { readCuaDriverProviderLock } from "../dist/main/cua-driver/artifact-lock.js";
 import { resolveDesktopCuaDriverPackagedStartupAuthority } from "../dist/main/cua-driver/packaged-startup.js";
+import { createPackagedCuaDriverDesktopPlatformOwner } from "../dist/main/cua-driver/platform-owner-composition.js";
 import { verifyCuaDriverProviderArtifacts } from "../dist/main/cua-driver/provider-seal.js";
 import { resolveCuaDriverResourcePaths } from "../dist/main/cua-driver/resource-path.js";
+import { createCuaDriverStateRoot } from "../dist/main/cua-driver/state-root.js";
 import { makeWindowsPe } from "./fixtures/cua-driver-windows-pe.ts";
 import { windowsProviderLock } from "./windows-installed-provider-fixture.mjs";
 
@@ -212,6 +214,26 @@ test("Windows verifies the unsigned official cache PE without consulting publish
     });
   }
   assert.equal(shellCalls, 0);
+});
+
+test("the packaged Windows catalog owner protects its native state directory", {
+  skip: process.platform !== "win32",
+  timeout: 120_000,
+}, async (t) => {
+  const userDataPath = await mkdtemp(join(tmpdir(), "ling-cua-catalog-state-"));
+  t.after(() => rm(userDataPath, { force: true, recursive: true, maxRetries: 5 }));
+  const owner = await createPackagedCuaDriverDesktopPlatformOwner({
+    platform: "win32",
+    policy: {
+      schemaVersion: 1, componentId: "cua-driver", platform: "win32", distributionRevision: "0.8.3-ling.1",
+      signingPolicy: { signingTier: "unsigned_dev", distributionChannel: "development" },
+    },
+    win32PowerMonitor: { on() {}, off() {} },
+  });
+  const state = await createCuaDriverStateRoot({
+    platform: "win32", userDataPath, platformProtector: owner.binding.stateRootProtector,
+  });
+  assert.equal(state.rootPath, state.environment.CUA_DRIVER_STATE_HOME);
 });
 
 function sha256(value: string | Buffer): string {

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -17,7 +18,7 @@ const report = {
   office: "Native helper status and process; workbook operations are outside this probe",
   chrome: "Native Host registration; browser extension operations are outside this probe",
   cua: "Provider process and Desktop lease; window capture has a separate probe",
-  rollbackTransport: "Process-local DNS denial for the canonical catalog and GitHub Release downloads",
+  rollbackTransport: "Windows Firewall blocks outbound HTTPS for the test installation",
   launches: [],
 };
 const office = "official:office-documents", chrome = "official:chrome-browser", cua = "official:cua-driver";
@@ -31,7 +32,7 @@ const windowsKeys = ["Google\\Chrome", "Chromium"].map(browser =>
   `HKCU:\\Software\\${browser}\\NativeMessagingHosts\\com.lingstack.browser`);
 const originalEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) =>
   !/^(?:LING_|(?:HTTPS?|ALL|NO)_PROXY$|NODE_OPTIONS$|ELECTRON_RUN_AS_NODE$)/iu.test(name)));
-let temporary, ownManifest;
+let temporary, ownManifest, offlineRuleName;
 
 try {
   assert.ok(process.platform === "win32" && process.arch === "x64" && process.env.GITHUB_ACTIONS === "true"
@@ -70,7 +71,7 @@ try {
   const byPhase = plugins.map(plugin => plugin.releases.map(tag => reviewedPin(pins, plugin.id, tag)));
   const artifacts = new Map();
 
-  await launch("first download", {}, async ask => {
+  await launch("first download", async ask => {
     catalog = await ask("/plugins/catalog");
     verifyCatalog(catalog, DEFAULT_PLUGIN_CATALOG_URL, byPhase, artifacts);
     report.catalog = { url: catalog.catalogUrl, signatureVerified: true, generatedAt: catalog.catalog.generatedAt };
@@ -86,7 +87,7 @@ try {
     await ask(route(chrome, "enable"), "POST");
   });
 
-  await launch("restart and update", {}, async (ask, ownerPid) => {
+  await launch("restart and update", async (ask, ownerPid) => {
     const current = await verifyRuntime(ask, ownerPid, 0);
     const updates = [];
     report.launches.at(-1).checks = { current, updates };
@@ -105,36 +106,43 @@ try {
     }
   });
 
-  const deniedLookups = join(temporary, "denied-lookups.jsonl");
-  const preload = join(temporary, "deny-plugin-downloads.cjs");
-  await writeFile(preload, offlinePreloadSource(), { flag: "wx" });
-  await writeFile(deniedLookups, "", { flag: "wx" });
-  // Plugin downloads pin their own undici Dispatcher and ignore environment proxies.
-  const offline = { NODE_OPTIONS: `--require="${preload.replaceAll("\\", "/")}"`, LING_TEST_CATALOG_DENIED_LOOKUPS: deniedLookups };
-  const readDenied = async () => (await readFile(deniedLookups, "utf8")).split(/\r?\n/u).filter(Boolean).map(line => JSON.parse(line));
-  await launch("updated restart and rollback with catalog blocked", offline, async (ask, ownerPid) => {
-    const before = (await readDenied()).length;
+  offlineRuleName = `LingPluginLifecycle-${randomUUID()}`;
+  const firewallEnv = { LING_FIXTURE_OFFLINE_RULE: offlineRuleName, LING_FIXTURE_EXE: executable };
+  powershell(`
+$settings = @{
+  Name = $env:LING_FIXTURE_OFFLINE_RULE
+  DisplayName = 'Ling plugin lifecycle test'
+  Direction = 'Outbound'
+  Action = 'Block'
+  Enabled = 'True'
+  Profile = 'Any'
+  Program = $env:LING_FIXTURE_EXE
+  Protocol = 'TCP'
+  RemotePort = 443
+}
+$rule = New-NetFirewallRule @settings
+if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall rule was not created' }
+`, firewallEnv);
+  const assertCatalogBlocked = async ask => {
     const denied = await ask("/plugins/catalog", "GET", undefined, true);
     assert.equal(denied.ok, false, "Canonical catalog was still reachable");
-    const deniedCatalogLookups = (await readDenied()).slice(before);
-    const daemonPid = report.launches.at(-1).startup.find(event => event.event === "daemon.spawned")?.pid;
-    assert.ok(deniedCatalogLookups.some(entry => entry.pid === daemonPid && entry.host === new URL(DEFAULT_PLUGIN_CATALOG_URL).hostname),
-      "The packaged daemon did not encounter the process-local catalog DNS denial");
+    return denied.status;
+  };
+  await launch("updated restart and rollback with catalog blocked", async (ask, ownerPid) => {
+    const catalogBlockedStatus = await assertCatalogBlocked(ask);
     const current = await verifyRuntime(ask, ownerPid, 1);
     const rollbacks = [];
-    report.launches.at(-1).checks = { current, catalogBlockedStatus: denied.status, deniedCatalogLookups, rollbacks };
-    const baseline = (await readDenied()).length;
+    report.launches.at(-1).checks = { current, catalogBlockedStatus, rollbacks };
     for (const plugin of plugins) {
       const { package: record } = await ask(route(plugin.id, "rollback"), "POST");
       const initial = getArtifact(plugin, 0);
       assertPackage(record, initial);
       rollbacks.push({ id: plugin.id, version: record.version, sha256: record.packageHash });
     }
-    assert.deepEqual((await readDenied()).slice(baseline), [],
-      "Rollback attempted a catalog or Release download");
   });
-  await launch("restart using rolled back cache with catalog blocked", offline, async (ask, ownerPid) => {
-    report.launches.at(-1).checks = { current: await verifyRuntime(ask, ownerPid, 0) };
+  await launch("restart using rolled back cache with catalog blocked", async (ask, ownerPid) => {
+    const catalogBlockedStatus = await assertCatalogBlocked(ask);
+    report.launches.at(-1).checks = { current: await verifyRuntime(ask, ownerPid, 0), catalogBlockedStatus };
   });
   report.status = "passed";
 
@@ -199,11 +207,11 @@ try {
     return observations;
   }
 
-  async function launch(name, extraEnv, execute) {
+  async function launch(name, execute) {
     const portReservation = createServer();
     const daemonUrl = await bind(portReservation);
     await new Promise((done, fail) => portReservation.close(error => error ? fail(error) : done()));
-    const env = { ...originalEnv, ...extraEnv, LOCALAPPDATA: localAppData, LING_STACK_HOME: lingHome,
+    const env = { ...originalEnv, LOCALAPPDATA: localAppData, LING_STACK_HOME: lingHome,
       LING_STACK_DEFAULT_WORKSPACE_CWD: workspace, LING_STACK_DAEMON_URL: daemonUrl };
     const offset = (await startupLog(log)).length;
     const child = await spawnOwnedWindowsProcess(executable, [`--user-data-dir=${userData}`], { cwd: workspace, env, stdio: "ignore" });
@@ -257,6 +265,18 @@ if (-not (Get-Process -Id $instance[0].ProcessId).CloseMainWindow()) { throw 'Co
   report.error = error.stack;
   process.exitCode = 1;
 } finally {
+  if (offlineRuleName) {
+    try {
+      powershell(`
+$rule = Get-NetFirewallRule -Name $env:LING_FIXTURE_OFFLINE_RULE -ErrorAction SilentlyContinue
+if ($rule) { $rule | Remove-NetFirewallRule }
+`, { LING_FIXTURE_OFFLINE_RULE: offlineRuleName });
+    } catch (error) {
+      report.status = "failed";
+      report.firewallCleanupError = error.stack;
+      process.exitCode = 1;
+    }
+  }
   if (temporary) {
     try {
       powershell(`
@@ -363,20 +383,3 @@ ConvertTo-Json -Compress @{ pid = $matched[0].ProcessId; path = $matched[0].Exec
 `, { LING_FIXTURE_OWNER: String(ownerPid), LING_FIXTURE_EXE: executable });
   return JSON.parse(state);
 }
-
-function offlinePreloadSource() { return `
-if (process.env.ELECTRON_RUN_AS_NODE === '1' && process.env.LING_TEST_CATALOG_DENIED_LOOKUPS) {
-  const dns = require('node:dns/promises');
-  const { appendFileSync } = require('node:fs');
-  const { syncBuiltinESMExports } = require('node:module');
-  const lookup = dns.lookup;
-  const denied = new Set(['raw.githubusercontent.com', 'github.com', 'release-assets.githubusercontent.com', 'objects.githubusercontent.com']);
-  dns.lookup = async function (hostname, options) {
-    const host = String(hostname).toLowerCase();
-    if (!denied.has(host)) return lookup(hostname, options);
-    appendFileSync(process.env.LING_TEST_CATALOG_DENIED_LOOKUPS, JSON.stringify({ pid: process.pid, host }) + '\\n');
-    throw Object.assign(new Error('Plugin catalog and download DNS unavailable in the test process'), { code: 'EAI_AGAIN' });
-  };
-  syncBuiltinESMExports();
-}
-`; }

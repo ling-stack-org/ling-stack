@@ -273,6 +273,9 @@ jobs:
       - name: Build workspace dependencies for the Desktop candidate
         if: env.DESKTOP_OPERATION == 'build'
         run: corepack pnpm --workspace-concurrency=1 --filter '@ling-stack/desktop...' build
+      - name: Verify the native Windows catalog state directory
+        if: env.DESKTOP_OPERATION == 'build' && runner.os == 'Windows' && env.LING_CUA_DRIVER_CATALOG_MANAGED == '1'
+        run: node --test --test-name-pattern='the packaged Windows catalog owner' apps/desktop/tests/cua-driver-official-cache.test.ts
       - name: Build native inputs before collecting their locked source and notices
         if: env.DESKTOP_OPERATION == 'build'
         run: |

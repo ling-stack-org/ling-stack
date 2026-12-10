@@ -871,7 +871,7 @@ function stateRootFixture({
     input: { userDataPath: userData, stateRootPath: root, createdPaths: [] },
     options: {
       systemRoot: "C:\\Windows",
-      baseEnvironment: { SystemRoot: "C:\\Windows", PATH: "C:\\untrusted" },
+      baseEnvironment: { SystemRoot: "C:\\untrusted", WINDIR: "C:\\untrusted", PATH: "C:\\untrusted" },
       fileSystem,
       commandRunner,
     },

@@ -231,7 +231,11 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
       return await this.runner.run({
         executablePath: powershellPath,
         args: [...POWERSHELL_ARGS_PREFIX, "-EncodedCommand", encodeWin32PowerShell(script)],
-        environment: createWin32VerifierEnvironment(this.baseEnvironment, values),
+        environment: createWin32VerifierEnvironment(this.baseEnvironment, {
+          ...values,
+          SystemRoot: this.options.systemRoot,
+          WINDIR: this.options.systemRoot,
+        }),
         timeoutMs: this.options.timeoutMs ?? WIN32_CUA_DRIVER_COMMAND_TIMEOUT_MS,
         maxStdoutBytes: this.options.maxStdoutBytes ?? WIN32_CUA_DRIVER_STDOUT_MAX_BYTES,
         maxStderrBytes: this.options.maxStderrBytes ?? WIN32_CUA_DRIVER_STDERR_MAX_BYTES,
