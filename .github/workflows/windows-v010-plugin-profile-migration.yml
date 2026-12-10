@@ -1,0 +1,55 @@
+name: Windows v0.1.0 plugin profile migration
+
+on:
+  push:
+    branches: [codex/windows-catalog-state-check]
+    paths:
+      - .github/workflows/windows-v010-plugin-profile-migration.yml
+      - scripts/release/windows-v010-plugin-profile-migration.mjs
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  migration:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22.22.1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+        with:
+          arch: x64
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: '46350968759'
+          artifact-ids: '15347593102'
+          merge-multiple: true
+          path: ${{ runner.temp }}/bundled-candidate
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          run-id: '46350342513'
+          artifact-ids: '15347161335'
+          merge-multiple: true
+          path: ${{ runner.temp }}/on-demand-candidate
+          github-token: ${{ github.token }}
+      - name: Compare the existing plugin profile after installer replacement
+        shell: pwsh
+        run: |
+          node scripts/release/windows-v010-plugin-profile-migration.mjs `
+            (Join-Path $env:RUNNER_TEMP 'bundled-candidate') `
+            (Join-Path $env:RUNNER_TEMP 'on-demand-candidate') `
+            (Join-Path $env:RUNNER_TEMP 'windows-v010-plugin-profile-migration.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Windows plugin profile migration failed.' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-v010-plugin-profile-migration
+          path: ${{ runner.temp }}/windows-v010-plugin-profile-migration.json
+          if-no-files-found: error
+          retention-days: 14
