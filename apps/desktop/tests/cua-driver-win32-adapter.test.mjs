@@ -869,7 +869,6 @@ function stateRootFixture({
         ownerSid: sid,
         protected: true,
         icaclsExitCode: 0,
-        icaclsOutputPresent: true,
         rules: [{ sid, type: "Allow", rights: "FullControl", inherited: false }],
       };
       mutateAcl?.(acl);
