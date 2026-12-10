@@ -1,19 +1,19 @@
 {
   "official:office-documents": [
     {
-      "tag": "v0.1.0",
-      "sourceSha": "44003d7280132bb11c82ae73d8d293fa2ef39593",
-      "sha256": {
-        "darwin-arm64": "9af71611ba7da7c51dc435899e9146fbd2b80e19c2d88c3e5ff63ef8b77ce3c1",
-        "win32-x64": "5d762ed083df56eb00db620785f43d3444b4876c98d66156fc0dbf3eede9c66d"
-      }
-    },
-    {
       "tag": "v0.1.1",
       "sourceSha": "158b8dbadacb09bd2cfe24d0d7007d36bd7882f4",
       "sha256": {
         "darwin-arm64": "f6723681c0a013e8ea5879413b4da197ae5d4e194bb5c6a28701ea8d4c98da25",
         "win32-x64": "f94e754b6589be6f373d4951875f5a489913b6d29a07917ca075724577c4f011"
+      }
+    },
+    {
+      "tag": "v0.1.2",
+      "sourceSha": "7591e6aa53425fc91d0eb5e59f8b881f099fd8d3",
+      "sha256": {
+        "darwin-arm64": "15d433014146d7db08f327ffcdc39c8f23b6832d84c6ec12224b33dfb5411980",
+        "win32-x64": "907503f6d30b25e3ccbceaa037c7a828a56954db7225d2f93a33be7574a36825"
       }
     }
   ],

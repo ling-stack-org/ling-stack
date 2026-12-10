@@ -24,7 +24,7 @@ const report = {
 const office = "official:office-documents", chrome = "official:chrome-browser", cua = "official:cua-driver";
 const extensionId = "mbmlnnfhebclljonhedpjghbhibfapei";
 const plugins = [
-  { id: office, releases: ["v0.1.0", "v0.1.1"], executable: "runtime/office-driver/win32-x64/ling-office-driver.exe" },
+  { id: office, releases: ["v0.1.1", "v0.1.2"], executable: "runtime/office-driver/win32-x64/ling-office-driver.exe" },
   { id: chrome, releases: ["v0.1.1", "v0.1.2"], executable: "runtime/ling-browser-host.exe" },
   { id: cua, releases: ["v0.2.2", "v0.2.3"], executable: "runtime/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe" },
 ];

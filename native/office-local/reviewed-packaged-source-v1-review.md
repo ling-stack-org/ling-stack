@@ -57,6 +57,12 @@ The JavaScript option is contained in the Windows-only process entry point.
 The 271,214-byte record binds the two source digests and has SHA-256
 `d73b111b2497d85a93feeb5d30eaf1356fadefb8a6abdec2b1493348c4e91315`.
 
+The Windows capture probe waits for the daemon to publish the active provider
+before requesting its target proof. The daemon excludes the Windows provider's
+`debug_window_info` entry through the existing tool policy. Unknown names still
+fail catalog publication. The 271,214-byte record binds both source digests and
+has SHA-256 `66cf7f0a6460e406610c8c5377215c4a53959b4592ccbc4e210bf301a06ac7fd`.
+
 ## Desktop v0.1.0 inputs
 
 On 2026-11-29, a scoped in-host packaging review covered the candidate source

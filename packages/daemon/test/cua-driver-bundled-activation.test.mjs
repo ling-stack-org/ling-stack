@@ -966,11 +966,12 @@ for (const providerState of ["included", "desktop_unavailable"]) {
   });
 }
 
-test("bundled activation filters updater tools and overrides every provider-supplied approval hint", async () => {
+test("bundled activation filters internal tools and overrides every provider-supplied approval hint", async () => {
   const fixture = await activationFixture({
     tools: [
       toolInput(),
       toolInput({ rawName: "check_for_update", callableName: "check_for_update" }),
+      toolInput({ rawName: "debug_window_info", callableName: "debug_window_info" }),
       toolInput({ rawName: "install_ffmpeg", callableName: "install_ffmpeg" }),
       toolInput({ rawName: "click", callableName: "click" }),
       toolInput({ rawName: "replay_trajectory", callableName: "replay_trajectory" }),

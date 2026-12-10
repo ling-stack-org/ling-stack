@@ -1844,6 +1844,7 @@ async function exerciseWindowsProviderRestartRecovery(
 }
 
 async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
+  await readWindowsProviderSmokeCommand("provider_activated", 45_000);
   const startup = cuaDriverPackagedStartupAuthority;
   const authority = startup?.authority;
   if (
@@ -2065,6 +2066,7 @@ function assertWindowsProviderSmokeSourceLive(
 }
 
 type WindowsProviderSmokeCommand =
+  | { readonly type: "provider_activated" }
   | { readonly type: "replace_descriptor"; readonly descriptor: unknown }
   | { readonly type: "old_target_closed" }
   | { readonly type: "restart_desktop" };

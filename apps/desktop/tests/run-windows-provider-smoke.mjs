@@ -1,6 +1,6 @@
 import electronPath from "electron";
 import { extractFile } from "@electron/asar";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -50,7 +50,7 @@ if (process.platform !== "win32") {
 async function runWindowsProviderSmoke() {
   const targetAUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-target-a-"));
   const targetBUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-target-b-"));
-  const desktopUserDataDirectory = await mkdtemp(join(tmpdir(), "ling-windows-provider-desktop-"));
+  const desktopUserDataDirectory = await realpath(await mkdtemp(join(tmpdir(), "ling-windows-provider-desktop-")));
   let targetA;
   let targetB;
   let desktop;
@@ -122,6 +122,7 @@ async function runWindowsProviderSmoke() {
       timeoutMs: 45_000,
       officialRuntime,
     });
+    sendDesktopCommand(desktop, { type: "provider_activated" });
     const firstRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: firstBundledActivation,
       proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
@@ -156,6 +157,7 @@ async function runWindowsProviderSmoke() {
       timeoutMs: 45_000,
       officialRuntime,
     });
+    sendDesktopCommand(desktop, { type: "provider_activated" });
     const restartedRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: restartedBundledActivation,
       proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),

@@ -79,6 +79,8 @@ Before downloading, you can check the source code submission, platform signature
 
 Development kits for Office and Chrome are available for trial use in source code environments. Cua Driver's pre-signing archives preserve the audited build inputs. The official catalog selects reviewed stable assets with matching producer sidecars.
 
+The open-source producer releases include [Office Documents v0.1.2](https://github.com/ling-stack-org/ling-plugin-office-documents/releases/tag/v0.1.2), [Ling for Chrome v0.1.2](https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/tag/v0.1.2), and [Cua Driver v0.2.3](https://github.com/ling-stack-org/ling-plugin-cua-driver/releases/tag/v0.2.3). Office Documents v0.1.1 and v0.1.2 support reading workbooks on macOS. The v0.1.2 helper preserves the JSON type of numeric cell values. Ling Desktop verifies the catalog and runtime inventory of these releases with Ed25519.
+
 ### Desktop installation package comparison
 
 Legacy 0.6.1 pair builds are all built from `14be1bdebd3d295a4f822981ae8cc18a32b9dd51`, using Electron 45.3.1. Each runner generates a resource list independently. Windows candidates are unsigned, macOS candidates are ad-hoc signed. None of the four development packages include an official Cua Driver provider. [0.6.1 compatible package](https://github.com/ling-stack-org/ling-stack/actions/runs/45187207804) · [0.6.1 thin package](https://github.com/ling-stack-org/ling-stack/actions/runs/45187216178)
