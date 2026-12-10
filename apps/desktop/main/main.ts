@@ -1762,7 +1762,11 @@ async function exerciseWindowsProviderRevisionAndTargetClose(
   }
   await verifyWindowsPackagedBundledProviderRuntime();
   const initialRevision = smokeComputerUseProjection.preview?.revision ?? 1;
-  assertWindowsProviderSmokeSourceLive(coordinator, initialRevision, "descriptor_a_not_live");
+  await waitForSmokeCondition(
+    () => windowsProviderSmokeSourceIsLive(coordinator, initialRevision),
+    "desktop_windows_provider_smoke_descriptor_a_not_live",
+    15_000,
+  );
   console.log("Ling Stack Desktop Windows provider descriptor A live");
 
   const replaceCommand = await readWindowsProviderSmokeCommand("replace_descriptor", 30_000);
@@ -1781,17 +1785,16 @@ async function exerciseWindowsProviderRevisionAndTargetClose(
     updatedAt: new Date().toISOString(),
   });
   await waitForSmokeCondition(
-    () => {
-      const snapshot = coordinator.getRendererSnapshot();
-      return snapshot?.sourceRevision === replacementRevision && snapshot.frameReady && snapshot.sourceStatus === "live";
-    },
+    () => windowsProviderSmokeSourceIsLive(coordinator, replacementRevision),
     "desktop_windows_provider_smoke_revision_timeout",
     15_000,
   );
   console.log("Ling Stack Desktop Windows provider descriptor B live");
 
   await readWindowsProviderSmokeCommand("old_target_closed", 30_000);
-  assertWindowsProviderSmokeSourceLive(coordinator, replacementRevision, "stale_source_end_regression");
+  if (!windowsProviderSmokeSourceIsLive(coordinator, replacementRevision)) {
+    throw new Error("desktop_windows_provider_smoke_stale_source_end_regression");
+  }
   console.log("Ling Stack Desktop Windows provider old target close isolated");
 
   if (windowsProviderCaptureRestartSmokeMode) {
@@ -1825,7 +1828,11 @@ async function exerciseWindowsProviderRestartRecovery(
   if (!expectedRevision) {
     throw new Error("desktop_windows_provider_smoke_restart_revision_missing");
   }
-  assertWindowsProviderSmokeSourceLive(coordinator, expectedRevision, "restart_descriptor_not_live");
+  await waitForSmokeCondition(
+    () => windowsProviderSmokeSourceIsLive(coordinator, expectedRevision),
+    "desktop_windows_provider_smoke_restart_descriptor_not_live",
+    15_000,
+  );
   console.log("Ling Stack Desktop Windows provider descriptor replay live");
   console.log("Ling Stack Desktop Windows provider current target close requested");
   await waitForSmokeCondition(
@@ -2046,19 +2053,12 @@ function windowsSmokeCatalogDigestValid(value: unknown, officialUnsigned: boolea
   return officialUnsigned ? value === undefined : typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
 }
 
-function assertWindowsProviderSmokeSourceLive(
+function windowsProviderSmokeSourceIsLive(
   coordinator: ComputerUsePreviewCoordinator,
   expectedRevision: number,
-  reason: string,
-): void {
+): boolean {
   const snapshot = coordinator.getRendererSnapshot();
-  if (
-    snapshot?.sourceRevision !== expectedRevision
-    || !snapshot.frameReady
-    || snapshot.sourceStatus !== "live"
-  ) {
-    throw new Error(`desktop_windows_provider_smoke_${reason}`);
-  }
+  return snapshot?.sourceRevision === expectedRevision && snapshot.frameReady && snapshot.sourceStatus === "live";
 }
 
 type WindowsProviderSmokeCommand =

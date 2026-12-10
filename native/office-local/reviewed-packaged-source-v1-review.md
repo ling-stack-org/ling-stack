@@ -65,9 +65,9 @@ has SHA-256 `66cf7f0a6460e406610c8c5377215c4a53959b4592ccbc4e210bf301a06ac7fd`.
 
 The Windows capture runner exchanges test commands through the isolated Desktop
 profile. It publishes each command with a rename before the Windows fixture
-reads it. The macOS TCC revocation fixture uses its own command reader. The
-current source record has SHA-256
-`fb883897a6aac5471388a278b1556bf03f45d26c4b4c8ab718421a7519801bbb`.
+reads it. The probe waits for a live renderer snapshot at each initial target.
+The macOS TCC revocation fixture uses its own command reader. The source record
+has SHA-256 `0b405c44d5579794423fd2cebe72acab3f1e6b70738468b93ea45cc916741dcc`.
 
 ## Desktop v0.1.0 inputs
 

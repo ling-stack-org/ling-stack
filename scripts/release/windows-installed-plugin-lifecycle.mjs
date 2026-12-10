@@ -195,7 +195,7 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
         observations[chrome].browser = await verifyChromeNativeMessaging(ask, runtime, phase);
       } else {
         const activation = await ask(route(cua, "enable"), "POST");
-        assert.equal(activation.health?.status, "ready");
+        assert.equal(activation.health?.status, "ready", JSON.stringify(activation.health));
         const details = activation.health.details;
         assert.equal(details.providerState, "ready");
         assert.equal(details.platform, "win32");
