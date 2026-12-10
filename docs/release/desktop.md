@@ -31,10 +31,10 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 | Windows | ARM64 | Unsupported; no installer or provider payload is produced. |
 | Linux | — | Unsupported; the provider gate must fail closed. |
 
-Compatibility-package and thin-package development candidates record archive size, installation
-startup, and resource-authentication evidence for both platforms. A formal switch requires
-signature verification of the plugin's first download, real invocation, update, offline rollback,
-and existing-configuration migration. See [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
+On-demand Desktop candidates record archive size, installation startup and resource-authentication
+evidence for both platforms. The installed plugin checks cover signature verification of the first
+download, native invocation, update, offline rollback, and existing-configuration migration. See
+[Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
 
 ## Chrome Native Messaging Host boundaries
 

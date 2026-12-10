@@ -77,7 +77,8 @@ third-party plugin API or a general sandboxed extension host.
 Office Documents, Ling for Chrome, and Cua Driver build their native payloads in
 independent repositories. The daemon selects and verifies compatible packages
 from the Ling Ed25519 catalog, and Desktop verifies the selected native cache
-and owns process startup. Installation and offline rollback are user-level
+and owns process startup. GitHub Desktop releases use on-demand packaging for
+macOS arm64 and Windows x64. Installation and offline rollback are user-level
 operations. Enablement, approvals, and audit records belong to each workspace.
 The open-source distribution supports ad-hoc macOS and unsigned Windows payloads.
 The distribution contract also tracks publisher identity and installed-client acceptance.

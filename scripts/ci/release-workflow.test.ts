@@ -10,6 +10,7 @@ test("tag release workflow delegates to the reviewed desktop candidate build", (
   assert.match(workflow, /tags:\n\s+- ["']v\*\.\*\.\*["']/u);
   assert.match(workflow, /uses: \.\/\.github\/workflows\/desktop-prerelease\.yml/u);
   assert.match(workflow, /operation: build/u);
+  assert.match(workflow, /plugin_mode: on-demand/u);
   assert.match(workflow, /create_draft: true/u);
   assert.match(workflow, /permissions:\n\s+contents: write/u);
 });
@@ -26,6 +27,8 @@ test("candidate workflow accepts reusable calls and tag-triggered publication wh
   assert.match(reusableWorkflow, /node \.trusted-main\/scripts\/release\/create-desktop-draft\.mjs/u);
   assert.doesNotMatch(reusableWorkflow, /\n\s+node scripts\/release\/(?:desktop-release|create-desktop-draft)\.mjs/u);
   assert.match(reusableWorkflow, /contents: write/u);
+  assert.equal((reusableWorkflow.match(/default: on-demand/gu) ?? []).length, 2);
+  assert.match(reusableWorkflow, /report\.officialCuaStatus !== "passed" \|\| report\.pluginLifecycleStatus !== "passed"/u);
   assert.match(releasePolicy, /Release remains an explicit maintainer action/u);
 });
 
