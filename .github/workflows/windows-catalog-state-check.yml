@@ -20,4 +20,4 @@ jobs:
           node-version: 22.22.1
       - name: Inspect the production protector on an isolated NTFS directory
         shell: bash
-        run: node .github/windows-catalog-state-check.mjs
+        run: node --experimental-transform-types .github/windows-catalog-state-check.mjs
