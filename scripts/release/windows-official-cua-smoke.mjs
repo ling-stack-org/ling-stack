@@ -44,8 +44,11 @@ public static class LingInputDesktop {
 }
 '@
 $sessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
+$groups = & (Join-Path $env:SystemRoot 'System32\\whoami.exe') /groups | Out-String
+$integritySid = [regex]::Match($groups, 'S-1-16-[0-9]+').Value
 @{ userInteractive = [Environment]::UserInteractive; sessionId = $sessionId;
-   sessionActive = [LingInputDesktop]::Active($sessionId); inputDesktop = [LingInputDesktop]::Name() } |
+   sessionActive = [LingInputDesktop]::Active($sessionId); inputDesktop = [LingInputDesktop]::Name();
+   integritySid = $integritySid } |
   ConvertTo-Json -Compress
 `;
 
@@ -88,7 +91,7 @@ export async function smokeWindowsOfficialCua({ executable, userData, workspace,
 
 async function seedOfficialCua({ executable, userData, workspace, env, powershell }) {
   const child = await spawnOwnedWindowsProcess(executable, [`--user-data-dir=${userData}`], {
-    cwd: workspace, env, stdio: "ignore",
+    cwd: workspace, env, standardUser: true, stdio: "ignore",
   });
   let result;
   const finished = new Promise(resolve => {

@@ -110,6 +110,7 @@ async function runWindowsProviderSmoke() {
           LING_STACK_DAEMON_URL: `http://127.0.0.1:${daemonPort}`,
           LING_STACK_DEFAULT_WORKSPACE_CWD: workspaceCwd,
         },
+        standardUser: true,
         stdio: ["pipe", "pipe", "pipe"],
       },
     ));
@@ -200,6 +201,12 @@ async function runWindowsProviderSmoke() {
     );
   } catch (error) {
     smokeFailed = true;
+    if (desktop) {
+      const startup = await readDesktopStartupLog(desktop);
+      const providerDiagnostics = startup.split(/\r?\n/u)
+        .filter((line) => line.includes('"desktop_runtime.cua_driver_')).slice(-35);
+      if (providerDiagnostics.length > 0) console.error(providerDiagnostics.join("\n"));
+    }
     throw error;
   } finally {
     try {
@@ -356,6 +363,7 @@ async function startTarget(label, userDataDirectory) {
   ], {
     cwd: desktopRoot,
     env: process.env,
+    standardUser: true,
     stdio: ["pipe", "pipe", "pipe"],
   }));
 }
@@ -566,6 +574,7 @@ async function runFiniteProcess(executable, args, timeoutMs) {
       ...process.env,
       CUA_DRIVER_RS_TELEMETRY_ENABLED: "false",
     },
+    standardUser: true,
     stdio: ["ignore", "pipe", "pipe"],
   }));
   try {

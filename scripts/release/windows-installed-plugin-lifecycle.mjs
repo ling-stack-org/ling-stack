@@ -255,7 +255,9 @@ Expand-Archive -LiteralPath $env:LING_FIXTURE_EXTENSION_ZIP -DestinationPath $en
     const env = { ...originalEnv, LOCALAPPDATA: localAppData, LING_STACK_HOME: lingHome,
       LING_STACK_DEFAULT_WORKSPACE_CWD: workspace, LING_STACK_DAEMON_URL: daemonUrl };
     const offset = (await startupLog(log)).length;
-    const child = await spawnOwnedWindowsProcess(executable, [`--user-data-dir=${userData}`], { cwd: workspace, env, stdio: "ignore" });
+    const child = await spawnOwnedWindowsProcess(executable, [`--user-data-dir=${userData}`], {
+      cwd: workspace, env, standardUser: true, stdio: "ignore",
+    });
     let result;
     const closed = new Promise(done => {
       child.once("error", error => { result = { error }; done(result); });
