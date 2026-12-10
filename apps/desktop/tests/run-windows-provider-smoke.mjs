@@ -1,6 +1,6 @@
 import electronPath from "electron";
 import { extractFile } from "@electron/asar";
-import { mkdtemp, readFile, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -92,28 +92,34 @@ async function runWindowsProviderSmoke() {
     const desktopEnvironment = { ...process.env };
     delete desktopEnvironment.LING_CUA_DRIVER_COMMAND;
     delete desktopEnvironment.LING_CUA_DRIVER_SMOKE_EXPECTED_COMMAND;
-    const startDesktop = async (descriptor, restartPhase = false) => observeChild(await spawnOwnedWindowsProcess(
-      packagedExecutable,
-      [
-        "--ling-desktop-smoke-headless",
-        "--ling-desktop-windows-provider-capture-smoke",
-        ...(restartPhase ? ["--ling-desktop-windows-provider-capture-restart-phase"] : [
-          "--ling-desktop-windows-provider-capture-restart-smoke",
-        ]),
-        `--user-data-dir=${desktopUserDataDirectory}`,
-      ],
-      {
-        cwd: desktopRoot,
-        env: {
-          ...desktopEnvironment,
-          LING_DESKTOP_WINDOWS_PROVIDER_DESCRIPTOR: JSON.stringify(descriptor),
-          LING_STACK_DAEMON_URL: `http://127.0.0.1:${daemonPort}`,
-          LING_STACK_DEFAULT_WORKSPACE_CWD: workspaceCwd,
+    const startDesktop = async (descriptor, restartPhase = false) => {
+      const phase = restartPhase ? "restart" : "initial";
+      const commandDirectory = join(desktopUserDataDirectory, "windows-provider-smoke", phase);
+      await mkdir(commandDirectory, { recursive: true });
+      const observed = observeChild(await spawnOwnedWindowsProcess(
+        packagedExecutable,
+        [
+          "--ling-desktop-smoke-headless",
+          "--ling-desktop-windows-provider-capture-smoke",
+          restartPhase ? "--ling-desktop-windows-provider-capture-restart-phase"
+            : "--ling-desktop-windows-provider-capture-restart-smoke",
+          `--user-data-dir=${desktopUserDataDirectory}`,
+        ],
+        {
+          cwd: desktopRoot,
+          env: {
+            ...desktopEnvironment,
+            LING_DESKTOP_WINDOWS_PROVIDER_DESCRIPTOR: JSON.stringify(descriptor),
+            LING_STACK_DAEMON_URL: `http://127.0.0.1:${daemonPort}`,
+            LING_STACK_DEFAULT_WORKSPACE_CWD: workspaceCwd,
+          },
+          standardUser: true,
+          stdio: ["ignore", "pipe", "pipe"],
         },
-        standardUser: true,
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    ));
+      ));
+      observed.commandDirectory = commandDirectory;
+      return observed;
+    };
     desktop = await startDesktop(targetAIdentity);
     const firstBundledActivation = await waitForBundledProviderActivation({
       daemonPort,
@@ -122,7 +128,7 @@ async function runWindowsProviderSmoke() {
       timeoutMs: 45_000,
       officialRuntime,
     });
-    sendDesktopCommand(desktop, { type: "provider_activated" });
+    await sendDesktopCommand(desktop, { type: "provider_activated" });
     const firstRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: firstBundledActivation,
       proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
@@ -132,15 +138,15 @@ async function runWindowsProviderSmoke() {
     });
 
     await waitForMarker(desktop, DESKTOP_REVISION_A_LIVE_MARKER, 30_000);
-    sendDesktopCommand(desktop, {
+    await sendDesktopCommand(desktop, {
       type: "replace_descriptor",
       descriptor: targetBIdentity,
     });
     await waitForMarker(desktop, DESKTOP_REVISION_B_LIVE_MARKER, 30_000);
     await requestTargetClose(targetA, "A");
-    sendDesktopCommand(desktop, { type: "old_target_closed" });
+    await sendDesktopCommand(desktop, { type: "old_target_closed" });
     await waitForMarker(desktop, OLD_TARGET_ISOLATED_MARKER, 30_000);
-    sendDesktopCommand(desktop, { type: "restart_desktop" });
+    await sendDesktopCommand(desktop, { type: "restart_desktop" });
     await waitForMarker(desktop, RESTART_REQUESTED_MARKER, 30_000);
     const firstDesktop = desktop;
     const firstResult = await waitForExit(firstDesktop, positiveInteger(process.env.LING_DESKTOP_SMOKE_TIMEOUT_MS, 45_000));
@@ -157,7 +163,7 @@ async function runWindowsProviderSmoke() {
       timeoutMs: 45_000,
       officialRuntime,
     });
-    sendDesktopCommand(desktop, { type: "provider_activated" });
+    await sendDesktopCommand(desktop, { type: "provider_activated" });
     const restartedRuntimeProof = assertWindowsBundledRuntimeProof({
       activation: restartedBundledActivation,
       proof: await waitForBundledRuntimeProof(desktop, 45_000, officialRuntime),
@@ -361,7 +367,7 @@ async function readProviderHealth(command) {
 }
 
 async function startTarget(label, userDataDirectory) {
-  return observeChild(await spawnOwnedWindowsProcess(electronPath, [
+  const observed = observeChild(await spawnOwnedWindowsProcess(electronPath, [
     join(desktopRoot, "tests", "windows-provider-target"),
     `--user-data-dir=${userDataDirectory}`,
     `--ling-windows-provider-target-label=${label}`,
@@ -369,8 +375,10 @@ async function startTarget(label, userDataDirectory) {
     cwd: desktopRoot,
     env: process.env,
     standardUser: true,
-    stdio: ["pipe", "pipe", "pipe"],
+    stdio: ["ignore", "pipe", "pipe"],
   }));
+  observed.closeRequestPath = join(userDataDirectory, "windows-provider-smoke-close");
+  return observed;
 }
 
 async function waitForTargetPid(target, label) {
@@ -471,8 +479,7 @@ async function requestTargetClose(target, label) {
   if (target.child.exitCode !== null || target.child.signalCode !== null) {
     throw new Error(`windows_provider_smoke_target_${label.toLowerCase()}_closed_early`);
   }
-  target.child.stdin.write("close\n");
-  target.child.stdin.end();
+  await writeFile(target.closeRequestPath, "", { flag: "wx" });
   await waitForMarker(
     target,
     `Ling Windows provider smoke target ${label} close accepted`,
@@ -487,11 +494,11 @@ async function requestTargetClose(target, label) {
   }
 }
 
-function sendDesktopCommand(desktop, command) {
-  if (!desktop.child.stdin?.writable) {
-    throw new Error("windows_provider_smoke_desktop_stdin_unavailable");
-  }
-  desktop.child.stdin.write(`${JSON.stringify(command)}\n`);
+async function sendDesktopCommand(desktop, command) {
+  const path = join(desktop.commandDirectory, `${command.type}.json`);
+  const pending = `${path}.tmp`;
+  await writeFile(pending, `${JSON.stringify(command)}\n`, { flag: "wx" });
+  await rename(pending, path);
 }
 
 function observeChild(child) {
@@ -546,10 +553,9 @@ async function terminateObservedChild(observed, requestGracefulClose = false) {
   if (observed.result) {
     return;
   }
-  if (requestGracefulClose && observed.child.stdin.writable) {
-    observed.child.stdin.write("close\n");
-    observed.child.stdin.end();
+  if (requestGracefulClose && observed.closeRequestPath) {
     try {
+      await writeFile(observed.closeRequestPath, "", { flag: "a" });
       await waitForExit(observed, 1_000);
       return;
     } catch {

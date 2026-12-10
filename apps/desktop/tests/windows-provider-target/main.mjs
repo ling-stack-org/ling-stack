@@ -1,4 +1,6 @@
 import { app, BrowserWindow } from "electron";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 
 const label = process.argv
   .find((argument) => argument.startsWith("--ling-windows-provider-target-label="))
@@ -11,27 +13,8 @@ const READY_MARKER = `Ling Windows provider smoke target ${label} ready`;
 const CLOSE_ACCEPTED_MARKER = `Ling Windows provider smoke target ${label} close accepted`;
 const CLOSED_MARKER = `Ling Windows provider smoke target ${label} closed`;
 let targetWindow;
-let closeRequested = false;
 
 app.on("window-all-closed", () => app.quit());
-
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => {
-  if (
-    closeRequested
-    || !String(chunk).split(/\r?\n/u).some((line) => line.trim() === "close")
-  ) {
-    return;
-  }
-  closeRequested = true;
-  console.log(CLOSE_ACCEPTED_MARKER);
-  if (targetWindow && !targetWindow.isDestroyed()) {
-    targetWindow.close();
-  } else {
-    console.log(CLOSED_MARKER);
-    app.quit();
-  }
-});
 
 void app.whenReady().then(async () => {
   targetWindow = new BrowserWindow({
@@ -45,7 +28,16 @@ void app.whenReady().then(async () => {
       sandbox: true,
     },
   });
+  const closeRequest = join(app.getPath("userData"), "windows-provider-smoke-close");
+  const closePoll = setInterval(() => {
+    if (!existsSync(closeRequest)) return;
+    clearInterval(closePoll);
+    console.log(CLOSE_ACCEPTED_MARKER);
+    targetWindow.close();
+  }, 25);
+  closePoll.unref();
   targetWindow.once("closed", () => {
+    clearInterval(closePoll);
     console.log(CLOSED_MARKER);
   });
   const html = `<!doctype html><html><head><meta charset="utf-8">` +

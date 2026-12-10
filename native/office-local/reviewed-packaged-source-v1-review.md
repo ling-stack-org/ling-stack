@@ -63,6 +63,12 @@ before requesting its target proof. The daemon excludes the Windows provider's
 fail catalog publication. The 271,214-byte record binds both source digests and
 has SHA-256 `66cf7f0a6460e406610c8c5377215c4a53959b4592ccbc4e210bf301a06ac7fd`.
 
+The Windows capture runner exchanges test commands through the isolated Desktop
+profile. It publishes each command with a rename before the Windows fixture
+reads it. The macOS TCC revocation fixture uses its own command reader. The
+current source record has SHA-256
+`fb883897a6aac5471388a278b1556bf03f45d26c4b4c8ab718421a7519801bbb`.
+
 ## Desktop v0.1.0 inputs
 
 On 2026-11-29, a scoped in-host packaging review covered the candidate source

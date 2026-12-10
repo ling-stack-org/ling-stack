@@ -101,7 +101,7 @@
 "packages/daemon/src/features/conversations/context-compaction-projection.ts":"864e2ff72cf2af7eca0c8bc3aa54130324aef31e20b02de703166888dfe5cbe4",
 "apps/desktop/main/daemon-lifecycle.ts":"9077b36cc82108e0cdccf4ba1d6d6dcc92d5e5d36d7fc097017bddde8f185a82",
 "apps/desktop/main/local-services.ts":"28d06dece713d809e8dd3a03cc8b3d027782914a2cb246d0f3e53668620c79a9",
-"apps/desktop/main/main.ts":"461639281fcae530766ac12499a8842752402eaaf4091d6e4e1e567416de22bc",
+"apps/desktop/main/main.ts":"58bb21ceea1cb0d0dbb94a97f36da42e375573bfd9dd732d926861567c0cae1f",
 "apps/desktop/main/companion-window.ts":"5b690652e5819ba006ae2cca1d47f1e9601741dc7ecf765c1a6e30c7b432ce45",
 "apps/desktop/main/ipc.ts":"d1eaa52e4253596f7832ae2cee2d9e3dacecf429cd6b1f17b4df8d7e46892144",
 "apps/desktop/preload/main-window.ts":"88b2d9ef1992202ba97c5d8d1f3953fda96509eaca81907093882fde266a5dad",

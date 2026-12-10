@@ -145,10 +145,6 @@ const windowsProviderCaptureSmokeMode = process.argv.includes("--ling-desktop-wi
   windowsProviderCaptureRestartSmokeMode ||
   windowsProviderCaptureRestartPhase;
 const realCaptureSmokeMode = directRealCaptureSmokeMode || windowsProviderCaptureSmokeMode;
-const windowsProviderSmokeCommandReader = windowsProviderCaptureSmokeMode
-  ? createInterface({ input: process.stdin, crlfDelay: Infinity })
-  : undefined;
-const windowsProviderSmokeCommandIterator = windowsProviderSmokeCommandReader?.[Symbol.asyncIterator]();
 const macosTccRevocationCommandReader = macosTccRevocationSmokeMode
   ? createInterface({ input: process.stdin, crlfDelay: Infinity })
   : undefined;
@@ -2110,42 +2106,26 @@ async function readWindowsProviderSmokeCommand<T extends WindowsProviderSmokeCom
   expectedType: T,
   timeoutMs: number,
 ): Promise<Extract<WindowsProviderSmokeCommand, { readonly type: T }>> {
-  const iterator = windowsProviderSmokeCommandIterator;
-  if (!iterator) {
-    throw new Error("desktop_windows_provider_smoke_command_channel_missing");
-  }
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const next = await Promise.race([
-      iterator.next(),
-      new Promise<never>((_resolve, reject) => {
-        timeout = setTimeout(
-          () => reject(new Error(`desktop_windows_provider_smoke_command_timeout:${expectedType}`)),
-          timeoutMs,
-        );
-      }),
-    ]);
-    if (next.done) {
-      throw new Error(`desktop_windows_provider_smoke_command_channel_closed:${expectedType}`);
-    }
-    let command: unknown;
+  const phase = windowsProviderCaptureRestartPhase ? "restart" : "initial";
+  const commandPath = join(app.getPath("userData"), "windows-provider-smoke", phase, `${expectedType}.json`);
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    let bytes: string;
     try {
-      command = JSON.parse(next.value);
-    } catch {
-      throw new Error("desktop_windows_provider_smoke_command_invalid");
+      bytes = await readFile(commandPath, "utf8");
+    } catch (error) {
+      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
+      await new Promise<void>((resolveWait) => setTimeout(resolveWait, 25));
+      continue;
     }
-    if (!isRecord(command) || command.type !== expectedType) {
-      throw new Error(`desktop_windows_provider_smoke_command_unexpected:${String(isRecord(command) ? command.type : "invalid")}`);
-    }
-    if (expectedType === "replace_descriptor" && !("descriptor" in command)) {
-      throw new Error("desktop_windows_provider_smoke_command_descriptor_missing");
+    const command: unknown = JSON.parse(bytes);
+    if (!isRecord(command) || command.type !== expectedType
+      || (expectedType === "replace_descriptor" && !("descriptor" in command))) {
+      throw new Error(`desktop_windows_provider_smoke_command_invalid:${expectedType}`);
     }
     return command as Extract<WindowsProviderSmokeCommand, { readonly type: T }>;
-  } finally {
-    if (timeout) {
-      clearTimeout(timeout);
-    }
   }
+  throw new Error(`desktop_windows_provider_smoke_command_timeout:${expectedType}`);
 }
 
 async function waitForSmokeCondition(
@@ -2194,7 +2174,6 @@ async function shutdown(): Promise<void> {
   await attemptCleanup(() => activeUnregisterLockedControlPreview?.());
   await attemptCleanup(() => activeComputerUse?.dispose());
 
-  await attemptCleanup(() => windowsProviderSmokeCommandReader?.close());
   await attemptCleanup(() => macosTccRevocationCommandReader?.close());
 
   const activeUnregisterThemePackageIpc = unregisterThemePackageIpc;
@@ -2245,7 +2224,6 @@ async function shutdown(): Promise<void> {
   realCaptureSmokeDescriptorRegistry = undefined;
   realCaptureSmokeProjectionClient = undefined;
 
-  await attemptCleanup(() => windowsProviderSmokeCommandReader?.close());
   await attemptCleanup(() => mainSession?.closeAllConnections());
 
   const activeOfficeDriverRuntime = officeDriverRuntime;
