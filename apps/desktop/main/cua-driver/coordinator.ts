@@ -842,7 +842,7 @@ export class CuaDriverDesktopCoordinator {
           providerSealDigest: artifacts.sealDigest,
           ...(artifacts.catalogDigest ? { providerCatalogDigest: artifacts.catalogDigest } : {}),
         },
-      });
+      }, "lease");
     } catch (error) {
       if (this.hostDraining) {
         throw error;
@@ -1327,7 +1327,10 @@ export class CuaDriverDesktopCoordinator {
     if (this.hostDraining) throw new Error("cua_driver_host_draining");
   }
 
-  private publishSnapshot(input: Omit<CuaDriverCoordinatorSnapshot, "generation"> & { readonly generation?: number }): CuaDriverCoordinatorSnapshot {
+  private publishSnapshot(
+    input: Omit<CuaDriverCoordinatorSnapshot, "generation"> & { readonly generation?: number },
+    publication: "availability" | "lease" = "availability",
+  ): CuaDriverCoordinatorSnapshot {
     if (this.retainTransportWhileHostDrains()) return this.snapshotValue;
     const integrity: CuaDriverIntegrityStatus = input.integrity
       ?? (input.providerState === "corrupt"
@@ -1352,7 +1355,7 @@ export class CuaDriverDesktopCoordinator {
     } catch {
       // State projection is observational.
     }
-    void this.availabilityPublisher?.publish(snapshot).catch((error) => {
+    void this.availabilityPublisher?.publish(snapshot, publication).catch((error) => {
       this.telemetry.emit("warn", "cua_driver.coordinator.availability_publish_failed", {
         generation: snapshot.generation,
         providerState: snapshot.providerState,

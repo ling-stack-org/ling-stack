@@ -880,7 +880,7 @@ export class DesktopRuntime {
         ...restricted,
         // One sequence owner spans generations; only the normal owner closes it.
         availabilityPublisher: coordinatorOptions.availabilityPublisher && {
-          publish: (snapshot) => coordinatorOptions.availabilityPublisher!.publish(snapshot),
+          publish: (snapshot, publication) => coordinatorOptions.availabilityPublisher!.publish(snapshot, publication),
           close: async () => {},
         },
       }),

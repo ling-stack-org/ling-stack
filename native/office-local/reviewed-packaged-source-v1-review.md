@@ -66,8 +66,10 @@ has SHA-256 `66cf7f0a6460e406610c8c5377215c4a53959b4592ccbc4e210bf301a06ac7fd`.
 The Windows capture runner exchanges test commands through the isolated Desktop
 profile. It publishes each command with a rename before the Windows fixture
 reads it. The probe waits for a live renderer snapshot at each initial target.
-The macOS TCC revocation fixture uses its own command reader. The source record
-has SHA-256 `0b405c44d5579794423fd2cebe72acab3f1e6b70738468b93ea45cc916741dcc`.
+The macOS TCC revocation fixture uses its own command reader. The Desktop runtime
+forwards the Cua Driver lease publication state to the shared availability
+publisher for normal and restricted sessions. The source record has SHA-256
+`c76e7f6fbe5cd6470f77961833ce94edd331e62740e5ad8f640a47772c8d6ecd`.
 
 ## Desktop v0.1.0 inputs
 

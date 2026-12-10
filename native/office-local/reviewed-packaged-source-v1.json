@@ -110,7 +110,7 @@
 "apps/desktop/shared/desktop-capabilities.ts":"aa907798fe1b8f23c0687a687cd30a165bc7278c745f20f516663944ec5da1a5",
 "apps/desktop/shared/local-service-capabilities.ts":"9d9b0bcc02947e1da25349e88be0f98ad0d793c5052221b969f5908fa1d4007d",
 "apps/web/src/api/client.ts":"aa14f1578c55ac13dd0bf9318d51c52ba0009983c0d73f5c707cb3e6d9e3319a",
-"apps/desktop/main/desktop-runtime.ts":"6e5d806d542a0e964b123b2a8ed90180c1974fb892829a9dfc6507a3aac3d77e",
+"apps/desktop/main/desktop-runtime.ts":"13516a52d213c02a7061c9045b6c71acb6b8259c6959917f02c0592260dcff29",
 "packages/core/src/daemon-resource-bootstrap.ts":"8e1bd9447480165a933d77ec1eeb38239fb184094b00df7718632a9507deafa0",
 "packages/core/src/daemon-pipe.ts":"2cfc826e280335fa41368056ccfed96c700890b7c7331d1b31230e98019ec9a5",
 "packages/core/src/run-final-settlement-types.ts":"9f8a17040fb75c830f0ede4b10e016dd46045bafe3baeaddf2ec92e7175891d7",
