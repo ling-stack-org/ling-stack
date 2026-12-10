@@ -204,8 +204,11 @@ async function runWindowsProviderSmoke() {
     if (desktop) {
       const startup = await readDesktopStartupLog(desktop);
       const providerDiagnostics = startup.split(/\r?\n/u)
-        .filter((line) => line.includes('"desktop_runtime.cua_driver_')).slice(-35);
+        .filter((line) => /"event":"(?:desktop_runtime\.cua_driver_|app\.(?:startup|shutdown)_failed|computer_use\.)/u.test(line))
+        .slice(-45);
       if (providerDiagnostics.length > 0) console.error(providerDiagnostics.join("\n"));
+      if (desktop.stdout) console.error(desktop.stdout.slice(-8_000));
+      if (desktop.stderr) console.error(desktop.stderr.slice(-8_000));
     }
     throw error;
   } finally {

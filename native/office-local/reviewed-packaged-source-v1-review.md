@@ -49,6 +49,14 @@ list. The 271,214-byte record has SHA-256
 Its 2,099 packaging inputs have fixed-order aggregate SHA-256
 `fa2601ef4353d4865936196d051267f174c7d47a06ee6f5de5fe3db1f961b2cf`.
 
+The Windows standard-user probe at `ba72f03ee` changes its explicit spawn option
+and the Windows-only C++ branch. Preprocessing the two C++ revisions for macOS
+arm64 produced identical output with SHA-256
+`bf8017ba60065185d56fedcb68e28db254a5cfeef1b1523e04dbafb0383a9684`.
+The JavaScript option is contained in the Windows-only process entry point.
+The 271,214-byte record binds the two source digests and has SHA-256
+`d73b111b2497d85a93feeb5d30eaf1356fadefb8a6abdec2b1493348c4e91315`.
+
 ## Desktop v0.1.0 inputs
 
 On 2026-11-29, a scoped in-host packaging review covered the candidate source

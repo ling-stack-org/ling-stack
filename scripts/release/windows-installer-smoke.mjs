@@ -97,11 +97,8 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
         evidencePath: officialCuaEvidencePath,
       });
       const evidencePath = join(dirname(officialCuaEvidencePath), "windows-installed-plugin-lifecycle.json");
-      if (officialCua.status === "passed") {
+      if (officialCua.status !== "blocked" && officialCua.session) {
         pluginLifecycleStatus = await smokeInstalledPluginLifecycle(join(installPath, "Ling Stack.exe"), evidencePath);
-        if (pluginLifecycleStatus !== "passed") {
-          throw new Error("Windows installed plugin lifecycle acceptance failed");
-        }
       } else {
         pluginLifecycleStatus = "blocked";
         await writeFile(evidencePath, JSON.stringify({
@@ -114,6 +111,9 @@ if ($p.ExitCode -ne 0) { throw ('Uninstaller failed: ' + $p.ExitCode) }`);
     const after = inspect();
     if (after.entries.length || after.installKeys.length || after.shortcuts.length) throw new Error("Uninstaller left its application registration or shortcuts behind");
     await lstat(installPath).then(() => { throw new Error("Uninstaller left its application directory behind"); }, error => { if (error.code !== "ENOENT") throw error; });
+    if (officialCua?.status === "failed" || pluginLifecycleStatus === "failed") {
+      throw new Error(`Windows installation checks failed (Cua Driver capture: ${officialCua?.status}, plugin lifecycle: ${pluginLifecycleStatus})`);
+    }
     return { status: "passed", environment: "github-hosted-windows-x64", install: "passed", sameVersionUpgrade: "passed",
       installedStartup, uninstall: "passed", installedPayloadFiles: baseline.length, guiAndModelAcceptance: "not_run",
       ...(officialCua ? { officialCuaStatus: officialCua.status, pluginLifecycleStatus } : {}) };

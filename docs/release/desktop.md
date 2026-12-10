@@ -18,7 +18,7 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | `signingTier` | `distributionChannel` | Allowed conclusion |
 | --- | --- | --- |
-| `unsigned_dev` | `development` | Engineering verification; no promotion |
+| `unsigned_dev` | `development` | Engineering verification and public open-source prereleases |
 | `test_signed_internal` | `internal` | `INTERNAL_TEST_PASS`; fixed `releaseReady=false` |
 | `production_signed` | `production` | `RELEASE_PASS` / `releaseReady=true` only after all production gates pass |
 
@@ -26,8 +26,8 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | Platform | Target | Current evidence boundary |
 | --- | --- | --- |
-| macOS | Apple Silicon arm64 | Intel Macs are unsupported. A native provider-bearing DMG was built with the locked tag/Cargo.lock, patches 1–4, and an Apple Development identity and passed bundled/coexistence smoke. Developer ID, notarization, clean-machine TCC, and upgrade/rollback remain public-release gates. |
-| Windows | x86_64 | Source build, private `ling-cua-driver.exe` layout, Setup packaging, and cross-platform contracts are implemented. The current workflow produces an `unsigned_dev + development` Setup; Windows operators still must perform real-machine install/coexistence/uninstall acceptance. Authenticode, Publisher, SmartScreen, and WDAC remain public-release gates. |
+| macOS | Apple Silicon arm64 | Open-source DMGs use ad-hoc signing. A native provider-bearing DMG built with the locked tag and Cargo.lock, patches 1–4, and an Apple Development identity passed the bundled and coexistence smoke checks. Developer ID and notarization apply to publisher-trusted distribution. |
+| Windows | x86_64 | The open-source Setup uses `unsigned_dev + development` and the plugin catalog verifies cached provider bytes. Authenticode and publisher policy apply to publisher-trusted distribution. Windows installation, coexistence and uninstall evidence records the tested host. |
 | Windows | ARM64 | Unsupported; no installer or provider payload is produced. |
 | Linux | — | Unsupported; the provider gate must fail closed. |
 

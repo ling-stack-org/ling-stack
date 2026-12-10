@@ -76,10 +76,11 @@ third-party plugin API or a general sandboxed extension host.
 
 Office Documents, Ling for Chrome, and Cua Driver build their native payloads in
 independent repositories. The daemon selects and verifies compatible packages
-from the signed Ling catalog, and Desktop verifies the selected native cache
+from the Ling Ed25519 catalog, and Desktop verifies the selected native cache
 and owns process startup. Installation and offline rollback are user-level
 operations. Enablement, approvals, and audit records belong to each workspace.
-The distribution contract also tracks release and installed-client acceptance.
+The open-source distribution supports ad-hoc macOS and unsigned Windows payloads.
+The distribution contract also tracks publisher identity and installed-client acceptance.
 [Independent Plugin Packaging](design/integrations/plugin-independent-packaging.md)
 
 ### Shared UI Packages

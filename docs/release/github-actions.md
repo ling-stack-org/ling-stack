@@ -91,13 +91,11 @@ pointed to by every published tag.
    load, and normal exit, and save `macos-installed-startup.json` in the evidence artifact.
    Skill-pack installation, browser downloads, and page interaction are separate connected-runtime
    acceptance steps.
-6. The maintainer reviews the Draft and evidence, completes the applicable signing and release
-   gates, and decides whether to publish manually. The workflow does not cancel a Draft,
-   complete signing or acceptance, publish a Release, rewrite a tag, or overwrite existing
-   assets. Only a qualifying Release published in `ling-stack-org/ling-stack` with
-   `draft=false` and `prerelease=false` can be returned by GitHub's
-   `/repos/ling-stack-org/ling-stack/releases/latest`; Drafts and prereleases do not appear
-   there. An unsigned development candidate or Draft from this workflow is not proof of release eligibility.
+6. The maintainer reviews the Draft and native acceptance evidence and decides whether to
+   publish manually. Open-source prereleases use the ad-hoc macOS and unsigned Windows
+   packages. Record their platform signature status in English release notes. Preserve the
+   published tags and assets. GitHub's `/repos/ling-stack-org/ling-stack/releases/latest`
+   endpoint selects qualifying releases published with `draft=false` and `prerelease=false`.
 
 ## Development prereleases
 

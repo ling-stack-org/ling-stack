@@ -83,7 +83,8 @@ export async function smokeWindowsOfficialCua({ executable, userData, workspace,
     return report;
   } catch (error) {
     report = { ...report, status: "failed", error: error.message, stdout: error.stdout, stderr: error.stderr };
-    throw error;
+    console.error("Windows official Cua Driver capture failed:", error.message);
+    return report;
   } finally {
     await writeFile(evidencePath, JSON.stringify(report, null, 2) + "\n", { flag: "wx" });
   }
