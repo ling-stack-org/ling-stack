@@ -108,7 +108,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           clean: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22.22.1
       - name: Validate immutable source and matching product versions
@@ -204,7 +204,7 @@ jobs:
         with:
           version: 10.0.0
           run_install: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22.22.1
           cache: pnpm
@@ -403,7 +403,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
           clean: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22.22.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
