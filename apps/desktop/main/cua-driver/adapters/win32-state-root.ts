@@ -52,6 +52,7 @@ interface AclEvidence {
   readonly ownerSid?: string;
   readonly protected?: boolean;
   readonly icaclsExitCode?: number;
+  readonly icaclsOutputPresent?: boolean;
   readonly rules?: readonly {
     readonly sid: string;
     readonly type: string;
@@ -217,6 +218,7 @@ export class Win32CuaDriverStateRootProtector implements CuaDriverStateRootPlatf
       || evidence.ownerSid !== evidence.currentUserSid
       || evidence.protected !== true
       || evidence.icaclsExitCode !== 0
+      || evidence.icaclsOutputPresent !== true
       || !evidence.rules
       || evidence.rules.length !== 1) {
       throw stateRootError("windows_state_root_acl_invalid", stateRootPath);
@@ -327,6 +329,7 @@ function parseAclEvidence(result: unknown): AclEvidence {
     || !hasText(parsed.ownerSid)
     || typeof parsed.protected !== "boolean"
     || !Number.isInteger(parsed.icaclsExitCode)
+    || typeof parsed.icaclsOutputPresent !== "boolean"
     || !Array.isArray(parsed.rules)) {
     throw stateRootError("windows_state_root_acl_unavailable");
   }
@@ -485,7 +488,7 @@ try {
     }
   }
 
-  $null = & $icacls $root 2>&1
+  $icaclsOutput = @(& $icacls $root 2>&1)
   $icaclsExitCode = $LASTEXITCODE
   $acl = Microsoft.PowerShell.Security\Get-Acl -LiteralPath $root
   $ownerSid = $acl.GetOwner([Security.Principal.SecurityIdentifier])
@@ -508,6 +511,7 @@ try {
     ownerSid = [string]$ownerSid.Value
     protected = [bool]$acl.AreAccessRulesProtected
     icaclsExitCode = [int]$icaclsExitCode
+    icaclsOutputPresent = [bool]($icaclsOutput.Count -gt 0)
     rules = $rules
   })
 } catch {
