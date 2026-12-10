@@ -12,7 +12,7 @@ import { resolveDesktopCuaDriverPackagedStartupAuthority } from "../dist/main/cu
 import { createPackagedCuaDriverDesktopPlatformOwner } from "../dist/main/cua-driver/platform-owner-composition.js";
 import { verifyCuaDriverProviderArtifacts } from "../dist/main/cua-driver/provider-seal.js";
 import { resolveCuaDriverResourcePaths } from "../dist/main/cua-driver/resource-path.js";
-import { createCuaDriverStateRoot } from "../dist/main/cua-driver/state-root.js";
+import { createCuaDriverStateRoot, reverifyCuaDriverStateRoot } from "../dist/main/cua-driver/state-root.js";
 import { makeWindowsPe } from "./fixtures/cua-driver-windows-pe.ts";
 import { windowsProviderLock } from "./windows-installed-provider-fixture.mjs";
 
@@ -216,7 +216,7 @@ test("Windows verifies the unsigned official cache PE without consulting publish
   assert.equal(shellCalls, 0);
 });
 
-test("the packaged Windows catalog owner protects its native state directory", {
+test("the packaged Windows catalog owner protects state and acquires the native executable lease", {
   skip: process.platform !== "win32",
   timeout: 120_000,
 }, async (t) => {
@@ -234,6 +234,17 @@ test("the packaged Windows catalog owner protects its native state directory", {
     platform: "win32", userDataPath, platformProtector: owner.binding.stateRootProtector,
   });
   assert.equal(state.rootPath, state.environment.CUA_DRIVER_STATE_HOME);
+  await reverifyCuaDriverStateRoot({
+    stateRoot: state, platform: "win32", platformProtector: owner.binding.stateRootProtector,
+  });
+  const executablePath = join(userDataPath, "ling-cua-driver.exe");
+  const bytes = "Windows executable lease fixture";
+  await writeFile(executablePath, bytes);
+  assert.ok(owner.binding.processLifecycle.prepareSpawn);
+  const lease = await owner.binding.processLifecycle.prepareSpawn({
+    executablePath, executableDigest: sha256(bytes), signal: t.signal,
+  });
+  await lease.release();
 });
 
 function sha256(value: string | Buffer): string {

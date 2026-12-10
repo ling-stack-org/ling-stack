@@ -16,7 +16,7 @@ const report = {
   sourceSha: process.env.DESKTOP_SOURCE_SHA,
   scope: "Installed Windows Desktop, canonical plugin catalog, and fresh user profile",
   office: "Native helper status and process; workbook operations are outside this probe",
-  chrome: "Native Host registration; browser extension operations are outside this probe",
+  chrome: "Chrome connects through the verified Native Host and official extension archive",
   cua: "Provider process and Desktop lease; window capture has a separate probe",
   rollbackTransport: "Windows Firewall blocks outbound HTTPS for the test installation",
   launches: [],
@@ -49,7 +49,9 @@ try {
   const { DEFAULT_PLUGIN_CATALOG_URL } = await sourceImport("packages/daemon/dist/features/plugins/remote-catalog.js");
   const { CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY, validateCuaDriverPackageAuthority } =
     await sourceImport("apps/desktop/shared/cua-driver-package-authority-contract.mjs");
-  const { extractFile } = createRequire(join(repo, "apps/desktop/package.json"))("@electron/asar");
+  const desktopRequire = createRequire(join(repo, "apps/desktop/package.json"));
+  const { extractFile } = desktopRequire("@electron/asar");
+  const { chromium } = desktopRequire("@playwright/test");
   const metadata = JSON.parse(extractFile(join(dirname(executable), "resources", "app.asar"), "package.json"));
   const authority = validateCuaDriverPackageAuthority(metadata[CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY]);
   assert.equal(metadata.lingPluginResourceMode, "on-demand");
@@ -189,7 +191,8 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
         assert.equal(manifest.type, "stdio");
         assert.ok(samePath(manifest.path, runtime.executablePath));
         assert.ok(manifest.allowed_origins.includes(`chrome-extension://${extensionId}/`));
-        observations[chrome].registration = { entries, manifestPath: manifest.path };
+        observations[chrome].registration = { entries, manifestPath: ownManifest };
+        observations[chrome].browser = await verifyChromeNativeMessaging(ask, runtime, phase);
       } else {
         const activation = await ask(route(cua, "enable"), "POST");
         assert.equal(activation.health?.status, "ready");
@@ -205,6 +208,44 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
       }
     }
     return observations;
+  }
+
+  async function verifyChromeNativeMessaging(ask, runtime, phase) {
+    const extensionArchive = "runtime/ling-for-chrome.zip";
+    const extensionSha256 = runtime.runtimeChecksums[extensionArchive];
+    assert.match(extensionSha256 ?? "", /^[a-f0-9]{64}$/u);
+    const profile = await mkdtemp(join(temporary, `chrome-${phase}-`));
+    const extensionPath = join(profile, "extension");
+    powershell(`
+Expand-Archive -LiteralPath $env:LING_FIXTURE_EXTENSION_ZIP -DestinationPath $env:LING_FIXTURE_EXTENSION_DIR
+`, { LING_FIXTURE_EXTENSION_ZIP: join(runtime.root, extensionArchive), LING_FIXTURE_EXTENSION_DIR: extensionPath });
+    const manifest = JSON.parse(await readFile(join(extensionPath, "manifest.json"), "utf8"));
+    const context = await chromium.launchPersistentContext(join(profile, "user-data"), {
+      channel: "chrome", headless: true, timeout: 30_000,
+      env: { ...originalEnv, LOCALAPPDATA: localAppData },
+      ignoreDefaultArgs: ["--disable-extensions"],
+      args: ["--no-first-run", "--no-default-browser-check", "--enable-unsafe-extension-debugging"],
+    });
+    try {
+      const session = await context.browser().newBrowserCDPSession();
+      const loaded = await session.send("Extensions.loadUnpacked", { path: extensionPath });
+      await session.detach();
+      assert.equal(loaded.id, extensionId);
+      const deadline = Date.now() + 35_000;
+      let details;
+      while (Date.now() < deadline) {
+        const { data } = await ask(route(chrome, "check"), "POST", undefined, true);
+        details = data.health?.details;
+        if (details?.connected) break;
+        await delay(350);
+      }
+      assert.equal(details?.connected, true, JSON.stringify(details));
+      assert.equal(details.transport, "native_messaging");
+      assert.equal(details.extensionVersion, manifest.version);
+      return { extensionId, extensionSha256, extensionVersion: details.extensionVersion, transport: details.transport };
+    } finally {
+      await context.close();
+    }
   }
 
   async function launch(name, execute) {
@@ -241,7 +282,7 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
         const response = await fetch(url, { method, ...(body ? { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } } : {}),
           redirect: "error", signal: AbortSignal.timeout(150_000) });
         const value = await response.text();
-        if (allowFailure) return { status: response.status, ok: response.ok };
+        if (allowFailure) return { status: response.status, ok: response.ok, data: JSON.parse(value) };
         assert.ok(response.ok, `${path} returned ${response.status}: ${value}`);
         return JSON.parse(value);
       }, child.pid);
