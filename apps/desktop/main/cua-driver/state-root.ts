@@ -8,8 +8,8 @@ export const CUA_DRIVER_STATE_DISTRIBUTION_ID = "0.8.3-ling.1" as const;
 export class CuaDriverStateRootError extends Error {
   readonly code = "cua_driver_state_root_invalid" as const;
 
-  constructor(message: string, readonly path?: string) {
-    super(message);
+  constructor(message: string, readonly path?: string, cause?: unknown) {
+    super(message, cause === undefined ? undefined : { cause });
     this.name = "CuaDriverStateRootError";
   }
 }
