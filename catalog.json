@@ -5,7 +5,7 @@
     "releaseTag": "official-plugin-catalog",
     "sourceSha": "b916520938ddb3261431a89fe96d6958aeee7477"
   },
-  "generatedAt": "2026-12-02T13:19:57.084Z",
+  "generatedAt": "2026-12-10T15:44:58.278Z",
   "plugins": [
     {
       "pluginId": "official:chrome-browser",
@@ -107,7 +107,7 @@
       "description": "The native Excel helper for Ling Desktop.",
       "homepageUrl": "https://github.com/ling-stack-org/ling-plugin-office-documents",
       "trustSummary": "Official local Office helper. Document writes remain subject to Ling approvals.",
-      "latestStableVersion": "0.1.1",
+      "latestStableVersion": "0.1.2",
       "manifest": {
         "contributions": [
           {
@@ -132,34 +132,6 @@
         ]
       },
       "artifacts": [
-        {
-          "artifactId": "official:office-documents-0.1.0-darwin-arm64",
-          "pluginId": "official:office-documents",
-          "version": "0.1.0",
-          "platform": "darwin",
-          "arch": "arm64",
-          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.0/official-office-documents-0.1.0-darwin-arm64.ling-plugin.zip",
-          "sizeBytes": 61262,
-          "sha256": "9af71611ba7da7c51dc435899e9146fbd2b80e19c2d88c3e5ff63ef8b77ce3c1",
-          "rollbackAllowed": true,
-          "channel": "stable",
-          "signature": "ed25519:cLxNrNxUNgjLfqhllqUQq52N9ngdt03wcy+zAD06fniAfHe5KMrfypojtu7XGcjF2NxcM8tvgwwlFx/t4TG4BQ==",
-          "runtimeChecksumSignature": "ed25519:Osfnm7Aluqm1e/3DK2r5bHagh2WfCq5fn9bHZy3Iw/0maP2HUwE8nPVGZmggknRs23+LlpiLE07EqEfDGyyzDg=="
-        },
-        {
-          "artifactId": "official:office-documents-0.1.0-win32-x64",
-          "pluginId": "official:office-documents",
-          "version": "0.1.0",
-          "platform": "win32",
-          "arch": "x64",
-          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.0/official-office-documents-0.1.0-win32-x64.ling-plugin.zip",
-          "sizeBytes": 29514899,
-          "sha256": "5d762ed083df56eb00db620785f43d3444b4876c98d66156fc0dbf3eede9c66d",
-          "rollbackAllowed": true,
-          "channel": "stable",
-          "signature": "ed25519:h7ytx/plxMARyxQejh52VwttaVg6X08twFPFg6wD4ZIaN8swcwpRsn/DsNj37tonmOrVfAz6wKiwJegt9PfwCQ==",
-          "runtimeChecksumSignature": "ed25519:ZKKnYofTCgSbsVUZA7pBGewjFZbVOUQJHljEBr/qU40FAuw+cr49YWc/PZxclJgUGYyqTPGuINLiQilUgLGeCA=="
-        },
         {
           "artifactId": "official:office-documents-0.1.1-darwin-arm64",
           "pluginId": "official:office-documents",
@@ -187,6 +159,34 @@
           "channel": "stable",
           "signature": "ed25519:2ollRtwkoma6rSRlAct9+i1XS5l1n5E8PDwQzZRSt+cBcpGmnWKIix3mRIh3J78v5VpEeBIMUZSbgr5MZnQsCg==",
           "runtimeChecksumSignature": "ed25519:39KX9A4a8cs8k+biiyJa/jizwayliyMApI9EG36D8m8DuLpBNBS4/vAfWLJpOUBlGe+lb4YBRDqcHehKFgzGBA=="
+        },
+        {
+          "artifactId": "official:office-documents-0.1.2-darwin-arm64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.2",
+          "platform": "darwin",
+          "arch": "arm64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.2/official-office-documents-0.1.2-darwin-arm64.ling-plugin.zip",
+          "sizeBytes": 61470,
+          "sha256": "15d433014146d7db08f327ffcdc39c8f23b6832d84c6ec12224b33dfb5411980",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:2SQq07YPo7pzKh7AtKoyWrgZtbQl8T7nTkCoqWqaIYvnF4+ciXgDyCcPViVsE9JL57ItQWIQme+lGM+Whlb+Cw==",
+          "runtimeChecksumSignature": "ed25519:FsTkHEyDwY0twQYypqnyTVuhubvEibHNzxli+91Co9+h6auZRa4RKn1+b91hrzV2rtjIJO55cxNoYjweeZkECw=="
+        },
+        {
+          "artifactId": "official:office-documents-0.1.2-win32-x64",
+          "pluginId": "official:office-documents",
+          "version": "0.1.2",
+          "platform": "win32",
+          "arch": "x64",
+          "url": "https://github.com/ling-stack-org/ling-plugin-office-documents/releases/download/v0.1.2/official-office-documents-0.1.2-win32-x64.ling-plugin.zip",
+          "sizeBytes": 29514894,
+          "sha256": "907503f6d30b25e3ccbceaa037c7a828a56954db7225d2f93a33be7574a36825",
+          "rollbackAllowed": true,
+          "channel": "stable",
+          "signature": "ed25519:oXaT/zj9U7aZ48/OihLhQ5ktV3jtvE19Lir/z2XB8FrXERgVz5EUicqBZ9qyvf5KJ5eBUN4MCpPv7B9IpLpBAQ==",
+          "runtimeChecksumSignature": "ed25519:VVuTugKp3FYrTHnpENVUF7ICUcjW4D5nPwcvqpnnKjTGZ+4dqgoxO0TazA4oquWrxl8AIwmPxWTNjuDgGqRZDw=="
         }
       ]
     },
