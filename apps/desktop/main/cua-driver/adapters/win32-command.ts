@@ -104,7 +104,8 @@ export function createWin32VerifierEnvironment(
   baseEnvironment: NodeJS.ProcessEnv,
   values: Readonly<Record<string, string>>,
 ): NodeJS.ProcessEnv {
-  const environment: NodeJS.ProcessEnv = {};
+  // Windows PowerShell uses PATHEXT to recognize even absolute executable paths.
+  const environment: NodeJS.ProcessEnv = { PATHEXT: ".EXE" };
   for (const key of ["SystemRoot", "WINDIR", "TEMP", "TMP"]) {
     const value = baseEnvironment[key];
     if (typeof value === "string" && value.length > 0) {
