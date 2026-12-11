@@ -198,7 +198,6 @@ test("Windows smoke binds an unsigned official-cache child to the verified cache
       details: {
         providerState: "ready",
         platform: "win32",
-        providerVersion: "0.8.3",
         providerDistributionRevision: "ling.1",
         integrityCoverage: "standard",
         desktopInstanceId: "desktop-fixture",
@@ -214,6 +213,7 @@ test("Windows smoke binds an unsigned official-cache child to the verified cache
   const activation = parseWindowsBundledProviderActivation(status, officialRuntime);
   assert.throws(() => parseWindowsBundledProviderActivation(status), /activation_not_ready/u);
   for (const details of [
+    { ...status.health.details, providerVersion: "0.9.1" },
     { ...status.health.details, providerSealDigest: "d".repeat(64) },
     { ...status.health.details, providerCatalogDigest: "e".repeat(64) },
   ]) {

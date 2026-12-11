@@ -68,7 +68,7 @@ test("official cache selection keeps the Desktop policy and never falls back to 
     ...dependencies,
     async readOfficialRuntime(request) {
       assert.equal(request.lingVersion, input.lingVersion);
-      assert.equal(typeof request.executable, "function");
+      assert.ok(typeof request.executable === "function");
       const executable = request.executable("0.2.4");
       assert.equal(executable, "runtime/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver");
       return {
@@ -94,7 +94,7 @@ test("only the reviewed legacy provider can start from the previous official cat
           return { ...authority, signingTier: "unsigned_dev", distributionChannel: "development" };
         },
         async readOfficialRuntime(request) {
-          assert.equal(typeof request.executable, "function");
+          assert.ok(typeof request.executable === "function");
           const executable = request.executable(version);
           assert.equal(executable, "runtime/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver");
           return {
