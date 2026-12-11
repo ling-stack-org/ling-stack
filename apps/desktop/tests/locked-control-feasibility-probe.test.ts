@@ -17,7 +17,7 @@ const evidence = {
   inputAcknowledgedWhileLocked: true,
   secureSurfaceExcluded: true,
   providerIntegrationMode: "embedded-stdio",
-  providerVersion: "0.8.3",
+  providerVersion: "0.9.1",
   distributionRevision: "ling.1",
   helperSha256: "a".repeat(64),
   providerSha256: "b".repeat(64),
@@ -114,7 +114,7 @@ test("unsupported native evidence stops only its own platform", async () => {
 
 test("missing, crashed, stale and cross-platform helpers fail closed", async () => {
   const base = {
-    platform: "darwin",
+    platform: "darwin" as const,
     buildProbeEnabled: true,
     adapterVersion: "darwin-probe-v1",
     osVersion: "15.6",
@@ -124,6 +124,7 @@ test("missing, crashed, stale and cross-platform helpers fail closed", async () 
     { async probe() { throw new Error("native secret"); } },
     { async probe() { return { ...evidence, platform: "win32" }; } },
     { async probe() { return { ...evidence, adapterVersion: "stale" }; } },
+    { async probe() { return { ...evidence, providerVersion: "0.8.3" }; } },
     { async probe() { return { ...evidence, password: "forbidden" }; } },
   ]) {
     const result = await createLockedControlFeasibilityProbe({ ...base, nativeProbe }).run();

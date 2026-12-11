@@ -22,7 +22,7 @@ export async function createA34CoordinatorArtifactFixture(t) {
   const license = Buffer.from("fixture MIT license\n", "utf8");
   const lock = createFixtureLock(sha256(license));
   const lockBytes = Buffer.from(`${JSON.stringify(lock, null, 2)}\n`, "utf8");
-  const payload = Buffer.from("fixture-cua-driver-0.8.3", "utf8");
+  const payload = Buffer.from("fixture-cua-driver-0.9.1", "utf8");
   const lockDigest = sha256(lockBytes);
   const executableDigest = sha256(payload);
   await writeFile(paths.lockPath, lockBytes);
@@ -44,7 +44,7 @@ export async function createA34CoordinatorArtifactFixture(t) {
     designatedRequirementSha256: "d".repeat(64),
     hardenedRuntime: true,
     entitlementsCanonicalSha256: "e".repeat(64),
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     serverInitializeProtocolVersion: "2025-06-18",
     healthSchemaVersion: "1",
     toolsListCanonicalSha256: "f".repeat(64),
@@ -60,10 +60,10 @@ function createFixtureLock(licenseSha256) {
     distributionRevision: "ling.1",
     upstream: {
       repository: "https://github.com/trycua/cua",
-      tag: "cua-driver-rs-v0.8.3",
-      commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f",
-      tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9",
-      version: "0.8.3",
+      tag: "cua-driver-rs-v0.9.1",
+      commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
+      tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657",
+      version: "0.9.1",
       releaseStage: "prerelease",
       license: "MIT",
       licenseSha256,
@@ -75,7 +75,7 @@ function createFixtureLock(licenseSha256) {
         componentId: "cua-driver-darwin",
         integrationMode: "embedded-stdio",
         distributionRevision: "ling.1",
-        productVersionLabel: "0.8.3 (Ling build 1)",
+        productVersionLabel: "0.9.1 (Ling build 1)",
         referenceReleaseArtifact: {
           filename: "reference.tar.gz", sizeBytes: 123, sha256: "1".repeat(64),
           binaryArchivePath: "cua-driver", teamId: "TRYCUATEAM",
@@ -102,7 +102,7 @@ function createFixtureLock(licenseSha256) {
         binary: {
           architectures: ["arm64"], minimumMacOS: "13.0",
           supportedMacOSCells: [{ major: "13", architectures: ["arm64"] }],
-          expectedUpstreamVersion: "0.8.3", lingBuild: 1, hardenedRuntime: true,
+          expectedUpstreamVersion: "0.9.1", lingBuild: 1, hardenedRuntime: true,
           requiredEntitlements: {
             "com.apple.security.automation.apple-events": true,
             "com.apple.security.device.screen-capture": true,

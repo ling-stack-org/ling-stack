@@ -9,13 +9,13 @@ export const WINDOWS_RELEASE_POLICY_SCHEMA_VERSION = 3;
 export const WINDOWS_RELEASE_POLICY_VERSION = 3;
 
 export const WINDOWS_PROVIDER_RELATIVE_PATH =
-  "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe";
+  "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe";
 export const WINDOWS_PROVIDER_SEAL_RELATIVE_PATH =
-  "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/provider-seal.json";
+  "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/provider-seal.json";
 export const WINDOWS_PROVIDER_CATALOG_RELATIVE_PATH =
-  "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat";
+  "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat";
 export const WINDOWS_PROVIDER_LOCK_RELATIVE_PATH =
-  "resources/providers/cua-driver/0.8.3-ling.1/provider-lock.json";
+  "resources/providers/cua-driver/0.9.1-ling.1/provider-lock.json";
 export const WINDOWS_LING_APP_RELATIVE_PATH = "Ling Stack.exe";
 export const WINDOWS_LING_INSTALLER_RELATIVE_PATH = "Ling Stack Setup.exe";
 export const WINDOWS_LING_UNINSTALLER_RELATIVE_PATH =

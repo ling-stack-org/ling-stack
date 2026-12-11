@@ -11,6 +11,11 @@ const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const evidenceRoot = join(repositoryRoot, ".codex-artifacts/desktop-release");
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
+export function matchesReviewedRestrictedRuntime(observation, review) {
+  return Boolean(observation && isDeepStrictEqual(observation.runtime, review.runtime)
+    && [review.os, ...(review.additionalOs ?? [])].some(os => isDeepStrictEqual(observation.os, os)));
+}
+
 async function officeReviewDrift() {
   try {
     const { readReviewedPackagedOfficeSource } = await import("../../apps/desktop/scripts/packaged-office-native-review.mjs");
@@ -110,8 +115,7 @@ export async function inspectDesktopPrerequisites() {
     await check("reviewed-restricted-runtime", async () => {
       const { readReviewedCodesignSource } = await import("../../apps/desktop/scripts/packaged-codesign-review-publication.mjs");
       const { review } = readReviewedCodesignSource();
-      if (!runtimeObservation || !isDeepStrictEqual(runtimeObservation.runtime, review.runtime)
-        || ![review.os, ...(review.additionalOs ?? [])].some(os => isDeepStrictEqual(runtimeObservation.os, os))) {
+      if (!matchesReviewedRestrictedRuntime(runtimeObservation, review)) {
         throw new Error("Restricted-command runtime/OS review does not match the observed Electron host");
       }
       return { reviewId: review.reviewId };

@@ -54,6 +54,8 @@ The default `assemble` operation downloads both platform ZIPs and their `.zip.js
 
 To retain an earlier version for installation followed by update and offline rollback, provide an array of distinct release pins for that plugin. Each pin must satisfy the same tag, source, and asset checks. All versions of Cua Driver in one catalog snapshot use the same provider signature policy.
 
+A Cua Driver release pin uses the current provider revision by default. To collect v0.2.2 or v0.2.3, include `"provider": { "revision": "0.8.3-ling.1", "lockSha256": "3c61056f81b8b453b0c063239c984cf2865a00c8f2540929e67706da1674fe34" }` in its pin with the corresponding source commit and both reviewed asset digests. The source commits are `c3fcbcbe52e83f2c91548d5ec952c212c6de3dfa` for v0.2.2 and `004638a31d0fcad32c6ebc9706ee180ef3392f74` for v0.2.3. The collector checks the source and archive lock against the pin. Desktop uses the selected catalog version and requires the reviewed lock digest for Driver 0.8.3.
+
 Release records include the observed OS signature status, runtime results, third-party licenses, and source evidence. The catalog verifies each Cua Driver archive against the lock at the pinned source commit. For the open-source distribution, the runtime seal records the locked ad-hoc macOS binary or unsigned Windows PE. Ling authenticates the catalog, the archive and the installed runtime inventory with Ed25519. A Cua Driver package with a production platform signature follows its separate publisher verification policy and includes the signed Windows integrity catalog on Windows.
 
 ## candidate build evidence

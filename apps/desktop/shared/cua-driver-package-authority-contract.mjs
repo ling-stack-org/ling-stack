@@ -4,12 +4,12 @@
  * @typedef {{
  *   schemaVersion: 1,
  *   componentId: "cua-driver",
- *   distributionRevision: "0.8.3-ling.1",
+ *   distributionRevision: "0.9.1-ling.1",
  *   providerExpected: false,
  * } | {
  *   schemaVersion: 1,
  *   componentId: "cua-driver",
- *   distributionRevision: "0.8.3-ling.1",
+ *   distributionRevision: "0.9.1-ling.1",
  *   providerExpected: true,
  *   providerSource?: "official-cache",
  *   platform: "darwin" | "win32",
@@ -37,7 +37,7 @@ export function createExternalOnlyCuaDriverPackageAuthority() {
   return Object.freeze({
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     providerExpected: false,
   });
 }
@@ -53,7 +53,7 @@ export function validateCuaDriverPackageAuthority(value) {
   if (
     value.schemaVersion !== 1
     || value.componentId !== "cua-driver"
-    || value.distributionRevision !== "0.8.3-ling.1"
+    || value.distributionRevision !== "0.9.1-ling.1"
     || typeof value.providerExpected !== "boolean"
   ) {
     fail("cua_driver_package_authority_identity_invalid");
@@ -95,7 +95,7 @@ export function validateCuaDriverPackageAuthority(value) {
   return Object.freeze({
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     providerExpected: true,
     ...(value.providerSource === "official-cache" ? { providerSource: "official-cache" } : {}),
     platform: value.platform,

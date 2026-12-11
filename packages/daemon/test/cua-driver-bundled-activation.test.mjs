@@ -47,7 +47,7 @@ function lease(overrides = {}) {
     daemonAuthorityEpoch: "authority-golden",
     workspaceCwd: "/Users/test/Ling Workspace",
     endpoint: "http://127.0.0.1:43123/mcp",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     distributionRevision: "ling.1",
     integrationMode: "embedded-stdio",
     expiresAt: "2026-07-18T00:01:00.000Z",
@@ -185,7 +185,7 @@ test("lease MCP client initializes once and supports pooled check/list/call/clos
       return {};
     },
     getServerVersion() {
-      return { name: "cua-driver", version: "0.8.3" };
+      return { name: "cua-driver", version: "0.9.1" };
     },
     async listTools(params, options) {
       calls.push(["listTools", params, options]);
@@ -232,7 +232,7 @@ test("lease MCP client initializes once and supports pooled check/list/call/clos
   assert.equal(calls.filter(([kind]) => kind === "connect").length, 1);
   assert.equal(calls.filter(([kind]) => kind === "ping").length, 0);
   assert.equal(checked.statusSnapshot.status, "ready");
-  assert.deepEqual(checked.statusSnapshot.serverInfo, { name: "cua-driver", version: "0.8.3" });
+  assert.deepEqual(checked.statusSnapshot.serverInfo, { name: "cua-driver", version: "0.9.1" });
   assert.equal(health.statusSnapshot.status, "ready");
   assert.deepEqual(
     calls.find(([kind, request]) => kind === "callTool" && request.name === "health_report")?.[1],
@@ -253,7 +253,7 @@ test("lease MCP client initializes once and supports pooled check/list/call/clos
 test("lease MCP initialization rejects missing or mismatched server identity before health", async (t) => {
   const cases = [
     ["missing serverInfo", undefined, "cua_embedded_protocol_mismatch"],
-    ["wrong server name", { name: "other-driver", version: "0.8.3" }, "cua_embedded_protocol_mismatch"],
+    ["wrong server name", { name: "other-driver", version: "0.9.1" }, "cua_embedded_protocol_mismatch"],
     ["wrong server version", { name: "cua-driver", version: "0.8.2" }, "cua_bundled_version_mismatch"],
   ];
 
@@ -324,7 +324,7 @@ test("pooled lease client closes once when initialization completes after bounde
     createClient: () => ({
       async connect() { await connectGate.promise; },
       async ping() {},
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools() { return { tools: [] }; },
       async callTool() { return { content: [] }; },
       async close() { closeCalls += 1; },
@@ -344,7 +344,7 @@ test("pooled lease client closes once when initialization completes after bounde
   assert.equal(closeCalls, 1);
 });
 
-test("lease MCP check does not require the optional ping method from Cua Driver 0.8.3", async () => {
+test("lease MCP check does not require the optional ping method from Cua Driver 0.9.1", async () => {
   let pingCalls = 0;
   const factory = new DefaultCuaDriverLeaseMcpClientFactory({
     bridgeToken,
@@ -352,9 +352,9 @@ test("lease MCP check does not require the optional ping method from Cua Driver 
       async connect() {},
       async ping() {
         pingCalls += 1;
-        throw new Error("Cua Driver 0.8.3 does not implement ping");
+        throw new Error("Cua Driver 0.9.1 does not implement ping");
       },
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools() { return { tools: [] }; },
       async callTool() { return { content: [] }; },
       async close() {},
@@ -378,7 +378,7 @@ test("lease MCP listTools follows every SDK cursor without raw transport fallbac
     createClient: () => ({
       async connect() {},
       async ping() {},
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools(params) {
         requests.push(params);
         return params?.cursor === "page-2"
@@ -423,7 +423,7 @@ test("lease MCP listTools rejects cursor cycles and returns no partial tools", a
     createClient: () => ({
       async connect() {},
       async ping() {},
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools(params) {
         requests.push(params);
         return {
@@ -478,7 +478,7 @@ test("lease MCP listTools rejects page and tool-count overflow", async (t) => {
         createClient: () => ({
           async connect() {},
           async ping() {},
-          getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+          getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
           async listTools() {
             fixture.calls += 1;
             return fixture.page();
@@ -505,7 +505,7 @@ test("lease MCP listTools enforces one total deadline across every page", async 
     createClient: () => ({
       async connect() {},
       async ping() {},
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools(_params, options) {
         observedTimeouts.push(options.timeout);
         if (observedTimeouts.length === 1) {
@@ -654,7 +654,7 @@ test("lease MCP health gate accepts only the structured schema-v1 core report", 
         createClient: () => ({
           async connect() {},
           async ping() {},
-          getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+          getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
           async listTools() { throw new Error("health failure must not list tools"); },
           async callTool(request) {
             calls.push(request);
@@ -684,7 +684,7 @@ test("lease MCP health gate maps transport failures without accepting text fallb
     createClient: () => ({
       async connect() {},
       async ping() {},
-      getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+      getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
       async listTools() { throw new Error("health failure must not list tools"); },
       async callTool() { throw new Error("health transport failed"); },
       async close() {},
@@ -713,7 +713,7 @@ test("bundled listTools fails closed without the broker raw HTTP fallback", asyn
       createClient: () => ({
         async connect() {},
         async ping() {},
-        getServerVersion: () => ({ name: "cua-driver", version: "0.8.3" }),
+        getServerVersion: () => ({ name: "cua-driver", version: "0.9.1" }),
         async listTools() { throw new Error("sdk list failed"); },
         async callTool() { throw new Error("not used"); },
         async close() {},
@@ -760,7 +760,7 @@ test("bundled activation uses only the lease client and startup reset retains in
     const readyDetails = fixture.store.getManagedPluginHealthSnapshot(pluginId).details;
     assert.equal(readyDetails.providerState, "ready");
     assert.equal(readyDetails.platform, "darwin");
-    assert.equal(readyDetails.providerVersion, "0.8.3");
+    assert.equal(readyDetails.providerVersion, "0.9.1");
     assert.equal(readyDetails.providerDistributionRevision, "ling.1");
     assert.equal(readyDetails.providerSealDigest, "b".repeat(64));
     assert.equal(readyDetails.providerCatalogDigest, "c".repeat(64));
@@ -966,13 +966,16 @@ for (const providerState of ["included", "desktop_unavailable"]) {
   });
 }
 
-test("bundled activation filters internal tools and overrides every provider-supplied approval hint", async () => {
+test("bundled activation exposes only reviewed desktop tools with Ling approval defaults", async () => {
   const fixture = await activationFixture({
     tools: [
       toolInput(),
-      toolInput({ rawName: "check_for_update", callableName: "check_for_update" }),
-      toolInput({ rawName: "debug_window_info", callableName: "debug_window_info" }),
-      toolInput({ rawName: "install_ffmpeg", callableName: "install_ffmpeg" }),
+      ...[
+        "browser_click", "browser_dialog", "browser_download", "browser_navigate",
+        "browser_pointer", "browser_prepare", "browser_set_input_files", "browser_type",
+        "check_for_update", "debug_window_info", "escalate_session", "get_browser_state", "get_session_state",
+        "install_ffmpeg",
+      ].map((rawName) => toolInput({ rawName, callableName: rawName })),
       toolInput({ rawName: "click", callableName: "click" }),
       toolInput({ rawName: "replay_trajectory", callableName: "replay_trajectory" }),
     ],
@@ -1717,7 +1720,7 @@ function readyStatus(id, checkedAt, toolCount) {
     checkedAt,
     expiresAt: new Date(Date.parse(checkedAt) + 5 * 60 * 1_000).toISOString(),
     status: "ready",
-    serverInfo: { name: "cua-driver", version: "0.8.3" },
+    serverInfo: { name: "cua-driver", version: "0.9.1" },
     toolCount,
     missingSecretRefs: [],
     authStatus: { kind: "not_required", refs: [], missingRefs: [] },
@@ -1742,7 +1745,7 @@ function failedStatus(id, checkedAt, message, errorCode = "cua_desktop_lease_cli
 function healthReport(overrides = {}) {
   return {
     schema_version: 1,
-    driver_version: "0.8.3",
+    driver_version: "0.9.1",
     platform: "darwin",
     overall: "ok",
     checks: [

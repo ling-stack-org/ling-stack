@@ -193,7 +193,7 @@ test("real Office hook wiring (explicit synthetic dependencies, no signing/packa
 
   await t.test("afterPack retains provider authority and pre-sign digest options", async t => {
     const f = await fixture(t);
-    const authority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.8.3-ling.1",
+    const authority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.9.1-ling.1",
       providerExpected: true, platform: "win32", signingTier: "test_signed_internal", distributionChannel: "internal",
       capabilitiesSha256: "a".repeat(64), runtimeTrustPolicySha256: "b".repeat(64) };
     process.env.LING_CUA_DRIVER_PACKAGE_PROVIDER = "1";

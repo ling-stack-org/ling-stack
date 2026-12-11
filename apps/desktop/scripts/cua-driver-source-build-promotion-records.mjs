@@ -90,7 +90,7 @@ export function createPlatformRecord({ evidence, platform, sourceInputs }) {
           major,
           architectures: ["arm64"],
         })),
-        expectedUpstreamVersion: "0.8.3",
+        expectedUpstreamVersion: "0.9.1",
         lingBuild: 1,
         hardenedRuntime: true,
         requiredEntitlements: cloneJson(DARWIN_ENTITLEMENTS),
@@ -157,7 +157,7 @@ export function createPlatformRecord({ evidence, platform, sourceInputs }) {
     },
     binary: {
       architecture: "x86_64",
-      expectedUpstreamVersion: "0.8.3",
+      expectedUpstreamVersion: "0.9.1",
       lingBuild: 1,
       mainRelativePath: "payload/ling-cua-driver.exe",
       providerSealRelativePath: "payload/provider-seal.json",

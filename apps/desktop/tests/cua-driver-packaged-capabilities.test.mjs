@@ -28,7 +28,7 @@ test("packaged capability validation enables exactly one governed platform", () 
   for (const value of [
     null,
     { ...capabilities("darwin"), schemaVersion: 2 },
-    { ...capabilities("darwin"), distributionRevision: "0.8.3" },
+    { ...capabilities("darwin"), distributionRevision: "0.9.1" },
     { ...capabilities("darwin"), resourcesValidated: false },
     { ...capabilities("darwin"), win32: true },
     { ...capabilities("darwin"), darwin: false },
@@ -104,7 +104,7 @@ test("signed authority requires exact capability bytes and platform", async () =
     const authority = {
       schemaVersion: 1,
       componentId: "cua-driver",
-      distributionRevision: "0.8.3-ling.1",
+      distributionRevision: "0.9.1-ling.1",
       providerExpected: true,
       platform: "darwin",
       signingTier: "test_signed_internal",
@@ -142,7 +142,7 @@ test("signed authority requires exact capability bytes and platform", async () =
         authority: {
           schemaVersion: 1,
           componentId: "cua-driver",
-          distributionRevision: "0.8.3-ling.1",
+          distributionRevision: "0.9.1-ling.1",
           providerExpected: false,
         },
       }),
@@ -157,7 +157,7 @@ function capabilities(platform) {
   return {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     resourcesValidated: true,
     darwin: platform === "darwin",
     win32: platform === "win32",

@@ -10,7 +10,7 @@ import { runOwnedProcess } from "./cua-driver-owned-process.mjs";
 const execFile = promisify(execFileCallback);
 const LING_REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
-export const PROVIDER_VERSION_DIR = "0.8.3-ling.1";
+export const PROVIDER_VERSION_DIR = "0.9.1-ling.1";
 export const PROVIDER_RESOURCE_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../resources/providers/cua-driver",
@@ -214,8 +214,8 @@ export async function verifyProviderInputs(resourceRoot = PROVIDER_RESOURCE_ROOT
   assert(COMMIT_PATTERN.test(lock.upstream.tree), "upstream tree is not a full SHA-1");
   assertSha(lock.upstream.cargoLockSha256, "Cargo.lock digest");
   assertSha(lock.upstream.licenseSha256, "license digest");
-  assert(lock.upstream.tag === "cua-driver-rs-v0.8.3", "upstream tag changed");
-  assert(lock.upstream.version === "0.8.3", "upstream version changed");
+  assert(lock.upstream.tag === "cua-driver-rs-v0.9.1", "upstream tag changed");
+  assert(lock.upstream.version === "0.9.1", "upstream version changed");
   assert(lock.upstream.releaseStage === "prerelease", "release stage must remain explicit");
 
   assert(Array.isArray(lock.enabledPlatforms), "enabledPlatforms must be an array");
@@ -344,10 +344,10 @@ export function verifyDistributionLockV2(value) {
   assert(value.distributionRevision === "ling.1", "provider lock distributionRevision changed");
   assertExactKeys(value.upstream, ["commit", "license", "licenseSha256", "releaseStage", "repository", "tag", "tree", "version"], "provider lock upstream");
   assert(value.upstream.repository === "https://github.com/trycua/cua", "provider lock repository changed");
-  assert(value.upstream.tag === "cua-driver-rs-v0.8.3", "provider lock tag changed");
-  assert(value.upstream.commit === "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f", "provider lock commit changed");
-  assert(value.upstream.tree === "831819eaf2b79c4d81c2b68773cd5920772e91e9", "provider lock tree changed");
-  assert(value.upstream.version === "0.8.3", "provider lock version changed");
+  assert(value.upstream.tag === "cua-driver-rs-v0.9.1", "provider lock tag changed");
+  assert(value.upstream.commit === "683e8b7420d10f37cd935c4b50e335d3fa3855a8", "provider lock commit changed");
+  assert(value.upstream.tree === "4278ee7e3996f4f4cb4a948ede6a653bc29fa657", "provider lock tree changed");
+  assert(value.upstream.version === "0.9.1", "provider lock version changed");
   assert(value.upstream.releaseStage === "prerelease", "provider lock release stage changed");
   assert(value.upstream.license === "MIT", "provider lock license changed");
   assertSha(value.upstream.licenseSha256, "provider lock license digest");
@@ -385,7 +385,7 @@ function verifySourceBuildInputs(value) {
   assert(value.schemaVersion === 1, "source-build inputs schemaVersion must be 1");
   assert(value.componentId === "cua-driver-source-build", "source-build input component changed");
   assert(value.distributionRevision === "ling.1", "source-build distribution revision changed");
-  assert(value.productVersionLabel === "0.8.3 (Ling build 1)", "source-build product label changed");
+  assert(value.productVersionLabel === "0.9.1 (Ling build 1)", "source-build product label changed");
   assert(value.providerLockRelativePath === "provider-lock.json", "source-build provider lock path changed");
   assertExactKeys(value.upstreamBuild, ["cargoLockSha256", "licensePath", "sourceDateEpoch", "workspaceRoot"], "source-build upstream");
   assert(Number.isSafeInteger(value.upstreamBuild.sourceDateEpoch) && value.upstreamBuild.sourceDateEpoch > 0, "source date epoch is invalid");
@@ -423,12 +423,12 @@ function verifySourceBuildInputs(value) {
     "uiaSizeBytes",
     "usage",
   ], "Windows reference artifact");
-  assert(value.referenceArtifacts.darwin.filename === "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz", "darwin reference filename changed");
-  assert(value.referenceArtifacts.darwin.sizeBytes === 15320898, "darwin reference size changed");
-  assert(value.referenceArtifacts.darwin.sha256 === "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1", "darwin reference digest changed");
+  assert(value.referenceArtifacts.darwin.filename === "cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz", "darwin reference filename changed");
+  assert(value.referenceArtifacts.darwin.sizeBytes === 16872911, "darwin reference size changed");
+  assert(value.referenceArtifacts.darwin.sha256 === "1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097", "darwin reference digest changed");
   assert(value.referenceArtifacts.darwin.member === "cua-driver", "darwin reference member changed");
-  assert(value.referenceArtifacts.darwin.binarySizeBytes === 42324640, "darwin reference binary size changed");
-  assert(value.referenceArtifacts.darwin.binarySha256 === "c1c015ccceda4880b9e171dc438700a8276af0eeecfdf0bb4b3fb23298ae7305", "darwin reference binary digest changed");
+  assert(value.referenceArtifacts.darwin.binarySizeBytes === 46589696, "darwin reference binary size changed");
+  assert(value.referenceArtifacts.darwin.binarySha256 === "2130b1c7e36782a8bac959ffc969e799a5436310eb55be81d47275e3c0318476", "darwin reference binary digest changed");
   assert(value.referenceArtifacts.darwin.minimumOSVersion === "13.0", "darwin reference minimum OS changed");
   assert(value.referenceArtifacts.darwin.sdkVersion === "26.5", "darwin reference SDK changed");
   assert(value.referenceArtifacts.darwin.identifier === "cua-driver", "darwin reference identifier changed");
@@ -439,16 +439,16 @@ function verifySourceBuildInputs(value) {
     "com.apple.security.automation.apple-events": true,
     "com.apple.security.device.screen-capture": true,
   }, "darwin reference entitlements");
-  assert(value.referenceArtifacts.win32X64.filename === "cua-driver-rs-0.8.3-windows-x86_64.zip", "Windows reference filename changed");
-  assert(value.referenceArtifacts.win32X64.sizeBytes === 10585087, "Windows reference size changed");
-  assert(value.referenceArtifacts.win32X64.sha256 === "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0", "Windows reference archive digest changed");
-  assert(value.referenceArtifacts.win32X64.mainMember === "cua-driver-rs-0.8.3-windows-x86_64/cua-driver.exe", "Windows main reference member changed");
-  assert(value.referenceArtifacts.win32X64.mainSizeBytes === 19417088, "Windows main reference size changed");
-  assert(value.referenceArtifacts.win32X64.mainSha256 === "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee", "Windows main reference digest changed");
+  assert(value.referenceArtifacts.win32X64.filename === "cua-driver-rs-0.9.1-windows-x86_64.zip", "Windows reference filename changed");
+  assert(value.referenceArtifacts.win32X64.sizeBytes === 12410644, "Windows reference size changed");
+  assert(value.referenceArtifacts.win32X64.sha256 === "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10", "Windows reference archive digest changed");
+  assert(value.referenceArtifacts.win32X64.mainMember === "cua-driver-rs-0.9.1-windows-x86_64/cua-driver.exe", "Windows main reference member changed");
+  assert(value.referenceArtifacts.win32X64.mainSizeBytes === 22092800, "Windows main reference size changed");
+  assert(value.referenceArtifacts.win32X64.mainSha256 === "27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d", "Windows main reference digest changed");
   assert(value.referenceArtifacts.win32X64.mainManifestSha256 === "c9292d0a7640c5a9b7eaa2df68410900a0ebf475b0acee6087a95afb2733de9e", "Windows main reference manifest changed");
-  assert(value.referenceArtifacts.win32X64.uiaMember === "cua-driver-rs-0.8.3-windows-x86_64/cua-driver-uia.exe", "Windows UIAccess reference member changed");
-  assert(value.referenceArtifacts.win32X64.uiaSizeBytes === 8238592, "Windows UIAccess reference size changed");
-  assert(value.referenceArtifacts.win32X64.uiaSha256 === "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c", "Windows UIAccess reference digest changed");
+  assert(value.referenceArtifacts.win32X64.uiaMember === "cua-driver-rs-0.9.1-windows-x86_64/cua-driver-uia.exe", "Windows UIAccess reference member changed");
+  assert(value.referenceArtifacts.win32X64.uiaSizeBytes === 10808320, "Windows UIAccess reference size changed");
+  assert(value.referenceArtifacts.win32X64.uiaSha256 === "235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151", "Windows UIAccess reference digest changed");
   assert(value.referenceArtifacts.win32X64.uiaManifestSha256 === "ade4fdc1fa2c2227deef697e3867f0ca1e20a478fcc1564103562f1683161ed7", "Windows UIAccess reference manifest changed");
   assertExactKeys(value.patchSet, ["id", "implementationStatus", "manifest", "sha256"], "source-build patch set");
   assert(value.patchSet.id === "ling-managed-embedded-v1", "source-build patch id changed");
@@ -456,11 +456,13 @@ function verifySourceBuildInputs(value) {
   assertSha(value.patchSet.sha256, "source-build patch digest");
   assertExactKeys(value.toolchain, ["cargoVersion", "darwin", "rustToolchainFile", "rustcVersion", "win32X64"], "source-build toolchain");
   assertExactKeys(value.toolchain.darwin, ["deploymentTarget", "developerDir", "macOSSDKVersion", "postLinkIdentityNormalization", "swiftArchiveNormalization", "targets", "xcodeBuildVersion", "xcodeVersion"], "darwin toolchain");
-  assertExactKeys(value.toolchain.win32X64, ["msvcToolsetVersion", "target", "visualStudioVersion", "windowsSdkVersion"], "Windows toolchain");
+  assertExactKeys(value.toolchain.win32X64,
+    ["msvcCompilerProductVersion", "msvcToolsetVersion", "target", "visualStudioVersion", "windowsSdkVersion"],
+    "Windows toolchain");
   assert(value.toolchain.rustcVersion === "1.97.1" && value.toolchain.cargoVersion === "1.97.1", "Rust toolchain version changed");
   assert(value.toolchain.darwin.developerDir === "/Applications/Xcode.app/Contents/Developer", "Xcode developer directory changed");
-  assert(value.toolchain.darwin.xcodeVersion === "26.6" && value.toolchain.darwin.xcodeBuildVersion === "17F113", "Xcode pin changed");
-  assert(value.toolchain.darwin.macOSSDKVersion === "26.5" && value.toolchain.darwin.deploymentTarget === "13.0", "macOS SDK pin changed");
+  assert(value.toolchain.darwin.xcodeVersion === "27.2" && value.toolchain.darwin.xcodeBuildVersion === "27B52", "Xcode pin changed");
+  assert(value.toolchain.darwin.macOSSDKVersion === "27.2" && value.toolchain.darwin.deploymentTarget === "13.0", "macOS SDK pin changed");
   assertDeepEqual(value.toolchain.darwin.targets, ["aarch64-apple-darwin"], "darwin Rust targets");
   assertDeepEqual(value.toolchain.darwin.swiftArchiveNormalization, {
     section: "__LLVM,__swift_modhash",
@@ -471,15 +473,15 @@ function verifySourceBuildInputs(value) {
       cleanPackage: "cua-driver",
       targets: {
         "aarch64-apple-darwin": {
-          expectedSourceSha256: "e79f3c696c623aaa18074f44d668416018525c8b1ffb8d262bf1fd77e1ade99a",
+          expectedSourceSha256: "19d39259cb7af02893c4853ca20cf97f08a61553ca8ae9fe80c918368ff5264a",
           maxAttempts: 32,
         },
       },
     },
     linkerFlags: ["-reproducible"],
     archives: [
-      { archive: "libapple_cf.rlib", machoMembers: 19, normalizedSections: 13, normalizedDwarfSections: 130 },
-      { archive: "libscreencapturekit.rlib", machoMembers: 21, normalizedSections: 10, normalizedDwarfSections: 100 },
+      { archive: "libapple_cf.rlib", machoMembers: 11, normalizedSections: 0, normalizedDwarfSections: 0 },
+      { archive: "libscreencapturekit.rlib", machoMembers: 12, normalizedSections: 0, normalizedDwarfSections: 0 },
     ],
   }, "darwin Swift archive normalization");
   assertDeepEqual(value.toolchain.darwin.postLinkIdentityNormalization, {
@@ -488,7 +490,8 @@ function verifySourceBuildInputs(value) {
     codesignPath: "/usr/bin/codesign",
   }, "darwin post-link identity normalization");
   assert(value.toolchain.win32X64.visualStudioVersion === "17.14.37502.11", "Visual Studio pin changed");
-  assert(value.toolchain.win32X64.msvcToolsetVersion === "14.44.35211", "MSVC toolset pin changed");
+  assert(value.toolchain.win32X64.msvcToolsetVersion === "14.44.35207", "MSVC toolset pin changed");
+  assert(value.toolchain.win32X64.msvcCompilerProductVersion === "14.44.35228.0", "MSVC compiler product pin changed");
   assert(value.toolchain.win32X64.windowsSdkVersion === "10.0.26100.0", "Windows SDK pin changed");
   assert(value.toolchain.win32X64.target === "x86_64-pc-windows-msvc", "Windows Rust target changed");
   assertDeepEqual(value.sourceBuildPlatforms, ["darwin", "win32-x64"], "source-build platforms");
@@ -496,7 +499,7 @@ function verifySourceBuildInputs(value) {
   assertExactKeys(value.platformOutputs.darwin, ["architectures", "artifactRelativePath", "binarySha256BeforeSigning", "status"], "darwin platform output");
   assertExactKeys(value.platformOutputs.win32X64, ["architecture", "artifactRelativePath", "auditArtifactRelativePath", "mainSha256BeforeSigning", "status", "uiaAuditSha256BeforeSigning", "uiaPackaged"], "Windows platform output");
   assertDeepEqual(value.platformOutputs.darwin.architectures, ["arm64"], "darwin platform architectures");
-  assert(value.platformOutputs.darwin.binarySha256BeforeSigning === null, "darwin digest must remain unset before native evidence");
+  assert(value.platformOutputs.darwin.binarySha256BeforeSigning === null, "source inputs must not supply a Darwin binary digest");
   assert(value.platformOutputs.win32X64.mainSha256BeforeSigning === null, "Windows main digest must remain unset before native evidence");
   assert(value.platformOutputs.win32X64.uiaAuditSha256BeforeSigning === null, "Windows audit digest must remain unset before native evidence");
   assert(value.platformOutputs.win32X64.uiaPackaged === false, "UIAccess helper cannot enter the packaged payload");
@@ -548,7 +551,7 @@ function verifySourceBuildInputs(value) {
   assert(value.compatibility.clientInitializeProtocolVersion === "2025-11-25", "MCP client initialize protocol changed");
   assert(value.compatibility.serverInitializeProtocolVersion === "2025-06-18", "MCP server initialize protocol changed");
   assert(value.compatibility.healthSchemaVersion === "1", "health schema version changed");
-  assert(value.compatibility.toolsListSha256 === null, "tools digest must remain unset before native evidence");
+  assert(value.compatibility.toolsListSha256 === null, "source inputs must not supply a platform tools digest");
   assertExactKeys(value.packagingGate, ["eligible", "reasons"], "source-build packaging gate");
   assert(value.packagingGate.eligible === false, "source-build packaging gate must remain closed");
   assert(Array.isArray(value.packagingGate.reasons) && value.packagingGate.reasons.length > 0, "source-build packaging blockers are missing");

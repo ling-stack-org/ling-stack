@@ -7,6 +7,7 @@ import { cuaDriverArtifactLayoutFor } from "./cua-driver-artifact-layout.mjs";
  *   platform: CuaDriverProviderLockPlatform,
  *   architecture?: "arm64" | "x86_64",
  *   requireReleaseEvidence?: boolean,
+ *   providerVersion?: import("@ling-stack/contracts").CuaDriverEmbeddedProviderVersion,
  * }} CuaDriverProviderLockContractOptions
  */
 
@@ -37,12 +38,14 @@ export function validateCuaDriverProviderLockContract(value, options) {
     || value.distributionRevision !== "ling.1") {
     fail("provider_lock_identity_mismatch");
   }
+  const providerVersion = options.providerVersion ?? "0.9.1";
+  const legacy = providerVersion === "0.8.3";
   if (!isRecord(value.upstream)
     || value.upstream.repository !== "https://github.com/trycua/cua"
-    || value.upstream.version !== "0.8.3"
-    || value.upstream.tag !== "cua-driver-rs-v0.8.3"
-    || value.upstream.commit !== "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f"
-    || value.upstream.tree !== "831819eaf2b79c4d81c2b68773cd5920772e91e9"
+    || value.upstream.version !== providerVersion
+    || value.upstream.tag !== `cua-driver-rs-v${providerVersion}`
+    || value.upstream.commit !== (legacy ? "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f" : "683e8b7420d10f37cd935c4b50e335d3fa3855a8")
+    || value.upstream.tree !== (legacy ? "831819eaf2b79c4d81c2b68773cd5920772e91e9" : "4278ee7e3996f4f4cb4a948ede6a653bc29fa657")
     || value.upstream.releaseStage !== "prerelease"
     || value.upstream.license !== "MIT"
     || !isSha256(value.upstream.licenseSha256)) {
@@ -80,6 +83,7 @@ export function validateCuaDriverProviderLockContract(value, options) {
     options.platform,
     options.architecture,
     options.requireReleaseEvidence ?? true,
+    providerVersion,
   );
   return /** @type {BundledCuaDriverDistributionLockV2} */ (cloneJson(value));
 }
@@ -89,14 +93,15 @@ export function validateCuaDriverProviderLockContract(value, options) {
  * @param {CuaDriverProviderLockPlatform} platform
  * @param {"arm64" | "x86_64" | undefined} architecture
  * @param {boolean} requireReleaseEvidence
+ * @param {import("@ling-stack/contracts").CuaDriverEmbeddedProviderVersion} providerVersion
  */
-function validatePlatformLock(value, platform, architecture, requireReleaseEvidence) {
+function validatePlatformLock(value, platform, architecture, requireReleaseEvidence, providerVersion) {
   if (value.schemaVersion !== 1
     || value.integrationMode !== "embedded-stdio"
     || value.distributionRevision !== "ling.1") {
     fail("provider_lock_platform_identity_mismatch");
   }
-  if (value.productVersionLabel !== "0.8.3 (Ling build 1)") {
+  if (value.productVersionLabel !== `${providerVersion} (Ling build 1)`) {
     fail("provider_lock_product_version_mismatch");
   }
   if (!isRecord(value.referenceReleaseArtifact)
@@ -126,7 +131,7 @@ function validatePlatformLock(value, platform, architecture, requireReleaseEvide
     || value.compatibility.clientInitializeProtocolVersion !== "2025-11-25") {
     fail("provider_lock_protocol_mismatch");
   }
-  if (value.binary.expectedUpstreamVersion !== "0.8.3" || value.binary.lingBuild !== 1) {
+  if (value.binary.expectedUpstreamVersion !== providerVersion || value.binary.lingBuild !== 1) {
     fail("provider_lock_binary_identity_mismatch");
   }
   if (platform === "darwin") {

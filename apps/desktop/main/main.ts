@@ -14,7 +14,9 @@ import {
   type WebFrameMain,
 } from "electron";
 import {
+  CUA_DRIVER_PROVIDER_VERSION,
   parseComputerUsePreviewProjection,
+  type CuaDriverEmbeddedProviderVersion,
   type CuaDriverFeatureFlags,
   type ComputerUsePreviewProjection,
 } from "@ling-stack/contracts";
@@ -505,6 +507,7 @@ async function openMainWindowOnce(attempt: DesktopStartupOpenAttempt): Promise<b
         resourcesRoot: resources.resourcesRoot,
         cuaDriverProviderResourcesPath: cuaDriverPackagedStartupAuthority?.providerResourcesPath,
         cuaDriverRuntimeChecksums: cuaDriverPackagedStartupAuthority?.runtimeChecksums,
+        cuaDriverCatalogProviderVersion: cuaDriverPackagedStartupAuthority?.catalogProviderVersion,
         cuaDriverCatalogSourceBuild: cuaDriverPackagedStartupAuthority?.authority?.providerExpected === true
           && cuaDriverPackagedStartupAuthority.authority.providerSource === "official-cache"
           && cuaDriverPackagedStartupAuthority.authority.signingTier === "unsigned_dev",
@@ -1869,7 +1872,9 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   if (authority.providerSource === "official-cache" && !cacheResourcesPath) {
     throw new Error("desktop_windows_provider_verified_cache_missing");
   }
+  const expectedProviderVersion = startup.catalogProviderVersion ?? CUA_DRIVER_PROVIDER_VERSION;
   const expectedPaths = resolveCuaDriverResourcePaths({
+    providerVersion: expectedProviderVersion,
     resourcesPath: cacheResourcesPath ?? process.resourcesPath,
     platform: "win32",
     architecture: "x86_64",
@@ -1938,11 +1943,10 @@ async function verifyWindowsPackagedBundledProviderRuntime(): Promise<void> {
   const daemonProof = await verifyWindowsDaemonBundledProviderTarget({
     processId,
     nativeWindowId,
-  }, officialUnsigned);
+  }, officialUnsigned, expectedProviderVersion);
   if (
     daemonProof.runtime.desktopInstanceId !== desktopRuntime?.desktopInstanceId
     || daemonProof.runtime.generation !== host.generation
-    || daemonProof.runtime.providerVersion !== "0.8.3"
     || daemonProof.runtime.lockDigest !== snapshot.artifacts?.lockDigest
     || daemonProof.runtime.providerSealDigest !== snapshot.artifacts?.providerSealDigest
     || daemonProof.runtime.providerCatalogDigest !== snapshot.artifacts?.providerCatalogDigest
@@ -1984,7 +1988,7 @@ interface WindowsBundledProviderTargetProof {
     readonly desktopInstanceId: string;
     readonly desktopInstanceEpoch: number;
     readonly generation: number;
-    readonly providerVersion: "0.8.3";
+    readonly providerVersion: CuaDriverEmbeddedProviderVersion;
     readonly lockDigest: string;
     readonly providerSealDigest: string;
     readonly providerCatalogDigest?: string;
@@ -1994,7 +1998,7 @@ interface WindowsBundledProviderTargetProof {
 async function verifyWindowsDaemonBundledProviderTarget(target: {
   readonly processId: number;
   readonly nativeWindowId: string;
-}, officialUnsigned: boolean): Promise<WindowsBundledProviderTargetProof> {
+}, officialUnsigned: boolean, expectedProviderVersion: CuaDriverEmbeddedProviderVersion): Promise<WindowsBundledProviderTargetProof> {
   const bridgeToken = desktopBridgeToken;
   if (!bridgeToken) {
     throw new Error("desktop_windows_bundled_provider_bridge_token_missing");
@@ -2039,7 +2043,7 @@ async function verifyWindowsDaemonBundledProviderTarget(target: {
     || runtime.desktopInstanceId.length === 0
     || !readSafePositiveInteger(runtime.desktopInstanceEpoch)
     || !readSafePositiveInteger(runtime.generation)
-    || runtime.providerVersion !== "0.8.3"
+    || runtime.providerVersion !== expectedProviderVersion
     || !/^[0-9a-f]{64}$/u.test(String(runtime.lockDigest ?? ""))
     || !/^[0-9a-f]{64}$/u.test(String(runtime.providerSealDigest ?? ""))
     || !windowsSmokeCatalogDigestValid(runtime.providerCatalogDigest, officialUnsigned)

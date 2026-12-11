@@ -19,7 +19,7 @@ const configModule = "./scripts/cua-driver-electron-builder.config.mjs";
 const HOST_AUTHORITY = Object.freeze({
   schemaVersion: 1,
   componentId: "cua-driver",
-  distributionRevision: "0.8.3-ling.1",
+  distributionRevision: "0.9.1-ling.1",
   providerExpected: true,
   platform: "win32",
   signingTier: "test_signed_internal",
@@ -164,7 +164,7 @@ test("package preparation stages one platform and writes build-authority files",
           input.outputRoot,
           "providers",
           "cua-driver",
-          "0.8.3-ling.1",
+          "0.9.1-ling.1",
         );
         await mkdir(join(providerRoot, "win32-x64", "payload"), { recursive: true });
         await writeFile(join(providerRoot, "win32-x64", "payload", "ling-cua-driver.exe"), "fixture");
@@ -216,7 +216,7 @@ test("package preparation cleanup coalesces callers and remains retryable after 
             input.outputRoot,
             "providers",
             "cua-driver",
-            "0.8.3-ling.1",
+            "0.9.1-ling.1",
           );
           await mkdir(join(providerRoot, "win32-x64", "payload"), { recursive: true });
           await writeFile(
@@ -281,7 +281,7 @@ test("package CLI passes only its verified temporary root and digest to Builder"
             input.outputRoot,
             "providers",
             "cua-driver",
-            "0.8.3-ling.1",
+            "0.9.1-ling.1",
           );
           await mkdir(join(providerRoot, "win32-x64", "payload"), { recursive: true });
           await writeFile(join(providerRoot, "win32-x64", "payload", "ling-cua-driver.exe"), "fixture");
@@ -347,7 +347,7 @@ test("package CLI rejects a second Builder config and cleans staging after Build
               input.outputRoot,
               "providers",
               "cua-driver",
-              "0.8.3-ling.1",
+              "0.9.1-ling.1",
             );
             await mkdir(join(providerRoot, "win32-x64", "payload"), { recursive: true });
             await writeFile(
@@ -393,7 +393,7 @@ test("package CLI preserves both Builder and staging cleanup failures", async ()
               input.outputRoot,
               "providers",
               "cua-driver",
-              "0.8.3-ling.1",
+              "0.9.1-ling.1",
             );
             await mkdir(join(providerRoot, "win32-x64", "payload"), { recursive: true });
             await writeFile(

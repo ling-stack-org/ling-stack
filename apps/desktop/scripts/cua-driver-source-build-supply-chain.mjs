@@ -58,7 +58,7 @@ export async function generateSupplyChainMetadata({
   await writeFile(sbomPath, `${JSON.stringify(document, null, 2)}\n`, "utf8");
 
   const noticeLines = [
-    "# Third-Party Notices for Cua Driver 0.8.3 (Ling build 1)",
+    "# Third-Party Notices for Cua Driver 0.9.1 (Ling build 1)",
     "",
     "Resolved from the locked Cargo graph. Package order is deterministic.",
     "",

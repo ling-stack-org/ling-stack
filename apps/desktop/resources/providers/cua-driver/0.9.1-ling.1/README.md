@@ -1,19 +1,22 @@
 # Cua Driver source-build inputs
 
-This directory locks the source inputs for `0.8.3 (Ling build 1)`. It contains
+This directory locks the source inputs for `0.9.1 (Ling build 1)`. It contains
 no provider executable and is therefore not a shipped provider artifact.
 
-`provider-lock.json` intentionally keeps `enabledPlatforms` empty, while
-`source-build-inputs.json` keeps `packagingGate.eligible=false`. The build command verifies the exact tag,
-commit, tree, Cargo lock, license, patch hashes and native toolchain before it
-creates an output directory. Only native CI may later supply repeated-build
-pre-sign digests and promote a platform record in a separate reviewed change.
+`provider-lock.json` enables Darwin arm64 and pins the pre-sign SHA-256 from
+repeated native builds. The product packager checks that platform record and
+requires a source-built binary with the matching digest. Windows x64 still
+needs native build evidence for the main provider and its audit-only UIAccess helper.
+
+The builder takes the upstream tag, commit, tree and license digest from the
+provider lock. `source-build-inputs.json` pins the Cargo lock, patch series,
+reference archives and native toolchains. Its `packagingGate.eligible=false`
+keeps source-build attestations from authorizing a package on their own.
 
 The five committed patches route managed state, expose content-free live
 readiness, own host/stdio/Job Object lifetime, return structured standard-tier
-capability errors and add a one-way provider input-fence control thread. Native repeated-build and behavioral evidence is still
-required; until that evidence is attached, the output is an audit candidate,
-not a packaged Ling resource.
+capability errors and add a one-way provider input-fence control thread.
+Package signing, installation and runtime acceptance use the final Desktop artifact.
 
 The locked upstream commit is not globally clean under Rust 1.97.1 `cargo fmt`
 (unrelated untouched files produce a large baseline diff). The build therefore
@@ -41,8 +44,9 @@ explicitly owned build paths. Source, target, and output paths must be fresh;
 the builder never recursively deletes or initializes over an existing path.
 
 On macOS, the locked final-link contract accepts only the reviewed thin-binary runtime
-identity. arm64 may perform up to 32 clean `cua-driver` package relinks to reach that
-identity. A mismatch is discarded before UUID rewrite or codesign, and exhausting the
+identity. The builder allows up to 32 final-link attempts on arm64. On retry it
+updates the modification time of the binary's Rust entry point and reuses the normalized
+dependency archives. A mismatch is discarded before UUID rewrite or codesign, and exhausting the
 bound fails the build. This is a fail-closed selector, not a relaxation of the mandatory
 independent A/B byte comparison.
 

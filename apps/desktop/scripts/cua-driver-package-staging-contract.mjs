@@ -4,18 +4,18 @@ import {
   normalizeCuaDriverArtifactPlatform,
 } from "../shared/cua-driver-artifact-layout.mjs";
 
-export const CUA_DRIVER_PACKAGE_REVISION = "0.8.3-ling.1";
+export const CUA_DRIVER_PACKAGE_REVISION = "0.9.1-ling.1";
 export const CUA_DRIVER_PACKAGE_DESTINATION =
   `providers/cua-driver/${CUA_DRIVER_PACKAGE_REVISION}`;
 // Independent review anchor for the checked-in provider-lock.json. Opening a
 // platform requires updating both the lock and this digest in the same change.
 export const CUA_DRIVER_COMMITTED_LOCK_SHA256 =
-  "0fae16f8357a81986ec915a544e0aea3bbbd2f8ab56aec22d770478b03146a98";
+  "73a8a105a5ab3a762705e57bd599fbfecae7d88e70c3c6b9c891b9e17bef68d7";
 // The non-promoting source-build contract is a second independent input to
 // promotion. A custom --resource-root must carry these exact reviewed bytes;
 // self-consistent replacement inputs cannot authorize their own lock record.
 export const CUA_DRIVER_COMMITTED_SOURCE_BUILD_INPUTS_SHA256 =
-  "819e60d35600f5c13d2eb0693c29adfb5c31212a617025211bc2742184b64600";
+  "b738f7c62f82420c2cb75e9d23f5d24e54c2e083653e0c997314273712b01762";
 
 const SUPPORTED_PLATFORMS = new Set(["darwin", "win32-x64"]);
 

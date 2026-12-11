@@ -10,7 +10,9 @@
 export const CUA_DRIVER_SETUP_SCHEMA_VERSION = 2 as const;
 export const CUA_DRIVER_PROVIDER_LOCK_SCHEMA_VERSION = 2 as const;
 export const DESKTOP_CUA_DRIVER_LEASE_SCHEMA_VERSION = 1 as const;
-export const CUA_DRIVER_PROVIDER_VERSION = "0.8.3" as const;
+export const CUA_DRIVER_PROVIDER_VERSION = "0.9.1" as const;
+export const CUA_DRIVER_LEGACY_CATALOG_VERSION = "0.8.3" as const;
+export type CuaDriverEmbeddedProviderVersion = typeof CUA_DRIVER_PROVIDER_VERSION | typeof CUA_DRIVER_LEGACY_CATALOG_VERSION;
 export const CUA_DRIVER_DISTRIBUTION_REVISION = "ling.1" as const;
 export const CUA_DRIVER_LEASE_V1_CAPABILITY = "cua-driver-lease-v1" as const;
 export const CUA_DRIVER_READINESS_DETAILS_V1_CAPABILITY =
@@ -276,7 +278,7 @@ export interface WindowsBundledProviderSealCommonV2 {
   readonly componentId: "cua-driver-win32-x64";
   readonly lockSha256: string;
   readonly distributionRevision: "ling.1";
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: CuaDriverEmbeddedProviderVersion;
   readonly serverInitializeProtocolVersion: "2025-06-18";
   readonly healthSchemaVersion: "1";
   readonly toolsListCanonicalSha256: string;
@@ -350,7 +352,7 @@ export interface DarwinBundledProviderSealV1 {
   readonly designatedRequirementSha256: string;
   readonly hardenedRuntime: true;
   readonly entitlementsCanonicalSha256: string;
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: CuaDriverEmbeddedProviderVersion;
   readonly serverInitializeProtocolVersion: "2025-06-18";
   readonly healthSchemaVersion: "1";
   readonly toolsListCanonicalSha256: string;
@@ -371,10 +373,10 @@ export type BundledCuaDriverProviderSeal =
 
 export interface BundledCuaDriverUpstreamV1 {
   readonly repository: "https://github.com/trycua/cua";
-  readonly tag: "cua-driver-rs-v0.8.3";
-  readonly commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f";
-  readonly tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9";
-  readonly version: "0.8.3";
+  readonly tag: `cua-driver-rs-v${CuaDriverEmbeddedProviderVersion}`;
+  readonly commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8" | "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f";
+  readonly tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657" | "831819eaf2b79c4d81c2b68773cd5920772e91e9";
+  readonly version: CuaDriverEmbeddedProviderVersion;
   readonly releaseStage: "prerelease";
   readonly license: "MIT";
   readonly licenseSha256: string;
@@ -388,6 +390,7 @@ export interface LingManagedEmbeddedPatchSetV1 {
     { readonly id: "ling-managed-readiness-v1"; readonly sha256: string },
     { readonly id: "ling-managed-lifetime-v1"; readonly sha256: string },
     { readonly id: "ling-windows-capability-errors-v1"; readonly sha256: string },
+    { readonly id: "ling-provider-input-fence-v1"; readonly sha256: string },
   ];
   readonly touchedPaths: readonly string[];
 }
@@ -397,11 +400,11 @@ export interface DarwinBundledCuaDriverLockV1 {
   readonly componentId: "cua-driver-darwin";
   readonly integrationMode: "embedded-stdio";
   readonly distributionRevision: "ling.1";
-  readonly productVersionLabel: "0.8.3 (Ling build 1)";
+  readonly productVersionLabel: `${CuaDriverEmbeddedProviderVersion} (Ling build 1)`;
   readonly referenceReleaseArtifact: {
-    readonly filename: "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz";
-    readonly sizeBytes: 15320898;
-    readonly sha256: "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1";
+    readonly filename: `cua-driver-rs-${CuaDriverEmbeddedProviderVersion}-darwin-universal-binary.tar.gz`;
+    readonly sizeBytes: 16872911 | 15320898;
+    readonly sha256: "1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097" | "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1";
     readonly binaryArchivePath: "cua-driver";
     readonly teamId: "YCK386LBJ7";
     readonly authority: "Developer ID Application: Cua AI, Inc. (YCK386LBJ7)";
@@ -425,7 +428,7 @@ export interface DarwinBundledCuaDriverLockV1 {
       readonly major: "13" | "14" | "15" | "26";
       readonly architectures: readonly ["arm64"];
     }[];
-    readonly expectedUpstreamVersion: "0.8.3";
+    readonly expectedUpstreamVersion: CuaDriverEmbeddedProviderVersion;
     readonly lingBuild: 1;
     readonly hardenedRuntime: true;
     readonly requiredEntitlements: {
@@ -458,11 +461,11 @@ export interface WindowsBundledCuaDriverLockV1 {
   readonly componentId: "cua-driver-win32-x64";
   readonly integrationMode: "embedded-stdio";
   readonly distributionRevision: "ling.1";
-  readonly productVersionLabel: "0.8.3 (Ling build 1)";
+  readonly productVersionLabel: `${CuaDriverEmbeddedProviderVersion} (Ling build 1)`;
   readonly referenceReleaseArtifact: {
-    readonly filename: "cua-driver-rs-0.8.3-windows-x86_64.zip";
-    readonly sizeBytes: 10585087;
-    readonly sha256: "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0";
+    readonly filename: `cua-driver-rs-${CuaDriverEmbeddedProviderVersion}-windows-x86_64.zip`;
+    readonly sizeBytes: 12410644 | 10585087;
+    readonly sha256: "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10" | "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0";
     readonly binaries: {
       readonly "cua-driver.exe": { readonly sha256: string };
       readonly "cua-driver-uia.exe": { readonly sha256: string };
@@ -484,7 +487,7 @@ export interface WindowsBundledCuaDriverLockV1 {
   };
   readonly binary: {
     readonly architecture: "x86_64";
-    readonly expectedUpstreamVersion: "0.8.3";
+    readonly expectedUpstreamVersion: CuaDriverEmbeddedProviderVersion;
     readonly lingBuild: 1;
     readonly mainRelativePath: "payload/ling-cua-driver.exe";
     readonly providerSealRelativePath: "payload/provider-seal.json";
@@ -566,7 +569,7 @@ export interface DesktopCuaDriverLeaseV1 {
   readonly daemonAuthorityEpoch: string;
   readonly workspaceCwd: string;
   readonly endpoint: string;
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: CuaDriverEmbeddedProviderVersion;
   readonly distributionRevision: "ling.1";
   readonly integrationMode: "embedded-stdio";
   readonly expiresAt: string;
@@ -670,7 +673,8 @@ export function isDesktopCuaDriverLeaseV1(value: unknown): value is DesktopCuaDr
     && hasText(value.daemonAuthorityEpoch)
     && hasText(value.workspaceCwd)
     && isLoopbackHttpEndpoint(value.endpoint)
-    && value.providerVersion === "0.8.3"
+    && (value.providerVersion === CUA_DRIVER_PROVIDER_VERSION
+      || value.providerVersion === CUA_DRIVER_LEGACY_CATALOG_VERSION)
     && value.distributionRevision === "ling.1"
     && value.integrationMode === "embedded-stdio"
     && isDateTime(value.expiresAt)

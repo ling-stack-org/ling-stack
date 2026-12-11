@@ -50,8 +50,8 @@ check does not establish the origin or publication rights of every media asset.
 
 ### Scene theme backgrounds
 The locked Cua Driver source-build input carries its own
-[MIT license](apps/desktop/resources/providers/cua-driver/0.8.3-ling.1/LICENSE.md) and
-[third-party notices](apps/desktop/resources/providers/cua-driver/0.8.3-ling.1/THIRD_PARTY_NOTICES.md).
+[MIT license](apps/desktop/resources/providers/cua-driver/0.9.1-ling.1/LICENSE.md) and
+[third-party notices](apps/desktop/resources/providers/cua-driver/0.9.1-ling.1/THIRD_PARTY_NOTICES.md).
 Its current repository resource contains source-build metadata, not a distributable
 provider executable.
 

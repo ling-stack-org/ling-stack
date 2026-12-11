@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { cp, lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readFile, utimes, writeFile } from "node:fs/promises";
 import { dirname, join, parse, resolve, sep } from "node:path";
 import { cuaDriverArtifactLayoutFor } from "../shared/cua-driver-artifact-layout.mjs";
 import {
@@ -86,6 +86,13 @@ await applyPatchSeries(sourceRoot, verifiedInputs);
 
 const workspace = join(sourceRoot, lock.upstream.workspaceRoot);
 const buildEnvValue = buildEnv(sourceRoot, targetDirectory, lock, platform, toolchain.env);
+const hostBuildEnvironment = platform === "darwin"
+  ? { ...buildEnvValue.env }
+  : null;
+if (hostBuildEnvironment) {
+  delete hostBuildEnvironment.MACOSX_DEPLOYMENT_TARGET;
+  delete hostBuildEnvironment.RUSTFLAGS;
+}
 await run(
   "cargo",
   ["+" + lock.toolchain.rustcVersion, "fetch", "--locked", "--manifest-path", join(workspace, "Cargo.toml")],
@@ -101,7 +108,10 @@ await run(
     "--check",
     ...rustfmtPaths.map((path) => join(sourceRoot, ...path.split("/"))),
   ],
-  { cwd: workspace, env: buildEnvValue.env },
+  {
+    cwd: sourceRoot,
+    env: platform === "darwin" ? hostBuildEnvironment : buildEnvValue.env,
+  },
 );
 const testPackages = ["cua-driver-core", "platform-windows", "cua-driver"];
 await run(
@@ -116,7 +126,10 @@ await run(
     join(workspace, "Cargo.toml"),
     ...testPackages.flatMap((pkg) => ["-p", pkg]),
   ],
-  { cwd: workspace, env: buildEnvValue.env },
+  {
+    cwd: sourceRoot,
+    env: platform === "darwin" ? hostBuildEnvironment : buildEnvValue.env,
+  },
 );
 const cargoMetadata = JSON.parse(
   await runText(
@@ -144,6 +157,30 @@ const cargoVersion = await runText("cargo", [`+${lock.toolchain.cargoVersion}`, 
 const buildTarget = platform === "darwin"
   ? [...lock.toolchain.darwin.targets]
   : [lock.toolchain.win32X64.target];
+if (platform === "darwin") {
+  // Rust 1.97.1 with the current Apple linker can emit malformed host
+  // proc-macro dylibs when the target deployment/RUSTFLAGS are inherited by
+  // those host-only crates. Prime the host dependency artifacts separately;
+  // the target release build below then reuses valid proc-macros while keeping
+  // the locked deployment target and remapped flags for packaged code.
+  await run(
+    "cargo",
+    [
+      `+${lock.toolchain.rustcVersion}`,
+      "build",
+      "--locked",
+      "--offline",
+      "--release",
+      "--manifest-path",
+      join(workspace, "Cargo.toml"),
+      "-p",
+      "cua-driver",
+      "--bin",
+      "cua-driver",
+    ],
+    { cwd: sourceRoot, env: hostBuildEnvironment },
+  );
+}
 const swiftArchiveNormalization = [];
 const machOIdentityNormalization = [];
 for (const target of buildTarget) {
@@ -172,7 +209,8 @@ for (const target of buildTarget) {
     };
     if (platform === "darwin") {
       // Prime target-specific Swift dependencies, normalize their non-runtime
-      // module hashes, then force a final-only relink with fixed metadata.
+      // module hashes when this Swift toolchain emits them, then force a
+      // final-only relink with fixed metadata.
       await run(
         "cargo",
         [...cargoArgs, "--", ...finalBinaryRustcFlags(platform), "-C", "metadata=ling-cua-prime-v1"],
@@ -189,22 +227,14 @@ for (const target of buildTarget) {
         target,
         expectedSourceSha256: targetRelink.expectedSourceSha256,
         maxAttempts: targetRelink.maxAttempts,
-        relink: async () => {
-          await run(
-            "cargo",
-            [
-              `+${lock.toolchain.cargoVersion}`,
-              "clean",
-              "--release",
-              "--target",
-              target,
-              "--package",
-              finalRelink.cleanPackage,
-              "--target-dir",
-              targetDirectory,
-            ],
-            cargoEnvironment,
-          );
+        relink: async (attempt) => {
+          // The prime and final metadata differ. Later attempts use identical
+          // flags, so invalidate only the binary's Cargo input to rerun rustc
+          // while retaining the normalized dependency archives.
+          if (attempt > 1) {
+            const now = new Date();
+            await utimes(join(workspace, "crates", "cua-driver", "src", "main.rs"), now, now);
+          }
           await run(
             "cargo",
             [

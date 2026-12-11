@@ -277,7 +277,7 @@ function leaseTemplate() {
   return {
     schemaVersion: 1, providerId: "cua-driver", desktopInstanceId: "desktop-drain-fixture", desktopInstanceEpoch: 1,
     bridgeConnectionId: "bridge-drain-fixture", generation: 1, daemonAuthorityEpoch: "authority-drain-fixture",
-    workspaceCwd: "/workspace", endpoint: "http://127.0.0.1:1234/mcp", providerVersion: "0.8.3",
+    workspaceCwd: "/workspace", endpoint: "http://127.0.0.1:1234/mcp", providerVersion: "0.9.1",
     distributionRevision: "ling.1", integrationMode: "embedded-stdio", lockDigest: "a".repeat(64),
     providerSealDigest: "b".repeat(64), platform: "darwin", architecture: "arm64",
   };

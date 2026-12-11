@@ -49,6 +49,14 @@
       "codesignSha256": "d517c9be608ffd266ec106c685e880cda71abc94001450e36d2476016406dd1e",
       "templateSha256": "12d57318f9c62af5c345d791d20b9af726b96093e12c7699cd5559f85e847784",
       "taskgatedBinding": "reviewed_xml_v1"
+    },
+    {
+      "release": "27.2.0",
+      "backendHelperVersion": "ling-seatbelt-v1:27.2.0:bdfc2354c683c8fb95a39e63fbc8610e9739b0256c89ab880564edefbe73a5ce",
+      "backendSha256": "10cf4a46a575e4747d2419cf343800db0d11ae6e6e9b8415998d3d8f336b2a92",
+      "codesignSha256": "f9e0b219e5f934869f9647a2203bfd6bd00a819ad1bf9e617e9e6c14a4bef983",
+      "templateSha256": "12d57318f9c62af5c345d791d20b9af726b96093e12c7699cd5559f85e847784",
+      "taskgatedBinding": "reviewed_xml_v1"
     }
   ]
 }

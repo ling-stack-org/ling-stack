@@ -215,7 +215,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
       effectiveEnabled: true,
       providerState: "ready",
       healthDetails: {
-        providerVersion: "0.8.3",
+        providerVersion: "0.9.1",
         providerDistributionRevision: "ling.1",
         providerSealDigest: "a".repeat(64),
         providerCatalogDigest: "b".repeat(64),
@@ -233,7 +233,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
     }).find((view) => view.id === pluginId);
 
     assert.ok(plugin);
-    assert.equal(plugin.setup?.providerVersion, "0.8.3");
+    assert.equal(plugin.setup?.providerVersion, "0.9.1");
     assert.equal(plugin.setup?.providerDistributionRevision, "ling.1");
     assert.equal(plugin.setup?.providerSealDigest, "a".repeat(64));
     assert.equal(plugin.setup?.providerCatalogDigest, "b".repeat(64));

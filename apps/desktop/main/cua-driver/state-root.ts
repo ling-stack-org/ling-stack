@@ -1,9 +1,14 @@
 import { chmod, lstat, mkdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { BundledCuaDriverPlatform } from "@ling-stack/contracts";
+import {
+  CUA_DRIVER_DISTRIBUTION_REVISION,
+  CUA_DRIVER_PROVIDER_VERSION,
+  type BundledCuaDriverPlatform,
+  type CuaDriverEmbeddedProviderVersion,
+} from "@ling-stack/contracts";
 
 export const CUA_DRIVER_STATE_SCHEMA_VERSION = 1 as const;
-export const CUA_DRIVER_STATE_DISTRIBUTION_ID = "0.8.3-ling.1" as const;
+export const CUA_DRIVER_STATE_DISTRIBUTION_ID = `${CUA_DRIVER_PROVIDER_VERSION}-${CUA_DRIVER_DISTRIBUTION_REVISION}` as const;
 
 export class CuaDriverStateRootError extends Error {
   readonly code = "cua_driver_state_root_invalid" as const;
@@ -38,12 +43,14 @@ export interface CuaDriverStateRootPlatformProtector {
 export interface CreateCuaDriverStateRootInput {
   readonly userDataPath: string;
   readonly platform: BundledCuaDriverPlatform;
+  readonly providerVersion?: CuaDriverEmbeddedProviderVersion;
   readonly platformProtector?: CuaDriverStateRootPlatformProtector;
 }
 
 export interface ReverifyCuaDriverStateRootInput {
   readonly stateRoot: CuaDriverStateRoot;
   readonly platform: BundledCuaDriverPlatform;
+  readonly providerVersion?: CuaDriverEmbeddedProviderVersion;
   readonly platformProtector?: CuaDriverStateRootPlatformProtector;
   readonly signal?: AbortSignal;
 }
@@ -66,7 +73,7 @@ export async function createCuaDriverStateRoot(
     "cua-driver",
     "state",
     `v${CUA_DRIVER_STATE_SCHEMA_VERSION}`,
-    CUA_DRIVER_STATE_DISTRIBUTION_ID,
+    stateDistributionId(input.providerVersion),
   ] as const;
   const createdPaths: string[] = [];
   let current = userDataPath;
@@ -120,7 +127,7 @@ export async function reverifyCuaDriverStateRoot(
     throw new CuaDriverStateRootError("user_data_path_must_be_absolute", stateRoot.userDataPath);
   }
   const userDataPath = resolve(stateRoot.userDataPath);
-  const expectedRootPath = resolveCuaDriverStateRootPath(userDataPath);
+  const expectedRootPath = resolveCuaDriverStateRootPath(userDataPath, input.providerVersion);
   const expectedTelemetryPath = join(expectedRootPath, "telemetry");
   const expectedVersionCheckPath = join(expectedRootPath, "version-check");
   if (
@@ -178,7 +185,10 @@ export async function reverifyCuaDriverStateRoot(
   }
 }
 
-export function resolveCuaDriverStateRootPath(userDataPath: string): string {
+export function resolveCuaDriverStateRootPath(
+  userDataPath: string,
+  providerVersion?: CuaDriverEmbeddedProviderVersion,
+): string {
   if (!isAbsolute(userDataPath)) {
     throw new CuaDriverStateRootError("user_data_path_must_be_absolute", userDataPath);
   }
@@ -188,8 +198,12 @@ export function resolveCuaDriverStateRootPath(userDataPath: string): string {
     "cua-driver",
     "state",
     `v${CUA_DRIVER_STATE_SCHEMA_VERSION}`,
-    CUA_DRIVER_STATE_DISTRIBUTION_ID,
+    stateDistributionId(providerVersion),
   );
+}
+
+function stateDistributionId(providerVersion: CuaDriverEmbeddedProviderVersion = CUA_DRIVER_PROVIDER_VERSION): string {
+  return `${providerVersion}-${CUA_DRIVER_DISTRIBUTION_REVISION}`;
 }
 
 async function ensurePrivateDirectory(path: string): Promise<boolean> {

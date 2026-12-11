@@ -16,10 +16,6 @@ import {
   verifySourceBuildArtifactInventory,
   verifyProviderInputs,
 } from "../scripts/cua-driver-source-build-lib.mjs";
-import {
-  mergeEnvironment,
-  parseWindowsEnvironment,
-} from "../scripts/cua-driver-source-build-toolchain.mjs";
 import { generateSupplyChainMetadata } from "../scripts/cua-driver-source-build-supply-chain.mjs";
 import {
   canonicalJson,
@@ -94,7 +90,7 @@ test("provider lock is the exact V2 contract and remains fail-closed", async () 
   assert.equal(lock.platforms.darwin.componentId, "cua-driver-darwin");
   assert.equal(
     lock.platforms.darwin.sourceBuild.binarySha256BeforeSigning,
-    "44b0eecbf60ffc8d01350a85347f77febc84f71778d2eabe465f161cb328db30",
+    "db421ffb4dc9712d1b019c56dbc7238b924917f89c7e5d604d3ad65c029fa838",
   );
   const inputs = JSON.parse(await readFile(join(PROVIDER_RESOURCE_ROOT, "source-build-inputs.json"), "utf8"));
   assert.deepEqual(Object.keys(inputs).sort(), [
@@ -195,17 +191,13 @@ test("reproducible final linker flags never poison executable host build scripts
   assert.match(source, /normalizeCuaDriverSwiftArchives/u);
   assert.match(source, /postLinkIdentityNormalization/u);
   assert.match(source, /swiftArchiveNormalization\.finalMetadata/u);
-  assert.match(source, /finalRelink\.cleanPackage/u);
   assert.match(source, /selectCanonicalCuaDriverMachOIdentity/u);
   assert.ok(
     source.indexOf("selectCanonicalCuaDriverMachOIdentity({")
       < source.indexOf("identityPin.codesignPath"),
     "canonical relink selection must finish before codesign",
   );
-  assert.match(
-    source,
-    /"clean",[\s\S]+"--release",[\s\S]+"--target",[\s\S]+"--package",[\s\S]+"--target-dir"/u,
-  );
+  assert.match(source, /metadata=\$\{lock\.toolchain\.darwin\.swiftArchiveNormalization\.finalMetadata\}/u);
   assert.match(source, /"rustc",[\s\S]+"--bin",[\s\S]+finalBinaryRustcFlags\(platform\)/u);
 });
 
@@ -653,8 +645,8 @@ test("reference and built binary identity pins fail closed", async () => {
     () => parseBooleanEntitlements("<plist><dict><key>a</key><true/><key>extra</key><string>value</string></dict></plist>"),
     /non-boolean or malformed/,
   );
-  assert.equal(verifyVersionOutput("cua-driver 0.8.3\n"), "cua-driver 0.8.3");
-  assert.throws(() => verifyVersionOutput("cua-driver 0.8.3-ling.1"), /version output mismatch/);
+  assert.equal(verifyVersionOutput("cua-driver 0.9.1\n"), "cua-driver 0.9.1");
+  assert.throws(() => verifyVersionOutput("cua-driver 0.9.1-ling.1"), /version output mismatch/);
 
   const macho = makeUniversalMachO({ minimumOSVersion: [13, 0, 0], sdkVersion: [26, 5, 0] });
   assert.deepEqual(inspectUniversalMachO(macho).architectures, ["arm64", "x86_64"]);
@@ -720,31 +712,31 @@ test("staging version evidence never executes the provider candidate", async () 
   const resolveVersion = createObservedProviderVersionResolverForTest(
     async (executablePath) => {
       calls.push(executablePath);
-      return "cua-driver 0.8.3";
+      return "cua-driver 0.9.1";
     },
   );
 
   assert.equal(await resolveVersion({
-    attestationVersionOutput: "cua-driver 0.8.3",
+    attestationVersionOutput: "cua-driver 0.9.1",
     executablePath: "/tmp/staged-candidate-must-not-run",
-    expectedVersion: "0.8.3",
+    expectedVersion: "0.9.1",
     stagingExpected: true,
-  }), "cua-driver 0.8.3");
+  }), "cua-driver 0.9.1");
   assert.deepEqual(calls, []);
 
   assert.equal(await resolveVersion({
     attestationVersionOutput: "ignored in standalone mode",
     executablePath: "/tmp/standalone-candidate",
-    expectedVersion: "0.8.3",
+    expectedVersion: "0.9.1",
     stagingExpected: false,
-  }), "cua-driver 0.8.3");
+  }), "cua-driver 0.9.1");
   assert.deepEqual(calls, ["/tmp/standalone-candidate"]);
 
   await assert.rejects(
     resolveVersion({
       attestationVersionOutput: "cua-driver 0.8.4",
       executablePath: "/tmp/staged-candidate-must-not-run",
-      expectedVersion: "0.8.3",
+      expectedVersion: "0.9.1",
       stagingExpected: true,
     }),
     /version output mismatch/u,
@@ -797,14 +789,14 @@ test("source-build attestation rejects malformed schema before trusting any dige
           targets: ["aarch64-apple-darwin"].map((target) => ({
             target,
             archives: [
-              { archive: "libapple_cf.rlib", machoMembers: 19, normalizedSections: 13, normalizedDwarfSections: 130 },
-              { archive: "libscreencapturekit.rlib", machoMembers: 21, normalizedSections: 10, normalizedDwarfSections: 100 },
+              { archive: "libapple_cf.rlib", machoMembers: 11, normalizedSections: 0, normalizedDwarfSections: 0 },
+              { archive: "libscreencapturekit.rlib", machoMembers: 12, normalizedSections: 0, normalizedDwarfSections: 0 },
             ],
           })),
         },
         referenceArtifact: {},
         binaryIdentity: {},
-        versionOutput: "cua-driver 0.8.3",
+        versionOutput: "cua-driver 0.9.1",
         runtimeProbe: {},
       },
       binaries: [],
@@ -933,7 +925,7 @@ test("runtime and promotion evidence bindings fail closed field by field", async
     platform: "darwin",
     clientInitializeProtocolVersion: "2025-11-25",
     serverInitializeProtocolVersion: "2025-06-18",
-    serverInfo: { name: "cua-driver", version: "0.8.3" },
+    serverInfo: { name: "cua-driver", version: "0.9.1" },
     toolsListCanonicalSha256: digest,
     healthSchemaVersion: "1",
     healthProbeSkip: [...FROZEN_HEALTH_SKIP],
@@ -1003,7 +995,7 @@ test("runtime and promotion evidence bindings fail closed field by field", async
     providerLockSha256: "3".repeat(64),
     sourceBuildInputsSha256: "4".repeat(64),
     binaries,
-    checks: { binaryIdentity, versionOutput: "cua-driver 0.8.3" },
+    checks: { binaryIdentity, versionOutput: "cua-driver 0.9.1" },
     supplyChain: { sbomSha256: "8".repeat(64), noticesSha256: "9".repeat(64) },
   };
   const promotion = {
@@ -1024,7 +1016,7 @@ test("runtime and promotion evidence bindings fail closed field by field", async
         touchedPaths: verified.series.touchedPaths,
       },
       binaryIdentity,
-      versionOutput: "cua-driver 0.8.3",
+      versionOutput: "cua-driver 0.9.1",
       clientInitializeProtocolVersion: "2025-11-25",
       serverInitializeProtocolVersion: "2025-06-18",
       toolsListCanonicalSha256: digest,
@@ -1053,7 +1045,7 @@ test("runtime and promotion evidence bindings fail closed field by field", async
     attestation,
     lock,
     observedBinaryIdentity: binaryIdentity,
-    observedVersion: "cua-driver 0.8.3",
+    observedVersion: "cua-driver 0.9.1",
     promotion: value,
     runtimeProbe: darwinRuntime,
     verified,
@@ -1132,7 +1124,7 @@ test("runtime probe starts with MCP initialize and waits for stdin EOF closure",
     });
     assert.equal(result.clientInitializeProtocolVersion, "2025-11-25");
     assert.equal(result.serverInitializeProtocolVersion, "2025-06-18");
-    assert.deepEqual(result.serverInfo, { name: "cua-driver", version: "0.8.3" });
+    assert.deepEqual(result.serverInfo, { name: "cua-driver", version: "0.9.1" });
     assert.equal(result.healthSchemaVersion, "1");
     assert.deepEqual(result.healthProbeSkip, FROZEN_HEALTH_SKIP);
     assert.deepEqual(result.managedDeniedTools, FROZEN_DENIED_TOOLS);
@@ -1144,7 +1136,7 @@ test("runtime probe starts with MCP initialize and waits for stdin EOF closure",
     assert.equal(result.stdinEof, "passed");
     assert.deepEqual(
       requests.map((request) => request.method),
-      ["initialize", "notifications/initialized", "tools/list", "tools/call"],
+      ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"],
     );
     assert.equal(requests[0].params.protocolVersion, "2025-11-25");
     assert.deepEqual(requests.at(-1).params.arguments.skip, FROZEN_HEALTH_SKIP);
@@ -1194,7 +1186,7 @@ test("runtime probe rejects server, health, updater, RPC, size, timeout and sign
   });
   const health = (overrides = {}) => ({
     schema_version: 1,
-    driver_version: "0.8.3",
+    driver_version: "0.9.1",
     overall: "ok",
     platform: "darwin",
     checks: [
@@ -1222,6 +1214,11 @@ test("runtime probe rejects server, health, updater, RPC, size, timeout and sign
       },
     }), /denied updater tool/);
     await assert.rejects(probe({ duplicateResponseId: 1 }), /duplicate response id/);
+    await assert.rejects(probe({
+      mutateResponse: (response) => response.id === 6
+        ? { jsonrpc: "2.0", id: 6, error: { code: -32601, message: "Unknown method: ping" } }
+        : response,
+    }), /did not acknowledge MCP ping/);
     await assert.rejects(probe({
       mutateResponse: (response) => response.id === 1 ? { ...response, jsonrpc: "1.0" } : response,
     }), /invalid JSON-RPC message/);
@@ -1284,6 +1281,7 @@ test("Windows runtime probe requires exact live readiness identity and capabilit
       "initialize",
       "notifications/initialized",
       "ling/managed_readiness",
+      "ping",
       "tools/list",
       "tools/call",
     ]);
@@ -1476,15 +1474,6 @@ test("source-build inventory rejects extra or relabeled Windows executables", ()
   );
 });
 
-test("Windows developer-shell environment replaces case-insensitive PATH aliases", () => {
-  const parsed = parseWindowsEnvironment("Path=C:\\VS\\bin;C:\\Windows\r\nVCToolsVersion=14.44.35211\r\n");
-  assert.equal(parsed.Path, "C:\\VS\\bin;C:\\Windows");
-  const merged = mergeEnvironment({ PATH: "stale", HOME: "home" }, parsed, true);
-  assert.equal(merged.Path, parsed.Path);
-  assert.equal("PATH" in merged, false);
-  assert.equal(merged.HOME, "home");
-});
-
 test("supply-chain metadata is deterministic and orders the locked Cargo graph", async () => {
   const root = await mkdtemp(join(tmpdir(), "ling-cua-supply-chain-"));
   try {
@@ -1500,7 +1489,7 @@ test("supply-chain metadata is deterministic and orders the locked Cargo graph",
       upstream: {
         commit: "2".repeat(40),
         sourceDateEpoch: 1_784_158_114,
-        version: "0.8.3",
+        version: "0.9.1",
       },
     };
     const firstRoot = join(root, "first");
@@ -1651,9 +1640,11 @@ function createFakeProviderSpawner(requests, options = {}) {
               result: {
                 protocolVersion: options.serverProtocolVersion ?? "2025-06-18",
                 capabilities: {},
-                serverInfo: options.serverInfo ?? { name: "cua-driver", version: "0.8.3" },
+                serverInfo: options.serverInfo ?? { name: "cua-driver", version: "0.9.1" },
               },
             });
+          } else if (request.method === "ping") {
+            writeResponse({ jsonrpc: "2.0", id: request.id, result: {} });
           } else if (request.id === 2) {
             writeResponse({ jsonrpc: "2.0", id: 2, result: options.tools ?? { tools: [] } });
           } else if (request.id === 3) {
@@ -1663,7 +1654,7 @@ function createFakeProviderSpawner(requests, options = {}) {
               result: {
                 structuredContent: options.healthReport ?? {
                   schema_version: 1,
-                  driver_version: "0.8.3",
+                  driver_version: "0.9.1",
                   overall: "ok",
                   platform: String(binaryPath).endsWith(".exe") ? "win32" : "darwin",
                   checks: [

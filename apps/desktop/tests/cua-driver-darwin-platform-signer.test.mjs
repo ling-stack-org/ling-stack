@@ -72,13 +72,13 @@ TeamIdentifier=not set
 test("Darwin outer signing excludes absolute and walker-relative provider paths", () => {
   assert.equal(
     isPackagedDarwinProviderPath(
-      "/tmp/Ling Stack.app/Contents/Resources/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver",
+      "/tmp/Ling Stack.app/Contents/Resources/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver",
     ),
     true,
   );
   assert.equal(
     isPackagedDarwinProviderPath(
-      "Resources/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver",
+      "Resources/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver",
     ),
     true,
   );
@@ -96,7 +96,7 @@ test("Darwin outer signing exposes one predicate instead of the broken osx-sign 
   assert.equal(typeof ignore, "function");
   assert.equal(ignore("Contents/Frameworks/existing-helper"), true);
   assert.equal(
-    ignore("Resources/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver"),
+    ignore("Resources/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver"),
     true,
   );
   assert.equal(ignore("Contents/MacOS/Ling Stack"), false);

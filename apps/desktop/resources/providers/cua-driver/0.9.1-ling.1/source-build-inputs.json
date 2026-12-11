@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "componentId": "cua-driver-source-build",
   "distributionRevision": "ling.1",
-  "productVersionLabel": "0.8.3 (Ling build 1)",
+  "productVersionLabel": "0.9.1 (Ling build 1)",
   "providerLockRelativePath": "provider-lock.json",
   "upstreamBuild": {
-    "sourceDateEpoch": 1784158114,
+    "sourceDateEpoch": 1784549164,
     "workspaceRoot": "libs/cua-driver/rust",
-    "cargoLockSha256": "098b0527c35def4fdd1d08e5dd3d1b0d5f5dda9a04b1888ec1bf15b52311c51b",
+    "cargoLockSha256": "4fcb88603ac478aaec08c2f79e91c76f6e12faa2edc00f731449441e61c9083b",
     "licensePath": "LICENSE.md"
   },
   "referenceArtifacts": {
     "darwin": {
-      "filename": "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz",
-      "sizeBytes": 15320898,
-      "sha256": "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1",
+      "filename": "cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz",
+      "sizeBytes": 16872911,
+      "sha256": "1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097",
       "member": "cua-driver",
-      "binarySizeBytes": 42324640,
-      "binarySha256": "c1c015ccceda4880b9e171dc438700a8276af0eeecfdf0bb4b3fb23298ae7305",
+      "binarySizeBytes": 46589696,
+      "binarySha256": "2130b1c7e36782a8bac959ffc969e799a5436310eb55be81d47275e3c0318476",
       "minimumOSVersion": "13.0",
       "sdkVersion": "26.5",
       "identifier": "cua-driver",
@@ -31,16 +31,16 @@
       "usage": "reference_only_never_packaged"
     },
     "win32X64": {
-      "filename": "cua-driver-rs-0.8.3-windows-x86_64.zip",
-      "sizeBytes": 10585087,
-      "sha256": "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0",
-      "mainMember": "cua-driver-rs-0.8.3-windows-x86_64/cua-driver.exe",
-      "mainSizeBytes": 19417088,
-      "mainSha256": "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee",
+      "filename": "cua-driver-rs-0.9.1-windows-x86_64.zip",
+      "sizeBytes": 12410644,
+      "sha256": "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10",
+      "mainMember": "cua-driver-rs-0.9.1-windows-x86_64/cua-driver.exe",
+      "mainSizeBytes": 22092800,
+      "mainSha256": "27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d",
       "mainManifestSha256": "c9292d0a7640c5a9b7eaa2df68410900a0ebf475b0acee6087a95afb2733de9e",
-      "uiaMember": "cua-driver-rs-0.8.3-windows-x86_64/cua-driver-uia.exe",
-      "uiaSizeBytes": 8238592,
-      "uiaSha256": "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c",
+      "uiaMember": "cua-driver-rs-0.9.1-windows-x86_64/cua-driver-uia.exe",
+      "uiaSizeBytes": 10808320,
+      "uiaSha256": "235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151",
       "uiaManifestSha256": "ade4fdc1fa2c2227deef697e3867f0ca1e20a478fcc1564103562f1683161ed7",
       "usage": "reference_only_never_packaged"
     }
@@ -48,7 +48,7 @@
   "patchSet": {
     "id": "ling-managed-embedded-v1",
     "manifest": "patches/ling-managed-embedded-v1/series.json",
-    "sha256": "edb89636dab1f7d2b9db85bcfa88d2979f8c25f5d14bb2af83033a3ca9f1822c",
+    "sha256": "622c808ca53e37710916bc2d5f6cfdd569128bcdac325e744b14526f6201dc52",
     "implementationStatus": "runtime_integrated"
   },
   "toolchain": {
@@ -57,11 +57,13 @@
     "rustToolchainFile": "toolchains/rust-toolchain.toml",
     "darwin": {
       "developerDir": "/Applications/Xcode.app/Contents/Developer",
-      "xcodeVersion": "26.6",
-      "xcodeBuildVersion": "17F113",
-      "macOSSDKVersion": "26.5",
+      "xcodeVersion": "27.2",
+      "xcodeBuildVersion": "27B52",
+      "macOSSDKVersion": "27.2",
       "deploymentTarget": "13.0",
-      "targets": ["aarch64-apple-darwin"],
+      "targets": [
+        "aarch64-apple-darwin"
+      ],
       "postLinkIdentityNormalization": {
         "algorithm": "sha256-zeroed-lc-uuid-and-code-signature-v1",
         "adHocIdentifier": "ling-cua-driver-presign",
@@ -76,31 +78,49 @@
           "cleanPackage": "cua-driver",
           "targets": {
             "aarch64-apple-darwin": {
-              "expectedSourceSha256": "e79f3c696c623aaa18074f44d668416018525c8b1ffb8d262bf1fd77e1ade99a",
+              "expectedSourceSha256": "19d39259cb7af02893c4853ca20cf97f08a61553ca8ae9fe80c918368ff5264a",
               "maxAttempts": 32
             }
           }
         },
-        "linkerFlags": ["-reproducible"],
+        "linkerFlags": [
+          "-reproducible"
+        ],
         "archives": [
-          { "archive": "libapple_cf.rlib", "machoMembers": 19, "normalizedSections": 13, "normalizedDwarfSections": 130 },
-          { "archive": "libscreencapturekit.rlib", "machoMembers": 21, "normalizedSections": 10, "normalizedDwarfSections": 100 }
+          {
+            "archive": "libapple_cf.rlib",
+            "machoMembers": 11,
+            "normalizedSections": 0,
+            "normalizedDwarfSections": 0
+          },
+          {
+            "archive": "libscreencapturekit.rlib",
+            "machoMembers": 12,
+            "normalizedSections": 0,
+            "normalizedDwarfSections": 0
+          }
         ]
       }
     },
     "win32X64": {
       "visualStudioVersion": "17.14.37502.11",
-      "msvcToolsetVersion": "14.44.35211",
+      "msvcToolsetVersion": "14.44.35207",
+      "msvcCompilerProductVersion": "14.44.35228.0",
       "windowsSdkVersion": "10.0.26100.0",
       "target": "x86_64-pc-windows-msvc"
     }
   },
-  "sourceBuildPlatforms": ["darwin", "win32-x64"],
+  "sourceBuildPlatforms": [
+    "darwin",
+    "win32-x64"
+  ],
   "platformOutputs": {
     "darwin": {
       "status": "awaiting_native_reproducibility_evidence",
       "artifactRelativePath": "darwin/ling-cua-driver",
-      "architectures": ["arm64"],
+      "architectures": [
+        "arm64"
+      ],
       "binarySha256BeforeSigning": null
     },
     "win32X64": {
@@ -114,7 +134,12 @@
     }
   },
   "runtime": {
-    "args": ["mcp", "--embedded", "--host-bundle-id", "com.lingstack.desktop"],
+    "args": [
+      "mcp",
+      "--embedded",
+      "--host-bundle-id",
+      "com.lingstack.desktop"
+    ],
     "stateHomeEnvironmentVariable": "CUA_DRIVER_STATE_HOME",
     "hostProcessIdEnvironmentVariable": "CUA_DRIVER_HOST_PID",
     "childInstanceNonceEnvironmentVariable": "CUA_DRIVER_CHILD_INSTANCE_NONCE",
@@ -145,7 +170,10 @@
     "requiredHostIntegrityLevel": "medium",
     "requiredProviderIntegrityLevel": "medium",
     "killOnJobCloseRequired": true,
-    "limitations": ["elevated_pixel_input", "uwp_send_input"],
+    "limitations": [
+      "elevated_pixel_input",
+      "uwp_send_input"
+    ],
     "uiaHelperActivation": "not-packaged-until-secure-path-contract",
     "contentObserved": false
   },
@@ -159,9 +187,8 @@
   "packagingGate": {
     "eligible": false,
     "reasons": [
-      "native same-platform repeated-build pre-sign digests are not recorded",
-      "managed state, EOF, readiness, lifetime and structured-capability tests have not run on both locked native toolchains",
-      "tools-list digest and platform binary manifest digests are not recorded"
+      "Native build outputs are recorded in per-platform provider locks.",
+      "Source inputs do not authorize packaging."
     ]
   }
 }

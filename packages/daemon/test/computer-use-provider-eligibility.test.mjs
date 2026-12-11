@@ -462,7 +462,7 @@ test("Cua projection eligibility requires the approved bundled package and exact
   try {
     seedManagedCuaProvider(store, {
       now,
-      pluginHealthDetails: approvedWindowsCuaHealthDetails("0.8.3"),
+      pluginHealthDetails: approvedWindowsCuaHealthDetails("0.9.1"),
     });
     const descriptors = listBundledPackageDescriptors();
     const approvedSnapshot = createManagedPluginRuntimeSnapshot({
@@ -546,7 +546,7 @@ test("Cua projection eligibility requires the approved bundled package and exact
       status: "ready",
       checkedAt: now,
       expiresAt,
-      details: approvedWindowsCuaHealthDetails("0.8.3"),
+      details: approvedWindowsCuaHealthDetails("0.9.1"),
     }, now);
     const unapprovedPackageSnapshot = createManagedPluginRuntimeSnapshot({
       cwd,

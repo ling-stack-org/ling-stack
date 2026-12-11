@@ -88,6 +88,16 @@ The 262,751-byte review record has SHA-256
 The reader caps the record at 320 KiB and requires an exact match of approved
 paths and digests.
 
+## Darwin 27.2.0 restricted-runtime binding
+
+The maintainer authorized the exact Darwin 27.2.0 arm64 system tuple for
+Electron 45.3.1, Node 24.22.2 and libuv 1.52.1 after independent technical
+review on 2026-12-02. The Office packaging entry for
+`native/sandbox/reviewed-codesign-source-v1.json` binds that record at SHA-256
+`95d865308453cde17d4bad79d0ade79cce8fb2a1e4dfe28ed3a0aacb3a3078ec`.
+The preceding Desktop v0.1.0 review describes the November packaging snapshot.
+The current Desktop source differences require a separate release review.
+
 ## Optional skill pack distribution
 
 On 2026-11-27, a separate in-host Codex reviewer returned

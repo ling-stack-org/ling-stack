@@ -26,8 +26,8 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | Platform | Target | Current evidence boundary |
 | --- | --- | --- |
-| macOS | Apple Silicon arm64 | Open-source DMGs use ad-hoc signing. A native provider-bearing DMG built with the locked tag and Cargo.lock, patches 1–4, and an Apple Development identity passed the bundled and coexistence smoke checks. Developer ID and notarization apply to publisher-trusted distribution. |
-| Windows | x86_64 | The open-source Setup uses `unsigned_dev + development` and the plugin catalog verifies cached provider bytes. Authenticode and publisher policy apply to publisher-trusted distribution. Windows installation, coexistence and uninstall evidence records the tested host. |
+| macOS | Apple Silicon arm64 | Cua Driver 0.9.1 has a reproducible pre-sign binary and a Darwin platform lock. The earlier Apple Development DMG and coexistence smoke covered 0.8.3. Developer ID, notarization, clean-machine TCC and upgrade/rollback require evidence for the 0.9.1 candidate. |
+| Windows | x86_64 | The 0.9.1 upstream reference archive is pinned. The packaged provider requires native source-build and UIAccess audit digests, followed by Setup install, coexistence and uninstall tests. Authenticode, Publisher, SmartScreen and WDAC remain public-release gates. |
 | Windows | ARM64 | Unsupported; no installer or provider payload is produced. |
 | Linux | — | Unsupported; the provider gate must fail closed. |
 
@@ -35,6 +35,20 @@ On-demand Desktop candidates record archive size, installation startup and resou
 evidence for both platforms. The installed plugin checks cover signature verification of the first
 download, native invocation, update, offline rollback, and existing-configuration migration. See
 [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
+Cua Driver 0.9.1 uses upstream commit `683e8b7420d10f37cd935c4b50e335d3fa3855a8`.
+Two independent Darwin arm64 builds matched the locked pre-sign executable
+`db421ffb4dc9712d1b019c56dbc7238b924917f89c7e5d604d3ad65c029fa838`.
+The local 0.2.4 arm64 development archive passed standalone MCP `ping`, version,
+health and EOF checks. The packaged Daemon from `f518e8f25` discovered 49 tools
+and invoked the native `health_report` through the external local provider.
+These observations cover the respective development artifacts. Native Windows
+0.9.1 source-build, UIAccess audit and installed-app capture remain release gates.
+
+The public catalog currently carries plugin 0.2.3 with Driver 0.8.3. Desktop
+built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
+catalog archives, including offline rollback. The active archive determines the
+provider version, handshake and version-isolated state directory.
+
 
 ## Chrome Native Messaging Host boundaries
 
@@ -89,14 +103,14 @@ latest.yml
 
 The product workflow requires macOS and Windows packages to contain locked Ling source builds
 and a version-isolated provider-state contract. Permissions and acceptance status are not written
-into the installer. macOS local acceptance is complete; Windows real-machine acceptance is not,
-so Windows capabilities must not be described as accepted.
+into the installer. The 0.9.1 Darwin lock covers the source-built provider. Package and
+real-machine acceptance evidence must identify the tested Desktop and provider versions.
 
 Windows upstream reference baseline:
 
 ```text
-trycua/cua  cua-driver-rs-v0.8.3
-SHA-256      6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0
+trycua/cua  cua-driver-rs-v0.9.1
+SHA-256      a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10
 ```
 
 The upstream release is `prerelease=true`, and neither reviewed Windows provider executable has a
@@ -338,7 +352,7 @@ changing the global `PATH`:
 
 ```powershell
 node apps/desktop/tests/verify-windows-cua-driver-provider.mjs `
-  --output-dir "$env:RUNNER_TEMP\ling-cua-driver-rs-v0.8.3"
+  --output-dir "$env:RUNNER_TEMP\ling-cua-driver-rs-v0.9.1"
 ```
 
 In an unlocked Windows x64 interactive session, run real smoke again:
@@ -556,7 +570,7 @@ separate artifact and acceptance channel.
    post-sign provider seal, exact entitlements, and the outer code-resource seal.
 2. Install Ling into `/Applications`; perform the first TCC authorization only after copying the
    app from the mounted DMG.
-3. Do not install Cua Driver separately. Confirm `0.8.3 (Ling build 1)` is spawned directly by
+3. Do not install Cua Driver separately. Confirm `0.9.1 (Ling build 1)` is spawned directly by
    Electron main; the daemon establishes one long-lived MCP client within the same lease generation.
 4. Use `health_report({"skip":["bundle_identity"]})` and `check_permissions({"prompt":false})`
    to verify protocol, core health, host attribution, and live capture; System Settings should
@@ -576,7 +590,7 @@ separate artifact and acceptance channel.
 1. Check artifact checksum, x64 architecture, app/NSIS identity, the
    `test_signed_internal + internal` policy, and all actual signatures. Confirm the test trust is
    provisioned by an external harness and is not included in Setup.
-2. Install Ling; do not install Cua Driver separately. Confirm the packaged `0.8.3 (Ling build 1)`
+2. Install Ling; do not install Cua Driver separately. Confirm the packaged `0.9.1 (Ling build 1)`
    main-provider post-sign seal and signed resource catalog are valid. `cua-driver-uia.exe` must
    not be in the standard package; the candidate manifest records provenance only.
 3. Confirm Electron main spawns `cua-driver.exe mcp --embedded --host-bundle-id com.lingstack.desktop`

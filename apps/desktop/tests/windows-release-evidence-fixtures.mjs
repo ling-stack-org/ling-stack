@@ -264,8 +264,8 @@ export function windowsProviderVerificationReportFixture({
     mode: "installed_bundled_provider_read_only",
     versionProbe: {
       checked: true,
-      expectedVersion: "0.8.3",
-      output: "cua-driver 0.8.3",
+      expectedVersion: "0.9.1",
+      output: "cua-driver 0.9.1",
     },
     provider: {
       name: "ling-cua-driver.exe",

@@ -1,6 +1,6 @@
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/ling_managed_lifetime.rs b/libs/cua-driver/rust/crates/cua-driver/src/ling_managed_lifetime.rs
 new file mode 100644
-index 0000000..22a33b4
+index 00000000..22a33b45
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/ling_managed_lifetime.rs
 @@ -0,0 +1,292 @@
@@ -296,115 +296,12 @@ index 0000000..22a33b4
 +        assert!(child.wait().unwrap().success());
 +    }
 +}
-diff --git a/libs/cua-driver/rust/crates/cua-driver/src/main.rs b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-index 6aabae5..25c9745 100644
---- a/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-+++ b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-@@ -29,6 +29,7 @@ mod bundle;
- mod cli;
- mod doctor;
- mod mcp_http;
-+mod ling_managed_lifetime;
- mod proxy;
- mod responsibility;
- mod serve;
-@@ -61,16 +62,46 @@ fn init_logging() {
-     telemetry::register_stdio_observer();
- }
- 
-+struct LingManagedPipState;
-+
-+impl pip_preview::ManagedStateAccess for LingManagedPipState {
-+    fn read_config(&self) -> Result<Option<Vec<u8>>, String> {
-+        cua_driver_core::ling_managed::read_state("config.json")
-+    }
-+
-+    fn update_config_key(
-+        &self,
-+        key: &str,
-+        value: serde_json::Value,
-+    ) -> Result<(), String> {
-+        cua_driver_core::ling_managed::update_json_key_atomic("config.json", key, value)
-+    }
-+}
-+
- fn validate_ling_managed_environment() {
--    if let Err(error) = cua_driver_core::ling_managed::managed_environment() {
-+    if let Err(error) = cua_driver_core::ling_managed::validate_state_root() {
-         eprintln!("cua-driver: invalid Ling-managed environment: {error}");
-         std::process::exit(78);
-     }
-+    if cua_driver_core::ling_managed::is_managed()
-+        && !pip_preview::set_managed_state_access(Box::new(LingManagedPipState))
-+    {
-+        eprintln!("cua-driver: managed PiP state access registration failed");
-+        std::process::exit(78);
-+    }
-+    if let Err(error) = ling_managed_lifetime::start_host_watcher() {
-+        eprintln!("cua-driver: invalid Ling-managed lifetime: {error}");
-+        std::process::exit(78);
-+    }
- }
- 
- fn register_managed_readiness_provider() {
-     #[cfg(target_os = "windows")]
-     if cua_driver_core::ling_managed::is_managed() {
-+        if let Err(error) = platform_windows::managed_lifetime::ensure_kill_on_close_job() {
-+            eprintln!("cua-driver: {error}");
-+            std::process::exit(78);
-+        }
-         if !platform_windows::managed_readiness::register() {
-             eprintln!("cua-driver: managed readiness provider registration failed");
-             std::process::exit(78);
-@@ -78,6 +109,22 @@ fn register_managed_readiness_provider() {
-     }
- }
- 
-+fn run_native_acceptance_lifetime_hook() -> bool {
-+    match ling_managed_lifetime::run_acceptance_grandchild_helper_if_requested() {
-+        Ok(true) => return true,
-+        Ok(false) => {}
-+        Err(error) => {
-+            eprintln!("cua-driver: native acceptance helper failed: {error}");
-+            std::process::exit(78);
-+        }
-+    }
-+    if let Err(error) = ling_managed_lifetime::start_acceptance_grandchild_if_requested() {
-+        eprintln!("cua-driver: native acceptance grandchild failed: {error}");
-+        std::process::exit(78);
-+    }
-+    false
-+}
-+
- /// Execute finite commands in a child so the parent can observe every exit,
- /// including validation failures and legacy `process::exit` paths. Delivery is
- /// delegated to a detached, no-output worker after the child exits, so network
-@@ -253,6 +300,9 @@ fn main() {
-     init_logging();
-     validate_ling_managed_environment();
-     register_managed_readiness_provider();
-+    if run_native_acceptance_lifetime_hook() {
-+        return;
-+    }
-     if telemetry::run_cli_completion_worker_if_requested() {
-         return;
-     }
-@@ -697,6 +747,9 @@ fn main() -> anyhow::Result<()> {
-     init_logging();
-     validate_ling_managed_environment();
-     register_managed_readiness_provider();
-+    if run_native_acceptance_lifetime_hook() {
-+        return Ok(());
-+    }
-     if telemetry::run_cli_completion_worker_if_requested() {
-         return Ok(());
-     }
 diff --git a/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs b/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs
 new file mode 100644
-index 0000000..76eca68
+index 00000000..2f47bf56
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs
-@@ -0,0 +1,466 @@
+@@ -0,0 +1,618 @@
 +#![cfg(debug_assertions)]
 +
 +use serde_json::{json, Value};
@@ -418,7 +315,12 @@ index 0000000..76eca68
 +use std::time::{Duration, Instant};
 +use wait_timeout::ChildExt;
 +
++#[cfg(unix)]
++use std::os::unix::net::UnixStream;
++
 +const PROVIDER: &str = env!("CARGO_BIN_EXE_cua-driver");
++const CHILD_NONCE: &str = "native-acceptance-child";
++const LEASE_GENERATION: u64 = 1;
 +static DIAGNOSE_LOCK: Mutex<()> = Mutex::new(());
 +
 +struct ManagedFixture {
@@ -429,7 +331,12 @@ index 0000000..76eca68
 +
 +impl ManagedFixture {
 +    fn new() -> Self {
-+        let temporary = tempfile::tempdir().expect("temporary fixture");
++        let mut builder = tempfile::Builder::new();
++        builder.prefix("ling-cua-");
++        #[cfg(unix)]
++        let temporary = builder.tempdir_in("/tmp").expect("short Unix socket path");
++        #[cfg(windows)]
++        let temporary = builder.tempdir().expect("temporary fixture");
 +        let canonical = fs::canonicalize(temporary.path()).expect("canonical fixture root");
 +        let root = canonical.join("state");
 +        let home = canonical.join("external-home");
@@ -464,6 +371,7 @@ index 0000000..76eca68
 +
 +struct McpProcess {
 +    child: Child,
++    daemon: Option<Child>,
 +    stdin: Option<ChildStdin>,
 +    responses: Receiver<Value>,
 +}
@@ -497,12 +405,14 @@ index 0000000..76eca68
 +        });
 +        Self {
 +            child,
++            daemon: None,
 +            stdin: Some(stdin),
 +            responses,
 +        }
 +    }
 +
 +    fn request(&mut self, id: u64, method: &str, params: Value) -> Value {
++        let tool_name = params.get("name").and_then(Value::as_str).unwrap_or("-");
 +        let request = json!({
 +            "jsonrpc": "2.0",
 +            "id": id,
@@ -518,7 +428,9 @@ index 0000000..76eca68
 +            let value = self
 +                .responses
 +                .recv_timeout(remaining)
-+                .expect("provider response timed out");
++                .unwrap_or_else(|error| {
++                    panic!("provider response timed out for {method} ({tool_name}): {error}")
++                });
 +            if value.get("id").and_then(Value::as_u64) == Some(id) {
 +                return value;
 +            }
@@ -526,7 +438,7 @@ index 0000000..76eca68
 +    }
 +
 +    fn initialize(&mut self) -> Value {
-+        self.request(
++        let response = self.request(
 +            1,
 +            "initialize",
 +            json!({
@@ -534,12 +446,46 @@ index 0000000..76eca68
 +                "capabilities": {},
 +                "clientInfo": {"name": "ling-native-acceptance", "version": "1"}
 +            }),
-+        )
++        );
++        let notification = json!({
++            "jsonrpc": "2.0",
++            "method": "notifications/initialized",
++            "params": {},
++        });
++        let stdin = self.stdin.as_mut().expect("provider stdin open");
++        writeln!(stdin, "{notification}").expect("write MCP initialized notification");
++        stdin.flush().expect("flush MCP initialized notification");
++        response
++    }
++
++    #[cfg(target_os = "windows")]
++    fn establish_readiness(&mut self) {
++        let ready = self.request(
++            4,
++            "ling/managed_readiness",
++            json!({
++                "schemaVersion": 1,
++                "childInstanceNonce": CHILD_NONCE,
++                "leaseGeneration": LEASE_GENERATION
++            }),
++        );
++        assert_eq!(
++            ready.pointer("/result/providerProcessId"),
++            Some(&json!(self.child.id())),
++            "managed readiness failed: {ready}"
++        );
++        assert_eq!(
++            ready.pointer("/result/hostProcessId"),
++            Some(&json!(std::process::id())),
++            "managed readiness failed: {ready}"
++        );
 +    }
 +
 +    fn close_stdin_and_wait(&mut self) -> std::process::ExitStatus {
 +        drop(self.stdin.take());
-+        wait_for_exit(&mut self.child, Duration::from_secs(10))
++        let status = wait_for_exit(&mut self.child, Duration::from_secs(10));
++        stop_daemon(&mut self.daemon);
++        status
 +    }
 +}
 +
@@ -547,6 +493,7 @@ index 0000000..76eca68
 +    fn drop(&mut self) {
 +        let _ = self.child.kill();
 +        let _ = self.child.wait();
++        stop_daemon(&mut self.daemon);
 +    }
 +}
 +
@@ -555,25 +502,31 @@ index 0000000..76eca68
 +    let fixture = ManagedFixture::new();
 +    let external_before = fixture.seed_external_sentinels();
 +
++    let mut setup_daemon = Some(spawn_managed_daemon(&fixture, std::process::id()));
++    let status = configured_managed_command(&fixture, std::process::id())
++        .args(["config", "set", "max_image_dimension", "900"])
++        .status()
++        .expect("managed config command");
++    stop_daemon(&mut setup_daemon);
++    assert!(status.success());
++
 +    let mut first = McpProcess::spawn(&fixture, std::process::id(), &[]);
 +    let initialize = first.initialize();
 +    assert_eq!(
 +        initialize.pointer("/result/protocolVersion"),
 +        Some(&json!("2025-06-18"))
 +    );
-+    let updated = first.request(
++    #[cfg(target_os = "windows")]
++    first.establish_readiness();
++    let current = first.request(
 +        2,
 +        "tools/call",
-+        json!({
-+            "name": "set_config",
-+            "arguments": {
-+                "capture_scope": "desktop",
-+                "max_image_dimension": 900,
-+                "experimental_pip": false
-+            }
-+        }),
++        json!({"name": "get_config", "arguments": {}}),
 +    );
-+    assert_ne!(updated.pointer("/result/isError"), Some(&Value::Bool(true)));
++    assert_eq!(
++        current.pointer("/result/structuredContent/max_image_dimension"),
++        Some(&json!(900))
++    );
 +    assert!(first.close_stdin_and_wait().success());
 +
 +    assert_eq!(snapshot_tree(&fixture.home), external_before);
@@ -581,19 +534,16 @@ index 0000000..76eca68
 +        &fs::read(fixture.root.join("config.json")).expect("managed config"),
 +    )
 +    .unwrap();
-+    assert_eq!(config["capture_scope"], "desktop");
 +    assert_eq!(config["max_image_dimension"], 900);
 +
 +    let mut second = McpProcess::spawn(&fixture, std::process::id(), &[]);
 +    second.initialize();
++    #[cfg(target_os = "windows")]
++    second.establish_readiness();
 +    let config = second.request(
 +        2,
 +        "tools/call",
 +        json!({"name": "get_config", "arguments": {}}),
-+    );
-+    assert_eq!(
-+        config.pointer("/result/structuredContent/capture_scope"),
-+        Some(&json!("desktop"))
 +    );
 +    assert_eq!(
 +        config.pointer("/result/structuredContent/max_image_dimension"),
@@ -602,7 +552,16 @@ index 0000000..76eca68
 +    let health = second.request(
 +        3,
 +        "tools/call",
-+        json!({"name": "health_report", "arguments": {}}),
++        json!({
++            "name": "health_report",
++            "arguments": { "skip": [
++                "ax_capability",
++                "bundle_identity",
++                "screen_capture_capability",
++                "tcc_accessibility",
++                "tcc_screen_recording"
++            ] },
++        }),
 +    );
 +    assert!(health.pointer("/result/structuredContent").is_some());
 +    assert!(second.close_stdin_and_wait().success());
@@ -613,22 +572,19 @@ index 0000000..76eca68
 +fn standalone_ignores_managed_state_variable_and_keeps_upstream_home_semantics() {
 +    let fixture = ManagedFixture::new();
 +    let state_before = snapshot_tree(&fixture.root);
-+    let status = Command::new(PROVIDER)
-+        .args(["config", "set", "capture_scope", "desktop"])
-+        .env("HOME", &fixture.home)
-+        .env("USERPROFILE", &fixture.home)
-+        .env("CUA_DRIVER_STATE_HOME", &fixture.root)
-+        .env_remove("CUA_DRIVER_LING_MANAGED")
-+        .env_remove("CUA_DRIVER_EMBEDDED")
++    let mut daemon = Some(spawn_standalone_daemon(&fixture));
++    let status = standalone_command(&fixture)
++        .args(["config", "set", "max_image_dimension", "900"])
 +        .status()
 +        .expect("standalone config command");
++    stop_daemon(&mut daemon);
 +    assert!(status.success());
 +    let external_config: Value = serde_json::from_slice(
 +        &fs::read(fixture.home.join(".cua-driver/config.json"))
 +            .expect("standalone external config"),
 +    )
 +    .unwrap();
-+    assert_eq!(external_config["capture_scope"], "desktop");
++    assert_eq!(external_config["max_image_dimension"], 900);
 +    assert_eq!(snapshot_tree(&fixture.root), state_before);
 +}
 +
@@ -697,7 +653,7 @@ index 0000000..76eca68
 +    command
 +        .stdin(Stdio::piped())
 +        .stdout(Stdio::piped())
-+        .stderr(Stdio::null());
++        .stderr(Stdio::piped());
 +    let mut child = command.spawn().expect("spawn half-close provider");
 +    let mut stdin = child.stdin.take().unwrap();
 +    drop(child.stdout.take());
@@ -718,7 +674,14 @@ index 0000000..76eca68
 +    .unwrap();
 +    stdin.flush().unwrap();
 +    let status = wait_for_exit(&mut child, Duration::from_secs(10));
-+    assert!(status.success(), "half-close exit was {status:?}");
++    let output = child.wait_with_output().expect("collect half-close stderr");
++    let stderr = String::from_utf8_lossy(&output.stderr);
++    assert_eq!(status.code(), Some(1), "half-close exit: {stderr}");
++    #[cfg(unix)]
++    let closed_pipe = stderr.contains("(os error 32)");
++    #[cfg(windows)]
++    let closed_pipe = stderr.contains("(os error 109)") || stderr.contains("(os error 232)");
++    assert!(closed_pipe, "expected a closed stdout pipe: {stderr}");
 +}
 +
 +#[cfg(target_os = "windows")]
@@ -799,13 +762,99 @@ index 0000000..76eca68
 +        .env("CUA_DRIVER_EMBEDDED", "1")
 +        .env("CUA_DRIVER_HOST_BUNDLE_ID", "com.lingstack.desktop")
 +        .env("CUA_DRIVER_HOST_PID", host_pid.to_string())
-+        .env("CUA_DRIVER_CHILD_INSTANCE_NONCE", "native-acceptance-child")
-+        .env("CUA_DRIVER_LEASE_GENERATION", "1")
++        .env("CUA_DRIVER_CHILD_INSTANCE_NONCE", CHILD_NONCE)
++        .env("CUA_DRIVER_LEASE_GENERATION", LEASE_GENERATION.to_string())
 +        .env("CUA_DRIVER_STATE_HOME", &fixture.root)
 +        .env("CUA_DRIVER_TELEMETRY_HOME", fixture.root.join("telemetry"))
 +        .env("CUA_DRIVER_RS_TELEMETRY_ENABLED", "false")
 +        .env("CUA_DRIVER_RS_UPDATE_CHECK", "false");
 +    command
++}
++
++fn spawn_managed_daemon(fixture: &ManagedFixture, host_pid: u32) -> Child {
++    let mut command = configured_managed_command(fixture, host_pid);
++    command
++        .args(["serve", "--embedded"])
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null());
++    let child = command.spawn().expect("spawn managed daemon");
++    wait_for_daemon_socket(fixture);
++    child
++}
++
++fn standalone_command(fixture: &ManagedFixture) -> Command {
++    let mut command = Command::new(PROVIDER);
++    command
++        .env("HOME", &fixture.home)
++        .env("USERPROFILE", &fixture.home)
++        .env_remove("CUA_DRIVER_LING_MANAGED")
++        .env_remove("CUA_DRIVER_EMBEDDED")
++        .env_remove("CUA_DRIVER_STATE_HOME")
++        .env_remove("CUA_DRIVER_TELEMETRY_HOME")
++        .env("CUA_DRIVER_RS_TELEMETRY_ENABLED", "false")
++        .env("CUA_DRIVER_RS_UPDATE_CHECK", "false");
++    command
++}
++
++fn spawn_standalone_daemon(fixture: &ManagedFixture) -> Child {
++    let mut command = standalone_command(fixture);
++    command
++        .args(["serve"])
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null());
++    let child = command.spawn().expect("spawn standalone daemon");
++    wait_for_standalone_socket(fixture);
++    child
++}
++
++fn wait_for_daemon_socket(fixture: &ManagedFixture) {
++    #[cfg(unix)]
++    {
++        let socket = fixture.root.join("run/cua-driver.sock");
++        wait_for_unix_socket(&socket, "managed daemon");
++    }
++    #[cfg(windows)]
++    std::thread::sleep(Duration::from_millis(250));
++}
++
++fn wait_for_standalone_socket(fixture: &ManagedFixture) {
++    #[cfg(target_os = "macos")]
++    let socket = fixture
++        .home
++        .join("Library/Caches/cua-driver/cua-driver.sock");
++    #[cfg(target_os = "linux")]
++    let socket = fixture.home.join(".cache/cua-driver/cua-driver.sock");
++    #[cfg(unix)]
++    {
++        wait_for_unix_socket(&socket, "standalone daemon");
++    }
++    #[cfg(windows)]
++    std::thread::sleep(Duration::from_millis(250));
++}
++
++#[cfg(unix)]
++fn wait_for_unix_socket(socket: &Path, label: &str) {
++    let deadline = Instant::now() + Duration::from_secs(10);
++    loop {
++        if UnixStream::connect(socket).is_ok() {
++            return;
++        }
++        assert!(
++            Instant::now() < deadline,
++            "{label} socket was not accepting connections at {}",
++            socket.display()
++        );
++        std::thread::sleep(Duration::from_millis(25));
++    }
++}
++
++fn stop_daemon(daemon: &mut Option<Child>) {
++    if let Some(mut child) = daemon.take() {
++        let _ = child.kill();
++        let _ = child.wait();
++    }
 +}
 +
 +fn assert_telemetry_diagnose_path(output: &str, expected: &Path) {
@@ -872,7 +921,7 @@ index 0000000..76eca68
 +        .expect("Unix host fixture")
 +}
 diff --git a/libs/cua-driver/rust/crates/platform-windows/Cargo.toml b/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
-index bd64e08..c293697 100644
+index bd64e08e..c2936977 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
 +++ b/libs/cua-driver/rust/crates/platform-windows/Cargo.toml
 @@ -28,6 +28,7 @@ windows = { version = "0.58", features = [
@@ -883,21 +932,9 @@ index bd64e08..c293697 100644
      "Win32_System_Diagnostics_ToolHelp",
      "Win32_Graphics_Gdi",
      "Win32_Graphics_Dwm",
-diff --git a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-index df36a69..ab9534a 100644
---- a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-+++ b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-@@ -23,6 +23,7 @@ pub mod overlay;
- pub mod diagnostics;
- pub mod health_report;
- pub mod managed_readiness;
-+pub mod managed_lifetime;
- pub mod recording_hooks;
- pub mod pip;
- pub mod terminal;
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/managed_lifetime.rs b/libs/cua-driver/rust/crates/platform-windows/src/managed_lifetime.rs
 new file mode 100644
-index 0000000..0d4889f
+index 00000000..0d4889f5
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/managed_lifetime.rs
 @@ -0,0 +1,155 @@

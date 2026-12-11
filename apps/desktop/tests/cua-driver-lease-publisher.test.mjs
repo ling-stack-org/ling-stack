@@ -207,7 +207,7 @@ function leaseTemplate() {
     daemonAuthorityEpoch: "authority-1",
     workspaceCwd: "/workspace/one",
     endpoint: "http://127.0.0.1:43123/mcp",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     distributionRevision: "ling.1",
     integrationMode: "embedded-stdio",
     lockDigest: "a".repeat(64),

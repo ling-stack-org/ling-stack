@@ -22,7 +22,7 @@ test("package authority emits exact Darwin capability and trust-policy documents
   assert.deepEqual(value.capabilities, {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     resourcesValidated: true,
     darwin: true,
     win32: false,
@@ -30,7 +30,7 @@ test("package authority emits exact Darwin capability and trust-policy documents
   assert.deepEqual(value.runtimeTrustPolicy, {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "darwin",
     expectedTeamId: "ABCDEFGHIJ",
   });

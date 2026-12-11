@@ -33,9 +33,9 @@ const SHA_B = "b".repeat(64);
 const SHA_C = "c".repeat(64);
 const SHA_D = "d".repeat(64);
 const SHA_E = "e".repeat(64);
-const PROVIDER_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\ling-cua-driver.exe";
-const SEAL_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\provider-seal.json";
-const CATALOG_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\provider-integrity.cat";
+const PROVIDER_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\ling-cua-driver.exe";
+const SEAL_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\provider-seal.json";
+const CATALOG_PATH = "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\provider-integrity.cat";
 const PROVIDER_SIGNER = Object.freeze({ subject: "CN=Ling Provider", certificateSha256: SHA_D });
 const CATALOG_SIGNER = Object.freeze({ subject: "CN=Ling Catalog", certificateSha256: SHA_E });
 
@@ -693,7 +693,7 @@ function identityFixture(tier) {
     componentId: "cua-driver-win32-x64",
     lockSha256: SHA_C,
     distributionRevision: "ling.1",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     serverInitializeProtocolVersion: "2025-06-18",
     healthSchemaVersion: "1",
     toolsListCanonicalSha256: SHA_D,
@@ -747,11 +747,11 @@ function identityFixture(tier) {
       architecture: "x86_64",
       paths: {
         resourcesPath: "C:\\Ling\\resources",
-        providerRoot: "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1",
-        platformRoot: "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64",
-        lockPath: "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\provider-lock.json",
-        licensePath: "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\LICENSE.md",
-        noticesPath: "C:\\Ling\\resources\\providers\\cua-driver\\0.8.3-ling.1\\THIRD_PARTY_NOTICES.md",
+        providerRoot: "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1",
+        platformRoot: "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64",
+        lockPath: "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\provider-lock.json",
+        licensePath: "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\LICENSE.md",
+        noticesPath: "C:\\Ling\\resources\\providers\\cua-driver\\0.9.1-ling.1\\THIRD_PARTY_NOTICES.md",
         executablePath: PROVIDER_PATH,
         sealPath: SEAL_PATH,
         catalogPath: CATALOG_PATH,
@@ -808,7 +808,7 @@ function fakeChild({ autoCloseOnKill = true, killResult = true, killThrows = fal
 
 function stateRootPaths() {
   const userData = "/tmp/ling-win32-user-data";
-  const root = `${userData}/providers/cua-driver/state/v1/0.8.3-ling.1`;
+  const root = `${userData}/providers/cua-driver/state/v1/0.9.1-ling.1`;
   return { userData, root };
 }
 

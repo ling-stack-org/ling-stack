@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type {
   BundledCuaDriverPlatform,
   CuaDriverArchitecture,
+  CuaDriverEmbeddedProviderVersion,
   CuaDriverFeatureFlags,
   CuaDriverIntegrityCoverage,
   CuaDriverIntegrityStatus,
@@ -116,6 +117,7 @@ export interface CuaDriverCoordinatorOptions {
   readonly packaged?: boolean;
   readonly requireReleaseEvidence?: boolean;
   readonly runtimeChecksums?: Readonly<Record<string, string>>;
+  readonly catalogProviderVersion?: CuaDriverEmbeddedProviderVersion;
   readonly catalogSourceBuild?: boolean;
   /** Negotiated with the daemon; old daemons must not receive detail fields. */
   readonly readinessDetailsV1?: boolean;
@@ -546,11 +548,13 @@ export class CuaDriverDesktopCoordinator {
         resourcesPath: this.options.resourcesPath,
         platform: this.options.platform,
         architecture: this.options.architecture,
+        providerVersion: this.options.catalogProviderVersion,
       });
       const lockOptions: CuaDriverProviderLockValidationOptions = {
         platform: this.options.platform,
         architecture: this.options.architecture,
         requireReleaseEvidence: this.options.requireReleaseEvidence ?? this.options.packaged ?? false,
+        providerVersion: this.options.catalogProviderVersion,
       };
       const lock = await readCuaDriverProviderLock(paths.lockPath, lockOptions);
       this.assertHostNotDraining();
@@ -568,6 +572,7 @@ export class CuaDriverDesktopCoordinator {
       const stateRoot = await createCuaDriverStateRoot({
         userDataPath: this.options.userDataPath,
         platform: this.options.platform,
+        providerVersion: lock.upstream.version,
         platformProtector: this.stateRootProtector,
       });
       this.assertHostNotDraining();
@@ -585,6 +590,7 @@ export class CuaDriverDesktopCoordinator {
       const hostOptions: CuaDriverProviderHostOptions = {
         executablePath: paths.executablePath,
         executableDigest: artifacts.executableDigest,
+        providerVersion: lock.upstream.version,
         stateRoot,
         generation,
         platform: this.options.platform,
@@ -620,6 +626,7 @@ export class CuaDriverDesktopCoordinator {
             await reverifyCuaDriverStateRoot({
               stateRoot,
               platform: this.options.platform,
+              providerVersion: liveLock.upstream.version,
               platformProtector: this.stateRootProtector,
               signal,
             });
@@ -795,7 +802,7 @@ export class CuaDriverDesktopCoordinator {
         daemonAuthorityEpoch: this.options.bridgeContext.daemonAuthorityEpoch,
         workspaceCwd: this.options.workspaceCwd,
         endpoint: endpoint.url,
-        providerVersion: "0.8.3",
+        providerVersion: lock.upstream.version,
         distributionRevision: "ling.1",
         integrationMode: "embedded-stdio",
         lockDigest: artifacts.lockDigest,

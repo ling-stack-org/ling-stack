@@ -26,7 +26,7 @@ export const CUA_DRIVER_REQUIRED_HEALTH_CHECK_NAMES = [
   "ax_capability",
   "screen_capture_capability",
 ] as const;
-export const CUA_DRIVER_SUPPORTED_VERSIONS = ["0.8.3"] as const;
+export const CUA_DRIVER_SUPPORTED_VERSIONS = ["0.8.3", "0.9.1"] as const;
 
 /**
  * Probe the provider-owned health contract on Windows. Electron's screen

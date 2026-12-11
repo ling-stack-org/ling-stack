@@ -120,7 +120,7 @@ test("electron builder composes local authority only with the internal Apple Dev
   const packageAuthority = {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     providerExpected: true,
     platform: "darwin",
     signingTier: "test_signed_internal",

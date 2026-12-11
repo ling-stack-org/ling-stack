@@ -40,7 +40,7 @@ test("release resources enter only the production provider pipeline and keep bot
   assert.throws(() => verifyPackagedLockedUseAcceptance({ ...input, metadata: config.extraMetadata, observedProviderCodeHash: "02".repeat(20) }), /acceptance_mismatch/u);
   assert.throws(() => verifyPackagedLockedUseAcceptance({ ...input, metadata: {}, observedProviderCodeHash: input.provenance.providerCodeHash }), /acceptance_mismatch/u);
 
-  const packageAuthority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.8.3-ling.1",
+  const packageAuthority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.9.1-ling.1",
     providerExpected: true, platform: "darwin", signingTier: "production_signed", distributionChannel: "production",
     capabilitiesSha256: "a".repeat(64), runtimeTrustPolicySha256: "b".repeat(64) };
   const module = new URL("../scripts/cua-driver-electron-builder.config.mjs", import.meta.url).href;

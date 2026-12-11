@@ -12,7 +12,7 @@ import {
 } from "./signing-contract.mjs";
 import { readFixtureFileSignature, verifyFixtureCatalog } from "./fixture-signer.mjs";
 
-const PROVIDER_VERSION = "0.8.3";
+const PROVIDER_VERSION = "0.9.1";
 const DISTRIBUTION_REVISION = "ling.1";
 const INITIALIZE_PROTOCOL_VERSION = "2025-06-18";
 const HEALTH_SCHEMA_VERSION = "1";

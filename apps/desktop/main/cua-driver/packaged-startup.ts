@@ -1,9 +1,17 @@
-import { LING_PRODUCT_VERSION, type CuaDriverFeatureFlags } from "@ling-stack/contracts";
+import {
+  LING_PRODUCT_VERSION,
+  type CuaDriverEmbeddedProviderVersion,
+  type CuaDriverFeatureFlags,
+} from "@ling-stack/contracts";
 import { readVerifiedOfficialPluginRuntime } from "@ling-stack/core/official-plugin-runtime";
 import { join } from "node:path";
 import { cuaDriverArtifactLayoutFor, cuaDriverArtifactPlatformForRuntime } from "../../shared/cua-driver-artifact-layout.mjs";
 import { resolveDesktopCuaDriverFeatureFlags } from "./feature-gates.js";
-import { CUA_DRIVER_RESOURCE_ROOT_SEGMENTS } from "./resource-path.js";
+import {
+  CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256,
+  cuaDriverCatalogExecutablePath,
+  cuaDriverCatalogProviderVersion,
+} from "../../shared/cua-driver-catalog-source-seal.mjs";
 import {
   loadDesktopCuaDriverPackageAuthority,
   packagedProviderIntentCapabilities,
@@ -21,6 +29,7 @@ export interface DesktopCuaDriverPackagedStartupAuthority {
   readonly runtimeEligible: boolean;
   readonly policy?: CuaDriverRuntimeTrustPolicyV1;
   readonly providerResourcesPath?: string;
+  readonly catalogProviderVersion?: CuaDriverEmbeddedProviderVersion;
   readonly runtimeChecksums?: Readonly<Record<string, string>>;
   readonly failure?: unknown;
 }
@@ -117,11 +126,17 @@ export async function resolveDesktopCuaDriverPackagedStartupAuthority(
         pluginId: "official:cua-driver",
         lingVersion: options.lingVersion ?? LING_PRODUCT_VERSION,
         platform: expectedPlatform,
-        executable: ["runtime", ...CUA_DRIVER_RESOURCE_ROOT_SEGMENTS, layout.packagedExecutableRelativePath].join("/"),
+        executable: version => cuaDriverCatalogExecutablePath(version, layout.packagedExecutableRelativePath),
       });
       if (!runtime) return Object.freeze({ authority, featureFlags, policy, runtimeEligible: false });
+      const catalogProviderVersion = cuaDriverCatalogProviderVersion(runtime.version);
+      if (catalogProviderVersion === "0.8.3"
+        && (authority.signingTier !== "unsigned_dev"
+          || runtime.runtimeChecksums["runtime/providers/cua-driver/0.8.3-ling.1/provider-lock.json"] !== CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256)) {
+        throw new Error("legacy_catalog_provider_lock_digest_mismatch");
+      }
       return Object.freeze({
-        authority, featureFlags, policy, runtimeEligible: true,
+        authority, featureFlags, policy, runtimeEligible: true, catalogProviderVersion,
         providerResourcesPath: join(runtime.root, "runtime"),
         runtimeChecksums: runtime.runtimeChecksums,
       });

@@ -30,7 +30,7 @@ function createReport(overrides = {}) {
   return {
     schema_version: "1",
     platform: "win32",
-    driver_version: "0.8.3",
+    driver_version: "0.9.1",
     overall: "ok",
     checks: requiredChecks.map((name) => ({
       name,
@@ -82,16 +82,18 @@ test("provider health fails closed when a required Windows tool is missing", asy
   assert.equal(broker.calls.length, 0);
 });
 
-test("provider health validates the upstream schema and required capability checks", async () => {
-  const broker = createBroker({
-    content: [],
-    details: { structuredContent: createReport() },
+for (const version of ["0.8.3", "0.9.1"]) {
+  test(`external Windows provider ${version} verifies the required health checks`, async () => {
+    const broker = createBroker({
+      content: [],
+      details: { structuredContent: createReport({ driver_version: version }) },
+    });
+    const result = await checkCuaDriverProviderHealth(checkInput(broker));
+    assert.equal(result.ok, true);
+    assert.equal(result.details?.driverVersion, version);
+    assert.deepEqual(broker.calls[0].input, { include: requiredChecks });
   });
-  const result = await checkCuaDriverProviderHealth(checkInput(broker));
-  assert.equal(result.ok, true);
-  assert.equal(result.details?.driverVersion, "0.8.3");
-  assert.deepEqual(broker.calls[0].input, { include: requiredChecks });
-});
+}
 
 test("provider health rejects unreviewed or malformed provider reports", async (t) => {
   await t.test("old version", async () => {
@@ -116,7 +118,7 @@ test("provider health rejects unreviewed or malformed provider reports", async (
   const newerResult = await checkCuaDriverProviderHealth(checkInput(newerBroker));
   assert.equal(newerResult.ok, false);
   assert.equal(newerResult.details?.errorCode, "plugin_provider_incompatible");
-  assert.deepEqual(newerResult.details?.supportedDriverVersions, ["0.8.3"]);
+  assert.deepEqual(newerResult.details?.supportedDriverVersions, ["0.8.3", "0.9.1"]);
 });
 
 test("provider health reports interactive/UIA/DXGI failures instead of claiming ready", async () => {
