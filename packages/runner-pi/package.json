@@ -18,7 +18,7 @@
     "@earendil-works/pi-codemode": "1.4.0",
     "@earendil-works/pi-coding-agent": "1.4.0",
     "@ling-stack/plugin-sdk": "workspace:*",
-    "undici": "7.30.1",
+    "undici": "8.14.0",
     "zod": "4.6.7"
   }
 }
