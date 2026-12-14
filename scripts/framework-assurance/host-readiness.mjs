@@ -79,15 +79,14 @@ export function assessHostReadiness(value) {
     || isolation.safetyPlan.networkAccess !== false) {
     blockers.push("host_readiness.isolated_profile_invalid");
   }
-  if (isolation.binding.status !== "current" || !isolation.binding.matchesCurrentFence) {
-    blockers.push("host_readiness.execution_binding_invalid");
-  }
-  if (isolation.round === null || isolation.round.phase !== "applied" || isolation.round.lastConfirmedPhase !== "applied") {
-    blockers.push("host_readiness.isolation_round_not_applied");
-  }
-  if (isolation.apply.status !== "applied" || !isolation.apply.intentPresent) {
-    blockers.push("host_readiness.isolation_apply_not_confirmed");
-  }
+  const { binding, round, apply } = isolation;
+  const roundApplied = round?.phase === "applied" && round.lastConfirmedPhase === "applied";
+  const applyConfirmed = apply.status === "applied" && apply.intentPresent;
+  const retainedBinding = binding.status === "stale" && isolation.status === "verified" && roundApplied && applyConfirmed;
+  const bindingAccepted = binding.matchesCurrentFence && (binding.status === "current" || retainedBinding);
+  if (!bindingAccepted) blockers.push("host_readiness.execution_binding_invalid");
+  if (!roundApplied) blockers.push("host_readiness.isolation_round_not_applied");
+  if (!applyConfirmed) blockers.push("host_readiness.isolation_apply_not_confirmed");
   blockers.push(...isolation.blockers.map(issue => `host_readiness.${issue}`));
 
   if (admission.status !== "verified") blockers.push("host_readiness.admission_not_verified");
@@ -98,9 +97,7 @@ export function assessHostReadiness(value) {
   if (admission.toolBroker.mode !== "enforce" || !admission.toolBroker.required || !admission.toolBroker.satisfies) {
     blockers.push("host_readiness.tool_broker_not_enforced");
   }
-  if (admission.binding.status !== "current" || !admission.binding.matchesCurrentFence) {
-    blockers.push("host_readiness.admission_binding_invalid");
-  }
+  if (!bindingAccepted) blockers.push("host_readiness.admission_binding_invalid");
   blockers.push(...admission.blockers.map(issue => `host_readiness.${issue}`));
 
   if (recovery.status !== "verified" && recovery.status !== "not_applicable") blockers.push("host_readiness.recovery_not_verified");

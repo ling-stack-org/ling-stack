@@ -188,6 +188,26 @@ test("isolated admission is verified only after reusable lifecycle and confirmed
   assert.deepEqual(evidence.blockers, []);
 });
 
+test("isolated admission accepts a retained binding for a confirmed application", () => {
+  const terminalIsolation: FrameworkAssuranceIsolationEvidence = {
+    ...isolation, binding: { ...isolation.binding, status: "stale" },
+  };
+  const evidence = buildAdmission(run, terminalIsolation, lifecycle(), "confirmed", completion, budget);
+  assert.equal(evidence.status, "verified");
+  assert.equal(evidence.binding.status, "stale");
+  assert.deepEqual(evidence.blockers, []);
+
+  for (const unconfirmed of [
+    { ...terminalIsolation, round: null },
+    { ...terminalIsolation, apply: { ...terminalIsolation.apply, intentPresent: false } },
+    { ...terminalIsolation, binding: { ...terminalIsolation.binding, matchesCurrentFence: false } },
+  ]) {
+    const blocked = buildAdmission(run, unconfirmed, lifecycle(), "confirmed", completion, budget);
+    assert.equal(blocked.status, "blocked");
+    assert.ok(blocked.blockers.includes("workflow_admission.execution_binding_invalid"));
+  }
+});
+
 for (const status of ["queued", "running", "waiting_for_approval", "yielded"] as const) {
   test(`isolated admission blocks nonterminal Run ${status}`, () => {
     const evidence = buildAdmission({ ...run, status }, isolation, lifecycle(), "confirmed", completion, budget);

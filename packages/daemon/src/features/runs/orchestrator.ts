@@ -621,6 +621,9 @@ async function executeAdmittedRunRequest(
   mcpBroker: McpBroker,
   options: ExecuteRunRequestOptions = {},
 ): Promise<string | undefined> {
+  const delegationFeatures = runtimeSupervisor.getHarnessFeatures().delegations;
+  const useProviderBudget = (isolated: boolean): boolean =>
+    delegationFeatures.mode !== "off" && (!isolated || delegationFeatures.rootBudget !== undefined);
   let store: RunStore | undefined;
   let run: RunSession | undefined;
   let workUnit: WorkUnit | undefined;
@@ -2029,7 +2032,7 @@ async function executeAdmittedRunRequest(
       }
       delegatedExecution.assertCurrent();
     }
-    if (!isolatedFiles && runtimeSupervisor.getHarnessFeatures().delegations.mode !== "off" && !run.parentRunId) {
+    if (useProviderBudget(isolatedFiles) && !run.parentRunId) {
       workflowDelegationRootAdmissionPending = Boolean(run.workflowStepId && !userInputContinuation);
       if (!workflowDelegationRootAdmissionPending) {
         const delegationRoot = admitOriginalDelegationRoot({ store, run, attempt, originalProvider: resolvedProvider,
@@ -3600,12 +3603,11 @@ async function executeAdmittedRunRequest(
           }
         },
       }) : undefined;
-    const delegationMode = runtimeSupervisor.getHarnessFeatures().delegations.mode;
-    const providerBudget = !isolatedExecution && runnerResolution.runner.adapter instanceof PiRunnerAdapter
-      && delegationMode !== "off" && (!run.parentRunId || delegatedExecution)
+    const providerBudget = useProviderBudget(Boolean(isolatedExecution))
+      && runnerResolution.runner.adapter instanceof PiRunnerAdapter && (!run.parentRunId || delegatedExecution)
       ? bindOriginalDelegationProviderBudget({ store, run, attempt, originalProvider: activeProvider }) : undefined;
     if (workflowStep && readWorkItemDeliberationWorkflowBinding(store, workflowStep.workflowId)?.automatic
-      && (delegationMode !== "enforce" || !providerBudget?.requiresTokenUpperBound)) {
+      && (delegationFeatures.mode !== "enforce" || !providerBudget?.requiresTokenUpperBound)) {
       throw new HttpError(409, "work_item_deliberation_budget_unavailable", "Automatic deliberation requires enforced Provider reservations.");
     }
     const boundRunnerRequest: PiRunnerRunOptions = {
