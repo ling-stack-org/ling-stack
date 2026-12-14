@@ -11,6 +11,7 @@ import {
   COMPUTER_USE_ROUTE_TOKEN_HEADER,
   CUA_DRIVER_LEASE_V1_CAPABILITY,
   CUA_DRIVER_READINESS_DETAILS_V1_CAPABILITY,
+  DESKTOP_BRIDGE_HANDSHAKE_PATH,
   isTerminalComputerUseStatus,
 } from "@ling-stack/contracts";
 import type { DaemonContext } from "../../context.js";
@@ -59,7 +60,7 @@ export async function handleComputerUseRoute(
       return true;
     }
 
-    if (url.pathname === "/computer-use/desktop-bridge/handshake") {
+    if (url.pathname === DESKTOP_BRIDGE_HANDSHAKE_PATH) {
       if (request.method !== "GET") {
         writePrivateJson(response, 405, {
           error: "method_not_allowed",

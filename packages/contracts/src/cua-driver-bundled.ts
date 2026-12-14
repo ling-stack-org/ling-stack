@@ -10,6 +10,7 @@
 export const CUA_DRIVER_SETUP_SCHEMA_VERSION = 2 as const;
 export const CUA_DRIVER_PROVIDER_LOCK_SCHEMA_VERSION = 2 as const;
 export const DESKTOP_CUA_DRIVER_LEASE_SCHEMA_VERSION = 1 as const;
+export const DESKTOP_BRIDGE_HANDSHAKE_PATH = "/computer-use/desktop-bridge/handshake" as const;
 export const CUA_DRIVER_PROVIDER_VERSION = "0.9.1" as const;
 export const CUA_DRIVER_LEGACY_CATALOG_VERSION = "0.8.3" as const;
 export type CuaDriverEmbeddedProviderVersion = typeof CUA_DRIVER_PROVIDER_VERSION | typeof CUA_DRIVER_LEGACY_CATALOG_VERSION;

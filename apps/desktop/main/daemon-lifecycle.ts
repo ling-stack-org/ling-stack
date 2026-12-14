@@ -14,6 +14,7 @@ import { connect } from "node:net";
 import { resolve as resolvePath } from "node:path";
 import {
   CUA_DRIVER_READINESS_DETAILS_V1_CAPABILITY,
+  DESKTOP_BRIDGE_HANDSHAKE_PATH,
   LING_DAEMON_PROTOCOL_VERSION,
   isCuaDriverDesktopBridgeHandshakeResponseV1,
   type CuaDriverFeatureFlags,
@@ -826,7 +827,7 @@ export class DesktopDaemonLifecycle {
     }
     try {
       const handshake = await this.fetchImpl(
-        new URL("/computer-use/desktop-bridge/handshake", `${this.options.baseUrl}/`),
+        new URL(DESKTOP_BRIDGE_HANDSHAKE_PATH, `${this.options.baseUrl}/`),
         {
           headers: { "X-Ling-Desktop-Bridge-Token": this.options.desktopBridgeToken },
           signal: AbortSignal.timeout(this.options.healthTimeoutMs ?? 800),

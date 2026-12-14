@@ -16,6 +16,7 @@ import test, { type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import {
+  DESKTOP_BRIDGE_HANDSHAKE_PATH,
   isLingAppServerMethod,
   parseUserInputAnswerCommandV1,
   validateLingAppServerNotificationParams,
@@ -6445,7 +6446,7 @@ test("a local operator manages WSS grants without enabling global HTTP authentic
   const url = (base: string) => `${base}/app-server/rpc?cwd=${encodeURIComponent(fixture.cwd)}`;
   const http = fixture.transportOptions().daemonUrl;
   const ca = await readFile(tls.certificateFile);
-  const handshake = `${http}/computer-use/desktop-bridge/handshake`;
+  const handshake = new URL(DESKTOP_BRIDGE_HANDSHAKE_PATH, http);
   const response = await fetch(handshake, { headers: { "X-Ling-Desktop-Bridge-Token": bridgeToken } });
   assert.equal(response.status, 200, await response.text());
   await assert.rejects(local(), /401/u);

@@ -602,7 +602,7 @@
     "test/core-original-process-source-hooks.test.mjs",
     "test/cua-driver-bundled-activation.test.mjs",
     "test/cua-driver-catalog-projection.test.mjs",
-    "test/cua-driver-catalog.test.mjs",
+    "test/cua-driver-catalog.test.ts",
     "test/cua-driver-client-pool.regression-1.test.mjs",
     "test/cua-driver-contracts.test.ts",
     "test/cua-driver-daemon-composition.regression-1.test.mjs",
