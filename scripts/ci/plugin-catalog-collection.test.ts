@@ -46,6 +46,9 @@ test("historical Cua Driver pins require the reviewed release, source commit and
   const current = { tag: "v0.2.4", sourceSha: "a".repeat(40), sha256: previous.sha256 };
   assert.deepEqual(reviewedReleasePins([current, rollback, previous], pluginId), [rollback, previous, current]);
   for (const changed of [
+    { ...current, provider: historicalProvider },
+    { ...previous, provider: undefined },
+    { ...rollback, provider: { ...historicalProvider, revision: CUA_DRIVER_PACKAGE_REVISION } },
     { ...previous, tag: "v0.2.2" },
     { ...previous, sourceSha: "a".repeat(40) },
     { ...previous, provider: { ...historicalProvider, lockSha256: sha256("another lock") } },

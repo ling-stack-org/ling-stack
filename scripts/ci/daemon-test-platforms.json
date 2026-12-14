@@ -344,7 +344,7 @@
     "test/plugin-import-api.test.mjs",
     "test/plugin-import-normalize.test.mjs",
     "test/plugin-registry.test.mjs",
-    "test/plugin-remote-distribution.test.mjs",
+    "test/plugin-remote-distribution.test.ts",
     "test/post-compaction-undo-routes.test.mjs",
     "test/post-compaction-undo.test.mjs",
     "test/prepared-isolated.test.mjs",

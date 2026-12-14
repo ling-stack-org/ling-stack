@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { cuaDriverArtifactLayoutFor, cuaDriverArtifactPlatformForRuntime } from "../../apps/desktop/shared/cua-driver-artifact-layout.mjs";
 import {
   CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256,
+  cuaDriverCatalogProviderVersion,
   validateCuaDriverCatalogSourceSeal,
 } from "../../apps/desktop/shared/cua-driver-catalog-source-seal.mjs";
 import { validateCuaDriverProviderLockContract } from "../../apps/desktop/shared/cua-driver-provider-lock-contract.mjs";
@@ -123,16 +124,19 @@ export function reviewedReleasePins(input, pluginId) {
     throw new Error(`Duplicate stable release pin for ${pluginId}.`);
   }
   for (const pin of pins) {
-    if (pin.provider === undefined) continue;
-    if (pluginId !== "official:cua-driver" || !pin.provider
+    if (pin.provider !== undefined && (pluginId !== "official:cua-driver" || !pin.provider
       || typeof pin.provider.revision !== "string" || typeof pin.provider.lockSha256 !== "string"
-      || !/^[a-f0-9]{64}$/u.test(pin.provider.lockSha256)) {
+      || !/^[a-f0-9]{64}$/u.test(pin.provider.lockSha256))) {
       throw new Error("A provider pin requires a Cua Driver revision and reviewed lock digest.");
     }
-    if (pin.provider.revision !== CUA_DRIVER_PACKAGE_REVISION
-      && (pin.provider.revision !== historicalCuaProviderRevision || pin.provider.lockSha256 !== CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256
-        || pin.sourceSha !== historicalCuaReleaseSources.get(pin.tag))) {
-      throw new Error("The historical Cua Driver provider pin does not match the reviewed release.");
+    if (pluginId !== "official:cua-driver") continue;
+    const matchesProvider = cuaDriverCatalogProviderVersion(pin.tag.slice(1)) === "0.8.3"
+      ? pin.provider?.revision === historicalCuaProviderRevision
+        && pin.provider.lockSha256 === CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256
+        && pin.sourceSha === historicalCuaReleaseSources.get(pin.tag)
+      : pin.provider === undefined || pin.provider.revision === CUA_DRIVER_PACKAGE_REVISION;
+    if (!matchesProvider) {
+      throw new Error(`The Cua Driver provider pin does not match the reviewed release ${pin.tag}.`);
     }
   }
   return [...pins].sort((left, right) => compareStableTags(left.tag, right.tag));

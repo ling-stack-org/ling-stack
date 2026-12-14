@@ -27,6 +27,29 @@ test("official catalog accepts a stable producer sidecar bound to the reviewed a
   await verifyOfficialReleaseSidecar(path, artifact);
 });
 
+test("Cua catalog releases exclude Desktop builds limited to the 0.8.3 runtime path", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "ling-release-sidecar-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const path = join(directory, "plugin.ling-plugin.zip.json");
+  async function verify(version: string, minLingVersion?: string, pluginId = "official:cua-driver") {
+    const artifactId = `${pluginId}-${version}-win32-x64`;
+    const slug = pluginId.slice("official:".length);
+    const url = `https://github.com/ling-stack-org/ling-plugin-${slug}/releases/download/v${version}/official-${slug}-${version}-win32-x64.ling-plugin.zip`;
+    const expected = { ...artifact, artifactId, pluginId, version, minLingVersion, url };
+    await writeFile(path, JSON.stringify({ ...expected, channel: "stable" }));
+    await verifyOfficialReleaseSidecar(path, expected);
+  }
+
+  for (const minimum of [undefined, "0.0.9", "0.1.0-rc.1", "0.1.0", "0.1.0+build.2"]) {
+    await assert.rejects(verify("0.2.4", minimum), /minLingVersion.*0\.1\.0/u);
+  }
+  await verify("0.2.4", "0.1.1-rc.1");
+  await verify("0.2.4", "0.1.1");
+  await verify("0.2.2", "0.1.0");
+  await verify("0.2.3", "0.1.0");
+  await verify("0.2.4", "0.1.0", "official:chrome-browser");
+});
+
 test("official catalog rejects a missing sidecar, a development sidecar, or a disagreement with the release", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "ling-release-sidecar-"));
   t.after(() => rm(directory, { recursive: true, force: true }));

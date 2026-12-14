@@ -118,13 +118,9 @@ async function seedOfficialCua({ executable, userData, workspace, env, powershel
       || !startup.some(event => event.event === "daemon.connected" && event.ownedByDesktop === true)) {
       throw new Error("Installed Desktop did not open its own daemon and window for Cua Driver installation", { cause: result?.error });
     }
-    const { DEFAULT_PLUGIN_CATALOG_URL } = await import("../../packages/daemon/dist/features/plugins/remote-catalog.js");
+    const { selectWindowsCatalogArtifact } = await import("./windows-plugin-catalog.mjs");
     const catalog = await pluginRequest("/plugins/catalog", { workspace, env });
-    const entry = catalog.catalog?.plugins?.find(plugin => plugin.pluginId === pluginId);
-    const artifact = entry?.artifacts.find(item => item.channel === "stable" && item.version === entry.latestStableVersion
-      && item.platform === "win32" && item.arch === "x64");
-    if (catalog.signatureVerified !== true || catalog.catalogUrl !== DEFAULT_PLUGIN_CATALOG_URL
-      || !artifact?.runtimeChecksumSignature) throw new Error("Desktop did not verify the official Windows Cua Driver catalog entry");
+    const artifact = selectWindowsCatalogArtifact(catalog, pluginId);
     const { package: installed } = await pluginRequest(`/plugins/${encodeURIComponent(pluginId)}/install-remote`, {
       workspace, env, body: { version: artifact.version, channel: "stable" },
     });
