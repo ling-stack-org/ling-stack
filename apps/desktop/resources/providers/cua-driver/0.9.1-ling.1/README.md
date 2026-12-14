@@ -18,6 +18,14 @@ readiness, own host/stdio/Job Object lifetime, return structured standard-tier
 capability errors and add a one-way provider input-fence control thread.
 Package signing, installation and runtime acceptance use the final Desktop artifact.
 
+On macOS, launch the managed provider with its private, absolute
+`CUA_DRIVER_STATE_HOME` as the working directory. The default socket stays at
+`run/cua-driver.sock` under that root. For paths of 104 UTF-8 bytes or more,
+the listener, request client and control connection use the relative address
+after comparing the working directory's device and inode with the state root.
+A mismatched directory, symlink or regular file at the socket path prevents
+startup. State validation and cleanup use the absolute path.
+
 The locked upstream commit is not globally clean under Rust 1.97.1 `cargo fmt`
 (unrelated untouched files produce a large baseline diff). The build therefore
 runs locked `rustfmt --check` over the eight newly introduced Rust files listed

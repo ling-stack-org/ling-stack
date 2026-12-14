@@ -10,12 +10,12 @@ export const CUA_DRIVER_PACKAGE_DESTINATION =
 // Independent review anchor for the checked-in provider-lock.json. Opening a
 // platform requires updating both the lock and this digest in the same change.
 export const CUA_DRIVER_COMMITTED_LOCK_SHA256 =
-  "73a8a105a5ab3a762705e57bd599fbfecae7d88e70c3c6b9c891b9e17bef68d7";
+  "900334a418fdd4469ae3b451e5511d352fcdfaefbc186849b10b8c8e4609b195";
 // The non-promoting source-build contract is a second independent input to
 // promotion. A custom --resource-root must carry these exact reviewed bytes;
 // self-consistent replacement inputs cannot authorize their own lock record.
 export const CUA_DRIVER_COMMITTED_SOURCE_BUILD_INPUTS_SHA256 =
-  "b738f7c62f82420c2cb75e9d23f5d24e54c2e083653e0c997314273712b01762";
+  "98befa1c61e2990b37bb4b5c938b8de4d27a3dfa91d3b1f371a387dd41b2062e";
 
 const SUPPORTED_PLATFORMS = new Set(["darwin", "win32-x64"]);
 

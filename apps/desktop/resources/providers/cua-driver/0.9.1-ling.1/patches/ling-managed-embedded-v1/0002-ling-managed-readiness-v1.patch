@@ -416,10 +416,20 @@ index c1a4a9de..b2503789 100644
              warn!(method = other, "unknown method");
              Response::method_not_found(id, other)
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/proxy.rs b/libs/cua-driver/rust/crates/cua-driver/src/proxy.rs
-index c2d23576..e225cc7a 100644
+index c2d23576..ca4e16ba 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/proxy.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/proxy.rs
-@@ -513,6 +513,13 @@ async fn handle_proxy_request(
+@@ -80,6 +80,9 @@ pub async fn run_proxy(socket_path: String) -> anyhow::Result<()> {
+     // trust boundary used by destructive `browser_prepare` calls.
+     let (control_ready_tx, control_ready_rx) = tokio::sync::oneshot::channel();
+     {
++        #[cfg(unix)]
++        let socket = crate::serve::unix_socket_address(&socket_path)?.to_owned();
++        #[cfg(not(unix))]
+         let socket = socket_path.clone();
+         let sid = session_id.clone();
+         tokio::spawn(async move {
+@@ -513,6 +516,13 @@ async fn handle_proxy_request(
      match req.method.as_str() {
          "initialize" => Response::ok(id, initialize_result()),
  
@@ -433,7 +443,7 @@ index c2d23576..e225cc7a 100644
          "tools/list" => Response::ok(id, (**cached_tools_list).clone()),
  
          "tools/call" => match req.tool_call() {
-@@ -557,6 +564,8 @@ async fn handle_proxy_request(
+@@ -557,6 +567,8 @@ async fn handle_proxy_request(
              }
          },
  
@@ -442,7 +452,7 @@ index c2d23576..e225cc7a 100644
          other => {
              warn!(method = other, "unknown method");
              Response::method_not_found(id, other)
-@@ -584,6 +593,14 @@ async fn forward_tool_call(
+@@ -584,6 +596,14 @@ async fn forward_tool_call(
      session_id: &str,
      daemon_observes_tool_calls: bool,
  ) -> Response {

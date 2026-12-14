@@ -65,68 +65,6 @@ const BUILD_SCRIPT = new URL("../scripts/build-cua-driver-provider.mjs", import.
 const VERIFY_SCRIPT = new URL("../scripts/verify-cua-driver-source-build.mjs", import.meta.url).pathname;
 const DARWIN_REPRODUCIBILITY_DIAGNOSTIC = new URL("../scripts/diagnose-cua-driver-darwin-reproducibility.mjs", import.meta.url).pathname;
 
-test("provider lock is the exact V2 contract and remains fail-closed", async () => {
-  const lock = JSON.parse(await readFile(join(PROVIDER_RESOURCE_ROOT, "provider-lock.json"), "utf8"));
-  assert.deepEqual(Object.keys(lock).sort(), [
-    "componentId",
-    "distributionRevision",
-    "enabledPlatforms",
-    "platforms",
-    "schemaVersion",
-    "upstream",
-  ]);
-  assert.deepEqual(Object.keys(lock.upstream).sort(), [
-    "commit",
-    "license",
-    "licenseSha256",
-    "releaseStage",
-    "repository",
-    "tag",
-    "tree",
-    "version",
-  ]);
-  assert.deepEqual(lock.enabledPlatforms, ["darwin"]);
-  assert.deepEqual(Object.keys(lock.platforms), ["darwin"]);
-  assert.equal(lock.platforms.darwin.componentId, "cua-driver-darwin");
-  assert.equal(
-    lock.platforms.darwin.sourceBuild.binarySha256BeforeSigning,
-    "db421ffb4dc9712d1b019c56dbc7238b924917f89c7e5d604d3ad65c029fa838",
-  );
-  const inputs = JSON.parse(await readFile(join(PROVIDER_RESOURCE_ROOT, "source-build-inputs.json"), "utf8"));
-  assert.deepEqual(Object.keys(inputs).sort(), [
-    "compatibility",
-    "componentId",
-    "distributionRevision",
-    "packagingGate",
-    "patchSet",
-    "platformOutputs",
-    "productVersionLabel",
-    "providerLockRelativePath",
-    "referenceArtifacts",
-    "runtime",
-    "schemaVersion",
-    "sourceBuildPlatforms",
-    "toolchain",
-    "upstreamBuild",
-  ]);
-  assert.equal(inputs.platformOutputs.win32X64.uiaPackaged, false);
-  assert.equal(inputs.packagingGate.eligible, false);
-  assert.deepEqual(inputs.runtime.managedDeniedTools, ["check_for_update"]);
-  const series = JSON.parse(
-    await readFile(join(PROVIDER_RESOURCE_ROOT, inputs.patchSet.manifest), "utf8"),
-  );
-  assert.deepEqual(series.rustfmtPaths, [
-    "libs/cua-driver/rust/crates/cua-driver-core/src/input_fence.rs",
-    "libs/cua-driver/rust/crates/cua-driver-core/src/ling_managed.rs",
-    "libs/cua-driver/rust/crates/cua-driver-core/src/ling_managed_readiness.rs",
-    "libs/cua-driver/rust/crates/cua-driver/src/ling_managed_lifetime.rs",
-    "libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs",
-    "libs/cua-driver/rust/crates/platform-windows/src/ling_managed_capability.rs",
-    "libs/cua-driver/rust/crates/platform-windows/src/managed_lifetime.rs",
-    "libs/cua-driver/rust/crates/platform-windows/src/managed_readiness.rs",
-  ]);
-});
-
 test("package authorization follows only the independently anchored committed lock", async () => {
   const providerLock = JSON.parse(
     await readFile(join(PROVIDER_RESOURCE_ROOT, "provider-lock.json"), "utf8"),

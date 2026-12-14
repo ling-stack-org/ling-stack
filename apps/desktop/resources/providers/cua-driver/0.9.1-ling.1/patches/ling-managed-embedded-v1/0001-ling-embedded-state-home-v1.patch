@@ -1997,7 +1997,7 @@ index 07feeed2..37b168e3 100644
      fn finite_call_tool_extraction_supports_subcommand_and_legacy_forms() {
          assert_eq!(
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/serve.rs b/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
-index 60dbdb98..35f91df5 100644
+index 60dbdb98..3cf6350c 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
 @@ -245,6 +245,10 @@ fn register_recording_session_end_hook(
@@ -2031,7 +2031,7 @@ index 60dbdb98..35f91df5 100644
      #[cfg(target_os = "macos")]
      {
          let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-@@ -602,6 +612,14 @@ pub fn is_daemon_listening(socket_path: &str) -> bool {
+@@ -602,11 +612,49 @@ pub fn is_daemon_listening(socket_path: &str) -> bool {
  
  /// Read the PID stored in `pid_file_path`, if any.
  pub fn read_pid_file(pid_file_path: &str) -> Option<u32> {
@@ -2046,7 +2046,76 @@ index 60dbdb98..35f91df5 100644
      std::fs::read_to_string(pid_file_path)
          .ok()
          .and_then(|s| s.trim().parse().ok())
-@@ -755,10 +773,18 @@ pub async fn run_serve(
+ }
+ 
++/// Keep state I/O and cleanup absolute. Darwin's sockaddr_un.sun_path has
++/// only 104 bytes including the terminator, so only the socket calls may
++/// need the shorter name relative to Desktop's verified working directory.
++#[cfg(unix)]
++pub(crate) fn unix_socket_address(socket_path: &str) -> anyhow::Result<&str> {
++    #[cfg(target_os = "macos")]
++    if let Some(root) = cua_driver_core::ling_managed::state_home() {
++        use std::os::unix::fs::{FileTypeExt, MetadataExt};
++
++        const RELATIVE: &str = "run/cua-driver.sock";
++        if root.join(RELATIVE).as_os_str() == socket_path {
++            match std::fs::symlink_metadata(socket_path) {
++                Ok(meta) => anyhow::ensure!(meta.file_type().is_socket(), "invalid managed socket"),
++                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
++                Err(e) => return Err(e.into()),
++            }
++            if socket_path.len() >= 104 {
++                let cwd = std::fs::metadata(".")?;
++                let state = std::fs::symlink_metadata(root)?;
++                anyhow::ensure!(
++                    (cwd.dev(), cwd.ino()) == (state.dev(), state.ino()),
++                    "long managed socket path requires the state root as working directory"
++                );
++                return Ok(RELATIVE);
++            }
++        }
++    }
++    Ok(socket_path)
++}
++
+ /// Send a request to the daemon and return the response.
+ /// Uses a 3-second connect timeout (by polling) and a 10-second read timeout.
+ #[cfg(unix)]
+@@ -615,7 +663,7 @@ pub fn send_request(socket_path: &str, req: &DaemonRequest) -> anyhow::Result<Da
+     use std::os::unix::net::UnixStream;
+     use std::time::{Duration, Instant};
+ 
+-    let mut stream = UnixStream::connect(socket_path)
++    let mut stream = UnixStream::connect(unix_socket_address(socket_path)?)
+         .map_err(|e| anyhow::anyhow!("connect to {socket_path}: {e}"))?;
+     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+     // Per-read timeout acts as a liveness poll, NOT a hard cap on the whole
+@@ -740,25 +788,36 @@ pub async fn run_serve(
+     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+     use tokio::net::UnixListener;
+ 
+-    // Create parent directory.
+-    if let Some(dir) = std::path::Path::new(socket_path).parent() {
+-        std::fs::create_dir_all(dir)?;
++    let address = unix_socket_address(socket_path)?;
++    if cua_driver_core::ling_managed::is_managed() && socket_path == default_socket_path() {
++        cua_driver_core::ling_managed::prepare_state_socket_path(socket_path)
++            .map_err(anyhow::Error::msg)?;
++    } else {
++        if let Some(dir) = std::path::Path::new(socket_path).parent() {
++            std::fs::create_dir_all(dir)?;
++        }
++        let _ = std::fs::remove_file(socket_path);
+     }
+ 
+-    // Remove stale socket file (from a crashed previous daemon).
+-    let _ = std::fs::remove_file(socket_path);
+-
+     let listener =
+-        UnixListener::bind(socket_path).map_err(|e| anyhow::anyhow!("bind {socket_path}: {e}"))?;
++        UnixListener::bind(address).map_err(|e| anyhow::anyhow!("bind {socket_path}: {e}"))?;
+ 
+     eprintln!("Cua Driver daemon listening on {socket_path}");
  
      // Write PID file.
      if let Some(pid_path) = pid_file_path {
@@ -2068,7 +2137,7 @@ index 60dbdb98..35f91df5 100644
      }
  
      // Shutdown channel.
-@@ -1012,9 +1038,17 @@ pub async fn run_serve(
+@@ -1012,9 +1071,17 @@ pub async fn run_serve(
      }
  
      // Clean up.
@@ -2088,7 +2157,7 @@ index 60dbdb98..35f91df5 100644
      }
  
      Ok(())
-@@ -1235,10 +1269,18 @@ pub async fn run_serve(
+@@ -1235,10 +1302,18 @@ pub async fn run_serve(
  
      // Write PID file.
      if let Some(pid_path) = pid_file_path {
@@ -2110,7 +2179,7 @@ index 60dbdb98..35f91df5 100644
      }
  
      let (shutdown_tx, mut shutdown_rx) = tokio::sync::oneshot::channel::<()>();
-@@ -1464,7 +1506,11 @@ pub async fn run_serve(
+@@ -1464,7 +1539,11 @@ pub async fn run_serve(
      }
  
      if let Some(pid_path) = pid_file_path {

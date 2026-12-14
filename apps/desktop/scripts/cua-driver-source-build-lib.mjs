@@ -473,7 +473,7 @@ function verifySourceBuildInputs(value) {
       cleanPackage: "cua-driver",
       targets: {
         "aarch64-apple-darwin": {
-          expectedSourceSha256: "19d39259cb7af02893c4853ca20cf97f08a61553ca8ae9fe80c918368ff5264a",
+          expectedSourceSha256: "26019e6b3c4c43b5df130ba570c11c9c0ccf9928e156155652e9507b099b3514",
           maxAttempts: 32,
         },
       },

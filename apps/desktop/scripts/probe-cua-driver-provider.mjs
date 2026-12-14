@@ -258,6 +258,7 @@ async function runProviderSession({
     CUA_DRIVER_LEASE_GENERATION: "1",
   };
   const child = spawnProcess(binaryPath, ["mcp", "--embedded", "--host-bundle-id", "com.lingstack.desktop"], {
+    ...(platform === "darwin" ? { cwd: stateHome } : {}),
     env: environment,
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,

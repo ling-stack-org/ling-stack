@@ -4,22 +4,22 @@
   "implementationStatus": "runtime_integrated",
   "upstreamCommit": "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
   "seriesDigestAlgorithm": "sha256(id:patchSha256 followed by LF, in manifest order)",
-  "seriesSha256": "622c808ca53e37710916bc2d5f6cfdd569128bcdac325e744b14526f6201dc52",
+  "seriesSha256": "bbf29124c35bdad3e6916c425e3f7d5c83daa7a7ac7f122f77d7e019d0661949",
   "patches": [
     {
       "id": "ling-embedded-state-home-v1",
       "file": "0001-ling-embedded-state-home-v1.patch",
-      "sha256": "6e8e339d875cb7f600120eae74f849614673cabb8513a640adc12de782a2436b"
+      "sha256": "3707790eea6a2553853b4013e98da40a0598eddcc9948892bd390c8d190ba802"
     },
     {
       "id": "ling-managed-readiness-v1",
       "file": "0002-ling-managed-readiness-v1.patch",
-      "sha256": "83bcfe8133f79c4a0471c7e65b3f09f34970159e8d5582b36b1ec82a312e4ac8"
+      "sha256": "4280eb6900f27a4476b51d97ee33a389ba930652a2265ebf7e38f4e1d316868d"
     },
     {
       "id": "ling-managed-lifetime-v1",
       "file": "0003-ling-managed-lifetime-v1.patch",
-      "sha256": "b3a071b47ff7f829fbf50c8f6adfd8bca06a6308c68b23b597f5fbabf6cb6add"
+      "sha256": "5a8b47d2b26666ed38f373db9d348e4f92736d55ce949ca99b428d5d4ee6c4dd"
     },
     {
       "id": "ling-windows-capability-errors-v1",

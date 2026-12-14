@@ -48,7 +48,7 @@
   "patchSet": {
     "id": "ling-managed-embedded-v1",
     "manifest": "patches/ling-managed-embedded-v1/series.json",
-    "sha256": "622c808ca53e37710916bc2d5f6cfdd569128bcdac325e744b14526f6201dc52",
+    "sha256": "bbf29124c35bdad3e6916c425e3f7d5c83daa7a7ac7f122f77d7e019d0661949",
     "implementationStatus": "runtime_integrated"
   },
   "toolchain": {
@@ -78,7 +78,7 @@
           "cleanPackage": "cua-driver",
           "targets": {
             "aarch64-apple-darwin": {
-              "expectedSourceSha256": "19d39259cb7af02893c4853ca20cf97f08a61553ca8ae9fe80c918368ff5264a",
+              "expectedSourceSha256": "26019e6b3c4c43b5df130ba570c11c9c0ccf9928e156155652e9507b099b3514",
               "maxAttempts": 32
             }
           }

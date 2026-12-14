@@ -298,10 +298,10 @@ index 00000000..22a33b45
 +}
 diff --git a/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs b/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs
 new file mode 100644
-index 00000000..2f47bf56
+index 00000000..64ef3d9e
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs
-@@ -0,0 +1,618 @@
+@@ -0,0 +1,705 @@
 +#![cfg(debug_assertions)]
 +
 +use serde_json::{json, Value};
@@ -331,6 +331,10 @@ index 00000000..2f47bf56
 +
 +impl ManagedFixture {
 +    fn new() -> Self {
++        Self::with_root_name("state")
++    }
++
++    fn with_root_name(name: &str) -> Self {
 +        let mut builder = tempfile::Builder::new();
 +        builder.prefix("ling-cua-");
 +        #[cfg(unix)]
@@ -338,7 +342,7 @@ index 00000000..2f47bf56
 +        #[cfg(windows)]
 +        let temporary = builder.tempdir().expect("temporary fixture");
 +        let canonical = fs::canonicalize(temporary.path()).expect("canonical fixture root");
-+        let root = canonical.join("state");
++        let root = canonical.join(name);
 +        let home = canonical.join("external-home");
 +        fs::create_dir(&home).expect("external home");
 +        cua_driver_core::ling_managed::prepare_acceptance_state_root(&root)
@@ -497,6 +501,77 @@ index 00000000..2f47bf56
 +    }
 +}
 +
++#[cfg(target_os = "macos")]
++const LONG_STATE: &str =
++    "Application Support Ling 测试用户 Desktop managed state 01234567890123456789";
++
++#[cfg(target_os = "macos")]
++#[test]
++fn managed_long_socket_restarts_in_the_state_root_only() {
++    use std::os::unix::fs::FileTypeExt;
++    use std::os::unix::net::UnixListener;
++
++    let fixture = ManagedFixture::with_root_name(LONG_STATE);
++    let socket = fixture.root.join("run/cua-driver.sock");
++    assert!(socket.as_os_str().len() >= 104);
++    cua_driver_core::ling_managed::prepare_acceptance_state_root(fixture.root.join("run")).unwrap();
++    let stale = fixture.home.join("stale.sock");
++    drop(UnixListener::bind(&stale).unwrap());
++    fs::rename(stale, &socket).unwrap();
++    let before = fixture.seed_external_sentinels();
++    let mut wrong = managed_command(&fixture, std::process::id())
++        .current_dir(&fixture.home)
++        .stdin(Stdio::piped())
++        .spawn()
++        .unwrap();
++    assert!(!wait_for_exit(&mut wrong, Duration::from_secs(15)).success());
++    assert!(socket.symlink_metadata().unwrap().file_type().is_socket());
++    for _ in 0..2 {
++        let mut process = McpProcess::spawn(&fixture, std::process::id(), &[]);
++        assert_eq!(
++            process.initialize()["result"]["protocolVersion"],
++            "2025-06-18"
++        );
++        assert_eq!(process.request(2, "ping", json!({}))["result"], json!({}));
++        assert!(socket.symlink_metadata().unwrap().file_type().is_socket());
++        assert!(process.close_stdin_and_wait().success());
++        assert!(!socket.try_exists().unwrap());
++    }
++    assert_eq!(snapshot_tree(&fixture.home), before);
++}
++
++#[cfg(target_os = "macos")]
++#[test]
++fn managed_socket_preserves_files_and_links() {
++    for name in ["state", LONG_STATE] {
++        let fixture = ManagedFixture::with_root_name(name);
++        cua_driver_core::ling_managed::prepare_acceptance_state_root(fixture.root.join("run"))
++            .unwrap();
++        let socket = fixture.root.join("run/cua-driver.sock");
++        let target = fixture.home.join("sentinel");
++        fs::write(&target, b"external").unwrap();
++        for link in [false, true] {
++            if link {
++                std::os::unix::fs::symlink(&target, &socket).unwrap();
++            } else {
++                fs::write(&socket, b"local").unwrap();
++            }
++            let mut child = managed_command(&fixture, std::process::id())
++                .stdin(Stdio::piped())
++                .spawn()
++                .unwrap();
++            assert!(!wait_for_exit(&mut child, Duration::from_secs(15)).success());
++            if link {
++                assert_eq!(fs::read_link(&socket).unwrap(), target);
++            } else {
++                assert_eq!(fs::read(&socket).unwrap(), b"local");
++            }
++            fs::remove_file(&socket).unwrap();
++            assert_eq!(fs::read(&target).unwrap(), b"external");
++        }
++    }
++}
++
 +#[test]
 +fn managed_state_survives_restart_without_touching_external_home() {
 +    let fixture = ManagedFixture::new();
@@ -577,6 +652,14 @@ index 00000000..2f47bf56
 +        .args(["config", "set", "max_image_dimension", "900"])
 +        .status()
 +        .expect("standalone config command");
++    // On macOS the foreground launcher waits on a separate serve process.
++    // Ask that daemon to shut down before reaping the launcher.
++    #[cfg(target_os = "macos")]
++    {
++        let stopped = standalone_command(&fixture).arg("stop").status().unwrap();
++        assert!(stopped.success());
++        assert!(wait_for_exit(daemon.as_mut().unwrap(), Duration::from_secs(10)).success());
++    }
 +    stop_daemon(&mut daemon);
 +    assert!(status.success());
 +    let external_config: Value = serde_json::from_slice(
@@ -755,6 +838,8 @@ index 00000000..2f47bf56
 +
 +fn configured_managed_command(fixture: &ManagedFixture, host_pid: u32) -> Command {
 +    let mut command = Command::new(PROVIDER);
++    #[cfg(target_os = "macos")]
++    command.current_dir(&fixture.root);
 +    command
 +        .env("HOME", &fixture.home)
 +        .env("USERPROFILE", &fixture.home)
@@ -799,6 +884,8 @@ index 00000000..2f47bf56
 +
 +fn spawn_standalone_daemon(fixture: &ManagedFixture) -> Child {
 +    let mut command = standalone_command(fixture);
++    #[cfg(target_os = "macos")]
++    command.env("CUA_DRIVER_RS_PERMISSIONS_GATE", "0");
 +    command
 +        .args(["serve"])
 +        .stdin(Stdio::null())

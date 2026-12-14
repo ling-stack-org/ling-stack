@@ -37,7 +37,7 @@ download, native invocation, update, offline rollback, and existing-configuratio
 [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
 Cua Driver 0.9.1 uses upstream commit `683e8b7420d10f37cd935c4b50e335d3fa3855a8`.
 Two independent Darwin arm64 builds matched the locked pre-sign executable
-`db421ffb4dc9712d1b019c56dbc7238b924917f89c7e5d604d3ad65c029fa838`.
+`7359e36a4f686c6c80a3b7370480926b159c5e23f5b60a0f7691b0a8271c3952`.
 The local 0.2.4 arm64 development archive passed standalone MCP `ping`, version,
 health and EOF checks. The packaged Daemon from `f518e8f25` discovered 49 tools
 and invoked the native `health_report` through the external local provider.
