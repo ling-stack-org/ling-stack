@@ -56,26 +56,30 @@ After installing signed catalog plugin 0.2.3 and restarting the installed
 candidate, Electron launched one Driver 0.8.3 child. The packaged Daemon reused
 that child for two consecutive health checks.
 
-On 2026-12-14 the same packaged Desktop ran the executable from the 0.2.4
-archive at plugin commit `a13af1692` as a custom stdio MCP server in an isolated
-profile. Through CPA, `gpt-6.1-terra` requested one `get_window_state` call.
+On 2026-12-14 the packaged Desktop candidates from `f6227a532` and `27fbd03f7`
+each ran the executable from the 0.2.4 archive at plugin commit `a13af1692`
+as a custom stdio MCP server in an isolated profile. Through CPA,
+`gpt-6.1-terra` requested one `get_window_state` call per run.
 The test gateway checked the AppKit fixture's process, window and output path
 before forwarding the call. The packaged Daemon ran the driver and captured
 a 920 × 524 PNG. The gateway returned only the button label from the tool
 result to the model, which replied `Acknowledge probe`. The image stayed on
-the host. Desktop exited normally and its Daemon and driver processes stopped.
-Publisher-signed Desktop and clean-machine acceptance remain open.
+the host. For `27fbd03f7`, one model preflight and two streaming requests
+reported 1,347 tokens in total. Desktop exited normally and its Daemon and
+driver processes stopped. Official catalog activation of 0.2.4, publisher
+signing and clean-machine acceptance remain open.
 
 The public catalog currently carries plugin 0.2.3 with Driver 0.8.3. Desktop
 built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
 
-The installed Darwin 27.2.0 candidate from `f6227a532` selected signed catalog
-plugin 0.2.2, updated to 0.2.3, and launched one Desktop-owned Driver 0.8.3
-process after restart. The packaged Daemon rolled back to 0.2.2 while the
+The Darwin 27.2.0 candidates from `f6227a532` and `27fbd03f7` each rejected
+the unpublished 0.2.4 through the official catalog, installed signed plugin
+0.2.2, updated to 0.2.3 and launched one Desktop-owned Driver 0.8.3 process
+after restart. The packaged Daemon rolled back to 0.2.2 while the
 catalog and GitHub Release DNS routes were blocked in that process. Rollback
-used the signed cache and performed no external lookup. After a normal Desktop
+used the signed cache without a lookup on either route. After a normal Desktop
 restart, the previous version provided the same 36 MCP tools through one
 Desktop-owned child.
 
@@ -113,30 +117,56 @@ When the catalog-wide stable version was set to 0.2.4 in memory, the Windows
 probes selected 0.2.3 from the compatible records and checked both historical
 pins. Windows execution and native 0.9.1 evidence remain outstanding.
 
-On the same Mac, the read-only DMG supplied the Desktop package metadata and
-trust policy. Fifteen compiled verification modules matched their ASAR entries
+On the same Mac, each candidate DMG from `f6227a532` and `27fbd03f7` supplied
+the Desktop package metadata and trust policy from a read-only mount.
+Fifteen compiled verification modules matched their ASAR entries
 byte for byte. Running those modules in Node with the default trust root rejected
 the test-signed cache. With the test key passed to the isolated cache reader,
 the Desktop platform verifier used macOS system tools to confirm the arm64
 Driver's ad-hoc signature, code identifier, CDHash and empty entitlements.
 
-For the same `f6227a532` candidate, the read-only DMG and ZIP matched the
+For each candidate, the read-only DMG and ZIP matched the
 build inventory across 4,431 regular files and 14 symbolic links. The 15 Office
 native source inputs matched the candidate commit, both shipped source copies,
 and the build manifest. Electron 45.3.1 from the DMG loaded the ad-hoc-signed
 `office-local.node`, wrote and installed a test DOCX, verified its complete
 contents, and closed all 16 native resources.
 
-The candidate's fixed Office packaging inventory omits
+Both candidates' fixed Office packaging inventories omit
 `apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
 uses this module to choose the Cua executable and check the legacy catalog
 lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
-source reader rejected the existing record. With the proposed 2,100-input
-record, a clean copy of the candidate source passed all six development
-packaging prerequisite checks on this Mac. Adoption of that record is pending.
-That proposal covers only `f6227a532`. The isolated Provider budget, install-time
-manifest version checks and local App Server operator changes require a
-separate review of their packaging inputs.
+source reader rejected the existing record. The two proposals for 2,100
+packaging inputs each passed all six development prerequisite checks in
+separate temporary copies. Each proposal applies only to its own candidate.
+
+### macOS arm64 development candidate `27fbd03f7`
+
+Desktop 0.1.0 uses on-demand plugins and ad-hoc signing. The following SHA-256
+digests identify the local archives even when another build has the same name.
+
+| File | SHA-256 |
+| --- | --- |
+| `Ling-Stack-0.1.0-macos-arm64.dmg` | `c32908cd72a6ca81040bad8795b1e907f0e2375839e48e31863fd0c8b4b660d3` |
+| `Ling-Stack-0.1.0-macos-arm64.zip` | `558b7636263f8f747b023ef85795c9177f96f0928e55bfc3812720e24bdf51da` |
+
+The installed DMG started the Desktop-owned Daemon. The ZIP passed the
+[local App Server and Device Fabric checks](../design/platform/plans/ling-app-server-implementation-plan.md).
+The packaged Daemon also ran with both the App Server WSS listener and
+Mobile Remote Gateway enabled. The mobile SDK paired after PC confirmation,
+reconnected after restart and lost its session on revocation (close code
+4001). A new challenge returned HTTP 403 `device_revoked` before and after a
+second restart. This used a software P-256 key and loopback TLS on one Mac.
+Physical phone, Ling Server transport and independent host checks remain open.
+
+The original source passed five of six prerequisites. The fixed Office record
+had 28 mismatched digests among 2,099 packaging inputs. Nine of those changes
+relative to `f6227a532` cover the Provider budget and evidence, the manifest
+version check and the local App Server operator. The proposed record also
+includes the omitted catalog module and the updated inventory file. The strict
+reader verified all 2,100 packaging inputs and 15 native inputs in the temporary
+copy. Independent review and maintainer adoption remain pending. These archives
+were built with local development observations and retain `releaseReady=false`.
 
 ## Chrome Native Messaging Host boundaries
 
