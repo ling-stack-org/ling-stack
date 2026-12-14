@@ -52,6 +52,10 @@ grant 被撤销、过期或 revision 变化后，连接和后续请求立即失�
 
 独立 WSS 监听器通过 Host 的 `appServerWss` 或 `LING_STACK_APP_SERVER_WSS_CONFIG` 指向的 JSON 文件配置。配置包括 `host`、`port`、TLS 的 `certificateFile` 与 `privateKeyFile` 绝对路径、`allowedHosts` 和可选 `allowedOrigins`。它要求 scoped grant，并在同一 Daemon 的本机管理入口接受撤销。原有明文 App Server 升级入口限定直连回环。
 
+Desktop 托管的 Daemon 可在 WSS 配置中显式指定 `localOperatorCredentialSha256`。本机操作员生成 32 个随机字节，将其编码为 64 位小写十六进制字符串，并保存该字符串的 SHA-256 小写十六进制摘要到配置。配置文件使用受信的绝对路径，原始字符串只交给本机管理客户端作为 bearer。该选项与 Daemon 全局 `authToken`（包括服务进程的 `LING_STACK_AUTH_TOKEN`）互斥。全局令牌会要求 Desktop 桥接等 HTTP 请求也提供 bearer。
+
+配置摘要后，直连回环 `/app-server/rpc` 接受本机操作员凭据或有效的 scoped grant。操作员可在已授权工作区管理 grant，缺失或错误的凭据在升级前返回 401。远程 WSS 仍只接受 scoped grant。HTTP、`/rpc/stream`、Desktop 桥接和移动端配对沿用各自的认证规则。更换摘要并重启后，旧操作员凭据失效，操作员和受限客户端都须重新读取快照。已签发的 grant 仍受自身到期和撤销策略约束。
+
 CLI 的 `app-server probe` 通过 `LING_STACK_AUTH_TOKEN` 接收 App Server grant 凭据。`--cwd` 指定 Daemon 已注册的服务端工作区。使用私有 CA 时，在客户端进程启动前将 CA 文件路径提供给 `NODE_EXTRA_CA_CERTS`。监听器的 TLS 证书和 `allowedHosts` 对应客户端 URL 中的服务端名称。
 
 ```bash

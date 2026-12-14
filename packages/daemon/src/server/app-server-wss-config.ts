@@ -8,6 +8,8 @@ export interface AppServerWssConfig {
   readonly privateKeyFile: string;
   readonly allowedHosts: readonly string[];
   readonly allowedOrigins?: readonly string[];
+  /** Digest of the operator secret for the direct loopback App Server endpoint. */
+  readonly localOperatorCredentialSha256?: string;
 }
 
 export function resolveAppServerWssConfig(configured: AppServerWssConfig | undefined): AppServerWssConfig | undefined {
@@ -27,6 +29,14 @@ export function resolveAppServerWssConfig(configured: AppServerWssConfig | undef
     || config.allowedOrigins !== undefined && (!Array.isArray(config.allowedOrigins) || config.allowedOrigins.length > 32
       || config.allowedOrigins.some(origin => typeof origin !== "string" || !isHttpsOrigin(origin)))) {
     throw new Error("App Server WSS requires a bind address, port, TLS files and allowed hosts.");
+  }
+  if (config.localOperatorCredentialSha256 !== undefined) {
+    if (typeof config.localOperatorCredentialSha256 !== "string" || !/^[a-f0-9]{64}$/u.test(config.localOperatorCredentialSha256)) {
+      throw new Error("localOperatorCredentialSha256 must be a lowercase SHA-256 digest.");
+    }
+    if (configured === undefined && configPath && !isAbsolute(configPath)) {
+      throw new Error("localOperatorCredentialSha256 requires an absolute WSS configuration file path.");
+    }
   }
   return { ...config, allowedHosts: config.allowedHosts.map(host => host.toLowerCase()), allowedOrigins: config.allowedOrigins ?? [] };
 }
