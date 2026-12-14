@@ -44,11 +44,99 @@ and invoked the native `health_report` through the external local provider.
 These observations cover the respective development artifacts. Native Windows
 0.9.1 source-build, UIAccess audit and installed-app capture remain release gates.
 
+On macOS arm64 (Darwin 27.2.0), the installed `unsigned_dev` on-demand Desktop
+candidate from `f6227a532` started its packaged Daemon and reported granted
+screen-recording permission in the current user session. The independent 0.2.4
+development archive installed through the source-development Daemon at the same
+commit and ran the native 0.9.1 provider. A standalone native test confirmed one
+background click on a test-owned AppKit button through both the fixture event
+and accessibility readback.
+
+After installing signed catalog plugin 0.2.3 and restarting the installed
+candidate, Electron launched one Driver 0.8.3 child. The packaged Daemon reused
+that child for two consecutive health checks.
+
+On 2026-12-14 the same packaged Desktop ran the executable from the 0.2.4
+archive at plugin commit `a13af1692` as a custom stdio MCP server in an isolated
+profile. Through CPA, `gpt-6.1-terra` requested one `get_window_state` call.
+The test gateway checked the AppKit fixture's process, window and output path
+before forwarding the call. The packaged Daemon ran the driver and captured
+a 920 × 524 PNG. The gateway returned only the button label from the tool
+result to the model, which replied `Acknowledge probe`. The image stayed on
+the host. Desktop exited normally and its Daemon and driver processes stopped.
+Publisher-signed Desktop and clean-machine acceptance remain open.
+
 The public catalog currently carries plugin 0.2.3 with Driver 0.8.3. Desktop
 built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
 
+The installed Darwin 27.2.0 candidate from `f6227a532` selected signed catalog
+plugin 0.2.2, updated to 0.2.3, and launched one Desktop-owned Driver 0.8.3
+process after restart. The packaged Daemon rolled back to 0.2.2 while the
+catalog and GitHub Release DNS routes were blocked in that process. Rollback
+used the signed cache and performed no external lookup. After a normal Desktop
+restart, the previous version provided the same 36 MCP tools through one
+Desktop-owned child.
+
+The macOS ZIPs from `e866299a1` and `f6227a532` both report Desktop 0.1.0.
+In a module replay, both bundled Daemon selectors chose 0.2.3 from the signed
+catalog and 0.2.4 when the local candidate was added in memory. With a test
+key for 0.2.4, the earlier Desktop startup code looked for the 0.8.3 executable
+and rejected its missing checksum. The later code located 0.9.1. Both accepted
+the signed 0.2.3 runtime. The official collector requires a higher minimum Ling
+version for Driver 0.9.1. Rebuild the plugin for a verified Desktop release
+before [catalog publication](../design/integrations/plugin-independent-packaging.md).
+
+The source Daemon at `f6227a532` installed the Darwin 0.2.3 archive and upgraded
+to the 0.2.4 candidate from plugin commit `a13af1692` through its HTTP API.
+The local catalog, archive and runtime checksums used ephemeral Ed25519 test keys.
+After restart, Driver 0.9.1 from the verified cache passed MCP `ping` and the
+version, platform and session health checks. With plugin downloads disabled,
+rollback restored 0.2.3. Another Daemon restart ran Driver 0.8.3 from that cache.
+
+The source Daemon also checked a test-signed 0.2.4 archive with a synthetic
+minimum Ling version of 0.1.1. A 0.1.0 client refused the incompatible catalog
+entry before download. When the catalog omitted the minimum, the Daemon
+rejected the extracted manifest and kept the active 0.2.3 selection. The
+installer checks the manifest again when reusing a cached package. A compatible
+test client ran Driver 0.8.3, upgraded to 0.9.1 and rolled back to 0.8.3 with
+zero network requests during rollback. The retained local 0.2.4 ZIP specifies
+0.1.0 and is for development on the upgraded branch only.
+
+On 2026-12-14, the Windows x64 archive check on macOS verified the public
+catalog at source `b91652093` and six pinned ZIPs covering two releases each
+of Office, Chrome and Cua Driver. The check verified archive hashes, Ed25519
+signatures on the archives and runtime checksums, and the files listed in
+each checksum inventory. Both Cua ZIPs contained the same 0.8.3 executable.
+When the catalog-wide stable version was set to 0.2.4 in memory, the Windows
+probes selected 0.2.3 from the compatible records and checked both historical
+pins. Windows execution and native 0.9.1 evidence remain outstanding.
+
+On the same Mac, the read-only DMG supplied the Desktop package metadata and
+trust policy. Fifteen compiled verification modules matched their ASAR entries
+byte for byte. Running those modules in Node with the default trust root rejected
+the test-signed cache. With the test key passed to the isolated cache reader,
+the Desktop platform verifier used macOS system tools to confirm the arm64
+Driver's ad-hoc signature, code identifier, CDHash and empty entitlements.
+
+For the same `f6227a532` candidate, the read-only DMG and ZIP matched the
+build inventory across 4,431 regular files and 14 symbolic links. The 15 Office
+native source inputs matched the candidate commit, both shipped source copies,
+and the build manifest. Electron 45.3.1 from the DMG loaded the ad-hoc-signed
+`office-local.node`, wrote and installed a test DOCX, verified its complete
+contents, and closed all 16 native resources.
+
+The candidate's fixed Office packaging inventory omits
+`apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
+uses this module to choose the Cua executable and check the legacy catalog
+lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
+source reader rejected the existing record. With the proposed 2,100-input
+record, a clean copy of the candidate source passed all six development
+packaging prerequisite checks on this Mac. Adoption of that record is pending.
+That proposal covers only `f6227a532`. The isolated Provider budget, install-time
+manifest version checks and local App Server operator changes require a
+separate review of their packaging inputs.
 
 ## Chrome Native Messaging Host boundaries
 
