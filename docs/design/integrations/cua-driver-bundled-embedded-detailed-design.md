@@ -1317,6 +1317,15 @@ points, junction escapes and paths outside the canonical userData root.
   version-check/
 ```
 
+On macOS, Desktop starts the provider in the state root. The managed socket
+is `run/cua-driver.sock` under that root. Darwin's `sun_path` holds 104 bytes
+including the terminator. When the absolute name reaches 104 UTF-8 bytes,
+the listener, request client and control connection use the relative name
+only if the working directory and state root have the same device and inode.
+Ownership checks, stale socket removal and shutdown cleanup use the absolute
+path. A regular file or symbolic link at the socket path blocks startup and
+remains in place.
+
 Rollback reuses the previous distribution's directory; an upgrade starts from reviewed
 defaults unless a future explicit migration is designed. The default screenshot limit is 1568 pixels on the long edge. Upstream starts
 a named session with the `auto` capture policy and window-only access by default.

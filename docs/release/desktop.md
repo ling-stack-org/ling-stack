@@ -77,18 +77,19 @@ complete arguments. Only the button label from the result went to CPA.
 The Run succeeded and SQLite recorded the approval and 36 tool policies.
 The inline catalog preview incorrectly reported a missing package.
 
-The embedded checks on `27fbd03f7` and `c117e11d0` used a temporary entry
+The embedded checks on `27fbd03f7`, `c117e11d0` and `cb5e711e7` used a temporary entry
 point in Electron 45.3.1 to load the unmodified Desktop modules from
 `app.asar`. The packaged executable started the Daemon. Only the isolated
 Desktop cache reader received the test public key. Default trust rejected
-the test signature on both builds.
+the test signature on each build.
 
 The public catalog currently carries plugin 0.2.3 with Driver 0.8.3. Desktop
 built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
 
-The Darwin 27.2.0 candidates from `f6227a532`, `27fbd03f7` and `c117e11d0` each rejected
+The Darwin 27.2.0 candidates from `f6227a532`, `27fbd03f7`, `c117e11d0` and
+`cb5e711e7` each rejected
 the unpublished 0.2.4 through the official catalog, installed signed plugin
 0.2.2, updated to 0.2.3 and launched one Desktop-owned Driver 0.8.3 process
 after restart. The packaged Daemon rolled back to 0.2.2 while the
@@ -106,8 +107,9 @@ the signed 0.2.3 runtime. The official collector requires a higher minimum Ling
 version for Driver 0.9.1. Rebuild the plugin for a verified Desktop release
 before [catalog publication](../design/integrations/plugin-independent-packaging.md).
 
-The source Daemon at `f6227a532` installed the Darwin 0.2.3 archive and upgraded
-to the 0.2.4 candidate from plugin commit `a13af1692` through its HTTP API.
+The source Daemon installed the Darwin 0.2.3 archive and upgraded to 0.2.4
+through its HTTP API. The tested pairs were Daemon `f6227a532` with plugin
+`a13af1692` and Daemon `cb5e711e7` with plugin `219e74a2c`.
 The local catalog, archive and runtime checksums used ephemeral Ed25519 test keys.
 After restart, Driver 0.9.1 from the verified cache passed MCP `ping` and the
 version, platform and session health checks. With plugin downloads disabled,
@@ -139,7 +141,7 @@ the test-signed cache. With the test key passed to the isolated cache reader,
 the Desktop platform verifier used macOS system tools to confirm the arm64
 Driver's ad-hoc signature, code identifier, CDHash and empty entitlements.
 
-For all three candidates, the read-only DMG and ZIP matched the
+For all four candidates, the read-only DMG and ZIP matched the
 build inventory across 4,431 regular files and 14 symbolic links. The 15 Office
 native source inputs matched the candidate commit, both shipped source copies,
 and the build manifest. Electron 45.3.1 from the DMG loaded the ad-hoc-signed
@@ -150,7 +152,7 @@ The fixed Office packaging inventories omit
 `apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
 uses this module to choose the Cua executable and check the legacy catalog
 lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
-source reader rejected the existing record. The three proposals for 2,100
+source reader rejected the existing record. The four proposals for 2,100
 packaging inputs each passed all six development prerequisite checks in
 separate temporary copies. Each proposal applies only to its own candidate.
 
@@ -161,20 +163,34 @@ digests identify the local archives even when another build has the same name.
 
 | Source | File | SHA-256 |
 | --- | --- | --- |
+| `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `ef5378b417ad6fd592d312dfec7e326d8f5dab7f1dd634ac021a8fede59ef06e` |
+| `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.zip` | `5ab07149830ae12265321856c8300f750e4e58eb0f30f97fcd558db4d57a719d` |
 | `c117e11d0` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `11e4d3774bdc4af50193d6fa0bcf1439f655c4ad95bd245bea2c340eb464175f` |
 | `c117e11d0` | `Ling-Stack-0.1.0-macos-arm64.zip` | `6516ec7565cd6d0eceb0dbd5ae3f81f9c02af9a7861d57348bab385a4bf67493` |
 | `27fbd03f7` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `c32908cd72a6ca81040bad8795b1e907f0e2375839e48e31863fd0c8b4b660d3` |
 | `27fbd03f7` | `Ling-Stack-0.1.0-macos-arm64.zip` | `558b7636263f8f747b023ef85795c9177f96f0928e55bfc3812720e24bdf51da` |
 
-On `c117e11d0`, a deterministic chat protocol fixture exercised the same
+Plugin `219e74a2c` produced the local 0.2.4 ZIP with SHA-256
+`4a4d8f4959f8e3a564722b681eca82e823ad56c182607c7b3f4067f3bc63b20e`.
+The binary in `a13af1692` failed to listen on all six managed socket paths
+of 104–187 UTF-8 bytes. The binary in `219e74a2c` initialized, answered MCP
+`ping` and removed the socket on exit on all eight paths, including 97 and
+103 bytes. The managed MCP server listed 48 tools. Desktop admitted 36.
+The standalone AppKit test recorded a single background click on the
+fixture button and confirmed the change through accessibility.
+
+On `c117e11d0` and `cb5e711e7`, a deterministic chat protocol fixture exercised the same
 native AppKit window read without a model request. The inline preview
 matched the persisted Run capability, including all 36 approval decisions.
 Cold start and Daemon restart each used one Driver 0.9.1 child. Restart
 renewed the authority and replaced the child. Disabling Cua left zero
 tools and no inline preview. During shutdown, late availability reports
-logged `availability_daemon_unavailable`. All owned processes exited.
+logged `availability_daemon_unavailable`. On `cb5e711e7`, both launches
+created the socket under a 134-byte path containing spaces and Chinese
+characters. A late shutdown report also returned HTTP 503. All owned
+processes exited.
 
-For both builds, the installed DMG started the Desktop-owned Daemon. The ZIP passed the
+For each build in the table, the installed DMG started the Desktop-owned Daemon. The ZIP passed the
 [local App Server and Device Fabric checks](../design/platform/plans/ling-app-server-implementation-plan.md).
 The packaged Daemon also ran with both the App Server WSS listener and
 Mobile Remote Gateway enabled. The mobile SDK paired after PC confirmation,
@@ -183,10 +199,10 @@ reconnected after restart and lost its session on revocation (close code
 second restart. This used a software P-256 key and loopback TLS on one Mac.
 Physical phone, Ling Server transport and independent host checks remain open.
 
-Both builds passed five of six prerequisites. Among the 2,099 fixed Office
-packaging inputs, 28 digests differed for `27fbd03f7` and 32 for `c117e11d0`.
-The latter changes five inputs for the Desktop handshake and plugin
-activation, including one contract already in the first set. Each proposal
+All three builds passed five of six prerequisites. Among the 2,099 fixed Office
+packaging inputs, 28 digests differed for `27fbd03f7` and 32 each for
+`c117e11d0` and `cb5e711e7`. The two 32-file sets differ in the Desktop
+package manifest, Cua staging contract and source build script. Each proposal
 includes the omitted catalog module and the updated inventory file. The strict
 reader verified all 2,100 packaging inputs and 15 native inputs in each temporary
 copy. Independent review and maintainer adoption remain pending. These archives
