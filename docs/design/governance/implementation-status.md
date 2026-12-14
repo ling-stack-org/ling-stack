@@ -74,6 +74,7 @@ counts, screenshots, hashes and run diaries belong in CI or Release artifacts.
 
 | Work | Decision required |
 |---|---|
+| [Rust runtime architecture](../platform/rust-runtime-architecture.md) | Proposed and unscheduled. Evaluate a Rust kernel and Daemon with a supervised Pi worker. Decide on Tauri independently. [ADR 0002](../../adr/0002-rust-runtime-ownership.md) · [Migration plan](../platform/plans/rust-runtime-migration.md) |
 | [External Agent Skill Discovery And Adoption](../integrations/external-agent-skill-discovery.md) | Approve the **Local skill folders** section, fixed `.agents/skills` scope, client-local ignore, and the P16 boundary guards before the UI slice is accepted; implementation plan tracks remaining gates |
 | [Core Tools Runtime Boundary](../platform/plans/core-tools-runtime-boundary-implementation-plan.md) | Approve removal of built-in tools from Plugin presentation while preserving approval and diagnostics ownership |
 | [Mobile Remote Access](../integrations/plans/mobile-remote-access-implementation-plan.md) | Mobile remains outside current acceptance until explicitly reopened after security review |

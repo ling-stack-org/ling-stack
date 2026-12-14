@@ -34,6 +34,10 @@ already exist. Kernel and workflow responsibilities remain in core/daemon module
 still owns a separate request layer. Mobile source exists behind device authentication
 and a separate Remote Gateway, but remains outside current product acceptance.
 
+The [Rust runtime proposal](rust-runtime-architecture.md) explores moving the kernel
+and storage into one Rust Daemon while retaining the client and extension contracts.
+The Desktop shell choice remains independent.
+
 ```text
 Web / Desktop / CLI
   -> shared API client
