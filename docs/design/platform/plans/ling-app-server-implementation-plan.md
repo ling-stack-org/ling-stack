@@ -132,11 +132,11 @@ G1 源码回退使用已具备独立恢复日志的 `1fcf920b3` 构建创建 SQL
 
 该版本使用全局令牌时，Desktop 仅凭桥接令牌握手返回 401。单独提供全局令牌返回 403，同时提供两种令牌返回 200。源码回归覆盖了[本机操作员摘要](../ling-app-server-detailed-design.md#111-信任边界与授权语义)与桥接令牌分离、WSS 远端拒绝操作员、轮换后的旧游标失效和跨监听器撤权。
 
-同日，`27fbd03f7` 的 macOS ZIP 连续三次由 Desktop 启动包内 Daemon。启用可选的 `localOperatorCredentialSha256`，全局令牌保持关闭。本机操作员通过直连回环管理 grant，远端 WSS 拒绝该操作员凭据。CLI 使用受限凭据经 TLS 1.3 连接，只能访问授权工作项，不能写入设备回执。重启后能重放同一事件。撤权使当前连接以 1008 关闭，再次启动后使用原凭据得到 401。
+同日，分别安装 `27fbd03f7` 与 `c117e11d0` 的 macOS ZIP。两版 Desktop 各连续三次启动包内 Daemon。启用可选的 `localOperatorCredentialSha256`，全局令牌保持关闭。本机操作员通过直连回环管理 grant，远端 WSS 拒绝该操作员凭据。CLI 使用受限凭据经 TLS 1.3 连接，只能访问授权工作项，不能写入设备回执。重启后能重放同一事件。撤权使当前连接以 1008 关闭，再次启动后使用原凭据得到 401。
 
-另一次同机联调使用该 ZIP 和单独构建的 Device Fabric owner。设备侧基于 `a983f38e5` 和包含未提交改动的 4,126 项输入。站号 1、地址 13 的合成 Modbus TCP 寄存器返回 47626。操作员从 owner 日志读取 Attempt 和观测 ID，显式登记工作项回执。两端重启后，重复调度复用原结果，总线累计读取一次。受限 WSS 观察者重放的事件 ID 与实时事件一致。自动回传、独立主机和实体设备仍待验证。
+两个候选的打包应用分别与独立构建的 Device Fabric owner 在同一台 Mac 上联调。设备侧基于 `a983f38e5` 和包含未提交改动的 4,126 项输入。站号 1、地址 13 的合成 Modbus TCP 寄存器返回 47626。操作员从 owner 日志读取 Attempt 和观测 ID，显式登记工作项回执。两端重启后，重复调度复用原结果，总线累计读取一次。受限 WSS 观察者重放的事件 ID 与实时事件一致。自动回传、独立主机和实体设备仍待验证。
 
-包内 Daemon 同时启用 Mobile Remote Gateway 和 App Server WSS 时，手机 SDK 完成配对、重连与撤权。手机管理凭据无法充当本机操作员，手机侧监听器也未开放管理撤权路由。另用设备开发分支的 4,140 项输入快照构建自托管 Ling Server 和手机 SDK，31 项本机检查通过，覆盖单次登记、信令、加密中继、丢失确认后的回执恢复及撤权。该服务独立运行。Desktop 候选的手机配对走本机 HTTPS 和 WSS，未使用 Ling Server 传输。 [手机接入设计](../../integrations/mobile-remote-access.md)
+两版包内 Daemon 同时启用 Mobile Remote Gateway 和 App Server WSS 时，手机 SDK 使用软件 P-256 密钥完成配对和重连。撤权关闭活动连接，重启后再次认证仍返回 HTTP 403 `device_revoked`。手机管理凭据无法充当本机操作员，手机侧监听器也未开放管理撤权路由。另用设备开发分支的 4,140 项输入快照构建自托管 Ling Server 和手机 SDK，31 项本机检查通过，覆盖单次登记、信令、加密中继、丢失确认后的回执恢复及撤权。该服务独立运行。Desktop 候选的手机配对走本机 HTTPS 和 WSS，未使用 Ling Server 传输。 [手机接入设计](../../integrations/mobile-remote-access.md)
 
 ### 受保护 GitHub 合并队列
 
@@ -166,7 +166,7 @@ O9 联合回归在同一 Work Item 确认双端订阅、阶段进度、暂停与
 | D1、D2、E1、E2 | 开工与 Pi 运行中的项目规则加载、显式 Claude 规则、两个开发 Skill、工作区 Verify、独立 verifier basis、托管工作树管理、候选改动分页、Turn 改动恢复、选中 hunk 转移和工作台浏览器验证报告已接入。各发行平台验证仍待完成。 |
 | F1、F2 | 普通会话 Handoff 的候选封存、Goal 预算承接与接手已接入。CLI `app-server codex-host --thread <id> --state <file> --view` 在回环地址提供双端会话视图。本机 Codex `0.171.0-alpha.13.2`、实际 Ling Daemon 与受控 Provider 联调验证两端状态、Ling 在途排队、活跃 Codex Turn 指导、浏览器重连补齐、回执重放和审批提醒。故障回归覆盖原状态库升级、未写出的请求在重连后补投一次，以及已发出但缺少有效回执时保留待确认结果。本机模型的真实推理又覆盖了 Ling 侧在途排队、中断和重启后的回读，以及从持久事件向活跃 Codex Turn 追加指令与重放。Pi Host 在隔离工作树中经 CPA 验证逐请求预算预留、用量结算、写入与集成分别审批、重启回读和预算不足时零派发。其他 Runner 的预算验收仍待完成。 |
 | O1、O3–O9 | GitHub 签名 webhook、轮询和显式接单归并至同一工作项。自动接单策略处理免打扰、并发、启动额度和派发前状态重查。现有 Task、AutomationRun 和同频道用户输入可显式关联工作项。已接受的计划能自动开启声明的阶段审议，并可等待当前 Workflow 结果包的交接回执。受影响阶段可单独暂停，后继阶段可显式引用已收敛或仍在途的独立成果，待执行阶段可接收定向消息和有原 Run 证据的 Agent 答复。工作项暂停期间拒绝新增定向消息。阶段客户端和支持协作工具的 Pi 阶段按 Run/Attempt 收发，Pi 在下一次模型输入接收消息和问答。Workflow 执行使用工作项重试上限，并可依据跨 Run 的结构化故障记录暂停单项阶段。可信 Verify 和已接受 Plan 指定的 Review 均可提供停滞恢复证据。决策检查点支持计划前和在途阶段的建议、接受与手工裁决。Device Work Item Bridge 的持久映射、receipt 账本和 App Server 入口已实现。已接受阶段可显式或按 Host 策略开启独立只读审议、按质疑结果投票，并将裁决应用到声明的候选依赖。定时检查点的登记和关轮自动评估已接入 App Server、SDK、MCP 和频道 Ling Agent。Pi 阶段已可限域读取共享的 Verify、Review 和依赖结果，启动检查由各证据所有者受理。同机 SDK 经回环 WebSocket 连接先后两个 Daemon 进程，确认受限身份和错误 owner 的写入均被拒绝，未知回执与 grant 在重启后保留。受信操作方核对本地测试文件，提交并重放成功回执后显式恢复工作项。跨主机 owner host 的设备执行和自动回传仍待验收。 |
-| G | 跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容、真实 Provider 只读试点和单文件写入重放已通过。测试仓库 PR #3 的合并及 Ling App Check 已对账。PR #2 未合并，2026-11-29 的重入请求在重启后仍为 `unknown`。Darwin 27.2.0 的受限运行时元组已采纳。`27fbd03f7` 的 DMG、ZIP、Office DOCX 写入、CPA 读取受控窗口和同机 WSS 回执重放已验证。该候选的 Office 源码记录提案仅在隔离副本通过六项预检，仍需独立复核及采纳。 [Desktop 验收](../../../release/desktop.md) T01 离线预检可进入评审。三个实际开发任务、签名安装产物、独立主机 WSS、设备实测、外部合并和更多 Provider 试点仍需对应证据。 |
+| G | 跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容、真实 Provider 只读试点和单文件写入重放已通过。测试仓库 PR #3 的合并及 Ling App Check 已对账。PR #2 未合并，2026-11-29 的重入请求在重启后仍为 `unknown`。Darwin 27.2.0 的受限运行时元组已采纳。`27fbd03f7` 通过 CPA 读取了受控窗口。`c117e11d0` 的同一原生读取使用固定协议响应，插件预览与 Run 快照的 36 条工具策略一致。两版均通过 DMG 安装启动、Office DOCX 写入及同机 WSS 回执重放。各自的 Office 源码记录提案在隔离副本通过六项预检，仍需独立复核及采纳。 [Desktop 验收](../../../release/desktop.md) T01 离线预检可进入评审。三个实际开发任务、签名安装产物、独立主机 WSS、设备实测、外部合并和更多 Provider 试点仍需对应证据。 |
 
 ## 目标与开工顺序
 
@@ -215,7 +215,7 @@ App Server 之外的团队、任务、外部 Agent 和 GitHub 设计不能各自
 | O3 Task Inbox 与自治策略 | O1、Automations、Channel Team Operating System | 按版本化的 `AutonomousIntakePolicyV1` 配置人工、建议或自动送入主 Agent，应用筛选、优先级、安静时段、预算和暂停策略，并为每次评估保存 receipt。 | 默认人工接入。符合规则的建议可手动接受，显式启用的来源可以自动提交。暂停和预算限制产生可回查的 suppressed/paused 结果，重复来源关联已有执行。 |
 | O4 GitHub Delivery Loop | O1、E2、GitHub Automation 与 GitHub 合并策略 | 关联 Issue、PR 和 CI，记录实际验证对象、检查来源及运行尝试。精确集成证据依赖合并队列或等效的执行时校验。严格保护适用于允许 up-to-date head 证据且执行身份受必需检查约束的策略。外部合并按实际结果对账。 | head 固定且 base 推进时，旧集成证据只能用于历史对象，适用的 head 检查按政策保留。覆盖同名检查的来源差异、迟到结果及读取证据后发生的 base 变化。以实际合并结果和适用证据完成 Goal。 |
 | O5 Memory/Skill Feedback | O1、E2、Memory/Skill review owners | Work Item provenance、Experience candidate、Memory/Skill/Channel review 和失效策略。 | 候选能追溯源 Run 与证据，拒绝/过期可见，推广不能扩大工具、审批、Provider 或工作区范围。 |
-| O6 Device Work Item Bridge | O1、Ling Device Fabric | 项目 Work Item 与设备图节点、owner host、WorkUnit、Attempt、receipt 和跨设备反馈的持久映射。App Server 提供 read/bind/receipt，并用 Work Item 控制、graph revision、owner route generation 和幂等键挡住旧动作。 | Core SQLite 重启回归和实际 Daemon RPC 回归已覆盖绑定、unknown receipt、owner 错误、旧 graph revision 和重连读取。实际 Device Fabric owner host 运行时、跨主机传输和硬件动作仍需设备平台合入后的联合验收。 |
+| O6 Device Work Item Bridge | O1、Ling Device Fabric | 项目 Work Item 与设备图节点、owner host、WorkUnit、Attempt、receipt 和跨设备反馈的持久映射。App Server 提供 read/bind/receipt，并用 Work Item 控制、graph revision、owner route generation 和幂等键挡住旧动作。 | Core SQLite 重启回归和实际 Daemon RPC 回归已覆盖绑定、unknown receipt、owner 错误、旧 graph revision 和重连读取。同机 Device Fabric owner 已通过合成寄存器读取和重启回放，操作员显式映射回执。自动回传、跨主机传输和硬件动作仍待联合验收。 |
 | O7 共享证据板与阶段协作 | O1、B1、D2、现有 Automations | 按来源、候选和权限投影共享证据。复用 Workflow 结果包与交接意图，接入角色简报、轮次、直接消息和同级问答。日/周协调动作原子提交终态 Automation 回执和轮次事件，或提交带类型化原因的跳过结果。接入新计划、交接和跨 Run 进展。 | 日/周轮次在提交边界崩溃后可用原调度身份核对，恢复已提交轮次的截止时间。验证并发贡献、关闭、跨轮次问答、旧证据、计划修订、定向投递及接手恢复。重试和换 Run 时累计进展与预算可核对。 |
 | O8 审议与投票 | O7、E2、现有 Workflow 和团队参与合同 | 实现 `DeliberationTriggerPolicyV1` 和角色判定。在计划形成、已声明决策点和运行中临时决策使用各自的准入路径。复用 Workflow 编排提案、质疑、条件投票和汇总，向原依赖提交有版本的决策回执。 | 同一争议从多个来源到达时关联同一决策。同一决定修订只受理一轮。验证父工作流图保持原接受版本、只有当前有权裁决能解除相应依赖，以及改范围走新计划接受。保留平票、预算、缺证据、取消和换候选回归。 |
 | O9 协作界面、协议与联调 | O8、F2 | 通过 App Server 方法、事件、SDK、CLI 与客户端视图交付阶段、简报、消息、问答、交接、审议和当前阻塞。接入无 Thread 工作项的预接单订阅和有权限的轮次配置。 | 在同一工作项验证接单前订阅、P01 到 P02 与 QA 的交付、在途消息和改计划、接手重建、审议回接和空转停止。重连后核对原回执、当前候选及实际派发次数。 |

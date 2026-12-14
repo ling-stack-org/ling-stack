@@ -86,8 +86,17 @@ clear effective state and close the pool; the canonical plugin routes use the ac
 transaction; the shared generation broker and generic MCP route fence prevent raw or
 non-atomic bypass; runner cancellation and post-result checks discard late calls; and the
 Catalog projects requested versus effective enablement only while exact host-platform
-authority and a current Desktop lease remain live. The new composition is inert while
-the gate is off, so external behavior and persisted external commands remain unchanged.
+authority and a current Desktop lease remain live. With the gate off, Desktop preserves
+the external command and its configuration.
+
+For a ready bundled provider the Catalog builds the inline `runtimePreview` with
+the same workspace authority and tool policies as a Run snapshot. A selected
+provider can remain in `pluginIds` after lease loss. Its cached installation
+cannot authorize capabilities or policy overlays. The standalone
+`runtime-preview` route returns HTTP 409 for bundled Cua, so the Catalog keeps
+`canRuntimePreview` and `canInstall` false. Catalog-managed installations can
+still check for remote updates.
+
 Opt-in pre-sign package staging and the
 Darwin/Win32 native no-replace atomic publisher core are implemented without release signing
 or promoted native final-identity authority. The normal package commands now use one
