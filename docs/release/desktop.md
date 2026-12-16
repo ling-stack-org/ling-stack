@@ -77,8 +77,8 @@ complete arguments. Only the button label from the result went to CPA.
 The Run succeeded and SQLite recorded the approval and 36 tool policies.
 The inline catalog preview incorrectly reported a missing package.
 
-The embedded checks on `27fbd03f7`, `c117e11d0` and `cb5e711e7` used a temporary entry
-point in Electron 45.3.1 to load the unmodified Desktop modules from
+The embedded checks on the four builds in the [candidate table](#macos-arm64-development-candidates)
+used a temporary entry point in Electron 45.3.1 to load the unmodified Desktop modules from
 `app.asar`. The packaged executable started the Daemon. Only the isolated
 Desktop cache reader received the test public key. Default trust rejected
 the test signature on each build.
@@ -141,20 +141,22 @@ the test-signed cache. With the test key passed to the isolated cache reader,
 the Desktop platform verifier used macOS system tools to confirm the arm64
 Driver's ad-hoc signature, code identifier, CDHash and empty entitlements.
 
-For all four candidates, the read-only DMG and ZIP matched the
+For `f6227a532` and the four builds in the candidate table, the read-only DMG and ZIP matched the
 build inventory across 4,431 regular files and 14 symbolic links. The 15 Office
 native source inputs matched the candidate commit, both shipped source copies,
 and the build manifest. Electron 45.3.1 from the DMG loaded the ad-hoc-signed
 `office-local.node`, wrote and installed a test DOCX, verified its complete
-contents, and closed all 16 native resources.
+contents, and closed every native resource. The `1c895de9c` test used a
+deeper fixture directory and closed 18 resources, including both extra
+ancestor handles. The other runs closed 16.
 
 The fixed Office packaging inventories omit
 `apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
 uses this module to choose the Cua executable and check the legacy catalog
 lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
-source reader rejected the existing record. The four proposals for 2,100
-packaging inputs each passed all six development prerequisite checks in
-separate temporary copies. Each proposal applies only to its own candidate.
+source reader rejected the existing record. The proposals for `f6227a532`,
+`27fbd03f7`, `c117e11d0` and `cb5e711e7` each passed all six development
+prerequisite checks in separate temporary copies.
 
 ### macOS arm64 development candidates
 
@@ -163,6 +165,8 @@ digests identify the local archives even when another build has the same name.
 
 | Source | File | SHA-256 |
 | --- | --- | --- |
+| `1c895de9c` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `98b4c8e2818e4c60db0c584d7d0c67373221881b2bd7d42e21bcfa29ef08451f` |
+| `1c895de9c` | `Ling-Stack-0.1.0-macos-arm64.zip` | `3198919eee980bca9b84f579d5b9331bcf1f722aab121054bb539515da642cd9` |
 | `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `ef5378b417ad6fd592d312dfec7e326d8f5dab7f1dd634ac021a8fede59ef06e` |
 | `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.zip` | `5ab07149830ae12265321856c8300f750e4e58eb0f30f97fcd558db4d57a719d` |
 | `c117e11d0` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `11e4d3774bdc4af50193d6fa0bcf1439f655c4ad95bd245bea2c340eb464175f` |
@@ -179,7 +183,7 @@ of 104–187 UTF-8 bytes. The binary in `219e74a2c` initialized, answered MCP
 The standalone AppKit test recorded a single background click on the
 fixture button and confirmed the change through accessibility.
 
-On `c117e11d0` and `cb5e711e7`, a deterministic chat protocol fixture exercised the same
+On `c117e11d0`, `cb5e711e7` and `1c895de9c`, a deterministic chat protocol fixture exercised the same
 native AppKit window read without a model request. The inline preview
 matched the persisted Run capability, including all 36 approval decisions.
 Cold start and Daemon restart each used one Driver 0.9.1 child. Restart
@@ -187,8 +191,35 @@ renewed the authority and replaced the child. Disabling Cua left zero
 tools and no inline preview. During shutdown, late availability reports
 logged `availability_daemon_unavailable`. On `cb5e711e7`, both launches
 created the socket under a 134-byte path containing spaces and Chinese
-characters. A late shutdown report also returned HTTP 503. All owned
-processes exited.
+characters. A late shutdown report also returned HTTP 503 on that build.
+On `1c895de9c` the socket path measured 117 bytes. One approved
+`get_window_state` call read the fixture's button label and produced a
+920 × 524 image. All owned processes exited.
+
+The standard `1c895de9c` ZIP and read-only DMG passed the fake-source,
+window and primary-display preview checks. Electron delivered a first frame,
+hid and restored the preview, then released capture. Each real capture run
+also rejected requests without a valid grant. In a separate handoff check,
+the 0.9.1 CLI identified exactly one window owned by the test process for
+each capture target, including its replacement. The temporary CLI service used
+`serve --no-permissions-gate` with an isolated home. Screen recording was
+already granted to Electron. This verifies window identity and Electron
+capture. With no plugin installed, the packaged runtime reported
+`darwin_platform_adapter_not_installed`. Official 0.2.4 activation and
+clean-machine permissions remain open.
+
+The installed `1c895de9c` ZIP matched the source registry, all 55 catalogs
+and 7,820 message keys. Across 56 launches, every locale persisted after a
+restart. Changing the product language preserved the response language.
+The Settings check found no clipped navigation or horizontal overflow.
+The theme picker loaded its artwork from the packaged page.
+
+The [continuity test](../../apps/desktop/tests/run-packaged-continuity-smoke.mjs)
+reads `lingPluginResourceMode` from the packaged manifest. In on-demand
+mode even an empty `browser-host` directory or dangling link fails the
+layout check. In bundled mode the metadata must match the source executable
+hash. The test records the installed hash separately because signing may
+change the bytes. Missing mode metadata selects the legacy bundled layout.
 
 For each build in the table, the installed DMG started the Desktop-owned Daemon. The ZIP passed the
 [local App Server and Device Fabric checks](../design/platform/plans/ling-app-server-implementation-plan.md).
@@ -199,14 +230,14 @@ reconnected after restart and lost its session on revocation (close code
 second restart. This used a software P-256 key and loopback TLS on one Mac.
 Physical phone, Ling Server transport and independent host checks remain open.
 
-All three builds passed five of six prerequisites. Among the 2,099 fixed Office
+All four builds passed five of six prerequisites. Among the 2,099 fixed Office
 packaging inputs, 28 digests differed for `27fbd03f7` and 32 each for
-`c117e11d0` and `cb5e711e7`. The two 32-file sets differ in the Desktop
-package manifest, Cua staging contract and source build script. Each proposal
-includes the omitted catalog module and the updated inventory file. The strict
-reader verified all 2,100 packaging inputs and 15 native inputs in each temporary
-copy. Independent review and maintainer adoption remain pending. These archives
-were built with local development observations and retain `releaseReady=false`.
+`c117e11d0`, `cb5e711e7` and `1c895de9c`. The last two builds share the same
+review inputs. The strict reader verified the `cb5e711e7` proposal against a
+temporary copy of the `1c895de9c` inputs, covering 2,100 packaging files and
+15 native files. The proposal includes the omitted catalog module and
+updated inventory. Independent review and maintainer adoption remain pending.
+These archives retain `releaseReady=false`.
 
 ## Chrome Native Messaging Host boundaries
 
