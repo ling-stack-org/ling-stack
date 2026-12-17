@@ -88,15 +88,16 @@ built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
 
-The Darwin 27.2.0 candidates from `f6227a532`, `27fbd03f7`, `c117e11d0` and
-`cb5e711e7` each rejected
-the unpublished 0.2.4 through the official catalog, installed signed plugin
+On Darwin 27.2.0, `f6227a532` and all four builds in the candidate table
+rejected unpublished plugin 0.2.4 through the official catalog, installed signed plugin
 0.2.2, updated to 0.2.3 and launched one Desktop-owned Driver 0.8.3 process
 after restart. The packaged Daemon rolled back to 0.2.2 while the
 catalog and GitHub Release DNS routes were blocked in that process. Rollback
 used the signed cache without a lookup on either route. After a normal Desktop
 restart, the previous version provided the same 36 MCP tools through one
-Desktop-owned child.
+Desktop-owned child. On `1c895de9c`, the inline preview matched all 36 approval
+decisions after both the update and the rollback. Both signed archives
+contained the same Driver 0.8.3 executable.
 
 The macOS ZIPs from `e866299a1` and `f6227a532` both report Desktop 0.1.0.
 In a module replay, both bundled Daemon selectors chose 0.2.3 from the signed

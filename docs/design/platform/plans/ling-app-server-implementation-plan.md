@@ -31,11 +31,9 @@ CPA 写入回执记录的 Git HEAD 是 `f6227a532`，运行时包含尚未提交
 
 2026-12-16，`1c895de9c` 的 macOS ZIP 通过 14 项[打包连续性检查](../../../../apps/desktop/tests/run-packaged-continuity-smoke.mjs)。首次注入迁移失败时，Daemon 和应用均以 1 退出。该次退出还记录了任务延续服务请求失败。随后七次启动均正常退出。SSE 重连和 Daemon 重启后只有一条用户消息和一份终态报告，两个工作区的 SQLite 完整性与外键检查均通过。安全检查点获批后完成写入。缺少检查点与副作用未确认分别返回 `runtime_interrupted_no_checkpoint` 和 `approval_resume_effect_unknown`。越过 30 秒延迟写入窗口后，两项中断操作仍未生成目标文件。
 
-GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 commit `68216b68bc346aac735af22acb60d3df30623ebb`，其 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate 均成功，具体 provider 记录保存在受控验收 artifact。PR #2 的上一轮队列尝试生成 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration 成功，但队列 Bot 在 Gate 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。PR #2 当前三项 head checks 仍成功，但尚无 provider 证据证明本次入队或最终合并，因此 receipt 不能标记为 `enqueued`/`delivered`，delivery 仍保持 `delivery_pending`。
+GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 commit `68216b68bc346aac735af22acb60d3df30623ebb`，其 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate 均成功，具体 provider 记录保存在受控验收 artifact。PR #2 的上一轮队列尝试生成 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration 成功，但队列 Bot 在 Gate 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。这次重入仍缺少队列受理或最终合并的证据，不能将回执标记为 `enqueued` 或 `delivered`。
 
 2026-12-12 复核仓库规则，合并队列等待检查的上限为 5 分钟。PR #2 在 2026-11-29 17:17:58 UTC 被队列移除，`fc37f2bf5` 的必需 Gate 到 17:20:28 UTC 才报告成功。测试仓库的 `delivery.yml` 只运行两项 fixture 检查。必需的 Gate 来自独立 GitHub App `5938749`，当前应用没有订阅事件。复验主动入队需要该 App 在队列时限内为本次合并组写入检查。 [真实验收 PR](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2)
-
-2026-12-16 只读核对 PR #2 的提交 `fb2c6ee61`。三项检查的名称和 App ID 均符合 `main` 的必需检查规则。该 PR 仍未入队，预合并提交没有检查汇总。最近一次队列事件仍为 11 月 29 日的移除记录。
 
 ### 项目约定与验证
 
@@ -152,7 +150,7 @@ G1 源码回退使用已具备独立恢复日志的 `1fcf920b3` 构建创建 SQL
 
 测试仓库未配置独立检查 App，Ling 主动入队返回 `github_queue_guard_unavailable`。第二个合成 PR 的两个 head 检查通过后，使用固定 head 调用直接合并，GitHub 返回 405 并要求经过合并队列。GitHub 原生入队后，该 PR 使用推进后的 base 生成合并组。运行器启动延迟导致队列以 `checks_timed_out` 移除该 PR，合并组检查随后通过。Daemon 重启后可读取历史队列回执，当前对账继续保留通过的 head 检查，将合并组证据标为 `merge_group_membership_unavailable`，并拒绝完成 Goal。 [直接合并校验 PR](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2) · [迟到的队列检查](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/actions/runs/45095947983)
 
-2026-12-14 只读核对测试仓库时，[PR #2](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2) 的 head `fb2c6ee61` 有三个成功检查，PR 仍开放且未入队。潜在合并提交 `261d08daf` 没有检查结果，最近一次出队发生于 2026-11-29。重入请求的 `unknown` 回执仍缺少入队证据。[PR #3](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/3) 已合并至 `68216b68b`。
+2026-12-17 用 [Daemon 交付检查](../../../../packages/daemon/src/server/app-server-github-ci.ts)只读复核[测试仓库 PR #2](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2)。提交 `fb2c6ee61` 上的三项检查均成功，名称和 App ID 符合仓库规则。按要求核验合并组的策略，`fixture-head` 通过，`fixture-integration` 因无当前队列成员证明返回 `merge_group_membership_unavailable`，交付观测为 `ci_pending`。预合并提交 `261d08daf` 与旧合并组 `fc37f2bf5` 的文件树和父提交相同，提交 ID 不同。当前预合并提交没有检查记录，不能沿用旧合并组的结果。最近一次队列事件仍为 11 月 29 日的移除记录。[PR #3](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/3) 已合并至 `68216b68b`。
 
 ### 联合协作验收
 
