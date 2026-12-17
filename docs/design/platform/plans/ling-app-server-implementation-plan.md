@@ -29,6 +29,8 @@
 
 CPA 写入回执记录的 Git HEAD 是 `f6227a532`，运行时包含尚未提交的改动。回执中的五份源码、测试和脚本摘要均匹配 `7ba2ee63d`、`cb5e711e7` 和 `1c895de9c`。三份编译模块的摘要也与后两版的本地构建一致。真实 CPA 写入发生在 12 月 13 日的隔离工作区。`1c895de9c` 的包内验证使用受控协议响应，未新增 CPA 调用。
 
+2026-12-17，从 `1c895de9c` 的 macOS ZIP 取出 `app.asar` 中的 Daemon，和同一候选源码在内存中打包的结果比较。构建图覆盖 1,887 份 Git 文件和 57 份固定摘要的语言文件。写入回执对应的 Run 编排、委派存储和验收证据三个 TypeScript 模块均进入包内代码，输入摘要与回执一致。两份 Daemon 仅在受限命令与 Office 的两条原生构建记录上有差异。两条记录分别与包内清单、原生源码及签名前二进制摘要一致。此核对只验证代码来源，真实源码试点仍需单独授权。
+
 2026-12-16，`1c895de9c` 的 macOS ZIP 通过 14 项[打包连续性检查](../../../../apps/desktop/tests/run-packaged-continuity-smoke.mjs)。首次注入迁移失败时，Daemon 和应用均以 1 退出。该次退出还记录了任务延续服务请求失败。随后七次启动均正常退出。SSE 重连和 Daemon 重启后只有一条用户消息和一份终态报告，两个工作区的 SQLite 完整性与外键检查均通过。安全检查点获批后完成写入。缺少检查点与副作用未确认分别返回 `runtime_interrupted_no_checkpoint` 和 `approval_resume_effect_unknown`。越过 30 秒延迟写入窗口后，两项中断操作仍未生成目标文件。
 
 GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 commit `68216b68bc346aac735af22acb60d3df30623ebb`，其 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate 均成功，具体 provider 记录保存在受控验收 artifact。PR #2 的上一轮队列尝试生成 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration 成功，但队列 Bot 在 Gate 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。这次重入仍缺少队列受理或最终合并的证据，不能将回执标记为 `enqueued` 或 `delivered`。

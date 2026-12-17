@@ -155,8 +155,8 @@ The fixed Office packaging inventories omit
 `apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
 uses this module to choose the Cua executable and check the legacy catalog
 lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
-source reader rejected the existing record. The proposals for `f6227a532`,
-`27fbd03f7`, `c117e11d0` and `cb5e711e7` each passed all six development
+source reader rejected the existing record. The proposal for `f6227a532`
+and the proposals for all four candidates below passed all six development
 prerequisite checks in separate temporary copies.
 
 ### macOS arm64 development candidates
@@ -234,11 +234,14 @@ Physical phone, Ling Server transport and independent host checks remain open.
 All four builds passed five of six prerequisites. Among the 2,099 fixed Office
 packaging inputs, 28 digests differed for `27fbd03f7` and 32 each for
 `c117e11d0`, `cb5e711e7` and `1c895de9c`. The last two builds share the same
-review inputs. The strict reader verified the `cb5e711e7` proposal against a
-temporary copy of the `1c895de9c` inputs, covering 2,100 packaging files and
-15 native files. The proposal includes the omitted catalog module and
-updated inventory. Independent review and maintainer adoption remain pending.
-These archives retain `releaseReady=false`.
+review inputs. On 2026-12-17 a clean temporary copy of `1c895de9c` with
+the `cb5e711e7` proposal passed `desktop-prerequisites.mjs require`. The
+toolchain and restricted runtime observations matched the original build.
+Three tests checked the signing hooks, the catalog startup dependencies and
+the digests of 2,100 packaging files and 15 native files. All five Desktop
+TypeScript configurations passed. This check produced no new archives.
+Independent review and maintainer adoption remain pending. The original
+archives retain `releaseReady=false`.
 
 ## Chrome Native Messaging Host boundaries
 
