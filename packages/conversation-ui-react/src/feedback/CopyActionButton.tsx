@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
-import { Check, Copy } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, Copy, CircleAlert } from "lucide-react";
 import { Tooltip } from "@ling-stack/ui-react";
 
 export interface CopyActionButtonProps {
   readonly text: string;
   readonly label: string;
+  readonly failedLabel?: string;
   readonly copiedLabel?: string;
   readonly className?: string;
   readonly iconSize?: number;
@@ -16,28 +17,26 @@ export function CopyActionButton({
   text,
   label,
   copiedLabel,
+  failedLabel,
   className,
   iconSize = 13,
   idleContent,
   copiedContent,
 }: CopyActionButtonProps): React.JSX.Element {
-  const [copied, setCopied] = useState(false);
-  const copiedText = copiedLabel ?? "Copied";
-  const currentLabel = copied ? copiedText : label;
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const currentLabel = status === "copied" ? copiedLabel ?? "Copied" : status === "failed" ? failedLabel ?? label : label;
+  useEffect(() => {
+    if (status === "idle") return;
+    const timeout = globalThis.setTimeout(() => setStatus("idle"), 1800);
+    return () => globalThis.clearTimeout(timeout);
+  }, [status]);
 
-  async function copyText(): Promise<void> {
+  function copyText(): void {
     if (!globalThis.navigator?.clipboard?.writeText) {
-      setCopied(false);
+      setStatus("failed");
       return;
     }
-
-    try {
-      await globalThis.navigator.clipboard.writeText(text);
-      setCopied(true);
-      globalThis.setTimeout(() => setCopied(false), 1400);
-    } catch {
-      setCopied(false);
-    }
+    void navigator.clipboard.writeText(text).then(() => setStatus("copied"), () => setStatus("failed"));
   }
 
   const button = (
@@ -45,9 +44,9 @@ export function CopyActionButton({
       className={className ?? "message-code-copy"}
       type="button"
       aria-label={currentLabel}
-      onClick={() => void copyText()}
+      onClick={copyText}
     >
-      {copied ? copiedContent ?? <Check size={iconSize} /> : idleContent ?? <Copy size={iconSize} />}
+      {status === "failed" ? <CircleAlert size={iconSize} /> : status === "copied" ? copiedContent ?? <Check size={iconSize} /> : idleContent ?? <Copy size={iconSize} />}
     </button>
   );
 
