@@ -59,14 +59,7 @@ export async function handlePublishRunVideo(
   response.once("close", () => abort.abort());
   try {
     const path = isRecord(body) && typeof body.path === "string" ? body.path.trim() : "";
-    if (!path || path.includes("\0") || extname(path).toLowerCase() !== ".mp4") {
-      throw new HttpError(400, "invalid_video_path", "An MP4 file path is required.");
-    }
-    const target = resolveWorkspaceFileTarget(run.cwd, path);
-    const segments = target.displayPath.split(sep);
-    if (segments.some(segment => [".git", ".ling-stack"].includes(segment.toLowerCase()))) {
-      throw new HttpError(403, "video_path_forbidden", "Select an MP4 from the workspace files.");
-    }
+    const target = resolveMp4Target(run.cwd, path);
     const { artifact, created } = await publishMp4(store, run.id, target, basename(path), abort.signal);
     if (!response.destroyed) writeJson(response, created ? 201 : 200, { artifact: toPublicArtifactMetadata(artifact) });
   } catch (error) {
@@ -79,7 +72,20 @@ export async function handlePublishRunVideo(
   }
 }
 
-async function publishMp4(store: RunStore, runId: string, target: ResolvedWorkspaceFileTarget, title: string, signal: AbortSignal) {
+export function resolveMp4Target(cwd: string, path: string): ResolvedWorkspaceFileTarget {
+  if (!path || path.includes("\0") || extname(path).toLowerCase() !== ".mp4") {
+    throw new HttpError(400, "invalid_video_path", "An MP4 file path is required.");
+  }
+  const target = resolveWorkspaceFileTarget(cwd, path);
+  const segments = target.displayPath.split(sep);
+  if (segments.some(segment => [".git", ".ling-stack"].includes(segment.toLowerCase()))) {
+    throw new HttpError(403, "video_path_forbidden", "Select an MP4 from the workspace files.");
+  }
+  return target;
+}
+
+export async function publishMp4(store: RunStore, runId: string, target: ResolvedWorkspaceFileTarget,
+  title: string, signal: AbortSignal, observedRevision?: BigIntStats) {
   const source = target.contentPath;
   const inspect = (path: string) => lstatSync(path, { bigint: true });
   let parent = target.workspaceRoot;
@@ -90,6 +96,7 @@ async function publishMp4(store: RunStore, runId: string, target: ResolvedWorksp
     return { path: parent, revision };
   });
   const expected = inspect(source);
+  if (observedRevision && !sameFileRevision(observedRevision, expected)) throw videoSourceChanged();
   if (!expected.isFile() || realpathSync(source) !== source) throw videoSourceChanged();
   const input = await open(source, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {

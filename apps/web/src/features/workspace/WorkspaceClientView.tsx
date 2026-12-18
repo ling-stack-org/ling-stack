@@ -2980,6 +2980,7 @@ export function WorkspaceClientView({
   }
 
   const messageRenderers = createChannelMessageRenderers({
+    onVideoPublished: onRefreshChannelMessages,
     daemonHealthy,
     workflowObservationReady,
     isDefaultChannelSession: channelSession?.isDefault,
