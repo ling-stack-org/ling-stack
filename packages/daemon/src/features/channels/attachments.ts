@@ -7,6 +7,8 @@ import type { RunStoreRegistry } from "../../runtime/store-registry.js";
 import { isPathInsideRoot, normalizeArtifactPath } from "../../shared/path.js";
 import { readJsonBody, readOptionalIntegerQuery } from "../../shared/request.js";
 import { setCorsHeaders, writeJson } from "../../shared/response.js";
+import { audioContentType, matchesAudioHeader } from "../../shared/audio.js";
+import { streamContentFile } from "../../shared/stream-content.js";
 import { formatTimestampSlug } from "../../shared/time.js";
 import { buildAttachmentPreview } from "../previews/content-preview.js";
 import { resolveDocumentProcessingPluginAvailability } from "../document-processing/plugin-state.js";
@@ -103,7 +105,7 @@ export async function handleChannelAttachmentItem(
     }
 
     if (request.method === "GET" && route.action === "content") {
-      handleGetAttachmentContent(response, store, resolvedAttachment);
+      handleGetAttachmentContent(request, response, store, resolvedAttachment);
       return;
     }
 
@@ -184,13 +186,7 @@ function attachmentPreviewScopeMatches(url: URL, attachment: ChannelAttachment |
 function persistChannelAttachment(store: RunStore, channelId: string, input: ChannelAttachmentRequest): ChannelAttachment {
   const safeFileName = sanitizeAttachmentFileName(input.fileName);
   const inferred = inferChannelAttachmentKind(safeFileName, input.contentType);
-  const content = Buffer.from(input.contentBase64, "base64");
-  if (content.byteLength === 0) {
-    throw new Error("Attachment content is empty");
-  }
-  if (content.byteLength > CHANNEL_ATTACHMENT_MAX_BYTES) {
-    throw new Error(`Attachment exceeds ${CHANNEL_ATTACHMENT_MAX_BYTES} bytes`);
-  }
+  const content = decodeAttachment(input.contentBase64, inferred);
 
   const now = new Date().toISOString();
   const storageName = `${formatTimestampSlug(now)}-${safeFileName}`;
@@ -225,13 +221,7 @@ export function persistTeammatePrivateAttachment(
   if (input.scope === "teammate_profile_avatar" && inferred.kind !== "image") {
     throw new Error("Avatar upload must be an image attachment");
   }
-  const content = Buffer.from(input.contentBase64, "base64");
-  if (content.byteLength === 0) {
-    throw new Error("Attachment content is empty");
-  }
-  if (content.byteLength > CHANNEL_ATTACHMENT_MAX_BYTES) {
-    throw new Error(`Attachment exceeds ${CHANNEL_ATTACHMENT_MAX_BYTES} bytes`);
-  }
+  const content = decodeAttachment(input.contentBase64, inferred);
 
   const now = new Date().toISOString();
   const storageName = `${formatTimestampSlug(now)}-${safeFileName}`;
@@ -265,13 +255,7 @@ export function persistConversationAttachment(
 ): ConversationAttachment {
   const safeFileName = sanitizeAttachmentFileName(input.fileName);
   const inferred = inferChannelAttachmentKind(safeFileName, input.contentType);
-  const content = Buffer.from(input.contentBase64, "base64");
-  if (content.byteLength === 0) {
-    throw new Error("Attachment content is empty");
-  }
-  if (content.byteLength > CHANNEL_ATTACHMENT_MAX_BYTES) {
-    throw new Error(`Attachment exceeds ${CHANNEL_ATTACHMENT_MAX_BYTES} bytes`);
-  }
+  const content = decodeAttachment(input.contentBase64, inferred);
 
   const now = new Date().toISOString();
   const storageName = `${formatTimestampSlug(now)}-${safeFileName}`;
@@ -296,21 +280,39 @@ export function persistConversationAttachment(
   });
 }
 
+function decodeAttachment(contentBase64: string, inferred: ReturnType<typeof inferChannelAttachmentKind>): Buffer {
+  const content = Buffer.from(contentBase64, "base64");
+  if (content.byteLength === 0) {
+    throw new Error("Attachment content is empty");
+  }
+  if (content.byteLength > CHANNEL_ATTACHMENT_MAX_BYTES) {
+    throw new Error(`Attachment exceeds ${CHANNEL_ATTACHMENT_MAX_BYTES} bytes`);
+  }
+  if (inferred.kind === "audio" && !matchesAudioHeader(content, inferred.contentType)) {
+    throw new Error("Attachment content does not match the audio format");
+  }
+  return content;
+}
+
 function sanitizeAttachmentFileName(fileName: string): string {
   const trimmed = fileName.trim();
   if (trimmed !== basename(trimmed) || trimmed.includes("\\") || trimmed.includes("/")) {
     throw new Error("fileName must not contain path separators");
   }
-  const safe = trimmed.replace(/[^A-Za-z0-9._ -]+/g, "_").replace(/^\.+/, "").trim();
+  const safe = trimmed.replace(/[^\p{L}\p{N}\p{M}._ -]+/gu, "_").replace(/^\.+/, "").trim();
   if (!safe) {
     throw new Error("fileName must contain a safe filename");
   }
-  inferChannelAttachmentKind(safe);
-  return safe.slice(0, 160);
+  const extension = extname(safe);
+  const stem = Array.from(safe.slice(0, safe.length - extension.length)).slice(0, 160);
+  while (Buffer.byteLength(stem.join("")) > 200) stem.pop();
+  return stem.join("") + extension;
 }
 
 function inferChannelAttachmentKind(fileName: string, _contentType?: string): { readonly kind: ChannelAttachmentKind; readonly contentType: string } {
   const extension = extname(fileName).toLowerCase();
+  const audio = audioContentType(extension);
+  if (audio) return { kind: "audio", contentType: audio };
   if ([".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(extension)) {
     return { kind: "image", contentType: imageContentTypeForExtension(extension) };
   }
@@ -323,7 +325,7 @@ function inferChannelAttachmentKind(fileName: string, _contentType?: string): { 
   if ([".txt", ".md", ".csv", ".json", ".log"].includes(extension)) {
     return { kind: "text", contentType: textContentTypeForExtension(extension) };
   }
-  throw new Error("Unsupported attachment type. Allowed: png, jpg, jpeg, webp, gif, pdf, docx, xlsx, pptx, txt, md, csv, json, log");
+  throw new Error("Unsupported attachment type. Allowed: png, jpg, jpeg, webp, gif, pdf, docx, xlsx, pptx, txt, md, csv, json, log, wav, mp3, ogg, webm");
 }
 
 function imageContentTypeForExtension(extension: string): string {
@@ -362,7 +364,7 @@ function textContentTypeForExtension(extension: string): string {
   return "text/plain; charset=utf-8";
 }
 
-function handleGetAttachmentContent(response: ServerResponse, store: RunStore, attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment): void {
+function handleGetAttachmentContent(request: IncomingMessage, response: ServerResponse, store: RunStore, attachment: ChannelAttachment | TeammatePrivateAttachment | ConversationAttachment): void {
   let contentPath: string;
   try {
     contentPath = resolveReadableAttachmentContentPath(store, attachment);
@@ -384,12 +386,18 @@ function handleGetAttachmentContent(response: ServerResponse, store: RunStore, a
       });
       return;
     }
+    const fallback = attachment.fileName.replace(/[^\w. -]/gu, "_");
+    const disposition = `inline; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(attachment.fileName)}`;
+    if (attachment.kind === "audio") {
+      streamContentFile(request, response, contentPath, attachment.contentType, true, disposition);
+      return;
+    }
     const content = readFileSync(contentPath);
     setCorsHeaders(response);
     response.writeHead(200, {
       "Content-Type": attachment.contentType,
       "Content-Length": String(content.byteLength),
-      "Content-Disposition": `inline; filename="${attachment.fileName.replace(/"/g, "")}"`,
+      "Content-Disposition": disposition,
       "X-Content-Type-Options": "nosniff",
     });
     response.end(content);

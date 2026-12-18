@@ -146,7 +146,7 @@ import {
   mergeRunTools,
 } from "./approvals.js";
 import { createRunPermissionRequestHandler } from "./permission-requests.js";
-import { trackConversationVideos } from "./conversation-video-exports.js";
+import { trackConversationMedia } from "./conversation-media-exports.js";
 import { persistExtractedArtifacts } from "./artifacts.js";
 import { ensureRunCancelled } from "./cancellation.js";
 import { finalizeDispatchedNodeRerunTargetStop } from "./node-rerun-stop.js";
@@ -3211,8 +3211,8 @@ async function executeAdmittedRunRequest(
       controlPlaneEvents: options.controlPlaneEvents,
     });
   }
-  const videoExports = !delegatedExecution && !runRequest.codeAssessment && !runRequest.workflowSafetySnapshot
-    ? trackConversationVideos(run, workUnit.kind, runRequest.createdByActor, storeRegistry, workspaceCwd) : undefined;
+  const mediaExports = !delegatedExecution && !runRequest.codeAssessment && !runRequest.workflowSafetySnapshot
+    ? trackConversationMedia(run, workUnit.kind, runRequest.createdByActor, storeRegistry, workspaceCwd) : undefined;
   const loopDetector = new ExecutionLoopDetector(attempt.id);
   let loopStopRequested = false;
   const appendRunEvent = <K extends RunEventType>(
@@ -3303,7 +3303,7 @@ async function executeAdmittedRunRequest(
       } catch {
         // Computer Use projection is a derived surface and cannot block the authoritative run event.
       }
-      videoExports?.observe(envelope);
+      mediaExports?.observe(envelope);
       streamEnvelope(envelope);
       if (observeLoop && !loopStopRequested) {
         const finding = loopDetector.observe(envelope);
@@ -4126,8 +4126,8 @@ async function executeAdmittedRunRequest(
       startedAt: runStartedAt, endedAt, errorMessage: null,
     });
     if (!delegatedExecution) syncLingThreadForTerminalRun(store, run.id, endedAt);
-    if (videoExports?.hasOutputs) {
-      await videoExports.publish(store, abortController.signal,
+    if (mediaExports?.hasOutputs) {
+      await mediaExports.publish(store, abortController.signal,
         artifact => appendArtifactControlPlaneEvent(store, options.controlPlaneEvents, workspaceCwd, artifact));
     }
 

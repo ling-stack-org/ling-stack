@@ -525,7 +525,8 @@ export interface ChannelMessage {
   readonly fileRefs: readonly ChannelMessageFileRef[];
   readonly linkedTaskId?: string;
   readonly linkedRunId?: string;
-  /** Present only for a verified successful reply. Empty when no workspace video has been published. */
+  /** Present only for a verified successful reply. Empty when no workspace media has been published. */
+  readonly audioArtifacts?: readonly RunArtifact[];
   readonly videoArtifacts?: readonly RunArtifact[];
   readonly status: "pending" | "ready" | "blocked" | "failed";
   readonly errorMessage?: string;
@@ -737,7 +738,7 @@ export interface ChannelExecutionProposalMutationResponse {
   readonly proposal: ChannelExecutionProposal;
 }
 
-export type ChannelAttachmentKind = "image" | "pdf" | "office" | "text";
+export type ChannelAttachmentKind = "audio" | "image" | "pdf" | "office" | "text";
 
 export interface ChannelAttachment {
   readonly id: string;

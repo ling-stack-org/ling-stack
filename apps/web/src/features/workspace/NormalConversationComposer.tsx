@@ -280,7 +280,7 @@ export function NormalConversationComposer({
               multiple
               hidden
               disabled={attachmentsLocked}
-              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.wav,.mp3,.ogg,.webm"
               onChange={(event) => {
                 if (event.currentTarget.files) {
                   void onAttachFiles(event.currentTarget.files);

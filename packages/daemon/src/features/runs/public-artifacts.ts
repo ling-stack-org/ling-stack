@@ -54,12 +54,14 @@ export function projectConversationArtifacts(artifacts: readonly RunArtifact[], 
     .map(toPublicArtifactMetadata);
 }
 
-/** A Turn can have several replies. Only its actual reply owner gets the video. */
-export function replyVideoArtifacts(store: RunStore, run: RunSession | undefined, messageId: string,
+/** A Turn can have several replies. Only its actual reply owner gets the media. */
+export function replyMediaArtifacts(store: RunStore, run: RunSession | undefined, messageId: string,
   kind: "channel_ai_reply" | "teammate_direct_reply") {
   if (!run?.workUnitId || run.status !== "succeeded") return {};
   const unit = store.getWorkUnit(run.workUnitId);
   if (unit?.kind !== kind || unit.linkedRunId !== run.id || unit.linkedMessageId !== messageId) return {};
-  const videos = store.listArtifacts(run.id).filter(artifact => artifact.runId === run.id && artifact.type === "video");
-  return { videoArtifacts: projectConversationArtifacts(videos) };
+  const media = projectConversationArtifacts(store.listArtifacts(run.id).filter(artifact =>
+    artifact.runId === run.id && (artifact.type === "video" || artifact.type === "audio")));
+  const audio = media.filter(artifact => artifact.type === "audio");
+  return { videoArtifacts: media.filter(artifact => artifact.type === "video"), ...(audio.length ? { audioArtifacts: audio } : {}) };
 }

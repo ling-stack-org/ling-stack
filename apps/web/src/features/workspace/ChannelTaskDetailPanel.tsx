@@ -304,6 +304,7 @@ export function TaskDetailPanel({
                 loadPreview={loadPreviewContent}
                 attachments={taskAttachments.map((attachment) => ({
                   id: attachment.id,
+                  kind: attachment.kind,
                   label: attachment.fileName,
                   meta: formatBytes(attachment.sizeBytes),
                   href: attachmentContentUrl(attachment),

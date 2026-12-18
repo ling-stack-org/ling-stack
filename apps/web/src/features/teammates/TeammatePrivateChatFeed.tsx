@@ -1,3 +1,4 @@
+import { replyMediaExports } from "../../shared/conversation/generated-media.js";
 import { useMemo } from "react";
 import { ArrowDown, Copy, FileText, Image, Loader2, MessageSquare, Pencil, Plus, ThumbsDown, ThumbsUp } from "lucide-react";
 import { attachmentContentUrl, daemonBaseUrl, submitUserInputAnswer } from "../../api.js";
@@ -282,8 +283,7 @@ export function TeammatePrivateChatFeed({
 
   function renderPrivateMessageRow(message: TeammateDirectMessage, body: React.ReactNode, ownsMessageChrome: boolean, ownsIdentity: boolean): React.JSX.Element {
     const executionMessage = executionMessageById.get(message.id);
-    const videos = executionMessage?.linkedRunId
-      ? executionMessage.videoArtifacts?.filter(video => video.type === "video" && video.runId === executionMessage.linkedRunId) : undefined;
+    const mediaExports = executionMessage ? replyMediaExports(executionMessage) : [];
     const messageGeneratedMedia = executionMessage ? privateGeneratedMediaForMessage(generatedMedia, executionMessage) : [];
     const projection = projectionByMessageId.get(message.id) ?? projectTeammatePrivateMessage({
       localUserDisplayName,
@@ -354,6 +354,7 @@ export function TeammatePrivateChatFeed({
                   (!attachment.messageId || attachment.messageId === message.id)))
                 .map((attachment) => ({
                   id: attachment.id,
+                  kind: attachment.kind,
                   label: attachment.fileName,
                   meta: formatBytes(attachment.sizeBytes),
                   href: attachmentContentUrl(attachment, cwd.trim()),
@@ -399,8 +400,8 @@ export function TeammatePrivateChatFeed({
             />
           </>
         ) : null}
-        workCellNode={ownsMessageChrome && message.authorType === "ai-teammate" && (messageGeneratedMedia.length > 0 || videos?.length) ? (
-          <ConversationGeneratedMediaBlock items={messageGeneratedMedia} videos={videos} cwd={cwd.trim()} />
+        workCellNode={ownsMessageChrome && message.authorType === "ai-teammate" && (messageGeneratedMedia.length > 0 || mediaExports.length > 0) ? (
+          <ConversationGeneratedMediaBlock items={messageGeneratedMedia} mediaExports={mediaExports} cwd={cwd.trim()} />
         ) : null}
         evidenceNode={ownsMessageChrome && (messageUsedMemoryEvents.length > 0 || message.webEvidence) ? (
           <MessageEvidencePanel

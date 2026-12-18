@@ -1613,7 +1613,7 @@ export interface ListChannelExecutionProposalsOptions {
   readonly limit?: number;
 }
 
-export type ChannelAttachmentKind = "image" | "pdf" | "office" | "text";
+export type ChannelAttachmentKind = "audio" | "image" | "pdf" | "office" | "text";
 
 export interface ChannelAttachment {
   readonly id: string;

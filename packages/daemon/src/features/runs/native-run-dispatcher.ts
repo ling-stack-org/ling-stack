@@ -1,5 +1,5 @@
 import type { ConversationExecutionSelectionQuery, ConversationExecutionSelectionResponse, RunnerAcceptanceIdentity } from "@ling-stack/contracts";
-import { trackConversationVideos } from "./conversation-video-exports.js";
+import { trackConversationMedia } from "./conversation-media-exports.js";
 import { inspectNativeConversationSelection } from "./native-conversation-selection.js";
 import {
   applyConversationModeToEffectiveRunPolicySnapshot,
@@ -446,8 +446,8 @@ async function executeNativeRunRequest(
   const completion = new Promise<void>((resolve) => { resolveCompletion = resolve; });
   let sinkClosed = sink.isClosed();
   sink.onClose(() => { sinkClosed = true; });
-  const videoExports = !runRequest.codeAssessment && !runRequest.workflowSafetySnapshot
-    ? trackConversationVideos(run, workUnit.kind, runRequest.createdByActor, dependencies.storeRegistry, workspaceCwd) : undefined;
+  const mediaExports = !runRequest.codeAssessment && !runRequest.workflowSafetySnapshot
+    ? trackConversationMedia(run, workUnit.kind, runRequest.createdByActor, dependencies.storeRegistry, workspaceCwd) : undefined;
   const streamEnvelope = (event: RunEventEnvelope): void => { if (!sinkClosed) sink.writeEvent(event.type, event); };
   dependencies.activeRuns.add(run.id, { abortController, streamEnvelope, completion,
     runtimeShutdownPolicy: "stop_without_resume",
@@ -546,7 +546,7 @@ async function executeNativeRunRequest(
         syncWorkUnitForRunEvent(store!, workUnit!.id, attempt!.id, event.type, event);
         appendRuntimeProgressForRunEvent(store!, workUnit!.id, attempt!.id, event.type, event);
         syncLingThreadForRunEvent(store!, run!, event.type, event);
-        videoExports?.observe(event);
+        mediaExports?.observe(event);
         streamEnvelope(event);
       }) });
     recordAcceptedMemoryUse();
@@ -600,8 +600,8 @@ async function executeNativeRunRequest(
     syncLingThreadForTerminalRun(store, run.id, endedAt);
     if (preparedConcurrency.taskExists) store.transitionTaskStatus({ taskId: run.taskId,
       expectedStatus: "running", event: "run_succeeded", actor: "runner", now: endedAt, currentRunId: run.id });
-    if (videoExports?.hasOutputs) {
-      await videoExports.publish(store, abortController.signal,
+    if (mediaExports?.hasOutputs) {
+      await mediaExports.publish(store, abortController.signal,
         artifact => appendArtifactControlPlaneEvent(store!, dependencies.controlPlaneEvents, workspaceCwd, artifact));
     }
     if (!sinkClosed) sink.end();

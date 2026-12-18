@@ -110,7 +110,7 @@ export interface DockReviewFact {
 
 export interface DockReviewArtifactRef {
   readonly id: string;
-  readonly type?: "file" | "diff" | "log" | "json" | "markdown" | "image" | "video";
+  readonly type?: "file" | "diff" | "log" | "json" | "markdown" | "image" | "video" | "audio";
   readonly path?: string;
   readonly title?: string;
 }

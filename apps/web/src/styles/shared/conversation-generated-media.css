@@ -394,3 +394,61 @@
 .conversation-generated-media-message {
   margin: 0;
 }
+
+.conversation-audio {
+  box-sizing: border-box;
+  display: grid;
+  width: min(100%, 512px);
+  min-width: 0;
+  gap: var(--ling-space-2);
+  padding: var(--ling-space-3);
+  border: 1px solid var(--ling-border-default);
+  border-radius: var(--ling-card-radius);
+  background: var(--ling-bg-elevated);
+  color: var(--ling-text-default);
+}
+
+.conversation-audio .conversation-generated-media-header > svg {
+  flex: none;
+  color: var(--ling-text-link);
+}
+
+.conversation-audio audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+}
+
+.conversation-video-artifact-title {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ling-space-2);
+  align-items: center;
+}
+
+.conversation-video-artifact-title > span {
+  flex: 1;
+}
+
+.conversation-media-menu {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+
+.conversation-media-menu .ling-ui-menu-radio-item {
+  justify-content: space-between;
+}
+
+.conversation-media-menu-label {
+  padding: var(--ling-space-1) var(--ling-space-4);
+  color: var(--ling-text-muted);
+  font-size: var(--ling-font-xs);
+}
+
+.conversation-media-retry {
+  color: var(--ling-text-link);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}

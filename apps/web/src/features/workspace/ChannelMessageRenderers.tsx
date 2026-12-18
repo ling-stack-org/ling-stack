@@ -1,3 +1,4 @@
+import { replyMediaExports } from "../../shared/conversation/generated-media.js";
 import { renderReviewAnnotation } from "@ling-stack/contracts";
 import type { MutableRefObject, ReactNode, RefObject } from "react";
 import { terminalReportSourceRefs, visibleTerminalReportTimelineItem } from "@ling-stack/conversation-ui-core";
@@ -852,7 +853,7 @@ export function createChannelMessageRenderers(input: ChannelMessageRenderersInpu
             )}
             attachmentsNode={renderChannelMessageAssets(message.attachmentIds, messageFileRefs, message.linkPreviewIds, message.channelId)}
             workCellNode={message.authorType === "ai-teammate" ? (
-              <ConversationGeneratedMediaBlock items={generatedMedia} videos={message.videoArtifacts?.filter(video => video.type === "video" && video.runId === message.linkedRunId)} cwd={input.cwd} />
+              <ConversationGeneratedMediaBlock items={generatedMedia} mediaExports={replyMediaExports(message)} cwd={input.cwd} />
             ) : null}
             evidenceNode={(messageUsedMemoryEvents.length > 0 || message.webEvidence) ? (
               <MessageEvidencePanel
@@ -1191,6 +1192,7 @@ export function createChannelMessageRenderers(input: ChannelMessageRenderersInpu
           loadPreview={input.loadPreview}
           attachments={attachments.map((attachment) => ({
             id: attachment.id,
+            kind: attachment.kind,
             label: attachment.fileName,
             meta: input.formatBytes(attachment.sizeBytes),
             href: input.attachmentContentUrl(attachment),
