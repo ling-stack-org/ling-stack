@@ -516,6 +516,9 @@ function contentTypeForArtifactType(type: ArtifactType): string {
   if (type === "video") {
     return "video/mp4";
   }
+  if (type === "audio") {
+    return "audio/wav";
+  }
   return "application/octet-stream";
 }
 

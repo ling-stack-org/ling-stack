@@ -18,7 +18,7 @@ import {
 } from "../web/message-web-evidence.js";
 import { filterQueuedChannelReplyMessages } from "./channel-reply-message-visibility.js";
 import type { ChannelReplyDispatchCoordinator } from "./channel-reply-dispatch-coordinator.js";
-import { replyVideoArtifacts } from "../runs/public-artifacts.js";
+import { replyMediaArtifacts } from "../runs/public-artifacts.js";
 import { getChannelMessageView } from "./conversation-item-messages.js";
 import { buildConversationGeneratedMediaProjection } from "../media/conversation-projection.js";
 import { terminalReportIsEligibleForDisplay } from "./terminal-report-eligibility.js";
@@ -238,7 +238,7 @@ function decorationFromMessage(store: RunStore, message: ChannelMessage): Channe
   return {
     itemId: message.id,
     ...(run && run.channelId === message.channelId && run.threadId === message.threadId
-      ? replyVideoArtifacts(store, run, message.id, "channel_ai_reply") : {}),
+      ? replyMediaArtifacts(store, run, message.id, "channel_ai_reply") : {}),
     ...(message.linkedRunId ? { linkedRunId: message.linkedRunId } : {}),
     ...(message.editedAt ? { editedAt: message.editedAt } : {}),
     ...(message.pendingReplacement ? { pendingReplacement: message.pendingReplacement } : {}),

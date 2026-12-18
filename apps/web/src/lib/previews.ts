@@ -33,10 +33,11 @@ export async function loadPreviewContent(request: PreviewRequest): Promise<Previ
 }
 
 export function artifactCanPreview(artifact: RunArtifact): boolean {
-  return artifact.type !== "video";
+  return artifact.type !== "video" && artifact.type !== "audio";
 }
 
 export function attachmentCanPreview(attachment: ChannelAttachment | ConversationAttachment | TeammatePrivateAttachment): boolean {
+  if (attachment.kind === "audio") return false;
   return attachment.kind !== "office" || attachment.fileName.toLowerCase().endsWith(".docx");
 }
 

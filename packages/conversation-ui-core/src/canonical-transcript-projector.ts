@@ -159,7 +159,7 @@ export interface CanonicalArtifactRecord {
   readonly runId?: string;
   readonly actionId?: string;
   readonly anchorItemId?: string;
-  readonly type: "file" | "diff" | "log" | "json" | "markdown" | "image" | "video";
+  readonly type: "file" | "diff" | "log" | "json" | "markdown" | "image" | "video" | "audio";
   readonly path: string;
   readonly title?: string;
   readonly contentType?: string;

@@ -5,6 +5,7 @@ import {
   type MessageBodyBlock,
   type MessageInlineToken,
 } from "@ling-stack/conversation-ui-core";
+import { MessageTable, type MessageTableLabels } from "./MessageTable.js";
 import { CopyActionButton } from "../feedback/CopyActionButton.js";
 import { MathContent, MermaidBlock, type MermaidBlockLabels } from "./RichContent.js";
 
@@ -37,6 +38,7 @@ export interface MessageBodyRendererProps {
   readonly renderLocalFile?: (input: MessageLocalFileRenderInput) => ReactNode;
   readonly onOpenLocalFile?: (reference: LocalFileReference) => void;
   readonly onDeferredContentReady?: (target: Element | null) => void;
+  readonly tableLabels?: MessageTableLabels;
   readonly mermaidLabels?: MermaidBlockLabels;
   readonly renderVisualization?: (reference: Extract<MessageBodyBlock, { kind: "visualization" }>["reference"]) => ReactNode;
 }
@@ -53,6 +55,7 @@ export function MessageBodyRenderer({
   renderLocalFile,
   onOpenLocalFile,
   onDeferredContentReady,
+  tableLabels,
   mermaidLabels,
   renderVisualization,
 }: MessageBodyRendererProps): React.JSX.Element {
@@ -76,6 +79,7 @@ export function MessageBodyRenderer({
         renderLocalFile,
         streaming,
         onDeferredContentReady,
+        tableLabels,
         mermaidLabels,
         renderVisualization,
       }))}
@@ -85,6 +89,7 @@ export function MessageBodyRenderer({
 
 interface RenderBlockOptions {
   readonly renderVisualization?: MessageBodyRendererProps["renderVisualization"];
+  readonly tableLabels?: MessageTableLabels;
   readonly mermaidLabels?: MermaidBlockLabels;
   readonly onOpenLocalFile?: (reference: LocalFileReference) => void;
   readonly renderCodeBlock?: (input: MessageCodeBlockRenderInput) => ReactNode;
@@ -131,20 +136,8 @@ function renderBlock(
       return <blockquote key={`quote-${index}`} className="message-body-quote">{block.blocks.map((child, childIndex) => renderBlock(child, childIndex, options))}</blockquote>;
     case "table":
       return (
-        <div key={`table-${index}`} className="message-body-table-scroll">
-          <table className="message-body-table">
-            <tbody>
-              {block.rows.map((row, rowIndex) => (
-                <tr key={`row-${rowIndex}`}>
-                  {row.map((cell, cellIndex) => {
-                    const CellTag = rowIndex === 0 ? "th" : "td";
-                    return <CellTag key={`cell-${cellIndex}`} style={{ textAlign: block.align[cellIndex] ?? undefined }}>{renderInlineTokens(cell, options)}</CellTag>;
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <MessageTable key={`table-${index}`} block={block} labels={options.tableLabels}
+          renderCell={tokens => renderInlineTokens(tokens, options)} />
       );
     case "thematic_break":
       return <hr key={`break-${index}`} className="message-body-thematic-break" />;

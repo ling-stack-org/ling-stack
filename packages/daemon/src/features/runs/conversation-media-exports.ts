@@ -6,7 +6,7 @@ import { isRecord } from "../../shared/validation.js";
 import { deriveExecutionActionCommandEvidence, executionActionStatusFromCommandEvidence } from "./execution-action-command-evidence.js";
 import { isConversationMediaGenerationEligible } from "../media/conversation-tool-handler.js";
 import { normalizeWorkspaceRoot, type RunStoreRegistry } from "../../runtime/store-registry.js";
-import { publishMp4, resolveMp4Target } from "./video-artifacts.js";
+import { publishMedia, resolveMediaTarget } from "./video-artifacts.js";
 
 // Bound filesystem probes per command and retained copies per reply.
 const MAX_PATHS = 32;
@@ -19,22 +19,22 @@ interface ExportCall {
   readonly inspected: number;
 }
 
-function* mp4Paths(text: string): Generator<string> {
-  if (!/\.mp4/iu.test(text)) return;
+function* mediaPaths(text: string): Generator<string> {
+  if (!/\.(?:mp4|wav|mp3|ogg|webm)/iu.test(text)) return;
   // Consume whole Markdown links so neither display labels nor URL parameters
   // can accidentally match another file. Angle brackets allow spaces.
   const localText = text.replace(/\b[a-z]+:\/\/[^\s"'`<>()\[\]]+/giu, " ");
   const source = localText.replace(/\[[^[\]\r\n]*\]\(([^()\r\n]+)\)/gu, (_, destination: string) => {
     const path = destination.trim().replace(/^<(.+)>$/u, "$1");
-    return /\.mp4$/iu.test(path) ? ` <${path}> ` : " ";
+    return /\.(?:mp4|wav|mp3|ogg|webm)$/iu.test(path) ? ` <${path}> ` : " ";
   });
   // An export path printed on its own line may contain unquoted spaces.
   for (const line of source.split(/[\r\n]+/u)) {
     const path = line.trim();
-    if (path.length <= 4096 && /\.mp4$/iu.test(path) && /\s/u.test(path)
+    if (path.length <= 4096 && /\.(?:mp4|wav|mp3|ogg|webm)$/iu.test(path) && /\s/u.test(path)
       && /^(?:[a-z]:[/\\]|\/|[^\s"'`<>]+\/)/iu.test(path)) yield path;
   }
-  const pattern = /"([^"\r\n]+\.mp4)"|'([^'\r\n]+\.mp4)'|`([^`\r\n]+\.mp4)`|<([^<>\r\n]+\.mp4)>|(?:^|[\s("'`<=*，。：、（])([^\s"'`<>()\[\]|;,=*，。：、（）]+\.mp4)(?=$|[\s"'`>)\],;|*，。：！？、（）]|[.?!](?:\s|$))/giu;
+  const pattern = /"([^"\r\n]+\.(?:mp4|wav|mp3|ogg|webm))"|'([^'\r\n]+\.(?:mp4|wav|mp3|ogg|webm))'|`([^`\r\n]+\.(?:mp4|wav|mp3|ogg|webm))`|<([^<>\r\n]+\.(?:mp4|wav|mp3|ogg|webm))>|(?:^|[\s("'`<=*，。：、（])([^\s"'`<>()\[\]|;,=*，。：、（）]+\.(?:mp4|wav|mp3|ogg|webm))(?=$|[\s"'`>)\],;|*，。：！？、（）]|[.?!](?:\s|$))/giu;
   for (const match of source.matchAll(pattern)) {
     const path = match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5];
     if (path) yield path;
@@ -42,7 +42,7 @@ function* mp4Paths(text: string): Generator<string> {
 }
 
 function workspacePath(root: string, physicalRoot: string, cwd: string, raw: string): string | undefined {
-  if (raw.length > 4096 || raw.includes("\0") || !/\.mp4$/iu.test(raw)
+  if (raw.length > 4096 || raw.includes("\0") || !/\.(?:mp4|wav|mp3|ogg|webm)$/iu.test(raw)
     || /^(?:[a-z]+:\/\/|~\/|[/\\]{2})/iu.test(raw) || raw.split(/[/\\]/u).includes("..")) return;
   const path = resolve(cwd, raw);
   const base = isPathInsideRoot(root, path) ? root : physicalRoot;
@@ -73,14 +73,14 @@ function revision(root: string, local: string): BigIntStats | undefined | null {
   return null;
 }
 
-export function trackConversationVideos(run: RunSession, workUnitKind: WorkUnitKind,
+export function trackConversationMedia(run: RunSession, workUnitKind: WorkUnitKind,
   createdByActor: string | undefined, registry: RunStoreRegistry, workspaceCwd: string) {
   if (run.workflowStepId || !isConversationMediaGenerationEligible({ createdByActor, workUnitKind })) return;
-  return new ConversationVideoExports(run, () => registry.isTrustedWorkspaceRoot(workspaceCwd));
+  return new ConversationMediaExports(run, () => registry.isTrustedWorkspaceRoot(workspaceCwd));
 }
 
 /** One live execution attempt. Historical reads only see durable artifacts. */
-class ConversationVideoExports {
+class ConversationMediaExports {
   private readonly calls = new Map<string, ExportCall>();
   private readonly outputs = new Map<string, { revision: BigIntStats; seq: number }>();
   private readonly narration = new ConversationNarrationAccumulator();
@@ -94,16 +94,16 @@ class ConversationVideoExports {
   get hasOutputs(): boolean { return this.outputs.size > 0; }
 
   private candidate(cwd: string, path: string): string | undefined {
-    if (!/\.mp4$/iu.test(path)) return;
-    // Resolve the trusted execution root once, only for tools that mention a video.
+    if (!/\.(?:mp4|wav|mp3|ogg|webm)$/iu.test(path)) return;
+    // Resolve the trusted execution root once, only for tools that mention a media file.
     if (this.physicalRoot === undefined) {
       try {
         this.physicalRoot = this.trusted() ? normalizeWorkspaceRoot(this.root) : null;
       } catch (error) {
-        // A failed registry lookup disables video capture for this attempt.
+        // A failed registry lookup disables media capture for this attempt.
         if (!isRecord(error) || typeof error.code !== "string") throw error;
         this.physicalRoot = null;
-        console.warn("conversation_video_workspace_unavailable", error.code);
+        console.warn("conversation_media_workspace_unavailable", error.code);
       }
     }
     if (this.physicalRoot) return workspacePath(this.root, this.physicalRoot, cwd, path);
@@ -120,7 +120,7 @@ class ConversationVideoExports {
       if (!isRecord(args) || (typeof args.cwd === "string" && args.cwd.includes("\0"))) return;
       const cwd = typeof args.cwd === "string" ? resolve(this.root, args.cwd) : this.root;
       const paths = toolName === "bash" && typeof args.command === "string"
-        ? mp4Paths(args.command.replace(/^[^\s]*sh\s+-[a-z]*c\s+(['"])(.*)\1$/su, "$2"))
+        ? mediaPaths(args.command.replace(/^[^\s]*sh\s+-[a-z]*c\s+(['"])(.*)\1$/su, "$2"))
         : typeof args.path === "string" ? [args.path] : [];
       const before = new Map<string, BigIntStats | undefined>();
       let inspected = 0;
@@ -148,7 +148,7 @@ class ConversationVideoExports {
       let inspected = call.inspected;
       for (const chunk of command.outputTail) {
         if (chunk.stream !== "stdout") continue;
-        for (const path of mp4Paths(chunk.text)) {
+        for (const path of mediaPaths(chunk.text)) {
           if (++inspected > MAX_PATHS) break;
           const local = this.candidate(call.cwd, path);
           if (!local || call.before.has(local)) continue;
@@ -171,7 +171,7 @@ class ConversationVideoExports {
     if (!this.physicalRoot) return;
     const mentioned = new Map<string, BigIntStats>();
     for (const segment of this.narration.snapshot().narrationSegments) {
-      for (const raw of mp4Paths(segment.content)) {
+      for (const raw of mediaPaths(segment.content)) {
         let path = raw;
         if (raw.includes("%")) {
           try { path = decodeURIComponent(raw); }
@@ -189,14 +189,14 @@ class ConversationVideoExports {
       if (signal.aborted) break;
       try {
         if (store.getRun(this.run.id)?.status !== "succeeded" || realpathSync(this.root) !== this.physicalRoot) return;
-        const target = resolveMp4Target(this.physicalRoot, local);
+        const target = resolveMediaTarget(this.physicalRoot, local);
         if (target.contentPath !== join(this.physicalRoot, local)) continue;
-        const { artifact, created } = await publishMp4(store, this.run.id, target, basename(local), signal, expected);
+        const { artifact, created } = await publishMedia(store, this.run.id, target, basename(local), signal, expected);
         if (created) notify(artifact);
       } catch (error) {
         // The reply has committed. A stale export or unavailable storage must
         // leave the text and the other playable results intact.
-        if (!signal.aborted) console.warn("conversation_video_unavailable", isRecord(error) ? error.code : undefined);
+        if (!signal.aborted) console.warn("conversation_media_unavailable", isRecord(error) ? error.code : undefined);
       }
     }
   }

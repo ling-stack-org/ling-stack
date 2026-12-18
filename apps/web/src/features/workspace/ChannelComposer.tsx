@@ -538,7 +538,7 @@ export function ChannelComposer({
               type="file"
               multiple
               hidden
-              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log"
+              accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.wav,.mp3,.ogg,.webm"
               onChange={(event) => {
                 if (event.target.files) {
                   void onAttachFiles(event.target.files);

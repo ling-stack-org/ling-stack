@@ -1,5 +1,5 @@
 import { Download, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { ConversationAudio, ConversationVideo } from "./ConversationMediaPlayer.js";
 import { artifactContentUrl } from "../../../api/media.js";
 import { useI18n } from "../../../i18n.js";
 import { artifactDownloadName } from "../../../lib/artifacts.js";
@@ -11,20 +11,17 @@ export function ConversationMediaArtifact({ artifact, cwd, generated = false }: 
   readonly generated?: boolean;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const [failed, setFailed] = useState(false);
   const url = artifactContentUrl(artifact.id, cwd);
   const title = artifact.title || artifactDownloadName(artifact);
+  const source = { url, name: generated ? artifactDownloadName(artifact) : title, stored: { cwd, path: artifact.path } };
+  if (artifact.type === "audio") return <ConversationAudio {...source} />;
   return (
     <figure className={`conversation-generated-media-artifact artifact-${artifact.type}`}>
       {artifact.type === "video" ? (
-        <video crossOrigin="anonymous" controls preload="metadata" playsInline aria-label={title} onError={() => setFailed(true)}>
-          <source src={url} type={artifact.contentType ?? "video/mp4"} onError={() => setFailed(true)} />
-          {t("This browser cannot play this video.")}
-        </video>
+        <ConversationVideo source={source} title={title} type={artifact.contentType ?? "video/mp4"} generated={generated} />
       ) : (
         <img src={url} alt={title} loading="lazy" />
       )}
-      {failed ? <p className="conversation-generated-media-message" role="status">{t("This browser cannot play this video.")}</p> : null}
       {generated ? (
         <figcaption aria-label={t("Generated result actions")}>
           <span className="conversation-generated-media-actions">
@@ -36,7 +33,7 @@ export function ConversationMediaArtifact({ artifact, cwd, generated = false }: 
             </a>
           </span>
         </figcaption>
-      ) : <figcaption className="conversation-video-artifact-title">{title}</figcaption>}
+      ) : null}
     </figure>
   );
 }

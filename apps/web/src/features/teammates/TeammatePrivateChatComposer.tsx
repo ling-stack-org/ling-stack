@@ -293,7 +293,7 @@ export function TeammatePrivateChatComposer({
                 type="file"
                 multiple
                 hidden
-                accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log"
+                accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.log,.wav,.mp3,.ogg,.webm"
                 onChange={(event) => {
                   const files = event.currentTarget.files;
                   if (files && files.length > 0) void onUploadPrivateFiles(Array.from(files));

@@ -17,7 +17,7 @@ import type { RunStoreRegistry } from "../../runtime/store-registry.js";
 import { readJsonBody, readOptionalIntegerQuery } from "../../shared/request.js";
 import { writeJson } from "../../shared/response.js";
 import { allowLocalWorkspaceRequest } from "../../shared/local-workspace-access.js";
-import { replyVideoArtifacts } from "../runs/public-artifacts.js";
+import { replyMediaArtifacts } from "../runs/public-artifacts.js";
 import { createSseRunExecutionSink } from "../runs/run-execution-sink.js";
 import type { ActiveDirectReplyRegistry } from "./direct-reply-active-registry.js";
 import { assertDirectFileRefsWithinWorkspace, type DirectWorkspaceReady } from "./direct-workspace.js";
@@ -47,7 +47,7 @@ function projectDirectMessage(store: RunStore, message: TeammateDirectMessage): 
   const owner = resolveTeammateDirectRunOwner(store, reply.linkedRunId, {
     teammateId: reply.teammateId, directThreadId: reply.threadId, replyMessageId: reply.id,
   });
-  return { ...reply, ...replyVideoArtifacts(store, owner?.run, reply.id, "teammate_direct_reply") };
+  return { ...reply, ...replyMediaArtifacts(store, owner?.run, reply.id, "teammate_direct_reply") };
 }
 
 export type CreateTeammateDirectAiReply = (input: {

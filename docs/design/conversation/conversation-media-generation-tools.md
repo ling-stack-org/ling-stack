@@ -283,21 +283,34 @@ Three sessions use one `ConversationGeneratedMediaBlock`:
 - The channel only retains the existing speaker/mention differences and does not add a separate media generation UI;
 - Results updates must not insert a fake assistant text message or expose the model's thought process.
 
-### Workspace MP4 exports
+### Conversation playback and table actions
+
+Use the shared message surface for ordinary, channel and private replies. Audio
+attachments and exported WAV, MP3, Ogg and WebM audio use native controls with
+metadata preload and user-initiated playback. The media menu copies the stored
+artifact path or the attachment content link and saves a copy. Video retains
+its player and adds explicit quarter-step rates from 0.25× to 2× and picture
+in picture when supported. Use the shared menu and dialog surfaces, theme
+colors and localized action labels. Keep errors and retry local to the player.
+
+Each Markdown table offers a tab-separated copy of the cell text and a larger
+scrollable dialog with the same alignment and formatting. Closing restores
+focus without moving the conversation. Neither action changes message content.
+
+### Workspace video and audio exports
 
 Ordinary conversations, channel replies and teammate direct messages display inline players
-for workspace MP4s attached to the successful reply Run. The player loads metadata, starts
+for workspace MP4s and supported audio files attached to the successful reply Run. The player loads metadata, starts
 on user action and uses HTTP byte ranges for seeking. Each player reads a stored artifact
 so moving the original export does not break playback.
 
-For local user conversations, the daemon tracks MP4 arguments of top-level `bash`, `write`
+For local user conversations, the daemon tracks media file arguments of top-level `bash`, `write`
 and `edit` calls during the current execution. It compares file metadata before and after a
 successful call. A script may also report a new file in captured standard output if the file
 was created during that call. The assistant must then reference the same path in its reply.
 Absolute paths inside the execution directory, relative paths, inline code and Markdown
 destinations are supported. Duplicate references share a player. The daemon checks up to
-32 candidates per command and automatically saves up to eight distinct MP4s per reply,
-each at most 512 MiB.
+32 candidates per command and automatically saves up to eight distinct media files per reply. Video is limited to 512 MiB and audio to 25 MiB per file.
 
 Only regular files in the trusted execution directory qualify. Unchanged inputs, links,
 reserved directories, paths replaced after export and remote URLs are excluded. A failed

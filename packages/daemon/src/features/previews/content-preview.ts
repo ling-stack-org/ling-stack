@@ -495,13 +495,14 @@ function inferArtifactPreviewKind(artifact: RunArtifact): PreviewContentKind {
   if (artifact.type === "image") {
     return "image";
   }
-  if (artifact.type === "video") {
+  if (artifact.type === "video" || artifact.type === "audio") {
     return "unsupported";
   }
   return inferTextualPreviewKind(artifact.path, artifact.contentType);
 }
 
 function inferAttachmentPreviewKind(attachment: ChannelAttachment | ConversationAttachment | TeammatePrivateAttachment): PreviewContentKind {
+  if (attachment.kind === "audio") return "unsupported";
   if (attachment.kind === "image") {
     return "image";
   }

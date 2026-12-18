@@ -51,7 +51,8 @@ export interface ListChannelConversationItemsOptions {
 export interface ChannelConversationItemDecoration {
   readonly itemId: string;
   readonly linkedRunId?: string;
-  /** Present only for a verified successful reply. Empty when no workspace video has been published. */
+  /** Present only for a verified successful reply. Empty when no workspace media has been published. */
+  readonly audioArtifacts?: readonly RunArtifact[];
   readonly videoArtifacts?: readonly RunArtifact[];
   readonly editedAt?: string;
   readonly pendingReplacement?: ConversationPendingReplacement;
