@@ -1,5 +1,26 @@
 # Ling Stack Agent Instructions
 
+## Product Changes
+
+- Deliver the requested workflow end to end unless the request explicitly calls
+  for a demo or proof of concept. Preserve working workflows during migrations.
+- Follow the [architecture](docs/architecture.md). Core owns durable domain state
+  and transitions. The daemon coordinates execution and exposes the local API.
+  Web renders the shared UI and Desktop hosts it. Both must use daemon contracts
+  for provider calls, tool execution, and workspace persistence.
+- Keep [phone-to-PC session sync](docs/design/integrations/mobile-remote-access.md)
+  independent of the network transport. Keep the local daemon private. On reconnect,
+  paired phones must reauthenticate through the Remote Gateway and reconcile with
+  the PC's durable session history without duplicating messages or commands.
+- Follow the [UI guidelines](CONTRIBUTING.md#ui-components-modules-and-themes).
+  Reuse shared components and keep Chinese and English copy aligned. Check affected
+  states and theme switching across all built-in themes. Include screenshots.
+- Keep documentation in sync with behavior. For substantial product or architecture
+  changes, update the design and plan [before coding](CONTRIBUTING.md#before-you-start).
+  When delivery status changes materially, update the
+  [implementation status index](docs/design/governance/implementation-status.md)
+  in the same PR.
+
 ## Testing
 
 Follow the [Testing Policy](CONTRIBUTING.md#testing-policy) for all new or changed tests.
@@ -21,6 +42,11 @@ Run the narrowest relevant tests and the owning package's typecheck for test cha
 For documentation-only changes, use the checks in
 [Contributing: Validation](CONTRIBUTING.md#validation). Report checks actually run and
 any platform or runtime acceptance that remains unverified.
+
+Report implementation, automated checks, real-device or cross-network tests,
+installer acceptance, and publication separately when relevant. Identify the
+platform and signing tier for [Desktop releases](docs/release/desktop.md).
+Unsigned or ad-hoc builds cannot establish production acceptance.
 
 For new Node.js or TypeScript workspace modules, follow the
 [workspace CI contract](docs/maintenance/ci.md#adding-a-module-to-ci). Declare workspace
