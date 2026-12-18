@@ -22,12 +22,12 @@ import {
   ConversationReplacementRetry,
   ConversationTimelineFeed,
   InlineMessageEditor,
-  MessageActionBar,
   MessageEvidencePanel,
   MessageRow,
 } from "../../shared/conversation/index.js";
 import { IconButton, InlineFeedback } from "../../shared/ui/index.js";
 import type { TeammateDirectLinkPreview, TeammateDirectMessage, TeammatePrivateAttachment } from "../../types.js";
+import { ConversationResponseActionBar } from "../workspace/PublishConversationVideoDialog.js";
 import { TeammateAvatarView } from "./TeammateAvatarView.js";
 import type { TeammatePrivateChatSurfaceProps } from "./teammate-private-chat-types.js";
 import {
@@ -67,6 +67,7 @@ export type TeammatePrivateChatFeedProps = Pick<TeammatePrivateChatSurfaceProps,
   | "memoryById"
   | "normalizedMessageSearchQuery"
   | "onCancelPrivateFeedAutoFollow"
+  | "onRefreshMessages"
   | "onCopyMessageText"
   | "onCreateTaskFromMessage"
   | "onOpenFiles"
@@ -105,6 +106,7 @@ export function TeammatePrivateChatFeed({
   messageController,
   normalizedMessageSearchQuery,
   onCancelPrivateFeedAutoFollow,
+  onRefreshMessages,
   onCopyMessageText,
   onCreateTaskFromMessage,
   onOpenFiles,
@@ -257,7 +259,11 @@ export function TeammatePrivateChatFeed({
     const messageFeedback = messageController.feedbackById[message.id];
     const taskCreateBusy = taskCreateBusyKeys.has(`message:${message.id}`);
     const actionMessage = projection?.userGuidance ? { ...message, body: projection.body } : message;
-    return <MessageActionBar surface="teammate_direct" className="teammate-message-actions" copiedLabel={t("Copied")} actions={[
+    const reply = executionMessageById.get(message.id);
+    const videoTarget = reply?.authorType === "ai-teammate" && reply.videoArtifacts && reply.linkedRunId && /\.mp4\b/iu.test(reply.body)
+      ? { cwd: cwd.trim(), runId: reply.linkedRunId, onPublished: onRefreshMessages } : undefined;
+    return <ConversationResponseActionBar surface="teammate_direct" className="teammate-message-actions"
+      videoTarget={videoTarget} copiedLabel={t("Copied")} actions={[
       { id: "copy", kind: "copy", label: t("Copy message"), icon: <Copy size={14} />, onClick: () => onCopyMessageText(copyText) },
       ...(message.authorType === "local-user" && message.id === messageController.latestEditableMessageId ? [{
         id: "edit", kind: "edit_latest" as const, label: t("Edit message"), icon: <Pencil size={14} />,
@@ -276,6 +282,8 @@ export function TeammatePrivateChatFeed({
 
   function renderPrivateMessageRow(message: TeammateDirectMessage, body: React.ReactNode, ownsMessageChrome: boolean, ownsIdentity: boolean): React.JSX.Element {
     const executionMessage = executionMessageById.get(message.id);
+    const videos = executionMessage?.linkedRunId
+      ? executionMessage.videoArtifacts?.filter(video => video.type === "video" && video.runId === executionMessage.linkedRunId) : undefined;
     const messageGeneratedMedia = executionMessage ? privateGeneratedMediaForMessage(generatedMedia, executionMessage) : [];
     const projection = projectionByMessageId.get(message.id) ?? projectTeammatePrivateMessage({
       localUserDisplayName,
@@ -391,8 +399,8 @@ export function TeammatePrivateChatFeed({
             />
           </>
         ) : null}
-        workCellNode={ownsMessageChrome && messageGeneratedMedia.length > 0 && message.authorType === "ai-teammate" ? (
-          <ConversationGeneratedMediaBlock items={messageGeneratedMedia} cwd={cwd.trim()} />
+        workCellNode={ownsMessageChrome && message.authorType === "ai-teammate" && (messageGeneratedMedia.length > 0 || videos?.length) ? (
+          <ConversationGeneratedMediaBlock items={messageGeneratedMedia} videos={videos} cwd={cwd.trim()} />
         ) : null}
         evidenceNode={ownsMessageChrome && (messageUsedMemoryEvents.length > 0 || message.webEvidence) ? (
           <MessageEvidencePanel

@@ -1,3 +1,4 @@
+import type { RunArtifact } from "./artifacts.js";
 import type { AuthorizationMode, ConversationPendingReplacement, PermissionConfirmation, PermissionPreset, ToolName, WorkspaceAccessMode } from "./shared.js";
 import type { SkillOptimizationMode } from "./skills.js";
 import type { ApprovalRequest, SkillApprovalProfile } from "./approvals.js";
@@ -278,6 +279,8 @@ export interface TeammateDirectMessage {
   readonly errorMessage?: string;
   readonly linkedTaskId?: string;
   readonly linkedRunId?: string;
+  /** Present only for a verified successful reply. Empty when no workspace video has been published. */
+  readonly videoArtifacts?: readonly RunArtifact[];
   readonly revision?: number;
   readonly editedAt?: string;
   readonly pendingReplacement?: ConversationPendingReplacement;

@@ -5725,6 +5725,7 @@ function mockChannelConversationDecorations(entries: readonly { readonly message
   return entries.flatMap(({ message, item }) => {
     const decoration = {
       itemId: item.id,
+      ...(Array.isArray(message.videoArtifacts) ? { videoArtifacts: message.videoArtifacts } : {}),
       ...(typeof message.linkedRunId === "string" ? { linkedRunId: message.linkedRunId } : {}),
       ...(typeof message.editedAt === "string" ? { editedAt: message.editedAt } : {}),
       ...(isRecord(message.pendingReplacement) ? { pendingReplacement: message.pendingReplacement } : {}),

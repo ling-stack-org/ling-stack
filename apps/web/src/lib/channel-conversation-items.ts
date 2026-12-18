@@ -361,6 +361,7 @@ function projectMessageItemWithDecoration(
     } : {}),
     ...(decoration?.editedAt ? { editedAt: decoration.editedAt } : {}),
     ...(decoration?.pendingReplacement ? { pendingReplacement: decoration.pendingReplacement } : {}),
+    ...(decoration?.videoArtifacts ? { videoArtifacts: decoration.videoArtifacts } : {}),
     ...(decoration?.webEvidence ? { webEvidence: decoration.webEvidence } : {}),
   };
 }

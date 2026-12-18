@@ -24,7 +24,6 @@ import { IconButton, InlineFeedback } from "../../shared/ui/index.js";
 import { UserProfileAvatar } from "../../shared/components/index.js";
 import { TeammateAvatarView } from "../teammates/TeammateAvatarView.js";
 import type { ConversationGeneratedMedia, RunArtifact, RunSession, UserProfile } from "../../types.js";
-import { ConversationMediaArtifact } from "../../shared/conversation/blocks/ConversationMediaArtifact.js";
 import type {
   WorkspaceRightDockFileTarget,
   WorkspaceRightDockReviewTarget,
@@ -425,14 +424,7 @@ function NormalConversationMessageRow({
         </>
       ) : null}
       workCellNode={ownsMessageChrome && message.role === "assistant" && (generatedMedia.length > 0 || videos.length > 0) ? (
-        <>
-          <ConversationGeneratedMediaBlock items={generatedMedia} cwd={workspaceCwd.trim()} />
-          {videos.length > 0 ? (
-            <div className="conversation-generated-media-list">
-              {videos.map((artifact) => <ConversationMediaArtifact key={artifact.id} artifact={artifact} cwd={workspaceCwd.trim()} />)}
-            </div>
-          ) : null}
-        </>
+        <ConversationGeneratedMediaBlock items={generatedMedia} videos={videos} cwd={workspaceCwd.trim()} />
       ) : null}
       errorNode={ownsMessageChrome ? (
         <>

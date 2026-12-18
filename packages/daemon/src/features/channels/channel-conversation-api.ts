@@ -18,6 +18,7 @@ import {
 } from "../web/message-web-evidence.js";
 import { filterQueuedChannelReplyMessages } from "./channel-reply-message-visibility.js";
 import type { ChannelReplyDispatchCoordinator } from "./channel-reply-dispatch-coordinator.js";
+import { replyVideoArtifacts } from "../runs/public-artifacts.js";
 import { getChannelMessageView } from "./conversation-item-messages.js";
 import { buildConversationGeneratedMediaProjection } from "../media/conversation-projection.js";
 import { terminalReportIsEligibleForDisplay } from "./terminal-report-eligibility.js";
@@ -170,6 +171,7 @@ export function buildChannelConversationItemDecoration(
   const message = getChannelMessageView(store, itemId);
   if (!message) return undefined;
   return decorationFromMessage(
+    store,
     enrichChannelMessageWithWebEvidence(
       store,
       projectChannelMessageRevisionMetadata(store, message),
@@ -227,12 +229,16 @@ function decorationsForItems(
     .map((item) => getChannelMessageView(store, item.id))
     .filter((message): message is ChannelMessage => Boolean(message))
     .map((message) => projectChannelMessageRevisionMetadata(store, message));
-  return enrichChannelMessagesWithWebEvidence(store, messages).map(decorationFromMessage);
+  return enrichChannelMessagesWithWebEvidence(store, messages).map(message => decorationFromMessage(store, message));
 }
 
-function decorationFromMessage(message: ChannelMessage): ChannelConversationItemDecoration {
+function decorationFromMessage(store: RunStore, message: ChannelMessage): ChannelConversationItemDecoration {
+  const run = message.authorType === "ai-teammate" && message.status === "ready" && message.linkedRunId
+    ? store.getRun(message.linkedRunId) : undefined;
   return {
     itemId: message.id,
+    ...(run && run.channelId === message.channelId && run.threadId === message.threadId
+      ? replyVideoArtifacts(store, run, message.id, "channel_ai_reply") : {}),
     ...(message.linkedRunId ? { linkedRunId: message.linkedRunId } : {}),
     ...(message.editedAt ? { editedAt: message.editedAt } : {}),
     ...(message.pendingReplacement ? { pendingReplacement: message.pendingReplacement } : {}),

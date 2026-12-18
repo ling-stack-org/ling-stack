@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { installNormalWorkCellFixture, installTeammateWorkCellFixture } from "./support/conversation-work-cell-fixture";
 import { mockDaemon } from "./support/mock-daemon";
@@ -6,6 +7,7 @@ import {
   createChatProvider,
   createMediaProvider,
   cwd,
+  isRecord,
   type MockState,
 } from "./support/mock-state";
 import { openEngineeringChannel } from "./support/test-helpers";
@@ -634,3 +636,132 @@ async function openTeammate(page: Page, displayName: string): Promise<void> {
   await expect(page.getByRole("heading", { name: displayName, level: 1 })).toBeVisible();
   await expect(page.getByText("Loading teammate workspace...")).toHaveCount(0);
 }
+
+async function installWorkspaceVideoReplies(page: Page, published: boolean) {
+  await useEnglish(page, "dark");
+  const state = createBaseState({ approvalStatus: "expired" });
+  const title = installNormalWorkCellFixture(state);
+  const teammate = installTeammateWorkCellFixture(state);
+  const provider = "provider_ui2_work_cell";
+  state.providers = [createChatProvider({ id: provider, displayName: "Local Relay", model: "gpt-5.5", lastCheck: readyCheck })];
+  state.workspaceSettings = { ...state.workspaceSettings, defaultProviderPresetId: provider };
+  state.channels = state.channels.map(channel => isRecord(channel) ? { ...channel, defaultProviderPresetId: provider } : channel);
+  const movie = await readFile(new URL("./fixtures/dynamic-wallpaper.mp4", import.meta.url));
+  const video = (runId: string, name: string) => ({
+    id: "reply-video-" + name, runId, type: "video", title: name + ".mp4", contentType: "video/mp4",
+    path: "video-" + name + "/video.mp4", sizeBytes: movie.length, createdAt: "2026-08-12T00:00:00.000Z",
+  });
+  const normalId = "run_ui2_normal_work_cell";
+  state.artifactsByRun[normalId] = [video(normalId, "preview"), video(normalId, "final")];
+  state.eventsByRun[normalId]![0]!.data = { text: "Exported [preview](preview.mp4) and `final.mp4`. Source: input.mp4" };
+  const channelId = "run_channel_export";
+  const channel = { ...channelMessage("message_export", channelId), body: "Exported channel.mp4",
+    videoArtifacts: published ? [video(channelId, "channel"), video("foreign", "other")] : [] };
+  state.channelMessages = [channel];
+  const reply = state.teammateDirectMessages.find(message => isRecord(message) && message.authorType === "ai-teammate");
+  if (!isRecord(reply)) throw new Error("Missing private reply fixture");
+  reply.body = "Exported private.mp4";
+  reply.videoArtifacts = published ? [video(String(reply.linkedRunId), "private"), video("foreign", "other")] : [];
+  await mockDaemon(page, state);
+  const publishes: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && /\/runs\/[^/]+\/artifacts/.test(request.url())) publishes.push(request.url());
+  });
+  await page.route(url => url.origin === "http://127.0.0.1:17891" && ["/notifications", "/notifications/stream"].includes(url.pathname),
+    route => route.fulfill({ json: { schemaVersion: 1, notifications: [] } }));
+  await page.route("**/artifacts/reply-video-*/content?**", route => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? "");
+    const start = Number(range?.[1] ?? 0);
+    const end = range?.[2] ? Math.min(Number(range[2]), movie.length - 1) : movie.length - 1;
+    return route.fulfill({
+      status: range ? 206 : 200,
+      contentType: "video/mp4",
+      headers: { "Access-Control-Allow-Origin": "*", "Accept-Ranges": "bytes",
+        ...(range ? { "Content-Range": `bytes ${start}-${end}/${movie.length}` } : {}) },
+      body: movie.subarray(start, end + 1),
+    });
+  });
+  return { title, teammate, channel, channelId, reply, video, publishes };
+}
+
+test("workspace videos play and seek in all three reply feeds without another publication", async ({ page }, testInfo) => {
+  test.slow();
+  const { title, teammate, publishes } = await installWorkspaceVideoReplies(page, true);
+  async function play(feed: Locator, name: string, count: number) {
+    await expect(feed.locator("video")).toHaveCount(count);
+    const player = feed.locator(`video[aria-label="${name}.mp4"]`);
+    await expect(player).toBeVisible();
+    await expect(player).toHaveAttribute("controls", "");
+    await expect(player).not.toHaveAttribute("autoplay", "");
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
+    await player.evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true;
+      await v.play();
+    });
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+    await player.evaluate((v: HTMLVideoElement) => { v.pause(); v.currentTime = 1; });
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) =>
+      ({ seeking: v.seeking, paused: v.paused, time: v.currentTime }))).toEqual({ seeking: false, paused: true, time: 1 });
+    if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+      await player.scrollIntoViewIfNeeded();
+      await page.screenshot({ animations: "disabled", path: testInfo.outputPath(name + ".png") });
+    }
+  }
+  await page.goto("/");
+  await openNormalConversation(page, title);
+  await play(page.getByLabel("Conversation page"), "preview", 2);
+  await page.reload();
+  await openNormalConversation(page, title);
+  await play(page.getByLabel("Conversation page"), "final", 2);
+  await openEngineeringChannel(page);
+  await play(page.getByLabel("Channel message feed"), "channel", 1);
+  await page.reload();
+  await openEngineeringChannel(page);
+  await play(page.getByLabel("Channel message feed"), "channel", 1);
+  await openTeammate(page, teammate.displayName);
+  await play(page.getByLabel("Private message feed"), "private", 1);
+  await page.reload();
+  await openTeammate(page, teammate.displayName);
+  await play(page.getByLabel("Private message feed"), "private", 1);
+  expect(publishes).toHaveLength(0);
+});
+
+test("channel and private replies wait for confirmation before adding an existing MP4", async ({ page }) => {
+  test.slow();
+  const { teammate, channel, channelId, reply, video, publishes } = await installWorkspaceVideoReplies(page, false);
+  async function confirm(feed: Locator, runId: string, name: string, target: Record<string, unknown>) {
+    await feed.getByText("Exported " + name + ".mp4", { exact: true }).hover();
+    await expect(feed.locator("video")).toHaveCount(0);
+    await feed.getByRole("button", { name: "Add video to response" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add video to response" });
+    const path = dialog.getByLabel("Workspace MP4 path");
+    await expect(path).toHaveValue("");
+    await path.fill("output/" + name + ".mp4");
+    const before = publishes.length;
+    await page.route(`**/runs/${runId}/artifacts?**`, async route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      expect(route.request().postDataJSON()).toEqual({ path: "output/" + name + ".mp4" });
+      const artifact = video(runId, name);
+      target.videoArtifacts = [artifact];
+      await route.fulfill({ status: 201, json: { artifact } });
+    });
+    await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const player = feed.locator(`video[aria-label="${name}.mp4"]`);
+    await expect(player).toBeVisible();
+    expect(publishes).toHaveLength(before + 1);
+    return player;
+  }
+  await page.goto("/");
+  await openEngineeringChannel(page);
+  const channelPlayer = await confirm(page.getByLabel("Channel message feed"), channelId, "channel", channel);
+  await page.reload();
+  await openEngineeringChannel(page);
+  await expect(channelPlayer).toBeVisible();
+  await openTeammate(page, teammate.displayName);
+  const privatePlayer = await confirm(page.getByLabel("Private message feed"), String(reply.linkedRunId), "private", reply);
+  await page.reload();
+  await openTeammate(page, teammate.displayName);
+  await expect(privatePlayer).toBeVisible();
+  expect(publishes).toHaveLength(2);
+});

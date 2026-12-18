@@ -3952,8 +3952,17 @@ be relative to that directory or an absolute path within it. The daemon verifies
 copies it into artifact storage before exposing it as a `video` artifact. Publication accepts
 files up to 512 MiB and returns `507` when the artifact volume cannot reserve space for the copy.
 The source can be moved after publication. The response contains `{ "artifact": ... }` with status `201` for a
-new artifact and `200` for an already published revision of the same file. In normal
-conversations, **Add video to response** publishes the file and shows the player in the reply.
+new artifact and `200` for an already published revision of the same file.
+
+For a successful local conversation Run, the daemon also saves MP4 exports mentioned in the
+assistant reply when it observed the same file being created or changed by a successful tool
+during that execution. This uses the same copy, size and revision checks as manual publication.
+A path in a message alone does not authorize file access. Loading history never publishes files.
+
+Normal conversations expose videos through `artifacts`. Channel item decorations and teammate
+direct messages expose `videoArtifacts` on the verified successful reply. An empty list means
+that the Run has no published videos. The field is absent when ownership or success cannot
+be verified. Clients stream the stored bytes through the artifact content endpoint.
 
 ### Get Artifact Metadata
 

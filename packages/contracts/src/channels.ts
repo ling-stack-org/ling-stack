@@ -1,3 +1,4 @@
+import type { RunArtifact } from "./artifacts.js";
 import type { ReviewAnnotation } from "./review-annotations.js";
 import type { ConversationPendingReplacement, RunTool, ToolName } from "./shared.js";
 import type { RunIntervention } from "./runtime.js";
@@ -524,6 +525,8 @@ export interface ChannelMessage {
   readonly fileRefs: readonly ChannelMessageFileRef[];
   readonly linkedTaskId?: string;
   readonly linkedRunId?: string;
+  /** Present only for a verified successful reply. Empty when no workspace video has been published. */
+  readonly videoArtifacts?: readonly RunArtifact[];
   readonly status: "pending" | "ready" | "blocked" | "failed";
   readonly errorMessage?: string;
   readonly revision?: number;

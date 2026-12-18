@@ -1,6 +1,6 @@
 import { Image as ImageIcon, Video } from "lucide-react";
 import { useI18n } from "../../../i18n.js";
-import type { ConversationGeneratedMedia } from "../../../types.js";
+import type { ConversationGeneratedMedia, RunArtifact } from "../../../types.js";
 import { displayableGeneratedMediaArtifacts } from "../generated-media.js";
 import { Spinner } from "../../ui/index.js";
 import { ConversationMediaArtifact } from "./ConversationMediaArtifact.js";
@@ -8,15 +8,17 @@ import { ConversationGeneratedMediaFrameViewer } from "./ConversationGeneratedMe
 
 export interface ConversationGeneratedMediaBlockProps {
   readonly items: readonly ConversationGeneratedMedia[];
+  readonly videos?: readonly RunArtifact[];
   readonly cwd: string;
 }
 
 export function ConversationGeneratedMediaBlock({
   items,
+  videos = [],
   cwd,
 }: ConversationGeneratedMediaBlockProps): React.JSX.Element | null {
   const { t } = useI18n();
-  if (items.length === 0) return null;
+  if (items.length === 0 && videos.length === 0) return null;
 
   return (
     <div className="conversation-generated-media-list" aria-label={t("Generated media")}>
@@ -75,6 +77,7 @@ export function ConversationGeneratedMediaBlock({
           </section>
         );
       })}
+      {videos.map(artifact => <ConversationMediaArtifact key={artifact.id} artifact={artifact} cwd={cwd} />)}
     </div>
   );
 }
