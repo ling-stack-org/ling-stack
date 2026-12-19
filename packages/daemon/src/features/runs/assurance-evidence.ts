@@ -1004,7 +1004,13 @@ export function buildAdmission(
   if (!isolation.safetyPlan.present) blockers.push("workflow_admission.safety_plan_missing");
   if (!isolation.safetyPlan.valid || profile !== "pi_host_isolated_files_v1") blockers.push("workflow_admission.isolated_profile_required");
   if (mode !== "enforce") blockers.push("workflow_admission.tool_broker_enforce_required");
-  if (isolation.binding.status !== "current" || !isolation.binding.matchesCurrentFence) blockers.push("workflow_admission.execution_binding_invalid");
+  const { binding, round, apply } = isolation;
+  const retainedBinding = binding.status === "stale" && isolation.status === "verified"
+    && round?.phase === "applied" && round.lastConfirmedPhase === "applied"
+    && apply.status === "applied" && apply.intentPresent;
+  if (!binding.matchesCurrentFence || (binding.status !== "current" && !retainedBinding)) {
+    blockers.push("workflow_admission.execution_binding_invalid");
+  }
   if (isolation.status !== "verified") blockers.push("workflow_admission.isolation_not_verified");
   if (lifecycle.status !== "drained") blockers.push("workflow_admission.lifecycle_not_drained");
   if (!lifecycle.stop.allAttemptsTerminal) {

@@ -68,7 +68,7 @@ test("candidate packaging selects a separate main and cannot coexist with releas
   const backend = await loadPackagedDarwinLockedUseBackend({ packaged: true, platform: "darwin", appPath: root, resourcesRoot: root },
     { async loadBackend() { loaded = true; return undefined; } });
   assert.equal(backend, undefined); assert.equal(loaded, false);
-  const packageAuthority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.8.3-ling.1",
+  const packageAuthority = { schemaVersion: 1, componentId: "cua-driver", distributionRevision: "0.9.1-ling.1",
     providerExpected: true, platform: "darwin", signingTier: "production_signed", distributionChannel: "production",
     capabilitiesSha256: "a".repeat(64), runtimeTrustPolicySha256: "b".repeat(64) };
   const module = new URL("../scripts/cua-driver-electron-builder.config.mjs", import.meta.url).href;

@@ -1,22 +1,22 @@
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/protocol.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/protocol.rs
-index 773dbb3..bb02a35 100644
+index 4badd6ec..5585d51a 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/protocol.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/protocol.rs
-@@ -278,7 +278,12 @@ impl ToolResult {
+@@ -300,10 +300,11 @@ impl ToolResult {
      }
  
      pub fn error(msg: impl Into<String>) -> Self {
--        Self { content: vec![Content::text(msg)], is_error: Some(true), ..Default::default() }
 +        let message = msg.into();
-+        Self {
+         Self {
+-            content: vec![Content::text(msg)],
 +            content: vec![Content::text(message.clone())],
-+            is_error: Some(true),
+             is_error: Some(true),
+-            ..Default::default()
 +            structured_content: ling_capability_error(&message),
-+        }
+         }
      }
  
-     pub fn with_structured(mut self, v: Value) -> Self {
-@@ -287,6 +292,53 @@ impl ToolResult {
+@@ -313,6 +314,52 @@ impl ToolResult {
      }
  }
  
@@ -31,8 +31,7 @@ index 773dbb3..bb02a35 100644
 +    let value: Value = serde_json::from_str(message).ok()?;
 +    let object = value.as_object()?;
 +    if object.len() != 3
-+        || object.get("code").and_then(Value::as_str)
-+            != Some("cua_windows_uiaccess_required")
++        || object.get("code").and_then(Value::as_str) != Some("cua_windows_uiaccess_required")
 +        || object
 +            .get("requiredIntegrityCoverage")
 +            .and_then(Value::as_str)
@@ -71,7 +70,7 @@ index 773dbb3..bb02a35 100644
  
  pub fn initialize_result() -> Value {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
-index 93aca9a..0a1570d 100644
+index 93aca9a0..0a1570dd 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/delivery.rs
 @@ -364,6 +364,11 @@ pub fn background_unavailable_error_with_cause(
@@ -87,10 +86,10 @@ index 93aca9a..0a1570d 100644
      let code = if cause_lower.contains("occluded") {
          "background_occluded"
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/inject.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/inject.rs
-index ce8157f..a073137 100644
+index 50a85c9e..f5cd8edc 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/inject.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/inject.rs
-@@ -285,7 +285,7 @@ pub fn inject_click_screen(target: u64, sx: i32, sy: i32, count: usize, button:
+@@ -295,7 +295,7 @@ pub fn inject_click_screen(
              bail!("inject_click_screen: invalid or stale target HWND");
          }
      }
@@ -99,7 +98,7 @@ index ce8157f..a073137 100644
          // Higher-integrity target: injection into its queue is blocked too.
          bail!(msg);
      }
-@@ -548,7 +548,7 @@ pub fn inject_drag_screen(
+@@ -584,7 +584,7 @@ pub fn inject_drag_screen(
              bail!("inject_drag_screen: invalid or stale target HWND");
          }
      }
@@ -109,7 +108,7 @@ index ce8157f..a073137 100644
      }
      let barrel = match button {
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/keyboard.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/keyboard.rs
-index 75e00bc..cf0f171 100644
+index 75e00bcb..cf0f1710 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/keyboard.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/keyboard.rs
 @@ -222,7 +222,7 @@ pub fn wait_for_focused_descendant(hwnd: u64, timeout: Duration) -> Option<u64>
@@ -158,10 +157,10 @@ index 75e00bc..cf0f171 100644
      }
      // Build the key-event sequence. Printable codepoints go through as Unicode
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
-index 0501db4..f4b30fb 100644
+index 1f22f7e2..91a2b767 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/mod.rs
-@@ -21,7 +21,8 @@ pub(crate) use inject::force_foreground_attached;
+@@ -25,7 +25,8 @@ pub use keyboard::{
  pub use mouse::{
      has_chromium_descendant, is_chromium_target_window, post_click, post_click_screen,
      send_click_synthesized, send_click_synthesized_active_mods, send_click_synthesized_mods,
@@ -169,23 +168,24 @@ index 0501db4..f4b30fb 100644
 +    send_wheel_synthesized, send_wheel_synthesized_targeted, wheel_point_targets_window,
 +    TARGETED_WHEEL_OCCLUDED,
  };
- pub use keyboard::{
-     is_xaml_host_hwnd, post_char, post_key, post_type_text, post_type_text_with_delay,
-@@ -138,7 +139,12 @@ pub fn post_message_blocked_by_uipi(hwnd: u64) -> Option<String> {
+ 
+ use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND};
+@@ -138,6 +139,14 @@ pub fn post_message_blocked_by_uipi(hwnd: u64) -> Option<String> {
      let _ = unsafe { CloseHandle(target_handle) };
      let target = target?;
      if target > own {
--        Some(format!(
-+    if cua_driver_core::ling_managed::is_managed() {
-+        return Some(crate::ling_managed_capability::StructuredCapabilityError::uiaccess_required(
-+            crate::ling_managed_capability::CapabilityLimitation::ElevatedPixelInput,
-+        ).to_json());
-+    }
-+    Some(format!(
++        if cua_driver_core::ling_managed::is_managed() {
++            return Some(
++                crate::ling_managed_capability::StructuredCapabilityError::uiaccess_required(
++                    crate::ling_managed_capability::CapabilityLimitation::ElevatedPixelInput,
++                )
++                .to_json(),
++            );
++        }
+         Some(format!(
              "UIPI: target hwnd 0x{hwnd:x} (pid {pid}) is at {} integrity; \
               cua-driver is at {} integrity. PostMessage to a higher-integrity \
-              window is silently dropped by the target's message pump — the \
-@@ -155,3 +161,16 @@ pub fn post_message_blocked_by_uipi(hwnd: u64) -> Option<String> {
+@@ -155,3 +164,21 @@ pub fn post_message_blocked_by_uipi(hwnd: u64) -> Option<String> {
          None
      }
  }
@@ -194,28 +194,37 @@ index 0501db4..f4b30fb 100644
 +/// the upstream UIPI diagnostic; Ling-managed standard mode additionally
 +/// rejects XAML/AppContainer targets with the exact UIAccess limitation wire.
 +pub fn input_capability_guard(hwnd: u64) -> Option<String> {
-+    if let Some(error) = post_message_blocked_by_uipi(hwnd) { return Some(error); }
++    if let Some(error) = post_message_blocked_by_uipi(hwnd) {
++        return Some(error);
++    }
 +    if cua_driver_core::ling_managed::is_managed() && keyboard::is_xaml_host_hwnd(hwnd) {
-+        return Some(crate::ling_managed_capability::StructuredCapabilityError::uiaccess_required(
-+            crate::ling_managed_capability::CapabilityLimitation::UwpSendInput,
-+        ).to_json());
++        return Some(
++            crate::ling_managed_capability::StructuredCapabilityError::uiaccess_required(
++                crate::ling_managed_capability::CapabilityLimitation::UwpSendInput,
++            )
++            .to_json(),
++        );
 +    }
 +    None
 +}
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
-index d370855..5766c90 100644
+index 6b9aec6c..645b5b6a 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/input/mouse.rs
-@@ -21,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
-     CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, GA_ROOT, GCL_STYLE,
-     CWP_SKIPTRANSPARENT, GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST,
-     SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_NOACTIVATE,
--    SWP_NOMOVE, SWP_NOSIZE, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
-+    SWP_NOMOVE, SWP_NOSIZE, WindowFromPoint, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP,
-     WM_MBUTTONDBLCLK, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE, WM_RBUTTONDBLCLK,
-     WM_RBUTTONDOWN, WM_RBUTTONUP, WS_EX_TOPMOST,
+@@ -17,9 +17,9 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
  };
-@@ -104,7 +104,7 @@ fn post_click_on(hwnd: HWND, x: i32, y: i32, count: usize, button: &str) -> Resu
+ use windows::Win32::UI::WindowsAndMessaging::{
+     ChildWindowFromPointEx, GetAncestor, GetClassLongPtrW, GetCursorPos, GetForegroundWindow,
+-    GetSystemMetrics, GetWindowLongPtrW, PostMessageW, SetCursorPos, SetWindowPos, CS_DBLCLKS,
+-    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, GA_ROOT, GCL_STYLE, GWL_EXSTYLE,
+-    HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
++    GetSystemMetrics, GetWindowLongPtrW, PostMessageW, SetCursorPos, SetWindowPos, WindowFromPoint,
++    CS_DBLCLKS, CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, GA_ROOT, GCL_STYLE,
++    GWL_EXSTYLE, HWND_NOTOPMOST, HWND_TOP, HWND_TOPMOST, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN,
+     SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WM_LBUTTONDBLCLK,
+     WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDBLCLK, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEMOVE,
+     WM_RBUTTONDBLCLK, WM_RBUTTONDOWN, WM_RBUTTONUP, WS_EX_TOPMOST,
+@@ -110,7 +110,7 @@ fn post_click_on(hwnd: HWND, x: i32, y: i32, count: usize, button: &str) -> Resu
      // UIPI check — Medium-IL daemon → High-IL target silently drops mouse
      // messages just like keyboard ones. Surface an actionable error before
      // PostMessage returns its misleading TRUE. See post_message_blocked_by_uipi.
@@ -224,16 +233,7 @@ index d370855..5766c90 100644
          anyhow::bail!(msg);
      }
  
-@@ -232,7 +232,7 @@ pub fn post_drag_screen(
-     let (target, c_from) = deepest_child(root_hwnd, POINT { x: sx_from, y: sy_from });
-     let mut c_to = POINT { x: sx_to, y: sy_to };
-     unsafe { let _ = ScreenToClient(target, &mut c_to); }
--    if let Some(msg) = crate::input::post_message_blocked_by_uipi(target.0 as u64) {
-+    if let Some(msg) = crate::input::input_capability_guard(target.0 as u64) {
-         anyhow::bail!(msg);
-     }
-     let (down_msg, up_msg, mk_flag) = match button {
-@@ -455,7 +455,7 @@ fn send_click_synthesized_mods_impl(
+@@ -479,7 +479,7 @@ fn send_click_synthesized_mods_impl(
      if target.0.is_null() {
          bail!("invalid target hwnd");
      }
@@ -242,7 +242,7 @@ index d370855..5766c90 100644
          // Same UIPI defense as PostMessage path — SendInput from non-UIAccess
          // would fail just as silently as PostMessage when target is at higher
          // integrity. Surface the diagnostic early.
-@@ -655,7 +655,7 @@ pub fn send_drag_synthesized(
+@@ -702,7 +702,7 @@ pub fn send_drag_synthesized(
      if target.0.is_null() {
          bail!("invalid target hwnd");
      }
@@ -251,7 +251,7 @@ index d370855..5766c90 100644
          bail!(msg);
      }
  
-@@ -768,6 +768,7 @@ pub fn send_drag_synthesized(
+@@ -864,6 +864,7 @@ pub fn send_drag_synthesized(
  /// Standard wheel notch delta. A `mouseData` value of `±WHEEL_DELTA` is one
  /// detent of the physical mouse wheel.
  const WHEEL_DELTA: i32 = 120;
@@ -259,7 +259,7 @@ index d370855..5766c90 100644
  
  /// Compute the `MOUSEINPUT::mouseData` value for a wheel event of `ticks`
  /// detents. Positive ticks = wheel forward/up (vertical) or right (horizontal);
-@@ -795,6 +796,82 @@ fn wheel_mouse_data(ticks: i32) -> u32 {
+@@ -891,6 +892,90 @@ fn wheel_mouse_data(ticks: i32) -> u32 {
  /// delivery follows the cursor, so positioning the cursor is sufficient. The
  /// cursor is restored to its previous position afterward.
  pub fn send_wheel_synthesized(sx: i32, sy: i32, ticks: i32, horizontal: bool) -> Result<()> {
@@ -268,7 +268,11 @@ index d370855..5766c90 100644
 +        if !target.0.is_null() {
 +            let root = unsafe {
 +                let root = GetAncestor(target, GA_ROOT);
-+                if root.0.is_null() { target } else { root }
++                if root.0.is_null() {
++                    target
++                } else {
++                    root
++                }
 +            };
 +            if let Some(message) = crate::input::input_capability_guard(root.0 as u64) {
 +                bail!(message);
@@ -329,7 +333,11 @@ index d370855..5766c90 100644
 +
 +unsafe fn normalized_root(hwnd: HWND) -> HWND {
 +    let root = GetAncestor(hwnd, GA_ROOT);
-+    if root.0.is_null() { hwnd } else { root }
++    if root.0.is_null() {
++        hwnd
++    } else {
++        root
++    }
 +}
 +
 +fn send_wheel_input(
@@ -339,16 +347,17 @@ index d370855..5766c90 100644
 +    horizontal: bool,
 +    intended_hwnd: Option<u64>,
 +) -> Result<()> {
-     let flag = if horizontal { MOUSEEVENTF_HWHEEL } else { MOUSEEVENTF_WHEEL };
-     let mouse_data = wheel_mouse_data(ticks);
- 
-@@ -814,10 +891,44 @@ pub fn send_wheel_synthesized(sx: i32, sy: i32, ticks: i32, horizontal: bool) ->
+     let flag = if horizontal {
+         MOUSEEVENTF_HWHEEL
+     } else {
+@@ -914,10 +999,36 @@ pub fn send_wheel_synthesized(sx: i32, sy: i32, ticks: i32, horizontal: bool) ->
  
      unsafe {
          let mut prev_cursor = POINT::default();
 -        let _ = GetCursorPos(&mut prev_cursor);
-+        GetCursorPos(&mut prev_cursor)
-+            .map_err(|error| anyhow::anyhow!("failed to read cursor position for wheel: {error}"))?;
++        GetCursorPos(&mut prev_cursor).map_err(|error| {
++            anyhow::anyhow!("failed to read cursor position for wheel: {error}")
++        })?;
  
          // Wheel routes to the window under the cursor — place it on the target.
 -        let _ = SetCursorPos(sx, sy);
@@ -359,12 +368,7 @@ index d370855..5766c90 100644
 +            let _ = SetCursorPos(prev_cursor.x, prev_cursor.y);
 +            bail!("failed to verify cursor position for wheel: {error}");
 +        }
-+        if !cursor_reached_requested_point(
-+            sx,
-+            sy,
-+            actual_cursor.x,
-+            actual_cursor.y,
-+        ) {
++        if !cursor_reached_requested_point(sx, sy, actual_cursor.x, actual_cursor.y) {
 +            let _ = SetCursorPos(prev_cursor.x, prev_cursor.y);
 +            if intended_hwnd.is_some() {
 +                bail!(TARGETED_WHEEL_OCCLUDED);
@@ -377,11 +381,7 @@ index d370855..5766c90 100644
 +            );
 +        }
 +        if let Some(intended_hwnd) = intended_hwnd {
-+            if !wheel_point_targets_window(
-+                intended_hwnd,
-+                actual_cursor.x,
-+                actual_cursor.y,
-+            ) {
++            if !wheel_point_targets_window(intended_hwnd, actual_cursor.x, actual_cursor.y) {
 +                let _ = SetCursorPos(prev_cursor.x, prev_cursor.y);
 +                bail!(TARGETED_WHEEL_OCCLUDED);
 +            }
@@ -389,7 +389,7 @@ index d370855..5766c90 100644
  
          let events = [wheel_input];
          let sent = SendInput(&events, std::mem::size_of::<INPUT>() as i32);
-@@ -836,7 +947,10 @@ pub fn send_wheel_synthesized(sx: i32, sy: i32, ticks: i32, horizontal: bool) ->
+@@ -952,7 +1063,10 @@ pub fn move_cursor_desktop(x: i32, y: i32) -> Result<()> {
  
  #[cfg(test)]
  mod wheel_tests {
@@ -401,7 +401,7 @@ index d370855..5766c90 100644
      use windows::Win32::UI::WindowsAndMessaging::{WM_LBUTTONDBLCLK, WM_LBUTTONDOWN};
  
      #[test]
-@@ -884,4 +998,25 @@ mod wheel_tests {
+@@ -1000,4 +1114,25 @@ mod wheel_tests {
      fn wheel_data_zero_is_zero() {
          assert_eq!(wheel_mouse_data(0), 0);
      }
@@ -428,20 +428,22 @@ index d370855..5766c90 100644
 +    }
  }
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-index ab9534a..56a4ed2 100644
+index d328b029..38388026 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/lib.rs
-@@ -24,6 +24,7 @@ pub mod diagnostics;
+@@ -20,6 +20,9 @@ use cua_driver_core::tool::ToolRegistry;
+ 
+ pub mod diagnostics;
  pub mod health_report;
- pub mod managed_readiness;
- pub mod managed_lifetime;
 +pub mod ling_managed_capability;
- pub mod recording_hooks;
++pub mod managed_lifetime;
++pub mod managed_readiness;
+ pub mod overlay;
  pub mod pip;
- pub mod terminal;
+ pub mod recording_hooks;
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/ling_managed_capability.rs b/libs/cua-driver/rust/crates/platform-windows/src/ling_managed_capability.rs
 new file mode 100644
-index 0000000..bab223b
+index 00000000..bab223ba
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/ling_managed_capability.rs
 @@ -0,0 +1,78 @@
@@ -524,10 +526,10 @@ index 0000000..bab223b
 +    }
 +}
 diff --git a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-index 404b6c4..fba9b28 100644
+index 2c41e7e6847a9fb8a393c7595fdcec9639a087bc..ed6809ed665978e8561ab07d4352629c94f3380d 100644
 --- a/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
 +++ b/libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs
-@@ -5120,6 +5120,9 @@ impl Tool for ScrollTool {
+@@ -5205,6 +5205,9 @@ impl Tool for ScrollTool {
          // desktop-scope wheel branch above; `by` (line/page) folds into the tick
          // count (page ≈ 3 detents).
          if delivery == DeliveryMode::Foreground {
@@ -537,7 +539,7 @@ index 404b6c4..fba9b28 100644
              let (horizontal, sign) = match direction.as_str() {
                  "up" => (false, 1),
                  "down" => (false, -1),
-@@ -5164,10 +5167,15 @@ impl Tool for ScrollTool {
+@@ -5249,10 +5252,13 @@ impl Tool for ScrollTool {
                      ))
                  }
              };
@@ -548,13 +550,11 @@ index 404b6c4..fba9b28 100644
              let tick_disp = ticks.abs();
              let result = tokio::task::spawn_blocking(move || {
 -                crate::input::send_wheel_synthesized(cx, cy, ticks, horizontal)
-+                crate::input::send_wheel_synthesized_targeted(
-+                    hwnd, cx, cy, ticks, horizontal,
-+                )
++                crate::input::send_wheel_synthesized_targeted(hwnd, cx, cy, ticks, horizontal)
              })
              .await;
              return match result {
-@@ -5175,11 +5183,23 @@ impl Tool for ScrollTool {
+@@ -5260,11 +5266,23 @@ impl Tool for ScrollTool {
                      "✅ Scrolled {dir_disp} via SendInput wheel ({tick_disp} tick(s)) at \
                       screen ({cx},{cy}) (delivery_mode:foreground)."
                  )),
@@ -578,7 +578,7 @@ index 404b6c4..fba9b28 100644
          let result = tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
              use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
              use windows::Win32::UI::WindowsAndMessaging::{
-@@ -5235,6 +5255,18 @@ impl Tool for ScrollTool {
+@@ -5320,6 +5338,18 @@ impl Tool for ScrollTool {
      }
  }
  
@@ -597,17 +597,17 @@ index 404b6c4..fba9b28 100644
  // `ScreenshotTool` and `ScreenshotCompatTool` were removed in PR #1692 —
  // `get_window_state` (which now always returns a screenshot) is the single
  // canonical screenshot path. The underlying capture functions
-@@ -7351,6 +7383,9 @@ impl Tool for SetConfigTool {
-         })
-     }
-     async fn invoke(&self, args: Value) -> ToolResult {
+@@ -7493,6 +7523,9 @@ impl Tool for SetConfigTool {
+                 "replacement": "start_session.capture_scope",
+             }));
+         }
 +        if cua_driver_core::ling_managed::is_managed() {
 +            return invoke_managed_set_config(&self.state, &args);
 +        }
          let mut cfg = self.state.config.write().unwrap();
          let mut applied = false;
          // Swift-compatible {key, value} shape.
-@@ -7505,6 +7540,153 @@ impl Tool for SetConfigTool {
+@@ -7622,6 +7655,136 @@ impl Tool for SetConfigTool {
      }
  }
  
@@ -623,10 +623,7 @@ index 404b6c4..fba9b28 100644
 +    let mut next = state.config.read().unwrap().clone();
 +    let mut entries = std::collections::BTreeMap::<String, Value>::new();
 +
-+    if let (Some(key), Some(value)) = (
-+        args.get("key").and_then(Value::as_str),
-+        args.get("value"),
-+    ) {
++    if let (Some(key), Some(value)) = (args.get("key").and_then(Value::as_str), args.get("value")) {
 +        if let Err(error) = apply_managed_config_value(key, value, &mut next, &mut entries) {
 +            return ToolResult::error(error);
 +        }
@@ -636,7 +633,6 @@ index 404b6c4..fba9b28 100644
 +    // fail-closed ToolResult error rather than a silent no-op.
 +    for key in [
 +        "capture_mode",
-+        "capture_scope",
 +        "max_image_dimension",
 +        "experimental_pip",
 +        "experimental_pip_geometry",
@@ -685,7 +681,6 @@ index 404b6c4..fba9b28 100644
 +        "version":             env!("CARGO_PKG_VERSION"),
 +        "platform":            "windows",
 +        "capture_mode":        next.capture_mode,
-+        "capture_scope":       next.capture_scope,
 +        "max_image_dimension": next.max_image_dimension,
 +        "agent_cursor":        { "enabled": cursor_enabled },
 +        "experimental_pip":    pip_enabled,
@@ -711,31 +706,19 @@ index 404b6c4..fba9b28 100644
 +            next.capture_mode = mode.to_owned();
 +            entries.insert(key.to_owned(), Value::String(mode.to_owned()));
 +        }
-+        "capture_scope" => {
-+            let scope = value
-+                .as_str()
-+                .ok_or_else(|| format!("`capture_scope` must be a string, got {value}."))?;
-+            if !matches!(scope, "window" | "desktop") {
-+                return Err(format!(
-+                    "`capture_scope` must be \"window\" or \"desktop\", got \"{scope}\"."
-+                ));
-+            }
-+            next.capture_scope = scope.to_owned();
-+            entries.insert(key.to_owned(), Value::String(scope.to_owned()));
-+        }
 +        "max_image_dimension" => {
-+            let raw = value.as_u64().ok_or_else(|| {
-+                format!("`max_image_dimension` must be an integer, got {value}.")
-+            })?;
++            let raw = value
++                .as_u64()
++                .ok_or_else(|| format!("`max_image_dimension` must be an integer, got {value}."))?;
 +            let dimension = u32::try_from(raw)
 +                .map_err(|_| format!("max_image_dimension {raw} exceeds u32::MAX"))?;
 +            next.max_image_dimension = dimension;
 +            entries.insert(key.to_owned(), Value::from(dimension));
 +        }
 +        "experimental_pip" => {
-+            let enabled = value.as_bool().ok_or_else(|| {
-+                format!("`experimental_pip` must be a boolean, got {value}.")
-+            })?;
++            let enabled = value
++                .as_bool()
++                .ok_or_else(|| format!("`experimental_pip` must be a boolean, got {value}."))?;
 +            entries.insert(key.to_owned(), Value::Bool(enabled));
 +        }
 +        "experimental_pip_geometry" => {
@@ -751,7 +734,7 @@ index 404b6c4..fba9b28 100644
 +        }
 +        other => {
 +            return Err(format!(
-+                "Unknown config key `{other}`. Known: capture_mode, capture_scope, max_image_dimension, experimental_pip, experimental_pip_geometry."
++                "Unknown config key `{other}`. Known: capture_mode, max_image_dimension, experimental_pip, experimental_pip_geometry."
 +            ));
 +        }
 +    }
@@ -761,3 +744,22 @@ index 404b6c4..fba9b28 100644
  // ── get_accessibility_tree ────────────────────────────────────────────────────
  
  pub struct GetAccessibilityTreeTool;
+diff --git a/libs/cua-driver/rust/crates/cua-driver/tests/protocol_media_test.rs b/libs/cua-driver/rust/crates/cua-driver/tests/protocol_media_test.rs
+index ec8cc34..19a946f 100644
+--- a/libs/cua-driver/rust/crates/cua-driver/tests/protocol_media_test.rs
++++ b/libs/cua-driver/rust/crates/cua-driver/tests/protocol_media_test.rs
+@@ -168,12 +168,13 @@
+         let Some(wid) = win["window_id"].as_u64() else {
+             continue;
+         };
++        let pid = win["pid"].as_i64().expect("listed window has an owning PID");
+         tried += 1;
+
+         d.send(&serde_json::json!({
+             "jsonrpc":"2.0","id": 2 + tried as u64,"method":"tools/call",
+             "params":{"name":"zoom","arguments":{
+-                "window_id": wid,
++                "window_id": wid, "pid": pid,
+                 "x1": 0, "y1": 0, "x2": 100, "y2": 100
+             }}
+         }));

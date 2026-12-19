@@ -59,7 +59,7 @@ const STAGING_SCRIPT = resolve(
 
 const RESOURCE_SCAFFOLD = resolve(
   import.meta.dirname,
-  "../resources/providers/cua-driver/0.8.3-ling.1",
+  "../resources/providers/cua-driver/0.9.1-ling.1",
 );
 
 test("stages only the current Darwin provider allowlist outside app.asar", async (t) => {
@@ -87,7 +87,7 @@ test("stages only the current Darwin provider allowlist outside app.asar", async
     to: CUA_DRIVER_PACKAGE_DESTINATION,
   });
   assert.equal(
-    await exists(join(outputRoot, "providers/cua-driver/0.8.3-ling.1/source-build-manifest.json")),
+    await exists(join(outputRoot, "providers/cua-driver/0.9.1-ling.1/source-build-manifest.json")),
     false,
   );
   await assert.rejects(
@@ -1365,7 +1365,7 @@ test("cleanup never deletes a foreign root swapped after quarantine verification
     "foreign-value",
   );
   assert.equal(
-    await exists(join(displacedQuarantine, "providers/cua-driver/0.8.3-ling.1")),
+    await exists(join(displacedQuarantine, "providers/cua-driver/0.9.1-ling.1")),
     true,
   );
 });
@@ -2255,10 +2255,10 @@ function packageLock(platform, provider, licenseSha256) {
     componentId: platform === "darwin" ? "cua-driver-darwin" : "cua-driver-win32-x64",
     integrationMode: "embedded-stdio",
     distributionRevision: "ling.1",
-    productVersionLabel: "0.8.3 (Ling build 1)",
+    productVersionLabel: "0.9.1 (Ling build 1)",
     referenceReleaseArtifact: platform === "darwin"
       ? {
-          filename: "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz",
+          filename: "cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz",
           sizeBytes: 1,
           sha256: "6".repeat(64),
           binaryArchivePath: "cua-driver",
@@ -2268,7 +2268,7 @@ function packageLock(platform, provider, licenseSha256) {
           entitlementsCanonicalSha256: "7".repeat(64),
         }
       : {
-          filename: "cua-driver-rs-0.8.3-windows-x86_64.zip",
+          filename: "cua-driver-rs-0.9.1-windows-x86_64.zip",
           sizeBytes: 1,
           sha256: "6".repeat(64),
           binaries: {
@@ -2293,7 +2293,7 @@ function packageLock(platform, provider, licenseSha256) {
           rustcVersion: "1.97.1",
           cargoVersion: "1.97.1",
           windowsSdkVersion: "10.0.26100.0",
-          msvcToolsetVersion: "14.44.35211",
+          msvcToolsetVersion: "14.44.35207",
           target: "x86_64-pc-windows-msvc",
           patchSet,
           binariesSha256BeforeSigning: {
@@ -2306,7 +2306,7 @@ function packageLock(platform, provider, licenseSha256) {
           architectures: ["arm64"],
           minimumMacOS: "13.0",
           supportedMacOSCells: [{ major: "13", architectures: ["arm64"] }],
-          expectedUpstreamVersion: "0.8.3",
+          expectedUpstreamVersion: "0.9.1",
           lingBuild: 1,
           hardenedRuntime: true,
           requiredEntitlements: {
@@ -2317,7 +2317,7 @@ function packageLock(platform, provider, licenseSha256) {
         }
       : {
           architecture: "x86_64",
-          expectedUpstreamVersion: "0.8.3",
+          expectedUpstreamVersion: "0.9.1",
           lingBuild: 1,
           mainRelativePath: "payload/ling-cua-driver.exe",
           providerSealRelativePath: "payload/provider-seal.json",
@@ -2404,10 +2404,10 @@ function packageLock(platform, provider, licenseSha256) {
     distributionRevision: "ling.1",
     upstream: {
       repository: "https://github.com/trycua/cua",
-      tag: "cua-driver-rs-v0.8.3",
-      commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f",
-      tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9",
-      version: "0.8.3",
+      tag: "cua-driver-rs-v0.9.1",
+      commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
+      tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657",
+      version: "0.9.1",
       releaseStage: "prerelease",
       license: "MIT",
       licenseSha256,

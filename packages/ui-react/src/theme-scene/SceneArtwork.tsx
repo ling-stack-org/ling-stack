@@ -21,6 +21,7 @@ export function SceneArtwork({ scene, className, compact = false, position }: Sc
   }, [positioned]);
   const cropWidth = Math.min(1600, 900 * aspect), cropHeight = Math.min(900, 1600 / aspect);
   const asset = sceneAssets[scene];
+  const path = compact ? asset.thumbnail : asset.background;
   const viewBox = position ? `${(1600 - cropWidth) * position.x / 100} ${(900 - cropHeight) * position.y / 100} ${cropWidth} ${cropHeight}`
     : compact ? asset.thumbnailViewBox ?? "0 0 1600 900" : "0 0 1600 900";
   return (
@@ -36,7 +37,7 @@ export function SceneArtwork({ scene, className, compact = false, position }: Sc
       viewBox={viewBox}
     >
       <image
-        href={compact ? asset.thumbnail : asset.background}
+        href={globalThis.location?.protocol === "file:" ? `.${path}` : path}
         height="900"
         preserveAspectRatio="xMidYMid slice"
         width="1600"

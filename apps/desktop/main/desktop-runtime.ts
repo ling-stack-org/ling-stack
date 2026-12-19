@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import type {
   BundledCuaDriverPlatform,
   CuaDriverArchitecture,
+  CuaDriverEmbeddedProviderVersion,
   CuaDriverFeatureFlags,
 } from "@ling-stack/contracts";
 import type { DesktopDaemonStatus } from "../shared/desktop-capabilities.js";
@@ -115,6 +116,7 @@ export interface DesktopRuntimeOptions {
   readonly resourcesRoot: string;
   readonly cuaDriverProviderResourcesPath?: string;
   readonly cuaDriverRuntimeChecksums?: Readonly<Record<string, string>>;
+  readonly cuaDriverCatalogProviderVersion?: CuaDriverEmbeddedProviderVersion;
   readonly cuaDriverCatalogSourceBuild?: boolean;
   readonly userDataPath: string;
   readonly platform?: string;
@@ -723,6 +725,7 @@ export class DesktopRuntime {
       architecture,
       resourcesPath: this.options.cuaDriverProviderResourcesPath ?? this.resourcesRoot,
       runtimeChecksums: this.options.cuaDriverRuntimeChecksums,
+      catalogProviderVersion: this.options.cuaDriverCatalogProviderVersion,
       catalogSourceBuild: this.options.cuaDriverCatalogSourceBuild,
       userDataPath: this.userDataPath,
       workspaceCwd: this.workspaceCwd,

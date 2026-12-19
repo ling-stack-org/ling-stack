@@ -212,7 +212,7 @@ The following paths have been checked in the independent implementation workspac
 | This round of offline implementation and regression | `scripts/framework-assurance/manifest.mjs`, `preflight.mjs`, `grader.mjs`, `evidence.mjs`, __DOC_TOK EN_5828__, `output.mjs`, `index.mjs`, `offline.test.mjs`, `cli.test.mjs` |
 | F3-A fixture evidence adaptation | `scripts/framework-assurance/execution-evidence.mjs`, `execution-evidence.test.mjs`, `fixtures/framework-assurance/execution-evidence/` |
 | F3-B admission evidence projection | `packages/contracts/src/framework-assurance.ts`, `packages/daemon/src/features/runs/assurance-evidence.ts`, `packages/api-client/src/endpoints/runs.ts`, `scripts/framework-assurance/execution-evidence.mjs` |
-| F3-B Controlled Regression | `packages/daemon/test/assurance-evidence-api.test.mjs`, `assurance-evidence-isolation.test.mjs`, `assurance-evidence-budget.test.ts`, `packages/api-client/test/harness-diagnostics.test.mjs` |
+| F3-B Controlled Regression | `packages/daemon/test/assurance-evidence-api.test.mjs`, `assurance-evidence-isolation.test.ts`, `assurance-evidence-budget.test.ts`, `packages/api-client/test/harness-diagnostics.test.mjs` |
 | F4-01 Read-only diagnostic report | `scripts/framework-assurance/diagnostics.mjs`, `diagnostics.test.mjs`; combine existing `LingDaemonClient.getWorkUnitHarnessDiagnostics` with `readHarnessDiagnosticsReportFromClient` |
 | This round of real package consumption and return | `scripts/framework-assurance/sdk-consumer.mjs`, `sdk-consumer.test.mjs`, `fixtures/framework-assurance/sdk-consumer/` |
 | Freeze calibration input | `fixtures/framework-assurance/suites/framework-v6.json` and cases/controls references; historical v3/v4/v5 results are not overwritten |

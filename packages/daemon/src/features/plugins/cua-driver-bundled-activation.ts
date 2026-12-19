@@ -32,6 +32,15 @@ import {
 
 export type BundledCuaDriverActivationOperation = "check" | "enable";
 
+interface ActivationAttempt {
+  readonly store: RunStore;
+  readonly descriptor: ManagedPluginDescriptor;
+  readonly now: string;
+  readonly operation: BundledCuaDriverActivationOperation;
+  readonly actor: "local-user" | "system";
+  readonly signal?: AbortSignal;
+}
+
 export interface BundledCuaDriverActivationResult {
   readonly statusCode: 200 | 202 | 400 | 409;
   readonly committed: boolean;
@@ -111,7 +120,7 @@ export class BundledCuaDriverActivationService {
     readonly now: string;
     readonly signal?: AbortSignal;
   }): Promise<BundledCuaDriverActivationResult> {
-    return this.activate({ ...input, operation: "enable" });
+    return this.activate({ ...input, operation: "enable", actor: "local-user" });
   }
 
   check(input: {
@@ -120,14 +129,10 @@ export class BundledCuaDriverActivationService {
     readonly now: string;
     readonly signal?: AbortSignal;
   }): Promise<BundledCuaDriverActivationResult> {
-    return this.activate({ ...input, operation: "check" });
+    return this.activate({ ...input, operation: "check", actor: "local-user" });
   }
 
-  /**
-   * Lease-publish/reconnect hook for the future route composition. It is safe
-   * to call for every accepted new generation and is inert without retained
-   * enable intent.
-   */
+  /** Restore retained intent when Desktop publishes a new lease. */
   reconcileRequestedIntent(input: {
     readonly store: RunStore;
     readonly descriptor: ManagedPluginDescriptor;
@@ -136,7 +141,7 @@ export class BundledCuaDriverActivationService {
   }): Promise<BundledCuaDriverActivationResult | undefined> {
     const { state } = ensureActivationPrerequisites(input);
     return state.requestedEnabled
-      ? this.activate({ ...input, operation: "check" })
+      ? this.activate({ ...input, operation: "check", actor: "system" })
       : Promise.resolve(undefined);
   }
 
@@ -214,13 +219,7 @@ export class BundledCuaDriverActivationService {
     };
   }
 
-  private async activate(input: {
-    readonly store: RunStore;
-    readonly descriptor: ManagedPluginDescriptor;
-    readonly now: string;
-    readonly operation: BundledCuaDriverActivationOperation;
-    readonly signal?: AbortSignal;
-  }): Promise<BundledCuaDriverActivationResult> {
+  private async activate(input: ActivationAttempt): Promise<BundledCuaDriverActivationResult> {
     const { server, state } = ensureActivationPrerequisites(input);
     if (input.operation === "check" && !state.requestedEnabled) {
       const reset = this.beginAttempt(input, server, state, false);
@@ -413,12 +412,7 @@ export class BundledCuaDriverActivationService {
   }
 
   private beginAttempt(
-    input: {
-      readonly store: RunStore;
-      readonly descriptor: ManagedPluginDescriptor;
-      readonly now: string;
-      readonly operation: BundledCuaDriverActivationOperation;
-    },
+    input: ActivationAttempt,
     server: McpServer,
     state: ReturnType<RunStore["ensureCuaDriverActivationState"]>,
     requestedEnabled: boolean,
@@ -471,7 +465,7 @@ export class BundledCuaDriverActivationService {
         ? {
             event: {
               type: requestedEnabled ? "enabled" as const : "disabled" as const,
-              actor: "local-user" as const,
+              actor: input.actor,
               message: requestedEnabled ? "Cua Driver enable requested." : "Cua Driver disabled.",
             },
           }
@@ -480,12 +474,7 @@ export class BundledCuaDriverActivationService {
   }
 
   private finishAttempt(input: {
-    readonly input: {
-      readonly store: RunStore;
-      readonly descriptor: ManagedPluginDescriptor;
-      readonly now: string;
-      readonly operation: BundledCuaDriverActivationOperation;
-    };
+    readonly input: ActivationAttempt;
     readonly server: McpServer;
     readonly token: ReturnType<typeof captureCuaDriverActivationFence>;
     readonly statusSnapshot: McpRuntimeStatusSnapshot;
@@ -559,7 +548,7 @@ export class BundledCuaDriverActivationService {
         disabledReason: ready ? null : message,
         event: {
           type: input.input.operation === "check" ? "checked" : "enabled",
-          actor: "local-user",
+          actor: input.input.actor,
           message,
           data: {
             status: healthSnapshot.status,

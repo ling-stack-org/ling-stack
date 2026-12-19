@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import test from "node:test";
 import { inspectWindowsPe } from "../shared/cua-driver-windows-pe.mjs";
+import { CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256 } from "../shared/cua-driver-catalog-source-seal.mjs";
 import { DarwinCuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapters/darwin-identity.js";
 import { createWin32CuaDriverIdentityVerifier } from "../dist/main/cua-driver/adapters/win32-identity.js";
 import { readCuaDriverProviderLock } from "../dist/main/cua-driver/artifact-lock.js";
@@ -26,7 +27,7 @@ const input = {
 const authority = {
   schemaVersion: 1,
   componentId: "cua-driver",
-  distributionRevision: "0.8.3-ling.1",
+  distributionRevision: "0.9.1-ling.1",
   providerExpected: true,
   providerSource: "official-cache",
   platform: "darwin",
@@ -38,7 +39,7 @@ const authority = {
 const policy = {
   schemaVersion: 1,
   componentId: "cua-driver",
-  distributionRevision: "0.8.3-ling.1",
+  distributionRevision: "0.9.1-ling.1",
   platform: "darwin",
   expectedTeamId: "ABCDEFGHIJ",
 } as const;
@@ -67,17 +68,54 @@ test("official cache selection keeps the Desktop policy and never falls back to 
     ...dependencies,
     async readOfficialRuntime(request) {
       assert.equal(request.lingVersion, input.lingVersion);
-      assert.equal(request.executable, "runtime/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver");
+      assert.ok(typeof request.executable === "function");
+      const executable = request.executable("0.2.4");
+      assert.equal(executable, "runtime/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver");
       return {
-        root: cachedRoot, executablePath: join(cachedRoot, request.executable), version: "0.2.0",
-        runtimeChecksums: { [request.executable]: "c".repeat(64) },
+        root: cachedRoot, executablePath: join(cachedRoot, executable), version: "0.2.4",
+        runtimeChecksums: { [executable]: "c".repeat(64) },
       };
     },
   });
   assert.equal(selected.runtimeEligible, true);
+  assert.equal(selected.catalogProviderVersion, "0.9.1");
   assert.equal(selected.policy, policy);
   assert.equal(selected.providerResourcesPath, join(cachedRoot, "runtime"));
   assert.equal(Object.values(selected.runtimeChecksums ?? {})[0], "c".repeat(64));
+});
+
+test("only the reviewed legacy provider can start from the previous official catalog selection", async () => {
+  const cachedRoot = join("/cache", "verified-package");
+  for (const version of ["0.2.2", "0.2.3"]) {
+    for (const lockDigest of [CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256, "f".repeat(64)]) {
+      const selected = await resolveDesktopCuaDriverPackagedStartupAuthority(input, {
+        ...dependencies,
+        async loadAuthority() {
+          return { ...authority, signingTier: "unsigned_dev", distributionChannel: "development" };
+        },
+        async readOfficialRuntime(request) {
+          assert.ok(typeof request.executable === "function");
+          const executable = request.executable(version);
+          assert.equal(executable, "runtime/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver");
+          return {
+            root: cachedRoot, executablePath: join(cachedRoot, executable), version,
+            runtimeChecksums: {
+              [executable]: "c".repeat(64),
+              "runtime/providers/cua-driver/0.8.3-ling.1/provider-lock.json": lockDigest,
+            },
+          };
+        },
+      });
+      if (lockDigest === CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256) {
+        assert.equal(selected.runtimeEligible, true);
+        assert.equal(selected.catalogProviderVersion, "0.8.3");
+        assert.equal(selected.providerResourcesPath, join(cachedRoot, "runtime"));
+      } else {
+        assert.equal(selected.runtimeEligible, false);
+        assert.match(String(selected.failure), /legacy_catalog_provider_lock_digest_mismatch/u);
+      }
+    }
+  }
 });
 
 test("catalog source providers require both the verified runtime inventory and the observed ad-hoc identity", async (t) => {
@@ -87,7 +125,7 @@ test("catalog source providers require both the verified runtime inventory and t
   const architecture = "arm64" as const;
   const paths = resolveCuaDriverResourcePaths({ resourcesPath: root, platform, architecture });
   const lockDocument = JSON.parse(await readFile(new URL(
-    "../resources/providers/cua-driver/0.8.3-ling.1/provider-lock.json", import.meta.url,
+    "../resources/providers/cua-driver/0.9.1-ling.1/provider-lock.json", import.meta.url,
   ), "utf8"));
   const executable = "fixture";
   const license = "fixture license";
@@ -99,7 +137,7 @@ test("catalog source providers require both the verified runtime inventory and t
   const seal = {
     schemaVersion: 1, componentId: "cua-driver-darwin", platform,
     signingTier: "unsigned_dev", distributionChannel: "development", productionEligible: false,
-    lockSha256: sha256(lockBytes), providerVersion: "0.8.3", distributionRevision: "ling.1",
+    lockSha256: sha256(lockBytes), providerVersion: "0.9.1", distributionRevision: "ling.1",
     executableRelativePath: "ling-cua-driver", executableSha256: sha256(executable),
     architectures: ["arm64"], cdhashes: { arm64: cdhash }, codeIdentifier: "ling-cua-driver-presign",
     teamId: "not set", designatedRequirement: requirement, designatedRequirementSha256: sha256(requirement),
@@ -179,7 +217,7 @@ test("Windows verifies the unsigned official cache PE without consulting publish
       const seal = {
         schemaVersion: 2, componentId: "cua-driver-win32-x64", platform,
         signingTier: "unsigned_dev", distributionChannel: "development", productionEligible: false,
-        lockSha256: sha256(lockBytes), providerVersion: "0.8.3", distributionRevision: "ling.1",
+        lockSha256: sha256(lockBytes), providerVersion: "0.9.1", distributionRevision: "ling.1",
         integrityCatalogRelativePath: null, limitations: platformLock.runtime.limitations,
         main: {
           relativePath: platformLock.binary.mainRelativePath, architecture,
@@ -225,7 +263,7 @@ test("the packaged Windows catalog owner protects state and acquires the native 
   const owner = await createPackagedCuaDriverDesktopPlatformOwner({
     platform: "win32",
     policy: {
-      schemaVersion: 1, componentId: "cua-driver", platform: "win32", distributionRevision: "0.8.3-ling.1",
+      schemaVersion: 1, componentId: "cua-driver", platform: "win32", distributionRevision: "0.9.1-ling.1",
       signingPolicy: { signingTier: "unsigned_dev", distributionChannel: "development" },
     },
     win32PowerMonitor: { on() {}, off() {} },

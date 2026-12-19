@@ -13,13 +13,13 @@ export type DesktopCuaDriverPackageAuthorityV1 =
   | Readonly<{
       schemaVersion: 1;
       componentId: "cua-driver";
-      distributionRevision: "0.8.3-ling.1";
+      distributionRevision: "0.9.1-ling.1";
       providerExpected: false;
     }>
   | Readonly<{
       schemaVersion: 1;
       componentId: "cua-driver";
-      distributionRevision: "0.8.3-ling.1";
+      distributionRevision: "0.9.1-ling.1";
       providerExpected: true;
       providerSource?: "official-cache";
       platform: "darwin" | "win32";

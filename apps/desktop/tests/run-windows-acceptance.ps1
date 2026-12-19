@@ -957,10 +957,10 @@ function Invoke-InstallerPayloadVerification {
     if ($uninstallerEvidence.sha256 -ne $ExpectedUninstallerSha256) {
       throw "signed_installer_payload_uninstaller_hash_mismatch"
     }
-    $installedProviderPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.8.3-ling.1\win32-x64\payload\ling-cua-driver.exe"
-    $installedProviderSealPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.8.3-ling.1\win32-x64\payload\provider-seal.json"
-    $installedProviderCatalogPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.8.3-ling.1\win32-x64\provider-integrity.cat"
-    $unexpectedUiAccessPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.8.3-ling.1\win32-x64\payload\cua-driver-uia.exe"
+    $installedProviderPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.9.1-ling.1\win32-x64\payload\ling-cua-driver.exe"
+    $installedProviderSealPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.9.1-ling.1\win32-x64\payload\provider-seal.json"
+    $installedProviderCatalogPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.9.1-ling.1\win32-x64\provider-integrity.cat"
+    $unexpectedUiAccessPath = Join-Path $installRoots[0] "resources\providers\cua-driver\0.9.1-ling.1\win32-x64\payload\cua-driver-uia.exe"
     if (Test-Path -LiteralPath $unexpectedUiAccessPath) {
       throw "signed_installer_standard_payload_contains_uiaccess"
     }
@@ -1381,7 +1381,7 @@ $providerVerification = if ($providerMayVerify -and $Mode -eq "Preflight") {
     report = $null
   }
 }
-$provider["version"] = "0.8.3"
+$provider["version"] = "0.9.1"
 $installationBaseline = Get-InstallationEvidence
 $installerPayloadMayVerify = $Mode -eq "Full" -and
   $candidateManifestEvidence.verified -eq $true -and
@@ -1392,7 +1392,7 @@ $installerPayloadVerification = if ($installerPayloadMayVerify) {
   $lingApp = Get-ArtifactEvidence -Path $resolvedLingApp
   $lingInstaller = Get-ArtifactEvidence -Path $resolvedLingInstaller
   $provider = Get-ArtifactEvidence -Path $resolvedProvider
-  $provider["version"] = "0.8.3"
+  $provider["version"] = "0.9.1"
   $providerSeal = Get-ArtifactEvidence -Path ([string]$fullHandoff.inputs.providerSeal)
   $providerCatalog = Get-ArtifactEvidence -Path ([string]$fullHandoff.inputs.providerCatalog)
   $looseArtifacts = [ordered]@{

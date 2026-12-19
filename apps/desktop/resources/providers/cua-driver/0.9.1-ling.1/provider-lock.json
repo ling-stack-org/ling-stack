@@ -4,10 +4,10 @@
   "distributionRevision": "ling.1",
   "upstream": {
     "repository": "https://github.com/trycua/cua",
-    "tag": "cua-driver-rs-v0.8.3",
-    "commit": "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f",
-    "tree": "831819eaf2b79c4d81c2b68773cd5920772e91e9",
-    "version": "0.8.3",
+    "tag": "cua-driver-rs-v0.9.1",
+    "commit": "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
+    "tree": "4278ee7e3996f4f4cb4a948ede6a653bc29fa657",
+    "version": "0.9.1",
     "releaseStage": "prerelease",
     "license": "MIT",
     "licenseSha256": "c0779290c1d4783169aa3dbfb55feb505e563ef8a004bbf55298ceffcfbda8d9"
@@ -21,11 +21,11 @@
       "componentId": "cua-driver-darwin",
       "integrationMode": "embedded-stdio",
       "distributionRevision": "ling.1",
-      "productVersionLabel": "0.8.3 (Ling build 1)",
+      "productVersionLabel": "0.9.1 (Ling build 1)",
       "referenceReleaseArtifact": {
-        "filename": "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz",
-        "sizeBytes": 15320898,
-        "sha256": "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1",
+        "filename": "cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz",
+        "sizeBytes": 16872911,
+        "sha256": "1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097",
         "binaryArchivePath": "cua-driver",
         "teamId": "YCK386LBJ7",
         "authority": "Developer ID Application: Cua AI, Inc. (YCK386LBJ7)",
@@ -33,37 +33,37 @@
         "entitlementsCanonicalSha256": "5c301f02f6b64d3feb13c1b0f29f4135174132b33a828b85264aee8b8a5ac7ac"
       },
       "sourceBuild": {
-        "cargoLockSha256": "098b0527c35def4fdd1d08e5dd3d1b0d5f5dda9a04b1888ec1bf15b52311c51b",
+        "cargoLockSha256": "4fcb88603ac478aaec08c2f79e91c76f6e12faa2edc00f731449441e61c9083b",
         "rustcVersion": "1.97.1",
         "cargoVersion": "1.97.1",
-        "xcodeBuildVersion": "17F113",
-        "macOSSDKVersion": "26.5",
+        "xcodeBuildVersion": "27B52",
+        "macOSSDKVersion": "27.2",
         "targets": [
           "aarch64-apple-darwin"
         ],
         "patchSet": {
           "id": "ling-managed-embedded-v1",
-          "sha256": "edb89636dab1f7d2b9db85bcfa88d2979f8c25f5d14bb2af83033a3ca9f1822c",
+          "sha256": "bbf29124c35bdad3e6916c425e3f7d5c83daa7a7ac7f122f77d7e019d0661949",
           "patches": [
             {
               "id": "ling-embedded-state-home-v1",
-              "sha256": "4118ad773e5dd544da2e91ce3ac2959494a23630388546ebb230bdb2c00d9851"
+              "sha256": "3707790eea6a2553853b4013e98da40a0598eddcc9948892bd390c8d190ba802"
             },
             {
               "id": "ling-managed-readiness-v1",
-              "sha256": "38087c8c36f44bd1f9680fb052e6a50c44d0519f0977652dea21f3ee0bc30e34"
+              "sha256": "4280eb6900f27a4476b51d97ee33a389ba930652a2265ebf7e38f4e1d316868d"
             },
             {
               "id": "ling-managed-lifetime-v1",
-              "sha256": "dc85b2089da4a943521dbb1a8f866274a02ee839714c3d491e0f841efa3094a5"
+              "sha256": "5a8b47d2b26666ed38f373db9d348e4f92736d55ce949ca99b428d5d4ee6c4dd"
             },
             {
               "id": "ling-windows-capability-errors-v1",
-              "sha256": "2184241e1612f411f6d4db7a9edcf451fe8d85298c0130de2c71cc4cabc945e8"
+              "sha256": "e9749d7d745c4281303324621d41b866e567c76960bcc09af47b2577709173c7"
             },
             {
               "id": "ling-provider-input-fence-v1",
-              "sha256": "f741cab1c74c86b2e2f983d9e867d7c555c6f96696b67ac091e340daa076d2db"
+              "sha256": "4436375bd0b105666398aff1757fcd98d82fb235dcc1a01a31672197da6460a6"
             }
           ],
           "touchedPaths": [
@@ -77,10 +77,12 @@
             "libs/cua-driver/rust/crates/cua-driver/src/cli.rs",
             "libs/cua-driver/rust/crates/cua-driver/src/ling_managed_lifetime.rs",
             "libs/cua-driver/rust/crates/cua-driver/src/main.rs",
+            "libs/cua-driver/rust/crates/cua-driver/src/proxy.rs",
             "libs/cua-driver/rust/crates/cua-driver/src/serve.rs",
             "libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs",
             "libs/cua-driver/rust/crates/cua-driver/src/version_check.rs",
             "libs/cua-driver/rust/crates/cua-driver/tests/ling_managed_native.rs",
+            "libs/cua-driver/rust/crates/cua-driver/tests/protocol_media_test.rs",
             "libs/cua-driver/rust/crates/pip-preview/src/lib.rs",
             "libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs",
             "libs/cua-driver/rust/crates/platform-macos/src/tools/set_config.rs",
@@ -98,7 +100,7 @@
             "libs/cua-driver/rust/crates/platform-windows/src/tools/impl_.rs"
           ]
         },
-        "binarySha256BeforeSigning": "44b0eecbf60ffc8d01350a85347f77febc84f71778d2eabe465f161cb328db30"
+        "binarySha256BeforeSigning": "7359e36a4f686c6c80a3b7370480926b159c5e23f5b60a0f7691b0a8271c3952"
       },
       "binary": {
         "architectures": [
@@ -131,7 +133,7 @@
             ]
           }
         ],
-        "expectedUpstreamVersion": "0.8.3",
+        "expectedUpstreamVersion": "0.9.1",
         "lingBuild": 1,
         "hardenedRuntime": true,
         "requiredEntitlements": {
@@ -164,7 +166,7 @@
         "clientInitializeProtocolVersion": "2025-11-25",
         "serverInitializeProtocolVersion": "2025-06-18",
         "healthSchemaVersion": "1",
-        "toolsListSha256": "1b6ad4f656b43b8f864ba8eb025ef79323f001014545799b087691ef8cc3313b",
+        "toolsListSha256": "6398dda3209f8343571bae6015e5511f5a037a5c8fc8d345f81faf5fa1914ff7",
         "embeddedHealthSkipChecks": [
           "bundle_identity"
         ]

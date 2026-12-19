@@ -591,6 +591,7 @@ export function admitOriginalDelegationRoot(input: OriginalDelegationRootAdmissi
   const identity = providerRuntimeScopeIdentity(providerScope);
   const preset = providerPresetForRuntimeObservationScope(providerScope);
   if (!identity || !preset || !input.originalProvider.baseUrl || !input.originalProvider.api) fail("delegation.provider_authority_unavailable");
+  const isolated = input.request.workflowSafetySnapshot?.plan.profile === "pi_host_isolated_files_v1";
   const policyIntent: PolicyIntent = { authorizationMode: input.request.authorizationMode,
     workspaceAccessMode: input.request.workspaceAccessMode, permissionMode: input.request.permissionMode, permissionPreset: input.request.permissionPreset };
   const tools = Object.freeze([...(input.runtimeTools ?? builtinTools)]);
@@ -602,7 +603,8 @@ export function admitOriginalDelegationRoot(input: OriginalDelegationRootAdmissi
     approvalProfile: input.approvalProfile ? structuredClone(input.approvalProfile) : undefined, tools,
     requestedSkillId: input.request.requestedSkillId,
     teammateRevision: teammateAuthorityRevision(input.store, run.teammateId),
-    dynamicSurfaceVerified: input.hasAdditionalToolSurfaces !== true && tools.every(tool => (builtinTools as readonly string[]).includes(tool)),
+    dynamicSurfaceVerified: !isolated && input.hasAdditionalToolSurfaces !== true
+      && tools.every(tool => (builtinTools as readonly string[]).includes(tool)),
     authority: historical?.authority ?? {} as DelegationExecutionAuthority,
     capture: historical ?? {} as DelegationAuthorityCapture };
   const old = state.facts.get(run.id);
@@ -915,11 +917,11 @@ function currentPolicy(state: Composition, run: RunSession, fact: AdmissionFact)
     providerPresetId: providerRuntimeScopeIdentity(fact.providerScope)?.providerPresetId, task: { channelId: run.channelId } });
   const profile = skill ? mergeApprovalProfiles(fact.approvalProfile, skill.skill.approvalProfile) : fact.approvalProfile;
   const step = run.workflowStepId ? store.getChannelWorkflowStep(run.workflowStepId) : undefined;
-  const workspaceAccessMode = step?.metadata?.safetyPlan?.profile === "pi_host_readonly_v1"
-    ? "read_only" : fact.policyIntent.workspaceAccessMode;
+  const safetyProfile = step?.metadata?.safetyPlan?.profile;
+  const workspaceAccessMode = safetyProfile === "pi_host_readonly_v1" ? "read_only" : fact.policyIntent.workspaceAccessMode;
+  const channelBoundPath = safetyProfile === "pi_host_isolated_files_v1" ? run.cwd : channel?.boundPath || run.cwd;
   return applyConversationModeToEffectiveRunPolicySnapshot(resolveSessionRunPolicy({ workspacePolicy: store.getApprovalPolicy(),
-    ...fact.policyIntent, workspaceAccessMode, channelBoundPath: channel?.boundPath || run.cwd,
-    approvalProfile: profile }).snapshot, thread.conversationMode.mode);
+    ...fact.policyIntent, workspaceAccessMode, channelBoundPath, approvalProfile: profile }).snapshot, thread.conversationMode.mode);
 }
 function currentAuthority(state: Composition, runId: string, fence: RuntimeAttemptFenceV1): DelegationExecutionAuthority {
   const store = requiredStore(state);
@@ -1024,11 +1026,17 @@ function buildScopeAuthority(state: Composition, run: RunSession, fence: Runtime
   });
   const teammate = run.teammateId ? store.getAiTeammate(run.teammateId) : undefined;
   if (run.teammateId && !participantIds.includes(run.teammateId)) fail("delegation.participant_revoked");
-  const tools = fact.tools.filter((tool): tool is typeof builtinTools[number] => (builtinTools as readonly string[]).includes(tool))
+  const safetyPlan = step?.metadata?.safetyPlan;
+  const isolated = safetyPlan?.profile === "pi_host_isolated_files_v1";
+  if (isolated && safetyPlan.executionRoot !== run.cwd) fail("delegation.authority_invalid");
+  // An isolated Run's budget authority is limited to Provider dispatch. File effects use the isolation binding.
+  const tools = isolated ? [] : fact.tools
+    .filter((tool): tool is typeof builtinTools[number] => (builtinTools as readonly string[]).includes(tool))
     .filter(tool => (!teammate || teammate.allowedTools.includes(tool)) && (!channel || channel.allowedTools.includes(tool)));
   const planMode = policy.conversationMode === "plan" || policy.planModeMutationPolicy === "deny_repo_tracked_mutation";
-  const access = policy.workspaceAccessMode ?? authorizationAndAccessFromLegacyPermission(policy.mode, undefined).workspaceAccessMode;
-  const roots = new Map<string, "read" | "write">([[realpathSync.native(store.paths.cwd), "read"]]);
+  const access = isolated ? "read_only"
+    : policy.workspaceAccessMode ?? authorizationAndAccessFromLegacyPermission(policy.mode, undefined).workspaceAccessMode;
+  const roots = new Map<string, "read" | "write">([[realpathSync.native(isolated ? run.cwd : store.paths.cwd), "read"]]);
   if (access !== "read_only" && !planMode) for (const path of policy.allowedWritePaths) {
     roots.set(realpathSync.native(isAbsolute(path) ? path : resolve(store.paths.cwd, path)), "write");
   }

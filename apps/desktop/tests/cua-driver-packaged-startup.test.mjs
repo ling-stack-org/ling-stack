@@ -8,7 +8,7 @@ import {
 const DARWIN_AUTHORITY = Object.freeze({
   schemaVersion: 1,
   componentId: "cua-driver",
-  distributionRevision: "0.8.3-ling.1",
+  distributionRevision: "0.9.1-ling.1",
   providerExpected: true,
   platform: "darwin",
   signingTier: "test_signed_internal",
@@ -34,7 +34,7 @@ test("unpackaged and governed external-only startup leave bundled gates closed",
         return {
           schemaVersion: 1,
           componentId: "cua-driver",
-          distributionRevision: "0.8.3-ling.1",
+          distributionRevision: "0.9.1-ling.1",
           providerExpected: false,
         };
       },
@@ -48,7 +48,7 @@ test("verified signed authority supplies one runtime policy and one platform gat
   const policy = Object.freeze({
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "darwin",
     expectedTeamId: "ABCDEFGHIJ",
   });
@@ -115,7 +115,7 @@ test("capability intent mismatch and unsupported hosts remain selected but ineli
         return {
           schemaVersion: 1,
           componentId: "cua-driver",
-          distributionRevision: "0.8.3-ling.1",
+          distributionRevision: "0.9.1-ling.1",
           platform: "darwin",
           expectedTeamId: "ABCDEFGHIJ",
         };

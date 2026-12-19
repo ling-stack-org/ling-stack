@@ -39,9 +39,9 @@ decision after the daemon and capture contracts stabilize.
 
 The presentation contract targets macOS and Windows, but real source support is gated
 per platform. The current Windows implementation baseline resolves the exact reviewed
-upstream `cua-driver-rs-v0.8.3` asset externally; that reference asset is an unsigned
+upstream `cua-driver-rs-v0.9.1` asset externally; that reference asset is an unsigned
 prerelease and still requires separate installation. The approved target replaces that
-distribution boundary with Ling's locked source-built and signed `0.8.3 (Ling build 1)`
+distribution boundary with Ling's locked source-built and signed `0.9.1 (Ling build 1)`
 inside packaged Desktop. Windows release readiness remains blocked until Windows
 colleagues run the signed bundled x64 VM source/lifecycle matrix. The main window
 reuses the shared React application while the PiP uses a small isolated renderer plus a
@@ -96,16 +96,15 @@ toward those roles. The macOS fixture proves the final artifacts retain all thre
 resources and the sealed provider digest. Real release signing and Windows hosted/real-machine
 acceptance remain open.
 
-This plumbing does not promote a payload. The committed `provider-lock.json` still has no
-enabled platform and the repository carries no native provider executable, so normal
-packages still omit both authority documents and the final payload and remain
-`external_local`. The approved next step is to attach repeated native-build evidence,
-promote the platform lock, and then produce the real macOS and Windows package candidates.
+The `0.9.1 (Ling build 1)` provider lock pins the pre-sign digest for Darwin arm64.
+Staging requires a matching verified source-build output. The repository contains the
+source inputs and the lock. Windows x64 still needs a native platform record before its
+provider can be staged. Packaging without a provider uses `external_local`.
 Windows starts with the existing per-user/asInvoker standard integrity tier; UIAccess-only
 elevated/UWP pixel input remains a separate secure-helper release decision. Until a
 platform candidate passes its completion gates, do not remove the external provider.
 
-The pre-sign package-staging path is deliberately opt-in while that lock remains closed:
+To stage a verified pre-sign Darwin build:
 
 ```bash
 corepack pnpm --filter @ling-stack/desktop stage:cua-driver-provider -- \
@@ -131,7 +130,7 @@ native `KILL_ON_JOB_CLOSE` Job Object path, so timeout, abort or output overflow
 descendants instead of settling with an orphan. Source-build attestation or promotion JSON
 cannot enable packaging by itself. The command copies only the current platform binary
 plus lock/license/notices into
-`providers/cua-driver/0.8.3-ling.1`, and returns the exact Electron Builder
+`providers/cua-driver/0.9.1-ling.1`, and returns the exact Electron Builder
 `extraResources` entry that keeps the provider outside `app.asar`. Publication uses the
 checked-in Darwin/Win32 native no-replace publisher and fails closed instead of overwriting
 an existing destination. The native helper is built and identity-preflighted before a temp
@@ -230,10 +229,8 @@ If removal or quarantine commit fails, staging identity-checks and rolls the sam
 when safe; an ambiguous quarantine is retained as a retryable, quota-counted receipt. An
 identity mismatch is never deleted. A successful publication leaves no temp residue.
 Staging never creates a provider lock, seal, catalog, signature, native final-identity
-verdict or release claim. Its return value is descriptive
-and is not wired into the default package configuration. The checked-in scaffold lock has
-no enabled platform or native binary, so it intentionally cannot stage and normal package
-commands remain unchanged with the Darwin and Win32 bundled-provider production gates off.
+verdict or release claim. The provider-bearing package wrapper consumes the staged
+Darwin resource. Windows staging requires a matching Windows platform lock.
 Final signing, `Ling Stack Setup.exe` inclusion, production runtime wiring, and Windows
 hosted-runner/real-machine validation remain open; the Win32 path has not been validated on
 a hosted Windows runner in this slice. In particular, neither the Windows native-helper

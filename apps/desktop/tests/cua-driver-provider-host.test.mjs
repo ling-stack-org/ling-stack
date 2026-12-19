@@ -9,12 +9,12 @@ import {
 
 const stateRoot = {
   userDataPath: "/tmp/ling-user-data",
-  rootPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.8.3-ling.1",
-  telemetryPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.8.3-ling.1/telemetry",
-  versionCheckPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.8.3-ling.1/version-check",
+  rootPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.9.1-ling.1",
+  telemetryPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.9.1-ling.1/telemetry",
+  versionCheckPath: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.9.1-ling.1/version-check",
   environment: {
-    CUA_DRIVER_STATE_HOME: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.8.3-ling.1",
-    CUA_DRIVER_TELEMETRY_HOME: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.8.3-ling.1/telemetry",
+    CUA_DRIVER_STATE_HOME: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.9.1-ling.1",
+    CUA_DRIVER_TELEMETRY_HOME: "/tmp/ling-user-data/providers/cua-driver/state/v1/0.9.1-ling.1/telemetry",
   },
 };
 
@@ -564,7 +564,7 @@ input.on("line", (line) => {
       result: {
         protocolVersion: "2025-06-18",
         capabilities: { tools: {} },
-        serverInfo: { name: "cua-driver", version: "0.8.3" },
+        serverInfo: { name: "cua-driver", version: "0.9.1" },
       },
     }) + "\n");
     return;

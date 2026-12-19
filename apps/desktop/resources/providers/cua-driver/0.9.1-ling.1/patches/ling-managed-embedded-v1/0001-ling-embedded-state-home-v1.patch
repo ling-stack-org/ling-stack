@@ -1,8 +1,8 @@
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/Cargo.toml b/libs/cua-driver/rust/crates/cua-driver-core/Cargo.toml
-index 35ae609..5943779 100644
+index a3d34584..c7cd1b92 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/Cargo.toml
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/Cargo.toml
-@@ -31,4 +31,11 @@ image = { workspace = true }
+@@ -41,4 +41,11 @@ libc = "0.2"
  tempfile = "3"
  
  [target.'cfg(windows)'.dependencies]
@@ -16,23 +16,25 @@ index 35ae609..5943779 100644
 +    "Win32_UI_WindowsAndMessaging",
 +] }
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
-index 21ffab2..7a78c4a 100644
+index d58a64ef..42e3ab8e 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
-@@ -39,6 +39,7 @@ pub mod element_token;
+@@ -42,6 +42,9 @@ pub mod element_token;
  pub mod ffmpeg_install;
  pub mod health_report;
  pub mod image_utils;
++pub mod input_fence;
 +pub mod ling_managed;
++pub mod ling_managed_readiness;
  pub mod page;
  pub mod pip_hook;
  pub mod policy;
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/ling_managed.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/ling_managed.rs
 new file mode 100644
-index 0000000..a11296f
+index 00000000..f33547c2
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/ling_managed.rs
-@@ -0,0 +1,1411 @@
+@@ -0,0 +1,1404 @@
 +//! Ling-owned managed-embedding environment and capability-root state access.
 +//!
 +//! Managed mode intentionally keeps the user's real HOME/USERPROFILE intact.
@@ -789,12 +791,12 @@ index 0000000..a11296f
 +        TOKEN_QUERY, TOKEN_USER,
 +    };
 +    use windows::Win32::Storage::FileSystem::{
-+        CreateFileW, FileAttributeTagInfo, GetFileInformationByHandleEx, MoveFileExW, ReplaceFileW,
-+        CREATE_NEW, FILE_ALL_ACCESS, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL,
++        CreateFileW, FileAttributeTagInfo, GetFileInformationByHandleEx, MoveFileExW, CREATE_NEW,
++        FILE_ALL_ACCESS, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_NORMAL,
 +        FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_TAG_INFO, FILE_FLAG_BACKUP_SEMANTICS,
 +        FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_SHARE_DELETE,
-+        FILE_SHARE_READ, FILE_SHARE_WRITE, MOVEFILE_WRITE_THROUGH, OPEN_EXISTING,
-+        REPLACEFILE_WRITE_THROUGH, WRITE_DAC,
++        FILE_SHARE_READ, FILE_SHARE_WRITE, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
++        OPEN_EXISTING, WRITE_DAC,
 +    };
 +    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 +
@@ -1222,28 +1224,22 @@ index 0000000..a11296f
 +    fn atomic_replace(temporary: &Path, destination: &Path) -> Result<(), String> {
 +        let temporary_wide = wide(temporary.as_os_str());
 +        let destination_wide = wide(destination.as_os_str());
-+        if path_entry_exists(destination)? {
-+            unsafe {
-+                ReplaceFileW(
-+                    PCWSTR(destination_wide.as_ptr()),
-+                    PCWSTR(temporary_wide.as_ptr()),
-+                    PCWSTR::null(),
-+                    REPLACEFILE_WRITE_THROUGH,
-+                    None,
-+                    None,
-+                )
-+            }
-+            .map_err(|error| format!("failed to atomically replace managed file: {error}"))
++        // The flushed temporary file still has a write-exclusive handle. A
++        // same-directory move preserves its validated private DACL and can
++        // publish it without reopening it for write access.
++        let flags = if path_entry_exists(destination)? {
++            MOVEFILE_WRITE_THROUGH | MOVEFILE_REPLACE_EXISTING
 +        } else {
-+            unsafe {
-+                MoveFileExW(
-+                    PCWSTR(temporary_wide.as_ptr()),
-+                    PCWSTR(destination_wide.as_ptr()),
-+                    MOVEFILE_WRITE_THROUGH,
-+                )
-+            }
-+            .map_err(|error| format!("failed to atomically install managed file: {error}"))
++            MOVEFILE_WRITE_THROUGH
++        };
++        unsafe {
++            MoveFileExW(
++                PCWSTR(temporary_wide.as_ptr()),
++                PCWSTR(destination_wide.as_ptr()),
++                flags,
++            )
 +        }
++        .map_err(|error| format!("failed to atomically publish managed file: {error}"))
 +    }
 +
 +    fn wide(value: &std::ffi::OsStr) -> Vec<u16> {
@@ -1431,13 +1427,12 @@ index 0000000..a11296f
 +        std::fs::create_dir(&outside).unwrap();
 +        let junction = good.join("version-check");
 +        std::fs::remove_dir(&junction).unwrap();
-+        let command = format!(
-+            "mklink /J \"{}\" \"{}\"",
-+            junction.display(),
-+            outside.display()
-+        );
++        // mklink resolves the relative fixture paths on the local volume.
 +        let status = std::process::Command::new("cmd.exe")
-+            .args(["/d", "/s", "/c", &command])
++            .current_dir(temporary.path())
++            .args(["/d", "/c", "mklink", "/J"])
++            .arg(junction.strip_prefix(&base).unwrap())
++            .arg(outside.strip_prefix(&base).unwrap())
 +            .status()
 +            .unwrap();
 +        assert!(status.success(), "failed to create junction fixture");
@@ -1445,10 +1440,472 @@ index 0000000..a11296f
 +    }
 +}
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/cli.rs b/libs/cua-driver/rust/crates/cua-driver/src/cli.rs
-index 9724177..902cd6b 100644
+index 07feeed2..37b168e3 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/cli.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/cli.rs
-@@ -2843,11 +2843,16 @@ fn diagnose_tcc_db_section() -> String {
+@@ -396,52 +396,110 @@ pub fn parse_command() -> Command {
+             env!("CARGO_PKG_VERSION")
+         );
+         println!("Usage: cua-driver [SUBCOMMAND] [OPTIONS]");
+-        println!("Subcommands: mcp, list-tools, describe, call, serve, stop, status, config, telemetry, recording, update, check-update, doctor, diagnose, permissions, autostart, skills, browser-approve, manifest");
++        println!(
++            "Subcommands: mcp, list-tools, describe, call, serve, stop, status, config, telemetry, recording, update, check-update, doctor, diagnose, permissions, autostart, skills, browser-approve, manifest"
++        );
+         println!();
+         println!("permissions options (macOS):");
+-        println!("  cua-driver permissions status   Report Accessibility + Screen Recording status. Read-only (no prompt).");
+-        println!("                                  Answers via a running daemon, so the result carries the CuaDriver");
+-        println!("                                  identity (com.trycua.driver). If no daemon is running it reports");
+-        println!("                                  `unknown` rather than your terminal's grants. Add --json for the payload.");
+-        println!("  cua-driver permissions grant    Launch CuaDriver via LaunchServices so the permission dialog attributes");
+-        println!("                                  to com.trycua.driver (not your terminal), wait for the grant, then");
+-        println!("                                  confirm the driver's own status. This is the correct way to grant.");
++        println!(
++            "  cua-driver permissions status   Report Accessibility + Screen Recording status. Read-only (no prompt)."
++        );
++        println!(
++            "                                  Answers via a running daemon, so the result carries the CuaDriver"
++        );
++        println!(
++            "                                  identity (com.trycua.driver). If no daemon is running it reports"
++        );
++        println!(
++            "                                  `unknown` rather than your terminal's grants. Add --json for the payload."
++        );
++        println!(
++            "  cua-driver permissions grant    Launch CuaDriver via LaunchServices so the permission dialog attributes"
++        );
++        println!(
++            "                                  to com.trycua.driver (not your terminal), wait for the grant, then"
++        );
++        println!(
++            "                                  confirm the driver's own status. This is the correct way to grant."
++        );
+         println!();
+         println!("Updating cua-driver:");
+-        println!("  cua-driver check-update         Ask GitHub whether a newer release is available. Read-only.");
++        println!(
++            "  cua-driver check-update         Ask GitHub whether a newer release is available. Read-only."
++        );
+         println!("                                  Default output is human-friendly text.");
+-        println!("    --json                        Emit a machine-readable JSON payload (same shape as the");
+-        println!("                                  check_for_update MCP tool). Hermes branches on update_available.");
+-        println!("    --no-cache                    Skip the 20h on-disk cache and force a fresh GitHub round-trip.");
+-        println!("  cua-driver update               Same check as above, then suggest --apply if outdated.");
+-        println!("    --apply                       Download + install the latest release via the canonical installer.");
+-        println!("    --json                        Emit the structured check payload (does not change --apply behaviour).");
++        println!(
++            "    --json                        Emit a machine-readable JSON payload (same shape as the"
++        );
++        println!(
++            "                                  check_for_update MCP tool). Hermes branches on update_available."
++        );
++        println!(
++            "    --no-cache                    Skip the 20h on-disk cache and force a fresh GitHub round-trip."
++        );
++        println!(
++            "  cua-driver update               Same check as above, then suggest --apply if outdated."
++        );
++        println!(
++            "    --apply                       Download + install the latest release via the canonical installer."
++        );
++        println!(
++            "    --json                        Emit the structured check payload (does not change --apply behaviour)."
++        );
+         println!();
+         println!("autostart options (Windows-only today):");
+-        println!("  cua-driver autostart enable     Register a logon Scheduled Task so serve starts at every interactive logon.");
+-        println!("  cua-driver autostart disable    Remove the autostart entry. No-op if not registered.");
+-        println!("  cua-driver autostart status     Print whether the entry is registered + whether the daemon is running.");
++        println!(
++            "  cua-driver autostart enable     Register a logon Scheduled Task so serve starts at every interactive logon."
++        );
++        println!(
++            "  cua-driver autostart disable    Remove the autostart entry. No-op if not registered."
++        );
++        println!(
++            "  cua-driver autostart status     Print whether the entry is registered + whether the daemon is running."
++        );
+         println!("  cua-driver autostart kick       Start the entry now without re-logging.");
+         println!();
+         println!("skills options (agent skill-pack management, opt-in):");
+-        println!("  cua-driver skills install       Fetch the versioned skill pack from GitHub Releases and symlink it");
+-        println!("                                  into each detected agent's skills/ dir (Claude Code, Codex, OpenClaw,");
+-        println!("                                  OpenCode). Idempotent. Never overwrites existing user links.");
+-        println!("  cua-driver skills update        Re-fetch the skill pack from GitHub, refreshing the local copy + links.");
+-        println!("  cua-driver skills uninstall     Remove the agent symlinks. Add --all to also delete the local copy.");
+-        println!("  cua-driver skills status        Report local install state + per-agent link state. Read-only.");
++        println!(
++            "  cua-driver skills install       Fetch the versioned skill pack from GitHub Releases and symlink it"
++        );
++        println!(
++            "                                  into each detected agent's skills/ dir (Claude Code, Codex, OpenClaw,"
++        );
++        println!(
++            "                                  OpenCode). Idempotent. Never overwrites existing user links."
++        );
++        println!(
++            "  cua-driver skills update        Re-fetch the skill pack from GitHub, refreshing the local copy + links."
++        );
++        println!(
++            "  cua-driver skills uninstall     Remove the agent symlinks. Add --all to also delete the local copy."
++        );
++        println!(
++            "  cua-driver skills status        Report local install state + per-agent link state. Read-only."
++        );
+         println!("  cua-driver skills path          Print where the local skill pack lives.");
+-        println!("  --from main                     (install only) Fetch latest from main branch instead of the tagged release.");
++        println!(
++            "  --from main                     (install only) Fetch latest from main branch instead of the tagged release."
++        );
+         println!();
+         println!("browser preparation approval:");
+         println!("  cua-driver browser-approve --pid <pid> --profile-mode isolated_new");
+-        println!("  cua-driver browser-approve --pid <pid> --profile-mode isolated_named --profile-name <name>");
+-        println!("                                  Interactively mint a five-minute, single-use token for a");
+-        println!("                                  direct CLI/raw browser_prepare call. MCP hosts use their");
++        println!(
++            "  cua-driver browser-approve --pid <pid> --profile-mode isolated_named --profile-name <name>"
++        );
++        println!(
++            "                                  Interactively mint a five-minute, single-use token for a"
++        );
++        println!(
++            "                                  direct CLI/raw browser_prepare call. MCP hosts use their"
++        );
+         println!("                                  destructive-tool approval flow instead.");
+         println!("  cua-driver browser-approve --strategy existing_profile --pid <pid>");
+         println!("                                  --window-id <window_id> --session <session>");
+-        println!("                                  Approve attachment to one exact existing browser request.");
++        println!(
++            "                                  Approve attachment to one exact existing browser request."
++        );
+         println!();
+         println!("mcp options:");
+         println!("  --embedded              Connect to a daemon spawned by the host app (also:");
+@@ -500,12 +558,18 @@ pub fn parse_command() -> Command {
+         println!("  and do not own the daemon's overlay configuration or UI runloop.");
+         println!();
+         println!("manifest options:");
+-        println!("  cua-driver manifest             Emit a stable JSON description of this CLI's surface");
+-        println!("                                  (subcommands, args, MCP invocation, version). Read-only.");
++        println!(
++            "  cua-driver manifest             Emit a stable JSON description of this CLI's surface"
++        );
++        println!(
++            "                                  (subcommands, args, MCP invocation, version). Read-only."
++        );
+         println!(
+             "                                  Consumers (Hermes, Claude Code, …) read it to drop"
+         );
+-        println!("                                  hardcoded launch argv like _CUA_DRIVER_ARGS = [\"mcp\"].");
++        println!(
++            "                                  hardcoded launch argv like _CUA_DRIVER_ARGS = [\"mcp\"]."
++        );
+         println!("    --pretty / -p                 Pretty-print the JSON.");
+         println!();
+         println!("doctor options:");
+@@ -522,7 +586,9 @@ pub fn parse_command() -> Command {
+         println!(
+             "  --experimental-pip-geometry WxH[+X+Y]   Override window size (and optional top-left"
+         );
+-        println!("                                          origin). Defaults to 480x360 in the top-right");
++        println!(
++            "                                          origin). Defaults to 480x360 in the top-right"
++        );
+         println!("                                          corner of the main display.");
+         std::process::exit(0);
+     }
+@@ -727,7 +793,9 @@ pub fn parse_command() -> Command {
+                 Command::Telemetry(TelemetryCommand::Inspect { event })
+             }
+             _ => {
+-                eprintln!("Usage: cua-driver telemetry {{enable|disable|status [--json]|reset-id|inspect <event> --json}}");
++                eprintln!(
++                    "Usage: cua-driver telemetry {{enable|disable|status [--json]|reset-id|inspect <event> --json}}"
++                );
+                 process::exit(64);
+             }
+         },
+@@ -823,7 +891,9 @@ pub fn run_browser_approve(
+     use std::io::{IsTerminal as _, Write as _};
+ 
+     if !std::io::stdin().is_terminal() || !std::io::stderr().is_terminal() {
+-        eprintln!("browser-approve requires an interactive terminal; approval cannot be piped or scripted");
++        eprintln!(
++            "browser-approve requires an interactive terminal; approval cannot be piped or scripted"
++        );
+         process::exit(1);
+     }
+     if let Some(strategy) = strategy {
+@@ -1108,6 +1178,57 @@ pub fn launch_daemon_and_wait(
+     })
+ }
+ 
++/// Start the managed daemon as a direct child of an embedded MCP proxy.
++///
++/// The proxy and daemon share the host environment and therefore the same
++/// TCC identity, state root, lifetime watcher, and input-fence credentials.
++/// Keeping this ownership inside the proxy preserves the one-stdio-child
++/// contract used by desktop hosts while giving v0.9.1's daemon-backed MCP
++/// transport the daemon it requires.
++fn launch_embedded_daemon_and_wait(
++    socket_path: &str,
++    timeout_secs: u64,
++    claude_code_compat: bool,
++) -> anyhow::Result<std::process::Child> {
++    use std::process::{Command as Cmd, Stdio};
++    use std::time::{Duration, Instant};
++
++    let executable = std::env::current_exe()?;
++    let pass_socket = socket_path != crate::serve::default_socket_path();
++    let mut args = vec!["serve", "--embedded"];
++    if pass_socket {
++        args.extend(["--socket", socket_path]);
++    }
++    if claude_code_compat {
++        args.push("--claude-code-computer-use-compat");
++    }
++    let mut child = Cmd::new(executable)
++        .args(args)
++        .stdin(Stdio::null())
++        .stdout(Stdio::null())
++        .stderr(Stdio::null())
++        .spawn()
++        .map_err(|error| anyhow::anyhow!("failed to spawn embedded Cua Driver daemon: {error}"))?;
++
++    let deadline = Instant::now() + Duration::from_secs(timeout_secs);
++    loop {
++        if crate::serve::is_daemon_listening(socket_path) {
++            return Ok(child);
++        }
++        if let Some(status) = child.try_wait()? {
++            anyhow::bail!("embedded Cua Driver daemon exited before listening: {status}");
++        }
++        if Instant::now() >= deadline {
++            let _ = child.kill();
++            let _ = child.wait();
++            anyhow::bail!(
++                "embedded Cua Driver daemon did not appear on {socket_path} within {timeout_secs}s"
++            );
++        }
++        std::thread::sleep(Duration::from_millis(100));
++    }
++}
++
+ /// Run the MCP proxy path: ensure a daemon is up (spawning via
+ /// `open` if needed), then `crate::proxy::run_proxy` against its
+ /// socket. Builds its own tokio runtime — same shape as the other
+@@ -1149,6 +1270,7 @@ where
+     // when both are running, so MCP tool calls land in a process that can
+     // bypass UIPI for UWP apps. The protocol on both pipes is identical so
+     // the proxy doesn't need to know which one it's talking to. See #1602.
++    let socket_overridden = socket.is_some();
+     let socket_path = if let Some(s) = socket {
+         s
+     } else {
+@@ -1169,65 +1291,80 @@ where
+ 
+     let already_running = crate::serve::is_daemon_listening(&socket_path);
+     let mut daemon = McpDaemonStartup::AlreadyRunning;
++    let mut owned_daemon = None;
+     if !already_running {
+         // Never replace an embedded host's TCC identity by launching the
+-        // standalone CuaDriver.app daemon.
++        // standalone CuaDriver.app daemon. Start a sibling daemon from this
++        // exact executable instead, retaining the host's managed environment.
+         if cua_driver_core::embedded_mode() {
+-            if let Some(on_startup) = on_startup.take() {
+-                on_startup(McpDaemonStartup::Unreachable, false);
++            if socket_overridden {
++                if let Some(on_startup) = on_startup.take() {
++                    on_startup(McpDaemonStartup::Unreachable, false);
++                }
++                anyhow::bail!(
++                    "no Cua Driver daemon listening on {socket_path}. Start one with \
++                     `cua-driver serve --socket {socket_path}` and retry. Embedded hosts \
++                     must provide a daemon when using an explicit socket."
++                );
++            }
++            match launch_embedded_daemon_and_wait(&socket_path, 10, claude_code_compat) {
++                Ok(child) => owned_daemon = Some(child),
++                Err(error) => {
++                    if let Some(on_startup) = on_startup.take() {
++                        on_startup(McpDaemonStartup::LaunchFailed, false);
++                    }
++                    return Err(error);
++                }
+             }
+-            anyhow::bail!(
+-                "no Cua Driver daemon listening on {socket_path}. Start one with \
+-                 `cua-driver serve --socket {socket_path}` and retry. Embedded hosts \
+-                 must spawn `cua-driver serve --embedded` before starting the MCP proxy."
+-            );
+         }
+-        #[cfg(target_os = "macos")]
+-        {
+-            let socket_suffix = if socket_path != crate::serve::default_socket_path() {
+-                format!(" --socket {socket_path}")
+-            } else {
+-                String::new()
+-            };
+-            eprintln!(
+-                "cua-driver-rs: mcp launched without CuaDriver.app's TCC grants; \
++        if !cua_driver_core::embedded_mode() {
++            #[cfg(target_os = "macos")]
++            {
++                let socket_suffix = if socket_path != crate::serve::default_socket_path() {
++                    format!(" --socket {socket_path}")
++                } else {
++                    String::new()
++                };
++                eprintln!(
++                    "cua-driver-rs: mcp launched without CuaDriver.app's TCC grants; \
+                  auto-launching the daemon via `open -n -g -a CuaDriver --args serve{socket_suffix}` \
+                  and proxying MCP requests through it."
+-            );
+-            if let Err(error) = launch_daemon_and_wait(&socket_path, 10, claude_code_compat) {
+-                if let Some(on_startup) = on_startup.take() {
+-                    on_startup(
+-                        if error.kind == LaunchDaemonErrorKind::Timeout {
+-                            McpDaemonStartup::LaunchTimeout
+-                        } else {
+-                            McpDaemonStartup::LaunchFailed
+-                        },
+-                        false,
+-                    );
++                );
++                if let Err(error) = launch_daemon_and_wait(&socket_path, 10, claude_code_compat) {
++                    if let Some(on_startup) = on_startup.take() {
++                        on_startup(
++                            if error.kind == LaunchDaemonErrorKind::Timeout {
++                                McpDaemonStartup::LaunchTimeout
++                            } else {
++                                McpDaemonStartup::LaunchFailed
++                            },
++                            false,
++                        );
++                    }
++                    return Err(error.into());
+                 }
+-                return Err(error.into());
+             }
+-            daemon = McpDaemonStartup::Launched;
+-        }
+-        #[cfg(not(target_os = "macos"))]
+-        let _ = claude_code_compat;
+-        // On Linux / Windows there's no equivalent `open -a CuaDriver`
+-        // mechanism to spawn a daemon attributed to the user's
+-        // interactive session. The caller is expected to have one running
+-        // already (e.g. via `cua-driver autostart enable && kick` on Windows).
+-        #[cfg(not(target_os = "macos"))]
+-        {
+-            if let Some(on_startup) = on_startup.take() {
+-                on_startup(McpDaemonStartup::UnsupportedRelaunch, false);
++            #[cfg(not(target_os = "macos"))]
++            let _ = claude_code_compat;
++            // On Linux / Windows there's no equivalent `open -a CuaDriver`
++            // mechanism to spawn a daemon attributed to the user's
++            // interactive session. The caller is expected to have one running
++            // already (e.g. via `cua-driver autostart enable && kick` on Windows).
++            #[cfg(not(target_os = "macos"))]
++            {
++                if let Some(on_startup) = on_startup.take() {
++                    on_startup(McpDaemonStartup::UnsupportedRelaunch, false);
++                }
++                anyhow::bail!(
++                    "no Cua Driver daemon listening on {socket_path}. Start one in \
++                     your interactive session — on Windows run \
++                     `cua-driver autostart enable && cua-driver autostart kick`; \
++                     on Linux run `cua-driver serve &` in the user's session. \
++                     Then re-run `cua-driver mcp`."
++                );
+             }
+-            anyhow::bail!(
+-                "no Cua Driver daemon listening on {socket_path}. Start one in \
+-                 your interactive session — on Windows run \
+-                 `cua-driver autostart enable && cua-driver autostart kick`; \
+-                 on Linux run `cua-driver serve &` in the user's session. \
+-                 Then re-run `cua-driver mcp`."
+-            );
+         }
++        daemon = McpDaemonStartup::Launched;
+     }
+ 
+     if let Some(on_startup) = on_startup.take() {
+@@ -1238,7 +1375,19 @@ where
+         .enable_all()
+         .build()
+         .expect("tokio runtime");
+-    rt.block_on(crate::proxy::run_proxy(socket_path))
++    let result = rt.block_on(crate::proxy::run_proxy(socket_path.clone()));
++    if let Some(mut child) = owned_daemon {
++        if child.try_wait()?.is_none() {
++            let _ = child.kill();
++        }
++        let _ = child.wait();
++        // SIGKILL bypasses `serve`'s graceful socket cleanup, so remove the
++        // managed socket after reaping the sibling daemon.
++        if cua_driver_core::ling_managed::is_managed() {
++            let _ = cua_driver_core::ling_managed::remove_state_socket_path(&socket_path);
++        }
++    }
++    result
+ }
+ 
+ /// Emit a stable, machine-readable JSON description of the cua-driver CLI
+@@ -1611,7 +1755,9 @@ pub fn run_mcp_config(client: Option<&str>) {
+             );
+         }
+         Some(other) => {
+-            eprintln!("Unknown client '{other}'. Valid: claude, codex, cursor, antigravity, openclaw, opencode, hermes, pi, qwen, droid, zcode.");
++            eprintln!(
++                "Unknown client '{other}'. Valid: claude, codex, cursor, antigravity, openclaw, opencode, hermes, pi, qwen, droid, zcode."
++            );
+             process::exit(2);
+         }
+     }
+@@ -1709,11 +1855,15 @@ pub fn run_call(
+                                             {
+                                                 Ok(bytes) => {
+                                                     if let Err(e) = std::fs::write(path, &bytes) {
+-                                                        eprintln!("--screenshot-out-file: failed to write {path}: {e}");
++                                                        eprintln!(
++                                                            "--screenshot-out-file: failed to write {path}: {e}"
++                                                        );
+                                                     }
+                                                 }
+                                                 Err(e) => {
+-                                                    eprintln!("--screenshot-out-file: base64 decode failed: {e}");
++                                                    eprintln!(
++                                                        "--screenshot-out-file: base64 decode failed: {e}"
++                                                    );
+                                                 }
+                                             }
+                                         } else {
+@@ -1949,7 +2099,9 @@ pub fn run_recording_cmd(subcommand: &str, args: &[String], socket: Option<&str>
+         }
+ 
+         other => {
+-            eprintln!("Unknown recording subcommand '{other}'. Valid: start <dir>, stop, status, render <dir> --output <out.mp4>");
++            eprintln!(
++                "Unknown recording subcommand '{other}'. Valid: start <dir>, stop, status, render <dir> --output <out.mp4>"
++            );
+             process::exit(64);
+         }
+     }
+@@ -2105,7 +2257,9 @@ pub fn run_update_cmd(apply: bool, json: bool) {
+                         // means the running daemon kept executing the old
+                         // binary — restart picks up the new one.
+                         println!();
+-                        println!("A daemon was running before the install. Restart it to pick up the new binary:");
++                        println!(
++                            "A daemon was running before the install. Restart it to pick up the new binary:"
++                        );
+                         println!("  cua-driver stop && cua-driver serve");
+                     }
+                 }
+@@ -2927,11 +3081,18 @@ fn diagnose_tcc_db_section() -> String {
  }
  
  fn diagnose_config_paths_section() -> String {
@@ -1456,19 +1913,21 @@ index 9724177..902cd6b 100644
 +    let home = std::env::var_os("HOME")
 +        .map(std::path::PathBuf::from)
 +        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
-+    let (user_data_dir, telemetry_id) =
-+        diagnose_state_paths(&home, cua_driver_core::ling_managed::state_home().as_deref());
++    let (user_data_dir, telemetry_id) = diagnose_state_paths(
++        &home,
++        cua_driver_core::ling_managed::state_home().as_deref(),
++    );
 +    let home = home.display();
      let paths: &[(&str, String)] = &[
--        ("user data dir",   format!("{home}/.cua-driver")),
-+        ("user data dir",   user_data_dir.display().to_string()),
-         ("config cache",    format!("{home}/Library/Caches/cua-driver")),
--        ("telemetry id",    format!("{home}/.cua-driver/.telemetry_id")),
-+        ("telemetry id",    telemetry_id.display().to_string()),
-         ("updater plist",   format!("{home}/Library/LaunchAgents/com.trycua.cua_driver_updater.plist")),
-         ("daemon plist",    format!("{home}/Library/LaunchAgents/com.trycua.cua_driver_daemon.plist")),
-     ];
-@@ -2859,14 +2864,38 @@ fn diagnose_config_paths_section() -> String {
+-        ("user data dir", format!("{home}/.cua-driver")),
++        ("user data dir", user_data_dir.display().to_string()),
+         ("config cache", format!("{home}/Library/Caches/cua-driver")),
+-        ("telemetry id", format!("{home}/.cua-driver/.telemetry_id")),
++        ("telemetry id", telemetry_id.display().to_string()),
+         (
+             "updater plist",
+             format!("{home}/Library/LaunchAgents/com.trycua.cua_driver_updater.plist"),
+@@ -2949,6 +3110,20 @@ fn diagnose_config_paths_section() -> String {
      lines.join("\n")
  }
  
@@ -1486,66 +1945,32 @@ index 9724177..902cd6b 100644
 +    }
 +}
 +
- /// Path to the persistent JSON config file (`~/.cua-driver/config.json`).
- fn config_file_path() -> std::path::PathBuf {
-+    if let Some(path) = cua_driver_core::ling_managed::state_path("config.json") {
-+        return path;
-+    }
-     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-     std::path::PathBuf::from(format!("{home}/.cua-driver/config.json"))
- }
- 
- /// Read persisted config from disk.  Returns an empty object if absent/unreadable.
- fn read_config_file() -> serde_json::Value {
-+    if cua_driver_core::ling_managed::is_managed() {
-+        return cua_driver_core::ling_managed::read_state("config.json")
-+            .ok()
-+            .flatten()
-+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-+            .unwrap_or_else(|| serde_json::json!({}));
-+    }
-     let path = config_file_path();
-     std::fs::read_to_string(&path)
-         .ok()
-@@ -2875,7 +2904,14 @@ fn read_config_file() -> serde_json::Value {
- }
- 
- /// Write a single key/value into the persisted config file.
--fn write_config_file(key: &str, value: &serde_json::Value) {
-+fn write_config_file(key: &str, value: &serde_json::Value) -> Result<(), String> {
-+    if cua_driver_core::ling_managed::is_managed() {
-+        return cua_driver_core::ling_managed::update_json_key_atomic(
-+            "config.json",
-+            key,
-+            value.clone(),
-+        );
-+    }
-     let path = config_file_path();
-     if let Some(parent) = path.parent() {
-         let _ = std::fs::create_dir_all(parent);
-@@ -2887,6 +2923,7 @@ fn write_config_file(key: &str, value: &serde_json::Value) {
-     if let Ok(json) = serde_json::to_string_pretty(&cfg) {
-         let _ = std::fs::write(&path, json);
-     }
-+    Ok(())
- }
- 
  /// `cua-driver config [show|get|set|reset] [key] [value]`
-@@ -3062,7 +3099,12 @@ pub fn run_config_cmd(
-                 process::exit(1);
+ ///
+ /// Thin daemon-only wrapper around the `get_config` / `set_config` tools.
+@@ -3052,7 +3227,9 @@ pub fn run_config_cmd(
+                 );
+             } else {
+                 eprintln!("Unknown config key: {key}");
+-                eprintln!("Available keys: capture_mode, max_image_dimension, version, platform, agent_cursor.enabled");
++                eprintln!(
++                    "Available keys: capture_mode, max_image_dimension, version, platform, agent_cursor.enabled"
++                );
+                 process::exit(64);
              }
-             // Persist the value to disk so future CLI invocations can read it.
--            write_config_file(key, &parsed_value);
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                if let Err(error) = write_config_file(key, &parsed_value) {
-+                    eprintln!("failed to persist config: {error}");
-+                    process::exit(1);
-+                }
-+            }
-             // Print updated config.
-             let config = rt.block_on(async {
-                 registry.invoke("get_config", serde_json::json!({})).await
-@@ -3220,6 +3262,25 @@ mod tests {
+         }
+@@ -3108,7 +3285,9 @@ pub fn run_config_cmd(
+         }
+ 
+         other => {
+-            eprintln!("Unknown config subcommand '{other}'. Valid: show, get <key>, set <key> <value>, reset");
++            eprintln!(
++                "Unknown config subcommand '{other}'. Valid: show, get <key>, set <key> <value>, reset"
++            );
+             process::exit(64);
+         }
+     }
+@@ -3231,6 +3410,25 @@ mod tests {
          values.iter().map(|value| (*value).to_owned()).collect()
      }
  
@@ -1571,118 +1996,11 @@ index 9724177..902cd6b 100644
      #[test]
      fn finite_call_tool_extraction_supports_subcommand_and_legacy_forms() {
          assert_eq!(
-diff --git a/libs/cua-driver/rust/crates/cua-driver/src/main.rs b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-index de4333b..408d503 100644
---- a/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-+++ b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-@@ -61,6 +61,13 @@ fn init_logging() {
-     telemetry::register_stdio_observer();
- }
- 
-+fn validate_ling_managed_environment() {
-+    if let Err(error) = cua_driver_core::ling_managed::managed_environment() {
-+        eprintln!("cua-driver: invalid Ling-managed environment: {error}");
-+        std::process::exit(78);
-+    }
-+}
-+
- /// Execute finite commands in a child so the parent can observe every exit,
- /// including validation failures and legacy `process::exit` paths. Delivery is
- /// delegated to a detached, no-output worker after the child exits, so network
-@@ -214,14 +221,18 @@ fn maybe_init_pip() {
- #[cfg(target_os = "macos")]
- fn build_macos_registry() -> cua_driver_core::tool::ToolRegistry {
-     let mut r = platform_macos::register_tools();
--    check_update_tool::register_into(&mut r);
-+    if !cua_driver_core::ling_managed::is_managed() {
-+        check_update_tool::register_into(&mut r);
-+    }
-     r
- }
- 
- #[cfg(target_os = "macos")]
- fn build_macos_registry_with_compat(compat: bool) -> cua_driver_core::tool::ToolRegistry {
-     let mut r = platform_macos::register_tools_with_compat(compat);
--    check_update_tool::register_into(&mut r);
-+    if !cua_driver_core::ling_managed::is_managed() {
-+        check_update_tool::register_into(&mut r);
-+    }
-     r
- }
- 
-@@ -230,6 +241,7 @@ fn build_macos_registry_with_compat(compat: bool) -> cua_driver_core::tool::Tool
- #[cfg(target_os = "macos")]
- fn main() {
-     init_logging();
-+    validate_ling_managed_environment();
-     if telemetry::run_cli_completion_worker_if_requested() {
-         return;
-     }
-@@ -672,6 +684,7 @@ fn main() {
- #[cfg(not(target_os = "macos"))]
- fn main() -> anyhow::Result<()> {
-     init_logging();
-+    validate_ling_managed_environment();
-     if telemetry::run_cli_completion_worker_if_requested() {
-         return Ok(());
-     }
-@@ -929,7 +942,13 @@ fn build_registry(cursor_cfg: cursor_overlay::CursorConfig) -> cua_driver_core::
-         cua_driver_core::video::set_video_backend_factory(
-             Box::new(cua_driver_core::video_ffmpeg::FfmpegVideoBackendFactory),
-         );
--        { let mut r = platform_windows::register_tools_with_cursor(cursor_cfg, compat); check_update_tool::register_into(&mut r); r }
-+        {
-+            let mut r = platform_windows::register_tools_with_cursor(cursor_cfg, compat);
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                check_update_tool::register_into(&mut r);
-+            }
-+            r
-+        }
-     }
-     #[cfg(target_os = "linux")]
-     {
-@@ -982,7 +1001,13 @@ fn build_registry(cursor_cfg: cursor_overlay::CursorConfig) -> cua_driver_core::
-         if let Err(error) = platform_linux::atspi::ensure_listener_active() {
-             tracing::warn!("could not activate the persistent AT-SPI listener: {error}");
-         }
--        { let mut r = platform_linux::register_tools_with_cursor(cursor_cfg, compat); check_update_tool::register_into(&mut r); r }
-+        {
-+            let mut r = platform_linux::register_tools_with_cursor(cursor_cfg, compat);
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                check_update_tool::register_into(&mut r);
-+            }
-+            r
-+        }
-     }
-     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
-     {
-@@ -1021,7 +1046,9 @@ fn build_registry_no_cursor() -> cua_driver_core::tool::ToolRegistry {
-                 cursor_overlay::CursorConfig { enabled: false, ..Default::default() },
-                 compat,
-             );
--            check_update_tool::register_into(&mut r);
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                check_update_tool::register_into(&mut r);
-+            }
-             r
-         }
-     }
-@@ -1068,7 +1095,9 @@ fn build_registry_no_cursor() -> cua_driver_core::tool::ToolRegistry {
-                 cursor_overlay::CursorConfig { enabled: false, ..Default::default() },
-                 compat,
-             );
--            check_update_tool::register_into(&mut r);
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                check_update_tool::register_into(&mut r);
-+            }
-             r
-         }
-     }
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/serve.rs b/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
-index fa8f7b9..9e08f10 100644
+index 60dbdb98..3cf6350c 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/serve.rs
-@@ -211,6 +211,10 @@ fn register_recording_session_end_hook(
+@@ -245,6 +245,10 @@ fn register_recording_session_end_hook(
  
  /// Returns the platform default socket/pipe path.
  pub fn default_socket_path() -> String {
@@ -1693,7 +2011,7 @@ index fa8f7b9..9e08f10 100644
      #[cfg(target_os = "macos")]
      {
          let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-@@ -223,6 +227,9 @@ pub fn default_socket_path() -> String {
+@@ -257,6 +261,9 @@ pub fn default_socket_path() -> String {
      }
      #[cfg(target_os = "windows")]
      {
@@ -1703,7 +2021,7 @@ index fa8f7b9..9e08f10 100644
          r"\\.\pipe\cua-driver".to_owned()
      }
      #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-@@ -246,6 +253,9 @@ pub fn default_uia_pipe_path() -> String {
+@@ -280,6 +287,9 @@ pub fn default_uia_pipe_path() -> String {
  
  /// Returns the platform default PID file path.
  pub fn default_pid_file_path() -> String {
@@ -1713,45 +2031,91 @@ index fa8f7b9..9e08f10 100644
      #[cfg(target_os = "macos")]
      {
          let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
-@@ -548,6 +558,12 @@ pub fn is_daemon_listening(socket_path: &str) -> bool {
+@@ -602,11 +612,49 @@ pub fn is_daemon_listening(socket_path: &str) -> bool {
  
  /// Read the PID stored in `pid_file_path`, if any.
  pub fn read_pid_file(pid_file_path: &str) -> Option<u32> {
 +    if cua_driver_core::ling_managed::is_managed() {
 +        let root = cua_driver_core::ling_managed::state_home()?;
-+        let relative = std::path::Path::new(pid_file_path).strip_prefix(root).ok()?;
++        let relative = std::path::Path::new(pid_file_path)
++            .strip_prefix(root)
++            .ok()?;
 +        let bytes = cua_driver_core::ling_managed::read_state(relative).ok()??;
 +        return std::str::from_utf8(&bytes).ok()?.trim().parse().ok();
 +    }
      std::fs::read_to_string(pid_file_path)
          .ok()
          .and_then(|s| s.trim().parse().ok())
-@@ -686,14 +702,18 @@ pub async fn run_serve(
+ }
+ 
++/// Keep state I/O and cleanup absolute. Darwin's sockaddr_un.sun_path has
++/// only 104 bytes including the terminator, so only the socket calls may
++/// need the shorter name relative to Desktop's verified working directory.
++#[cfg(unix)]
++pub(crate) fn unix_socket_address(socket_path: &str) -> anyhow::Result<&str> {
++    #[cfg(target_os = "macos")]
++    if let Some(root) = cua_driver_core::ling_managed::state_home() {
++        use std::os::unix::fs::{FileTypeExt, MetadataExt};
++
++        const RELATIVE: &str = "run/cua-driver.sock";
++        if root.join(RELATIVE).as_os_str() == socket_path {
++            match std::fs::symlink_metadata(socket_path) {
++                Ok(meta) => anyhow::ensure!(meta.file_type().is_socket(), "invalid managed socket"),
++                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
++                Err(e) => return Err(e.into()),
++            }
++            if socket_path.len() >= 104 {
++                let cwd = std::fs::metadata(".")?;
++                let state = std::fs::symlink_metadata(root)?;
++                anyhow::ensure!(
++                    (cwd.dev(), cwd.ino()) == (state.dev(), state.ino()),
++                    "long managed socket path requires the state root as working directory"
++                );
++                return Ok(RELATIVE);
++            }
++        }
++    }
++    Ok(socket_path)
++}
++
+ /// Send a request to the daemon and return the response.
+ /// Uses a 3-second connect timeout (by polling) and a 10-second read timeout.
+ #[cfg(unix)]
+@@ -615,7 +663,7 @@ pub fn send_request(socket_path: &str, req: &DaemonRequest) -> anyhow::Result<Da
+     use std::os::unix::net::UnixStream;
+     use std::time::{Duration, Instant};
+ 
+-    let mut stream = UnixStream::connect(socket_path)
++    let mut stream = UnixStream::connect(unix_socket_address(socket_path)?)
+         .map_err(|e| anyhow::anyhow!("connect to {socket_path}: {e}"))?;
+     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+     // Per-read timeout acts as a liveness poll, NOT a hard cap on the whole
+@@ -740,25 +788,36 @@ pub async fn run_serve(
      use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
      use tokio::net::UnixListener;
  
 -    // Create parent directory.
 -    if let Some(dir) = std::path::Path::new(socket_path).parent() {
 -        std::fs::create_dir_all(dir)?;
-+    if cua_driver_core::ling_managed::is_managed() {
++    let address = unix_socket_address(socket_path)?;
++    if cua_driver_core::ling_managed::is_managed() && socket_path == default_socket_path() {
 +        cua_driver_core::ling_managed::prepare_state_socket_path(socket_path)
 +            .map_err(anyhow::Error::msg)?;
 +    } else {
-+        // Create parent directory.
 +        if let Some(dir) = std::path::Path::new(socket_path).parent() {
 +            std::fs::create_dir_all(dir)?;
 +        }
-+        // Remove stale socket file (from a crashed previous daemon).
 +        let _ = std::fs::remove_file(socket_path);
      }
  
 -    // Remove stale socket file (from a crashed previous daemon).
 -    let _ = std::fs::remove_file(socket_path);
 -
-     let listener = UnixListener::bind(socket_path)
-         .map_err(|e| anyhow::anyhow!("bind {socket_path}: {e}"))?;
+     let listener =
+-        UnixListener::bind(socket_path).map_err(|e| anyhow::anyhow!("bind {socket_path}: {e}"))?;
++        UnixListener::bind(address).map_err(|e| anyhow::anyhow!("bind {socket_path}: {e}"))?;
  
-@@ -701,10 +721,18 @@ pub async fn run_serve(
+     eprintln!("Cua Driver daemon listening on {socket_path}");
  
      // Write PID file.
      if let Some(pid_path) = pid_file_path {
@@ -1773,7 +2137,7 @@ index fa8f7b9..9e08f10 100644
      }
  
      // Shutdown channel.
-@@ -953,9 +981,17 @@ pub async fn run_serve(
+@@ -1012,9 +1071,17 @@ pub async fn run_serve(
      }
  
      // Clean up.
@@ -1793,7 +2157,7 @@ index fa8f7b9..9e08f10 100644
      }
  
      Ok(())
-@@ -1178,10 +1214,18 @@ pub async fn run_serve(
+@@ -1235,10 +1302,18 @@ pub async fn run_serve(
  
      // Write PID file.
      if let Some(pid_path) = pid_file_path {
@@ -1815,7 +2179,7 @@ index fa8f7b9..9e08f10 100644
      }
  
      let (shutdown_tx, mut shutdown_rx) = tokio::sync::oneshot::channel::<()>();
-@@ -1402,7 +1446,11 @@ pub async fn run_serve(
+@@ -1464,7 +1539,11 @@ pub async fn run_serve(
      }
  
      if let Some(pid_path) = pid_file_path {
@@ -1829,10 +2193,10 @@ index fa8f7b9..9e08f10 100644
      Ok(())
  }
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs b/libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs
-index 7eb0605..45f67d0 100644
+index 33b2fc36..c690fe9f 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/telemetry.rs
-@@ -125,6 +125,9 @@ pub fn is_enabled() -> bool {
+@@ -127,6 +127,9 @@ pub fn is_enabled() -> bool {
  }
  
  fn effective_enabled() -> (bool, &'static str) {
@@ -1842,7 +2206,7 @@ index 7eb0605..45f67d0 100644
      if let Some(value) = parse_env_bool(ENV_TELEMETRY_ENABLED) {
          return (value, "environment");
      }
-@@ -138,6 +141,16 @@ fn effective_enabled() -> (bool, &'static str) {
+@@ -140,6 +143,16 @@ fn effective_enabled() -> (bool, &'static str) {
  }
  
  pub fn status() -> TelemetryStatus {
@@ -1859,7 +2223,7 @@ index 7eb0605..45f67d0 100644
      let (enabled, source) = effective_enabled();
      let id = read_install_id();
      TelemetryStatus {
-@@ -153,6 +166,9 @@ pub fn status() -> TelemetryStatus {
+@@ -155,6 +168,9 @@ pub fn status() -> TelemetryStatus {
  }
  
  pub fn set_enabled(enabled: bool) -> Result<(), String> {
@@ -1869,7 +2233,7 @@ index 7eb0605..45f67d0 100644
      let path = config_path().ok_or_else(|| "home directory is unavailable".to_owned())?;
      let mut config = read_config();
      let object = config
-@@ -163,6 +179,9 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
+@@ -165,6 +181,9 @@ pub fn set_enabled(enabled: bool) -> Result<(), String> {
  }
  
  pub fn reset_id() -> Result<(), String> {
@@ -1879,7 +2243,7 @@ index 7eb0605..45f67d0 100644
      let Some(home) = telemetry_home_dir() else {
          return Ok(());
      };
-@@ -1094,6 +1113,9 @@ fn lifecycle_retry_deferred() -> bool {
+@@ -1249,6 +1268,9 @@ fn lifecycle_retry_deferred() -> bool {
  }
  
  fn defer_lifecycle_retry(home: &Path) {
@@ -1888,8 +2252,8 @@ index 7eb0605..45f67d0 100644
 +    }
      let retry_after = std::time::SystemTime::now()
          .duration_since(std::time::UNIX_EPOCH)
-         .map(|duration| duration.as_secs().saturating_add(LIFECYCLE_RETRY_BACKOFF_SECS));
-@@ -1486,6 +1508,9 @@ fn post_to_posthog_with_timeout(payload: &Value, timeout: Duration) -> Result<u1
+         .map(|duration| {
+@@ -1716,6 +1738,9 @@ fn post_to_posthog_with_timeout(payload: &Value, timeout: Duration) -> Result<u1
  }
  
  fn telemetry_home_dir() -> Option<PathBuf> {
@@ -1899,17 +2263,17 @@ index 7eb0605..45f67d0 100644
      if let Some(path) = std::env::var_os(ENV_TELEMETRY_HOME) {
          return Some(PathBuf::from(path));
      }
-@@ -1528,6 +1553,9 @@ fn persisted_enabled() -> Option<bool> {
+@@ -1762,6 +1787,9 @@ fn persisted_enabled() -> Option<bool> {
  }
  
  fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
 +    if cua_driver_core::ling_managed::is_managed() {
 +        return Err("telemetry state is immutable in Ling-managed mode".to_owned());
 +    }
-     let parent = path.parent().ok_or_else(|| "invalid config path".to_owned())?;
-     std::fs::create_dir_all(parent)
-         .map_err(|error| format!("failed to create {}: {error}", parent.display()))?;
-@@ -1545,6 +1573,9 @@ fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
+     let parent = path
+         .parent()
+         .ok_or_else(|| "invalid config path".to_owned())?;
+@@ -1781,6 +1809,9 @@ fn write_json_atomic(path: &Path, value: &Value) -> Result<(), String> {
  }
  
  fn remove_file_if_exists(path: &Path) -> Result<(), String> {
@@ -1919,7 +2283,7 @@ index 7eb0605..45f67d0 100644
      match std::fs::remove_file(path) {
          Ok(()) => Ok(()),
          Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-@@ -1553,6 +1584,9 @@ fn remove_file_if_exists(path: &Path) -> Result<(), String> {
+@@ -1789,6 +1820,9 @@ fn remove_file_if_exists(path: &Path) -> Result<(), String> {
  }
  
  fn write_marker(path: &Path) -> Result<(), String> {
@@ -1929,7 +2293,7 @@ index 7eb0605..45f67d0 100644
      if let Some(parent) = path.parent() {
          std::fs::create_dir_all(parent)
              .map_err(|error| format!("failed to create {}: {error}", parent.display()))?;
-@@ -1562,6 +1596,9 @@ fn write_marker(path: &Path) -> Result<(), String> {
+@@ -1798,6 +1832,9 @@ fn write_marker(path: &Path) -> Result<(), String> {
  }
  
  fn open_lock_file(home: &Path, name: &str) -> Result<File, String> {
@@ -1939,7 +2303,7 @@ index 7eb0605..45f67d0 100644
      std::fs::create_dir_all(home)
          .map_err(|error| format!("failed to create {}: {error}", home.display()))?;
      OpenOptions::new()
-@@ -1615,6 +1652,9 @@ fn migrate_legacy_telemetry_home() {
+@@ -1859,6 +1896,9 @@ fn migrate_legacy_telemetry_home() {
  }
  
  fn read_install_id() -> Option<String> {
@@ -1949,21 +2313,21 @@ index 7eb0605..45f67d0 100644
      migrate_legacy_telemetry_home();
      let path = marker_path(TELEMETRY_ID_FILE_NAME)?;
      read_install_id_path(&path)
-@@ -1656,6 +1696,9 @@ fn load_or_create_install_id_uncached() -> Option<InstallationIdentity> {
+@@ -1908,6 +1948,9 @@ fn load_or_create_install_id_uncached() -> Option<InstallationIdentity> {
  }
  
  fn persist_install_id_if_absent(path: &Path, candidate: &str) -> Result<String, String> {
 +    if cua_driver_core::ling_managed::is_managed() {
 +        return Err("telemetry state is immutable in Ling-managed mode".to_owned());
 +    }
-     let home = path.parent().ok_or_else(|| "invalid telemetry identity path".to_owned())?;
-     let identity_lock = open_lock_file(home, TELEMETRY_IDENTITY_LOCK_FILE_NAME)?;
-     identity_lock
+     let home = path
+         .parent()
+         .ok_or_else(|| "invalid telemetry identity path".to_owned())?;
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/version_check.rs b/libs/cua-driver/rust/crates/cua-driver/src/version_check.rs
-index b64f36a..088f96f 100644
+index c7c935a5..a7dff5f2 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/version_check.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/version_check.rs
-@@ -367,6 +367,9 @@ fn format_banner(latest: &str, current: &str) -> String {
+@@ -366,6 +366,9 @@ fn format_banner(latest: &str, current: &str) -> String {
  /// 2. Persisted config `update_check_enabled` (false → off)
  /// 3. Built `CARGO_PKG_VERSION` is a pre-release (`-dev`, `-rc.1`, …) → off
  fn is_enabled() -> bool {
@@ -1973,7 +2337,7 @@ index b64f36a..088f96f 100644
      if let Some(false) = parse_env_bool(ENV_UPDATE_CHECK) {
          return false;
      }
-@@ -383,6 +386,11 @@ fn is_enabled() -> bool {
+@@ -382,6 +385,11 @@ fn is_enabled() -> bool {
  /// the `cua-driver config set` subcommand writes to. Returns `None` when
  /// the file is missing, unreadable, or doesn't have the key.
  fn read_config_flag() -> Option<bool> {
@@ -1982,24 +2346,23 @@ index b64f36a..088f96f 100644
 +        let json: serde_json::Value = serde_json::from_slice(&raw).ok()?;
 +        return json.get("update_check_enabled").and_then(|v| v.as_bool());
 +    }
-     let home = std::env::var_os("HOME")
-         .or_else(|| std::env::var_os("USERPROFILE"))?;
+     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
      let path = PathBuf::from(home).join(".cua-driver").join("config.json");
-@@ -448,6 +456,13 @@ pub(crate) struct VersionCache {
+     let raw = std::fs::read_to_string(&path).ok()?;
+@@ -450,6 +458,12 @@ pub(crate) struct VersionCache {
  /// Read the cache file. Returns `None` when missing / unreadable / not
  /// valid JSON — callers fall back to the default (empty) shape.
  fn read_cache() -> Option<VersionCache> {
 +    if cua_driver_core::ling_managed::is_managed() {
-+        let raw = cua_driver_core::ling_managed::read_state(
-+            format!("version-check/{CACHE_FILE_NAME}"),
-+        )
-+        .ok()??;
++        let raw =
++            cua_driver_core::ling_managed::read_state(format!("version-check/{CACHE_FILE_NAME}"))
++                .ok()??;
 +        return serde_json::from_slice(&raw).ok();
 +    }
      let path = cache_path()?;
      let raw = std::fs::read_to_string(&path).ok()?;
      serde_json::from_str(&raw).ok()
-@@ -457,6 +472,15 @@ fn read_cache() -> Option<VersionCache> {
+@@ -459,6 +473,15 @@ fn read_cache() -> Option<VersionCache> {
  /// IO errors propagate so the caller can decide whether to log; the
  /// fire-and-forget callers in this module always swallow them.
  fn write_cache(cache: &VersionCache) -> std::io::Result<()> {
@@ -2015,23 +2378,23 @@ index b64f36a..088f96f 100644
      let path = cache_path().ok_or_else(|| {
          std::io::Error::new(
              std::io::ErrorKind::NotFound,
-@@ -472,6 +496,11 @@ fn write_cache(cache: &VersionCache) -> std::io::Result<()> {
+@@ -474,6 +497,11 @@ fn write_cache(cache: &VersionCache) -> std::io::Result<()> {
  }
  
  fn cache_path() -> Option<PathBuf> {
-+    if let Some(path) = cua_driver_core::ling_managed::state_path(format!(
-+        "version-check/{CACHE_FILE_NAME}"
-+    )) {
++    if let Some(path) =
++        cua_driver_core::ling_managed::state_path(format!("version-check/{CACHE_FILE_NAME}"))
++    {
 +        return Some(path);
 +    }
-     let home = std::env::var_os("HOME")
-         .or_else(|| std::env::var_os("USERPROFILE"))?;
-     Some(PathBuf::from(home).join(HOME_SUBDIRECTORY).join(CACHE_FILE_NAME))
+     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+     Some(
+         PathBuf::from(home)
 diff --git a/libs/cua-driver/rust/crates/pip-preview/src/lib.rs b/libs/cua-driver/rust/crates/pip-preview/src/lib.rs
-index 9ea83e2..bb5bf00 100644
+index 87e9a819..1cc48279 100644
 --- a/libs/cua-driver/rust/crates/pip-preview/src/lib.rs
 +++ b/libs/cua-driver/rust/crates/pip-preview/src/lib.rs
-@@ -16,11 +16,49 @@
+@@ -16,11 +16,48 @@
  
  use std::sync::OnceLock;
  
@@ -2051,8 +2414,7 @@ index 9ea83e2..bb5bf00 100644
 +}
 +
 +fn managed_mode() -> bool {
-+    std::env::var_os("CUA_DRIVER_LING_MANAGED").as_deref()
-+        == Some(std::ffi::OsStr::new("1"))
++    std::env::var_os("CUA_DRIVER_LING_MANAGED").as_deref() == Some(std::ffi::OsStr::new("1"))
 +}
 +
 +fn read_config_bytes(path: &std::path::Path) -> Result<Option<Vec<u8>>, String> {
@@ -2074,14 +2436,14 @@ index 9ea83e2..bb5bf00 100644
  /// back to `%USERPROFILE%` (Windows, where `HOME` is usually unset). Returns
  /// `None` when neither is set (sandboxed CI).
  pub fn default_config_path() -> Option<std::path::PathBuf> {
-+    if std::env::var_os("CUA_DRIVER_LING_MANAGED").as_deref() == Some(std::ffi::OsStr::new("1")) {
++    if managed_mode() {
 +        return std::env::var_os("CUA_DRIVER_STATE_HOME")
 +            .map(|home| std::path::PathBuf::from(home).join("config.json"));
 +    }
      std::env::var_os("HOME")
          .or_else(|| std::env::var_os("USERPROFILE"))
-         .map(|h| std::path::PathBuf::from(h).join(".cua-driver").join("config.json"))
-@@ -33,8 +71,8 @@ pub fn default_config_path() -> Option<std::path::PathBuf> {
+         .map(|h| {
+@@ -37,8 +74,8 @@ pub fn default_config_path() -> Option<std::path::PathBuf> {
  /// across stateless `cua-driver call` invocations.
  pub fn read_config_value(key: &str) -> Option<serde_json::Value> {
      let path = default_config_path()?;
@@ -2092,7 +2454,7 @@ index 9ea83e2..bb5bf00 100644
      json.get(key).cloned()
  }
  
-@@ -43,6 +81,12 @@ pub fn read_config_value(key: &str) -> Option<serde_json::Value> {
+@@ -47,6 +84,12 @@ pub fn read_config_value(key: &str) -> Option<serde_json::Value> {
  /// per-platform `set_config` tools to persist `experimental_pip` /
  /// `experimental_pip_geometry` so the next daemon restart picks them up.
  pub fn write_config_key(key: &str, value: serde_json::Value) -> Result<(), String> {
@@ -2105,7 +2467,7 @@ index 9ea83e2..bb5bf00 100644
      let path = default_config_path().ok_or_else(|| "$HOME is not set".to_string())?;
      let mut json: serde_json::Value = path
          .exists()
-@@ -68,11 +112,11 @@ pub fn read_pip_keys_from_file() -> (bool, Option<String>) {
+@@ -72,11 +115,11 @@ pub fn read_pip_keys_from_file() -> (bool, Option<String>) {
          Some(p) => p,
          None => return (false, None),
      };
@@ -2121,7 +2483,7 @@ index 9ea83e2..bb5bf00 100644
          Ok(v) => v,
          Err(_) => return (false, None),
      };
-@@ -207,8 +251,8 @@ impl PipConfig {
+@@ -215,8 +258,8 @@ impl PipConfig {
      /// Malformed or missing file falls back to the next layer silently.
      pub fn from_args_and_file(config_path: &std::path::Path) -> Self {
          let mut cfg = PipConfig::default();
@@ -2133,10 +2495,10 @@ index 9ea83e2..bb5bf00 100644
                      cfg.enabled = b;
                  }
 diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
-index c1b21a0..bab5e19 100644
+index 874133e9..4d921f1b 100644
 --- a/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
 +++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/mod.rs
-@@ -209,6 +209,9 @@ impl Default for DriverConfig {
+@@ -214,6 +214,9 @@ impl Default for DriverConfig {
  
  /// Path to the persistent JSON config file shared by the CLI and MCP session.
  pub fn config_file_path() -> std::path::PathBuf {
@@ -2146,32 +2508,7 @@ index c1b21a0..bab5e19 100644
      let home = std::env::var("HOME").unwrap_or_default();
      std::path::PathBuf::from(format!("{home}/.cua-driver/config.json"))
  }
-@@ -219,12 +222,19 @@ pub fn config_file_path() -> std::path::PathBuf {
- /// the next MCP session without requiring a per-call `set_config`.
- pub fn load_driver_config() -> DriverConfig {
-     let mut cfg = DriverConfig::default();
--    let path = config_file_path();
--    let text = match std::fs::read_to_string(&path) {
--        Ok(t) => t,
--        Err(_) => return cfg,  // no file yet — use defaults
-+    let bytes = if cua_driver_core::ling_managed::is_managed() {
-+        match cua_driver_core::ling_managed::read_state("config.json") {
-+            Ok(Some(bytes)) => bytes,
-+            _ => return cfg,
-+        }
-+    } else {
-+        let path = config_file_path();
-+        match std::fs::read(&path) {
-+            Ok(bytes) => bytes,
-+            Err(_) => return cfg, // no file yet — use defaults
-+        }
-     };
--    let json: serde_json::Value = match serde_json::from_str(&text) {
-+    let json: serde_json::Value = match serde_json::from_slice(&bytes) {
-         Ok(v) => v,
-         Err(_) => return cfg,  // malformed file — use defaults
-     };
-@@ -248,6 +258,13 @@ pub fn load_driver_config() -> DriverConfig {
+@@ -267,6 +270,13 @@ pub async fn desktop_screenshot_point(x: f64, y: f64) -> (f64, f64) {
  /// Merges with any existing file contents so other keys are preserved.
  /// Returns `Err` if the directory cannot be created or the file cannot be written.
  pub fn write_driver_config_key(key: &str, value: &serde_json::Value) -> Result<(), String> {
@@ -2186,25 +2523,13 @@ index c1b21a0..bab5e19 100644
      let mut json: serde_json::Value = path
          .exists()
 diff --git a/libs/cua-driver/rust/crates/platform-macos/src/tools/set_config.rs b/libs/cua-driver/rust/crates/platform-macos/src/tools/set_config.rs
-index 52771d1..ad65f01 100644
+index 56c9e083..921cb39c 100644
 --- a/libs/cua-driver/rust/crates/platform-macos/src/tools/set_config.rs
 +++ b/libs/cua-driver/rust/crates/platform-macos/src/tools/set_config.rs
-@@ -104,6 +104,69 @@ impl Tool for SetConfigTool {
+@@ -119,6 +119,50 @@ impl Tool for SetConfigTool {
              None => None,
          };
  
-+        let scope_arg = args.opt_str("capture_scope").or_else(|| {
-+            kv.as_ref()
-+                .filter(|(k, _)| k == "capture_scope")
-+                .and_then(|(_, v)| v.as_str().map(str::to_owned))
-+        });
-+        if let Some(scope) = scope_arg.as_deref() {
-+            if scope != "window" && scope != "desktop" {
-+                return ToolResult::error(format!(
-+                    "`capture_scope` must be \"window\" or \"desktop\", got \"{scope}\"."
-+                ));
-+            }
-+        }
 +        let pip_enabled = args.get("experimental_pip").and_then(Value::as_bool);
 +        let pip_geometry = args.opt_str("experimental_pip_geometry");
 +        if let Some(geometry) = pip_geometry.as_deref() {
@@ -2214,33 +2539,26 @@ index 52771d1..ad65f01 100644
 +                ));
 +            }
 +        }
-+        let has_global_updates =
-+            scope_arg.is_some() || pip_enabled.is_some() || pip_geometry.is_some();
 +
-+        // Managed global writes are one capability-root RMW and happen before
-+        // any in-memory state changes. A persistence failure is therefore a
-+        // ToolResult error and cannot leave the live config ahead of disk.
-+        let managed_transaction = if cua_driver_core::ling_managed::is_managed() {
-+            match cua_driver_core::ling_managed::begin_state_transaction() {
-+                Ok(transaction) => Some(transaction),
-+                Err(error) => {
-+                    return ToolResult::error(format!(
-+                        "failed to begin managed config transaction: {error}"
-+                    ))
++        // Managed global writes share one capability-root read-modify-write so
++        // sibling keys cannot be lost when MCP calls overlap.
++        let managed_transaction =
++            if cua_driver_core::ling_managed::is_managed() && session_id.is_none() {
++                match cua_driver_core::ling_managed::begin_state_transaction() {
++                    Ok(transaction) => Some(transaction),
++                    Err(error) => {
++                        return ToolResult::error(format!(
++                            "failed to begin managed config transaction: {error}"
++                        ))
++                    }
 +                }
-+            }
-+        } else {
-+            None
-+        };
++            } else {
++                None
++            };
 +        if let Some(transaction) = managed_transaction.as_ref() {
 +            let mut entries = Vec::new();
-+            if session_id.is_none() {
-+                if let Some(dimension) = max_dim {
-+                    entries.push(("max_image_dimension".to_owned(), Value::from(dimension)));
-+                }
-+            }
-+            if let Some(scope) = scope_arg.as_ref() {
-+                entries.push(("capture_scope".to_owned(), Value::String(scope.clone())));
++            if let Some(dimension) = max_dim {
++                entries.push(("max_image_dimension".to_owned(), Value::from(dimension)));
 +            }
 +            if let Some(enabled) = pip_enabled {
 +                entries.push(("experimental_pip".to_owned(), Value::Bool(enabled)));
@@ -2258,15 +2576,17 @@ index 52771d1..ad65f01 100644
 +
          let effective_dim = if let Some(sid) = session_id.as_deref() {
              // Session-scoped override: in-memory only, no global write, no disk.
-             self.state.session_config.set(sid, ConfigOverrides {
-@@ -114,31 +177,43 @@ impl Tool for SetConfigTool {
-             // Anonymous/global session: write the shared global + persist.
+             self.state.session_config.set(
+@@ -135,11 +179,13 @@ impl Tool for SetConfigTool {
              let mut cfg = self.state.config.write().unwrap();
              if let Some(dim32) = max_dim {
--                cfg.max_image_dimension = dim32;
--                if let Err(e) = write_driver_config_key("max_image_dimension", &Value::Number(u64::from(dim32).into())) {
+                 cfg.max_image_dimension = dim32;
+-                if let Err(e) = write_driver_config_key(
+-                    "max_image_dimension",
+-                    &Value::Number(u64::from(dim32).into()),
+-                ) {
 -                    tracing::warn!("set_config: failed to persist max_image_dimension: {e}");
-+                if !cua_driver_core::ling_managed::is_managed() {
++                if managed_transaction.is_none() {
 +                    if let Err(e) = write_driver_config_key(
 +                        "max_image_dimension",
 +                        &Value::Number(u64::from(dim32).into()),
@@ -2274,27 +2594,26 @@ index 52771d1..ad65f01 100644
 +                        tracing::warn!("set_config: failed to persist max_image_dimension: {e}");
 +                    }
                  }
-+                cfg.max_image_dimension = dim32;
              }
              cfg.max_image_dimension
-         };
+@@ -147,28 +193,27 @@ impl Tool for SetConfigTool {
          // PiP keys persist to the same config.json but take effect only on
          // next daemon restart — the backend is initialised once at startup.
          let mut pip_note = String::new();
 -        if let Some(enabled) = args.get("experimental_pip").and_then(|v| v.as_bool()) {
--            if let Err(e) = pip_preview::write_config_key("experimental_pip", Value::Bool(enabled)) {
+-            if let Err(e) = pip_preview::write_config_key("experimental_pip", Value::Bool(enabled))
+-            {
 -                return ToolResult::error(format!("failed to persist experimental_pip: {e}"));
 +        if let Some(enabled) = pip_enabled {
-+            if !cua_driver_core::ling_managed::is_managed() {
++            if managed_transaction.is_none() {
 +                if let Err(e) =
 +                    pip_preview::write_config_key("experimental_pip", Value::Bool(enabled))
 +                {
-+                    return ToolResult::error(format!(
-+                        "failed to persist experimental_pip: {e}"
-+                    ));
++                    return ToolResult::error(format!("failed to persist experimental_pip: {e}"));
 +                }
              }
-             pip_note = format!(" — restart cua-driver for experimental_pip={enabled} to take effect");
+             pip_note =
+                 format!(" — restart cua-driver for experimental_pip={enabled} to take effect");
          }
 -        if let Some(geom) = args.opt_str("experimental_pip_geometry") {
 -            // Validate before persisting so the user gets an immediate error.
@@ -2303,10 +2622,15 @@ index 52771d1..ad65f01 100644
 -                    "experimental_pip_geometry `{geom}` is not a valid WxH or WxH+X+Y string"
 -                ));
 -            }
--            if let Err(e) = pip_preview::write_config_key("experimental_pip_geometry", Value::String(geom.clone())) {
--                return ToolResult::error(format!("failed to persist experimental_pip_geometry: {e}"));
+-            if let Err(e) = pip_preview::write_config_key(
+-                "experimental_pip_geometry",
+-                Value::String(geom.clone()),
+-            ) {
+-                return ToolResult::error(format!(
+-                    "failed to persist experimental_pip_geometry: {e}"
+-                ));
 +        if let Some(geom) = pip_geometry {
-+            if !cua_driver_core::ling_managed::is_managed() {
++            if managed_transaction.is_none() {
 +                if let Err(e) = pip_preview::write_config_key(
 +                    "experimental_pip_geometry",
 +                    Value::String(geom.clone()),
@@ -2317,89 +2641,4 @@ index 52771d1..ad65f01 100644
 +                }
              }
              if pip_note.is_empty() {
-                 pip_note = format!(" — restart cua-driver for experimental_pip_geometry={geom} to take effect");
-@@ -148,34 +223,25 @@ impl Tool for SetConfigTool {
-         // direct field or {key,value} shape; validate window|desktop; write the
-         // shared global config + persist (matches Windows/Linux — not
-         // session-scoped, since it's the baseline a no-args capture tool reads).
--        let scope_arg = args.opt_str("capture_scope").or_else(|| {
--            kv.as_ref()
--                .filter(|(k, _)| k == "capture_scope")
--                .and_then(|(_, v)| v.as_str().map(str::to_owned))
--        });
-         let mut capture_scope_note = String::new();
-         if let Some(sc) = scope_arg {
--            if sc != "window" && sc != "desktop" {
--                return ToolResult::error(format!(
--                    "`capture_scope` must be \"window\" or \"desktop\", got \"{sc}\"."
--                ));
-+            if !cua_driver_core::ling_managed::is_managed() {
-+                if let Err(e) =
-+                    write_driver_config_key("capture_scope", &Value::String(sc.clone()))
-+                {
-+                    tracing::warn!("set_config: failed to persist capture_scope: {e}");
-+                }
-             }
-             self.state.config.write().unwrap().capture_scope = sc.clone();
--            if let Err(e) = write_driver_config_key("capture_scope", &Value::String(sc.clone())) {
--                tracing::warn!("set_config: failed to persist capture_scope: {e}");
--            }
-             capture_scope_note = format!(", capture_scope={sc}");
-         }
- 
--        let scope_note = if session_id.is_some() {
--            " (session-scoped; persisted default unchanged)"
--        } else {
--            ""
--        };
-+        let scope_note =
-+            persistence_scope_note(session_id.is_some(), max_dim.is_some(), has_global_updates);
-         // Echo the config back in structured content (matches Windows/Linux
-         // set_config, which callers/tests read for the applied capture_scope).
-         let capture_scope = self.state.config.read().unwrap().capture_scope.clone();
--        ToolResult::text(format!(
-+        let result = ToolResult::text(format!(
-             "Config updated: max_image_dimension={}{}{}{}",
-             effective_dim, capture_scope_note, scope_note, pip_note
-         ))
-@@ -184,6 +250,39 @@ impl Tool for SetConfigTool {
-             "platform": "macos",
-             "max_image_dimension": effective_dim,
-             "capture_scope": capture_scope,
--        }))
-+        }));
-+        drop(managed_transaction);
-+        result
-+    }
-+}
-+
-+fn persistence_scope_note(
-+    has_session_id: bool,
-+    has_session_dimension: bool,
-+    has_global_updates: bool,
-+) -> &'static str {
-+    match (has_session_id, has_session_dimension, has_global_updates) {
-+        (true, true, true) => " (max_image_dimension session-scoped; global keys persisted)",
-+        (true, true, false) => " (max_image_dimension session-scoped; persisted default unchanged)",
-+        _ => "",
-+    }
-+}
-+
-+#[cfg(test)]
-+mod tests {
-+    use super::persistence_scope_note;
-+
-+    #[test]
-+    fn persistence_note_distinguishes_session_and_global_updates() {
-+        assert_eq!(
-+            persistence_scope_note(true, true, false),
-+            " (max_image_dimension session-scoped; persisted default unchanged)"
-+        );
-+        assert_eq!(
-+            persistence_scope_note(true, true, true),
-+            " (max_image_dimension session-scoped; global keys persisted)"
-+        );
-+        assert_eq!(persistence_scope_note(true, false, true), "");
-+        assert_eq!(persistence_scope_note(false, true, true), "");
-     }
- }
+                 pip_note = format!(

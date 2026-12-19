@@ -348,7 +348,7 @@ async function createFinalizerFixture() {
     "resources",
     "providers",
     "cua-driver",
-    "0.8.3-ling.1",
+    "0.9.1-ling.1",
     "win32-x64",
   );
   const providerDirectory = join(providerRoot, "payload");
@@ -601,7 +601,7 @@ function buildRawAcceptanceEvidence({
       policy.providerSignerSubject,
       policy.providerSignerCertificateSha256,
     ),
-    version: "0.8.3",
+    version: "0.9.1",
   };
   const providerCatalog = artifact(
     artifactPaths.providerCatalog,

@@ -41,8 +41,19 @@ const cuaDriverReadOnlyTools = new Set([
 ]);
 
 const cuaDriverBundledDeniedTools = new Set([
+  "browser_click",
+  "browser_dialog",
+  "browser_download",
+  "browser_navigate",
+  "browser_pointer",
+  "browser_prepare",
+  "browser_set_input_files",
+  "browser_type",
   "check_for_update",
   "debug_window_info",
+  "escalate_session",
+  "get_browser_state",
+  "get_session_state",
   "install_ffmpeg",
 ]);
 
@@ -317,7 +328,7 @@ export function applyCuaDriverToolApprovalOverrides(
 }
 
 /**
- * Fail-closed policy for the pinned embedded 0.8.3 tool surface.
+ * Fail-closed policy for the pinned embedded 0.9.1 tool surface.
  *
  * Provider annotations are advisory. A compromised or newer provider cannot
  * make an input/capture tool read-only. Internal diagnostic and maintenance

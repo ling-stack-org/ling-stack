@@ -1,4 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
+import { cuaDriverCatalogProviderVersion } from "../../apps/desktop/shared/cua-driver-catalog-source-seal.mjs";
+import { comparePluginVersions } from "../../packages/contracts/src/plugins.ts";
 
 /** @param {string} path @param {VerifyOfficialReleaseSidecarInput} expected */
 export async function verifyOfficialReleaseSidecar(path, expected) {
@@ -14,6 +16,11 @@ export async function verifyOfficialReleaseSidecar(path, expected) {
     if (record[field] !== value) {
       throw new Error(`Release sidecar field ${field} does not match ${expected.artifactId}.`);
     }
+  }
+  // Catalog-managed Desktop 0.1.0 builds include a reader fixed to 0.8.3-ling.1.
+  if (expected.pluginId === "official:cua-driver" && cuaDriverCatalogProviderVersion(expected.version) !== "0.8.3"
+    && (!expected.minLingVersion || comparePluginVersions(expected.minLingVersion, "0.1.0") <= 0)) {
+    throw new Error(`${expected.artifactId} requires a minLingVersion greater than 0.1.0 for the Cua Driver runtime path.`);
   }
 }
 

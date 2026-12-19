@@ -28,6 +28,11 @@ export const appServerGrantBearerPrefix = "Bearer las1.";
 const grantCredential = /^Bearer las1\.([a-f0-9-]{36})\.([a-f0-9]{64})$/u;
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
+export function authenticateLocalAppServerOperator(digest: string, authorization: string | undefined): boolean {
+  const credential = authorization && /^Bearer ([a-f0-9]{64})$/u.exec(authorization);
+  return Boolean(credential && timingSafeEqual(Buffer.from(sha256(credential[1]), "hex"), Buffer.from(digest, "hex")));
+}
+
 export function authenticateAppServerGrant(store: RunStore, authorization: string, recovery?: AppServerRecoveryJournal,
   activeRuns?: ActiveRunRegistry): AuthorizedAppServerGrant | undefined {
   const match = grantCredential.exec(authorization);

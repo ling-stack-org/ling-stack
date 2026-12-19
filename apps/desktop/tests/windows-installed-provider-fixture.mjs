@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { verifyInstalledWindowsProvider } from "./verify-windows-cua-driver-provider.mjs";
+import { WINDOWS_CUA_DRIVER_RELEASE, verifyInstalledWindowsProvider } from "./verify-windows-cua-driver-provider.mjs";
 
 export async function createInstalledProviderFixture() {
   const fixtureRoot = await mkdtemp(
@@ -15,7 +15,7 @@ export async function createInstalledProviderFixture() {
     "resources",
     "providers",
     "cua-driver",
-    "0.8.3-ling.1",
+    "0.9.1-ling.1",
   );
   const platformRoot = join(distributionRoot, "win32-x64");
   const payload = join(platformRoot, "payload");
@@ -85,8 +85,8 @@ export async function createInstalledProviderFixture() {
       },
       versionProbe: async (path) => ({
         checked: true,
-        expectedVersion: "0.8.3",
-        output: path === providerPath ? "cua-driver 0.8.3" : "wrong path",
+        expectedVersion: "0.9.1",
+        output: path === providerPath ? "cua-driver 0.9.1" : "wrong path",
       }),
     }),
     cleanup: () => rm(fixtureRoot, { recursive: true, force: true }),
@@ -99,7 +99,7 @@ function windowsProviderSeal({ providerSha256, providerLockSha256, lock }) {
     componentId: "cua-driver-win32-x64",
     lockSha256: providerLockSha256,
     distributionRevision: "ling.1",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     serverInitializeProtocolVersion: "2025-06-18",
     healthSchemaVersion: "1",
     toolsListCanonicalSha256:
@@ -134,10 +134,10 @@ export function windowsProviderLock() {
     distributionRevision: "ling.1",
     upstream: {
       repository: "https://github.com/trycua/cua",
-      tag: "cua-driver-rs-v0.8.3",
-      commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f",
-      tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9",
-      version: "0.8.3",
+      tag: "cua-driver-rs-v0.9.1",
+      commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
+      tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657",
+      version: "0.9.1",
       releaseStage: "prerelease",
       license: "MIT",
       licenseSha256: digest("1"),
@@ -149,15 +149,12 @@ export function windowsProviderLock() {
         componentId: "cua-driver-win32-x64",
         integrationMode: "embedded-stdio",
         distributionRevision: "ling.1",
-        productVersionLabel: "0.8.3 (Ling build 1)",
+        productVersionLabel: "0.9.1 (Ling build 1)",
         referenceReleaseArtifact: {
-          filename: "cua-driver-rs-0.8.3-windows-x86_64.zip",
-          sizeBytes: 10_585_087,
-          sha256: digest("2"),
-          binaries: {
-            "cua-driver.exe": { sha256: digest("3") },
-            "cua-driver-uia.exe": { sha256: digest("4") },
-          },
+          filename: WINDOWS_CUA_DRIVER_RELEASE.assetName,
+          sizeBytes: WINDOWS_CUA_DRIVER_RELEASE.assetBytes,
+          sha256: WINDOWS_CUA_DRIVER_RELEASE.sha256,
+          binaries: structuredClone(WINDOWS_CUA_DRIVER_RELEASE.binaries),
           authenticodeStatus: "unsigned-reference",
         },
         sourceBuild: {
@@ -165,7 +162,7 @@ export function windowsProviderLock() {
           rustcVersion: "rustc 1.97.1",
           cargoVersion: "cargo 1.97.1",
           windowsSdkVersion: "10.0.26100.0",
-          msvcToolsetVersion: "14.44",
+          msvcToolsetVersion: "14.44.35207",
           target: "x86_64-pc-windows-msvc",
           patchSet: {
             id: "ling-managed-embedded-v1",
@@ -186,7 +183,7 @@ export function windowsProviderLock() {
         },
         binary: {
           architecture: "x86_64",
-          expectedUpstreamVersion: "0.8.3",
+          expectedUpstreamVersion: "0.9.1",
           lingBuild: 1,
           mainRelativePath: "payload/ling-cua-driver.exe",
           providerSealRelativePath: "payload/provider-seal.json",

@@ -32,7 +32,7 @@ test("bundled resource resolution is fixed under resourcesPath and never consult
   });
   assert.equal(
     resolved.executablePath,
-    "/opt/Ling Stack/resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe",
+    "/opt/Ling Stack/resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe",
   );
   assert.equal(resolved.executablePath.includes("CuaDriver.app"), false);
   assert.equal(resolved.executablePath.includes(".local/bin"), false);
@@ -305,7 +305,7 @@ async function createDarwinArtifactFixture(t) {
   const licenseBytes = Buffer.from("fixture MIT license\n", "utf8");
   lock.upstream.licenseSha256 = sha256(licenseBytes);
   const lockBytes = Buffer.from(`${JSON.stringify(lock, null, 2)}\n`, "utf8");
-  const executableBytes = Buffer.from("fixture-cua-driver-0.8.3", "utf8");
+  const executableBytes = Buffer.from("fixture-cua-driver-0.9.1", "utf8");
   await writeFile(paths.lockPath, lockBytes);
   await writeFile(paths.licensePath, licenseBytes);
   await writeFile(paths.noticesPath, "fixture third-party notices\n", "utf8");
@@ -327,7 +327,7 @@ async function createDarwinArtifactFixture(t) {
     designatedRequirementSha256: "d".repeat(64),
     hardenedRuntime: true,
     entitlementsCanonicalSha256: "e".repeat(64),
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     serverInitializeProtocolVersion: "2025-06-18",
     healthSchemaVersion: "1",
     toolsListCanonicalSha256: "f".repeat(64),
@@ -344,10 +344,10 @@ function createDarwinLock() {
     distributionRevision: "ling.1",
     upstream: {
       repository: "https://github.com/trycua/cua",
-      tag: "cua-driver-rs-v0.8.3",
-      commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f",
-      tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9",
-      version: "0.8.3",
+      tag: "cua-driver-rs-v0.9.1",
+      commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8",
+      tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657",
+      version: "0.9.1",
       releaseStage: "prerelease",
       license: "MIT",
       licenseSha256: "a".repeat(64),
@@ -359,7 +359,7 @@ function createDarwinLock() {
         componentId: "cua-driver-darwin",
         integrationMode: "embedded-stdio",
         distributionRevision: "ling.1",
-        productVersionLabel: "0.8.3 (Ling build 1)",
+        productVersionLabel: "0.9.1 (Ling build 1)",
         referenceReleaseArtifact: {
           filename: "reference.tar.gz",
           sizeBytes: 123,
@@ -384,7 +384,7 @@ function createDarwinLock() {
           architectures: ["arm64"],
           minimumMacOS: "13.0",
           supportedMacOSCells: [{ major: "13", architectures: ["arm64"] }],
-          expectedUpstreamVersion: "0.8.3",
+          expectedUpstreamVersion: "0.9.1",
           lingBuild: 1,
           hardenedRuntime: true,
           requiredEntitlements: {

@@ -18,7 +18,7 @@ test("Darwin runtime trust policy is exact, platform-bound, and immutable", () =
   const policy = validateCuaDriverRuntimeTrustPolicy({
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "darwin",
     expectedTeamId: "ABCDEFGHIJ",
   }, "darwin");
@@ -142,7 +142,7 @@ test("runtime policy rejects malformed envelopes and Darwin Team IDs", () => {
   const darwin = {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "darwin",
     expectedTeamId: "ABCDEFGHIJ",
   };
@@ -151,7 +151,7 @@ test("runtime policy rejects malformed envelopes and Darwin Team IDs", () => {
     [],
     { ...darwin, schemaVersion: 2 },
     { ...darwin, componentId: "other" },
-    { ...darwin, distributionRevision: "0.8.3" },
+    { ...darwin, distributionRevision: "0.9.1" },
     { ...darwin, platform: "linux" },
     { ...darwin, expectedTeamId: "SHORT" },
     { ...darwin, expectedTeamId: "abcdefghij" },
@@ -314,7 +314,7 @@ function internalWindowsPolicy() {
   return {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "win32",
     signingPolicy: {
       signingTier: "test_signed_internal",
@@ -340,7 +340,7 @@ function authorityForBytes(bytes) {
   return {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     providerExpected: true,
     platform: "win32",
     signingTier: "test_signed_internal",

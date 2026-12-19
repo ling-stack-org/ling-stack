@@ -1,12 +1,16 @@
 import { lstat, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { CuaDriverArchitecture, CuaDriverPlatform } from "@ling-stack/contracts";
+import {
+  type CuaDriverArchitecture,
+  type CuaDriverEmbeddedProviderVersion,
+  type CuaDriverPlatform,
+} from "@ling-stack/contracts";
 import {
   cuaDriverArtifactLayoutFor,
   cuaDriverArtifactPlatformForRuntime,
 } from "../../shared/cua-driver-artifact-layout.mjs";
 
-export const CUA_DRIVER_DISTRIBUTION_REVISION = "0.8.3-ling.1" as const;
+export const CUA_DRIVER_DISTRIBUTION_REVISION = "0.9.1-ling.1" as const;
 export const CUA_DRIVER_RESOURCE_ROOT_SEGMENTS = [
   "providers",
   "cua-driver",
@@ -38,6 +42,7 @@ export interface ResolveCuaDriverResourcePathsInput {
   readonly resourcesPath: string;
   readonly platform: CuaDriverPlatform;
   readonly architecture: CuaDriverArchitecture;
+  readonly providerVersion?: CuaDriverEmbeddedProviderVersion;
   readonly signingTier?: "unsigned_dev" | "test_signed_internal" | "production_signed";
 }
 
@@ -62,7 +67,9 @@ export function resolveCuaDriverResourcePaths(
   }
 
   const resourcesPath = resolve(input.resourcesPath);
-  const providerRoot = join(resourcesPath, ...CUA_DRIVER_RESOURCE_ROOT_SEGMENTS);
+  const [providerDirectory, component, currentRevision] = CUA_DRIVER_RESOURCE_ROOT_SEGMENTS;
+  const revision = input.providerVersion === "0.8.3" ? "0.8.3-ling.1" : currentRevision;
+  const providerRoot = join(resourcesPath, providerDirectory, component, revision);
   const layout = cuaDriverArtifactLayoutFor(
     cuaDriverArtifactPlatformForRuntime(input.platform),
   );

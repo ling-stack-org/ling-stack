@@ -1,6 +1,6 @@
-# Third-Party Notices for Cua Driver 0.8.3 (Ling build 1)
+# Third-Party Notices for Cua Driver 0.9.1 (Ling build 1)
 
-The source baseline is Cua Driver `cua-driver-rs-v0.8.3`, Copyright (c) 2025
+The source baseline is Cua Driver `cua-driver-rs-v0.9.1`, Copyright (c) 2025
 Cua AI, Inc., used under the MIT License reproduced in `LICENSE.md`.
 
 This checked-in notice is the immutable upstream notice bootstrap. A native

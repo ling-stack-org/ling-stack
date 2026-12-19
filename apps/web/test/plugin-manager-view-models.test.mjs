@@ -169,7 +169,7 @@ test("bundled Windows detail projects coverage, limitations, intent, and recover
     requestedEnabled: true,
     effectiveEnabled: true,
     platform: "win32",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     providerDistributionRevision: "ling.1",
     integrity: "verified",
     integrityCoverage: "standard",
@@ -183,7 +183,7 @@ test("bundled Windows detail projects coverage, limitations, intent, and recover
 
   assert.equal(fields.Source, "Included with Ling");
   assert.equal(fields.Platform, "Windows");
-  assert.equal(fields["Provider version"], "0.8.3 (Ling build 1)");
+  assert.equal(fields["Provider version"], "0.9.1 (Ling build 1)");
   assert.equal(fields.Requested, "Enabled status");
   assert.equal(fields["Effective readiness"], "Ready");
   assert.equal(fields.Integrity, "Verified");

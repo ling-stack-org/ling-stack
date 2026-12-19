@@ -683,7 +683,7 @@ function bundledLease(authority, cwd) {
     daemonAuthorityEpoch: authority.daemonAuthorityEpoch,
     workspaceCwd: cwd,
     endpoint: "http://127.0.0.1:43123/mcp",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     distributionRevision: "ling.1",
     integrationMode: "embedded-stdio",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),

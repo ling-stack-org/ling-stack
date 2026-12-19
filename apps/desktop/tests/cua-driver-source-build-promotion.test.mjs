@@ -34,7 +34,7 @@ import { parsePromotionArgs } from "../scripts/promote-cua-driver-source-build.m
 
 const COMMITTED_RESOURCE_ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
-  "../resources/providers/cua-driver/0.8.3-ling.1",
+  "../resources/providers/cua-driver/0.9.1-ling.1",
 );
 const RESOURCE_FIXTURE_PARENT = await mkdtemp(
   join(tmpdir(), "ling-cua-promotion-resources-"),
@@ -903,7 +903,7 @@ async function createCandidate(root, platform, options = {}) {
           format: "Mach-O 64-bit",
           architecture: "arm64",
           minimumOSVersion: "13.0",
-          sdkVersion: "26.5",
+          sdkVersion: sourceInputs.toolchain.darwin.macOSSDKVersion,
         }],
       }
     : {
@@ -934,7 +934,7 @@ async function createCandidate(root, platform, options = {}) {
       },
       binariesSha256BeforeSigning: binaryDigests,
       binaryIdentity,
-      versionOutput: "cua-driver 0.8.3",
+      versionOutput: "cua-driver 0.9.1",
       clientInitializeProtocolVersion: sourceInputs.compatibility.clientInitializeProtocolVersion,
       serverInitializeProtocolVersion: sourceInputs.compatibility.serverInitializeProtocolVersion,
       toolsListCanonicalSha256: toolsDigest,
@@ -947,7 +947,7 @@ async function createCandidate(root, platform, options = {}) {
       componentId: platform === "darwin" ? "cua-driver-darwin" : "cua-driver-win32-x64",
       lockSha256: providerLockSha256,
       distributionRevision: "ling.1",
-      providerVersion: "0.8.3",
+      providerVersion: "0.9.1",
       serverInitializeProtocolVersion: sourceInputs.compatibility.serverInitializeProtocolVersion,
       healthSchemaVersion: sourceInputs.compatibility.healthSchemaVersion,
       toolsListCanonicalSha256: toolsDigest,

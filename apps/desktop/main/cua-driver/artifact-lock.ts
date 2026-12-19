@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import type {
   BundledCuaDriverDistributionLockV2,
   BundledCuaDriverPlatform,
+  CuaDriverEmbeddedProviderVersion,
   DarwinBundledCuaDriverLockV1,
   WindowsBundledCuaDriverLockV1,
 } from "@ling-stack/contracts";
@@ -10,6 +11,8 @@ import {
   CuaDriverProviderLockContractError,
   validateCuaDriverProviderLockContract,
 } from "../../shared/cua-driver-provider-lock-contract.mjs";
+
+import { CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256 } from "../../shared/cua-driver-catalog-source-seal.mjs";
 
 /** Maximum size accepted for a provider lock. A lock is metadata, never a payload. */
 export const CUA_DRIVER_PROVIDER_LOCK_MAX_BYTES = 256 * 1024;
@@ -30,6 +33,7 @@ export interface CuaDriverProviderLockValidationOptions {
   readonly architecture?: "arm64" | "x86_64";
   /** Development fixtures may omit release-only evidence; packaged gates do not. */
   readonly requireReleaseEvidence?: boolean;
+  readonly providerVersion?: CuaDriverEmbeddedProviderVersion;
 }
 
 export interface CuaDriverProviderLockReadOptions extends CuaDriverProviderLockValidationOptions {
@@ -68,6 +72,9 @@ export async function readCuaDriverProviderLock(
   const bytes = await readFile(filePath);
   if (bytes.byteLength > maxBytes) {
     throw new CuaDriverArtifactLockError("provider_lock_oversized", filePath);
+  }
+  if (options.providerVersion === "0.8.3" && sha256Bytes(bytes) !== CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256) {
+    throw new CuaDriverArtifactLockError("legacy_catalog_provider_lock_digest_mismatch", filePath);
   }
   let parsed: unknown;
   try {

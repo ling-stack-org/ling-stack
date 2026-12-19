@@ -1,5 +1,5 @@
 const MAX_WINDOWS_PID = 0xffff_ffff;
-const SUPPORTED_PROVIDER_VERSIONS = new Set(["0.8.3"]);
+const DEFAULT_PROVIDER_VERSION = "0.9.1";
 const REQUIRED_HEALTH_CHECKS = [
   "binary_version",
   "platform_supported",
@@ -11,14 +11,14 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const BUNDLED_RUNTIME_READY_PREFIX =
   "Ling Stack Desktop Windows bundled provider runtime ready ";
 
-/** @typedef {{ lockDigest: string, sealDigest: string, executableSha256: string }} OfficialRuntimeDigests */
+/** @typedef {{ lockDigest: string, sealDigest: string, executableSha256: string, providerVersion: string }} OfficialRuntimeDigests */
 
 /**
  * Parse the provider-owned schema-v1 health report. This is deliberately
  * independent from Ling's daemon parser so the VM smoke proves the CLI/MCP
  * provider itself before Desktop is launched.
  */
-export function parseWindowsProviderHealthReport(stdout) {
+export function parseWindowsProviderHealthReport(stdout, expectedProviderVersion = DEFAULT_PROVIDER_VERSION) {
   let payload;
   try {
     payload = JSON.parse(stdout);
@@ -35,7 +35,7 @@ export function parseWindowsProviderHealthReport(stdout) {
     report.schema_version !== "1"
     || report.platform !== "win32"
     || typeof report.driver_version !== "string"
-    || !SUPPORTED_PROVIDER_VERSIONS.has(report.driver_version.trim())
+    || report.driver_version.trim() !== expectedProviderVersion
     || report.overall !== "ok"
     || !Array.isArray(report.checks)
   ) {
@@ -96,7 +96,7 @@ export function parseWindowsBundledProviderActivation(value, officialRuntime) {
     || !isRecord(details)
     || details.providerState !== "ready"
     || details.platform !== "win32"
-    || details.providerVersion !== "0.8.3"
+    || details.providerVersion !== (officialRuntime?.providerVersion ?? DEFAULT_PROVIDER_VERSION)
     || details.providerDistributionRevision !== "ling.1"
     || details.integrityCoverage !== "standard"
     || typeof details.desktopInstanceId !== "string"

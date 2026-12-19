@@ -8,7 +8,7 @@ import { createServer as createHttpsServer } from "node:https";
 import { createConnection, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { PassThrough, type Duplex, type Readable, type Writable } from "node:stream";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,6 +16,7 @@ import test, { type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import {
+  DESKTOP_BRIDGE_HANDSHAKE_PATH,
   isLingAppServerMethod,
   parseUserInputAnswerCommandV1,
   validateLingAppServerNotificationParams,
@@ -89,6 +90,7 @@ import type {
 import { LingAppServerClient, LingDaemonClient, type LingAppServerSocket } from "@ling-stack/api-client";
 import { createEnvSecretResolver, createSqliteRunStore, DEFAULT_WORKSPACE_ID, resolveStoragePaths, toRuntimeAttemptFence, type LingThreadGoal, type RunIntervention, type SecretResolver, type SqliteRunStore } from "@ling-stack/core";
 import { WebSocket } from "ws";
+import { resolveConfig } from "../dist/config.js";
 import { createDaemonServer, createDefaultRunnerRegistry, listenLingAppServerSocket, probeLingAppServer, runLingAppServerMcp, runLingAppServerStdio, type DaemonConfig } from "../dist/index.js";
 import { prepareConversationSubmission } from "../dist/features/conversations/conversation-submission.js";
 import { LATEST_PROTOCOL_VERSION } from "@modelcontextprotocol/sdk/types.js";
@@ -6392,6 +6394,104 @@ test("an observe-only Work Item grant rejects every mutation entry point without
     (before.federation as { readonly tasks?: readonly unknown[] } | undefined)?.tasks?.length ?? 0);
 });
 
+async function tlsListenerConfig(root: string) {
+  const certificateFile = join(root, "certificate.pem");
+  const privateKeyFile = join(root, "private-key.pem");
+  const opensslConfig = join(root, "tls.cnf");
+  await writeFile(opensslConfig, [
+    "[req]", "prompt=no", "distinguished_name=dn", "x509_extensions=extensions", "[dn]", "CN=127.0.0.1",
+    "[extensions]", "subjectAltName=IP:127.0.0.1", "basicConstraints=critical,CA:TRUE",
+  ].join("\n"));
+  execFileSync("openssl", ["req", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1", "-config", opensslConfig,
+    "-keyout", privateKeyFile, "-out", certificateFile], { stdio: "ignore" });
+  return { certificateFile, privateKeyFile, host: "127.0.0.1", port: 0, allowedHosts: ["127.0.0.1"] };
+}
+
+test("App Server rejects malformed or ambiguous local operator credentials", () => {
+  const tls = { certificateFile: join(tmpdir(), "cert"), privateKeyFile: join(tmpdir(), "key"),
+    host: "127.0.0.1", port: 0, allowedHosts: ["127.0.0.1"] };
+  for (const localOperatorCredentialSha256 of ["", "a".repeat(63), "A".repeat(64), "0".repeat(65), "z".repeat(64)]) {
+    const appServerWss = { ...tls, localOperatorCredentialSha256 };
+    assert.throws(() => resolveConfig({ appServerWss }), /localOperatorCredentialSha256/u);
+  }
+  const appServerWss = { ...tls, localOperatorCredentialSha256: "1".repeat(64) };
+  assert.throws(() => resolveConfig({ authToken: "daemon-token", appServerWss }), /localOperatorCredentialSha256/u);
+});
+
+test("a local operator manages WSS grants without enabling global HTTP authentication", { timeout: 30_000 }, async t => {
+  const digest = (secret: string) => createHash("sha256").update(secret).digest("hex");
+  const secret = randomBytes(32).toString("hex");
+  const bridgeToken = randomBytes(32).toString("hex");
+  const root = await mkdtemp(join(tmpdir(), "ling-as-tls-"));
+  const configPath = join(root, "listener.json");
+  const previous = new Map(["LING_STACK_APP_SERVER_WSS_CONFIG", "LING_STACK_AUTH_TOKEN", "LING_DESKTOP_BRIDGE_TOKEN"]
+    .map(name => [name, process.env[name]]));
+  t.after(async () => {
+    for (const [name, value] of previous) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+    await rm(root, { recursive: true, force: true });
+  });
+  const tls = await tlsListenerConfig(root);
+  const configure = (key: string) => writeFile(configPath, JSON.stringify({ ...tls, localOperatorCredentialSha256: digest(key) }));
+  await configure(secret);
+  delete process.env.LING_STACK_AUTH_TOKEN;
+  process.env.LING_DESKTOP_BRIDGE_TOKEN = bridgeToken;
+  process.env.LING_STACK_APP_SERVER_WSS_CONFIG = relative(process.cwd(), configPath);
+  assert.throws(() => resolveConfig({}), /absolute WSS configuration/u);
+  process.env.LING_STACK_APP_SERVER_WSS_CONFIG = configPath;
+  const fixture = await releaseFixture(t, { requireAuth: false });
+  const local = (key?: string) => fixture.connect("/app-server/rpc", fixture.cwd, key);
+  const url = (base: string) => `${base}/app-server/rpc?cwd=${encodeURIComponent(fixture.cwd)}`;
+  const http = fixture.transportOptions().daemonUrl;
+  const ca = await readFile(tls.certificateFile);
+  const handshake = new URL(DESKTOP_BRIDGE_HANDSHAKE_PATH, http);
+  const response = await fetch(handshake, { headers: { "X-Ling-Desktop-Bridge-Token": bridgeToken } });
+  assert.equal(response.status, 200, await response.text());
+  await assert.rejects(local(), /401/u);
+  await assert.rejects(local(bridgeToken), /401/u);
+  await assert.rejects(local(digest(secret)), /401/u);
+  await assert.rejects(local(randomBytes(32).toString("hex")), /401/u);
+  const headers = { Authorization: `Bearer ${secret}` };
+  const wrongBridge = await fetch(handshake, { headers });
+  assert.equal(wrongBridge.status, 403, await wrongBridge.text());
+  for (const extra of [{ "X-Forwarded-For": "127.0.0.1" }, { Origin: "https://example.test" }]) {
+    await assert.rejects(once(new WebSocket(url(http.replace("http:", "ws:")), { headers: { ...headers, ...extra } }), "open"), /403/u);
+  }
+  await assert.rejects(once(new WebSocket(url(fixture.wssUrl()), { ca, headers }), "open"), /401/u);
+  const legacy = await fixture.connect("/rpc/stream", fixture.cwd, secret);
+  await assert.rejects(legacy.call("server/grants/list"), { code: "method_not_found" });
+  const operator = await local(secret);
+  const { thread } = await operator.call<ThreadRead>("thread/start", { title: "Local management" });
+  const { cursor } = await operator.call<LingAppServerThreadSnapshotResult>("thread/snapshot", { threadId: thread.id });
+  const scoped = randomBytes(32).toString("hex");
+  const { grant } = await operator.call<{ grant: LingAppServerGrant }>("server/grants/create", {
+    label: "WSS observer", scopes: ["observe"], subject: { kind: "thread", id: thread.id }, idempotencyKey: "observer",
+    expiresAt: new Date(Date.now() + 60_000).toISOString(), credentialSha256: digest(scoped),
+  });
+  const credential = `las1.${grant.grantId}.${scoped}`;
+  const observer = await local(credential);
+  await assert.rejects(observer.call("server/grants/list"), { code: "capability_denied" });
+  const snapshot = await observer.call<LingAppServerThreadSnapshotResult>("thread/snapshot", { threadId: thread.id });
+  const rotated = randomBytes(32).toString("hex");
+  await fixture.restart({ beforeStart: () => configure(rotated) });
+  await assert.rejects(local(secret), /401/u);
+  const manager = await local(rotated);
+  const replay = await manager.call<LingAppServerSubscriptionResult>("thread/subscribe", { threadId: thread.id, cursor });
+  assert.equal(replay.disposition, "snapshot_required");
+  const remote = new WebSocket(url(fixture.wssUrl()), { ca, headers: { Authorization: `Bearer ${credential}` } });
+  t.after(() => remote.terminate());
+  await once(remote, "open");
+  const restored = await local(credential);
+  const old = await restored.call<LingAppServerSubscriptionResult>("thread/subscribe", { threadId: thread.id, cursor: snapshot.cursor });
+  assert.equal(old.disposition, "snapshot_required");
+  const closed = once(remote, "close");
+  await manager.call("server/grants/revoke", { grantId: grant.grantId, expectedRevision: grant.revision });
+  assert.equal((await closed)[0], 1008);
+  await assert.rejects(local(credential), /401/u);
+});
+
 test("the dedicated TLS App Server accepts scoped controllers and revokes access across listeners", { timeout: 30_000 }, async t => {
   const provider = await startLoopbackPiProvider((_: unknown, count: number) => count === 1 ? {
     tool: "request_user_input",
@@ -6402,18 +6502,7 @@ test("the dedicated TLS App Server accepts scoped controllers and revokes access
   t.after(() => provider.close());
   const fixture = await releaseFixture(t, {
     harness: { toolBroker: { mode: "enforce" } },
-    wssConfig: async root => {
-      const certificateFile = join(root, "certificate.pem");
-      const privateKeyFile = join(root, "private-key.pem");
-      const opensslConfig = join(root, "tls.cnf");
-      await writeFile(opensslConfig, [
-        "[req]", "prompt=no", "distinguished_name=dn", "x509_extensions=extensions", "[dn]", "CN=127.0.0.1",
-        "[extensions]", "subjectAltName=IP:127.0.0.1", "basicConstraints=critical,CA:TRUE",
-      ].join("\n"));
-      execFileSync("openssl", ["req", "-x509", "-nodes", "-newkey", "rsa:2048", "-days", "1", "-config", opensslConfig,
-        "-keyout", privateKeyFile, "-out", certificateFile], { stdio: "ignore" });
-      return { certificateFile, privateKeyFile, host: "127.0.0.1", port: 0, allowedHosts: ["127.0.0.1"] };
-    },
+    wssConfig: tlsListenerConfig,
   });
   const host = await fixture.connect();
   const preset = addLoopbackPreset(fixture.getStore(), provider.baseUrl);

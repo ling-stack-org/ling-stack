@@ -34,21 +34,21 @@ import {
 export const WINDOWS_CUA_DRIVER_RELEASE = Object.freeze({
   repository: "trycua/cua",
   component: "cua-driver-rs",
-  version: "0.8.3",
-  tag: "cua-driver-rs-v0.8.3",
-  assetName: "cua-driver-rs-0.8.3-windows-x86_64.zip",
-  assetRoot: "cua-driver-rs-0.8.3-windows-x86_64",
-  assetBytes: 10_585_087,
-  sha256: "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0",
+  version: "0.9.1",
+  tag: "cua-driver-rs-v0.9.1",
+  assetName: "cua-driver-rs-0.9.1-windows-x86_64.zip",
+  assetRoot: "cua-driver-rs-0.9.1-windows-x86_64",
+  assetBytes: 12_410_644,
+  sha256: "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10",
   binaries: Object.freeze({
     "cua-driver.exe": Object.freeze({
-      sha256: "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee",
+      sha256: "27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d",
     }),
     "cua-driver-uia.exe": Object.freeze({
-      sha256: "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c",
+      sha256: "235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151",
     }),
   }),
-  url: "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.8.3/cua-driver-rs-0.8.3-windows-x86_64.zip",
+  url: "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.9.1/cua-driver-rs-0.9.1-windows-x86_64.zip",
 });
 
 const EXPECTED_PE_MACHINE = 0x8664;
@@ -206,7 +206,7 @@ export async function acquirePinnedWindowsProvider({
   const ownsTemporaryDirectory = !outputDirectory;
   const rootDirectory = outputDirectory
     ? await createExplicitTemporaryDirectory(outputDirectory)
-    : await mkdtemp(join(tmpdir(), "ling-cua-driver-rs-v0.8.3-"));
+    : await mkdtemp(join(tmpdir(), "ling-cua-driver-rs-v0.9.1-"));
   const retain = Boolean(outputDirectory || keep);
 
   try {
@@ -474,7 +474,7 @@ export function validateInstalledProviderSeal(bytes, {
     value.schemaVersion !== 2 ||
     value.componentId !== "cua-driver-win32-x64" ||
     value.distributionRevision !== "ling.1" ||
-    value.providerVersion !== "0.8.3" ||
+    value.providerVersion !== "0.9.1" ||
     value.serverInitializeProtocolVersion !== "2025-06-18" ||
     value.healthSchemaVersion !== "1" ||
     value.stateSchemaVersion !== 1 ||

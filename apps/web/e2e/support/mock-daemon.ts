@@ -4346,7 +4346,7 @@ export function createMockBundledEmbeddedCuaPlugin(input: {
       effectiveEnabled: input.effectiveEnabled,
       state: input.effectiveEnabled ? "ready" : "connected",
       checkedAt: "2026-07-21T00:00:00.000Z",
-      providerVersion: "0.8.3",
+      providerVersion: "0.9.1",
       providerDistributionRevision: "ling.1",
       integrity: "verified",
       integrityCoverage: input.integrityCoverage,

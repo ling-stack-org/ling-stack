@@ -471,13 +471,13 @@ async function createProducerFixture({ production = false } = {}) {
       ),
       provider: artifact(
         "artifacts/ling-cua-driver.exe",
-        "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe",
+        "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe",
         providerSignature,
       ),
       providerSeal: { path: "artifacts/provider-seal.json" },
       providerCatalog: artifact(
         "artifacts/provider-integrity.cat",
-        "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat",
+        "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat",
         catalogSignature,
       ),
     },

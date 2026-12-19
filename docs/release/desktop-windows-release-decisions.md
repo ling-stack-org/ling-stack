@@ -1,6 +1,6 @@
 # Ling Desktop Windows Publishing Decision Record
 
-Date: 2026-07-17
+Initial decision: 2026-07-17. Current source pin: 2026-12-02.
 
 Status: The bundled standard-tier and three-level signing strategies are frozen. The production Publisher and release-owner sign-off is still pending.
 
@@ -15,17 +15,17 @@ Unconfirmed choices must not be made ad hoc during Windows VM acceptance.
 
 ### Provider source and build lock
 
-- The first candidate accepts only `cua-driver-rs 0.8.3`; `>=0.8.3` is not a compatibility guarantee.
-- Fixed upstream tag: `cua-driver-rs-v0.8.3`.
-- Fixed Windows x86_64 asset: `cua-driver-rs-0.8.3-windows-x86_64.zip`.
-- Fixed asset size: `10,585,087 bytes`.
+- The Windows candidate verifier accepts the exact `cua-driver-rs 0.9.1` reference identity.
+- Fixed upstream tag: `cua-driver-rs-v0.9.1`.
+- Fixed Windows x86_64 asset: `cua-driver-rs-0.9.1-windows-x86_64.zip`.
+- Fixed asset size: `12,410,644 bytes`.
 - Fixed asset SHA-256:
-  `6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0`.
+  `a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10`.
 - Fixed unpacked `cua-driver.exe` SHA-256:
-  `3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee`.
+  `27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d`.
 - Fixed unpacked `cua-driver-uia.exe` SHA-256:
-  `1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c`.
-- The zip and PE files above are upstream `0.8.3` reference evidence only; they do not enter the Ling package directly.
+  `235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151`.
+- The zip and PE files above are upstream `0.9.1` reference evidence only; they do not enter the Ling package directly.
 - The final packaged provider must be built from the fixed tag commit/tree, `Cargo.lock`,
   the `ling-managed-embedded-v1` patch series, and the locked MSVC/Windows SDK toolchain.
 - The standard user package contains only the final `cua-driver.exe`. It uses a post-sign
@@ -108,13 +108,13 @@ test-signed PE directly is prohibited.
 
 ### Provider release risk
 
-Upstream `cua-driver-rs-v0.8.3` was released on 2026-07-15 and is marked
+Upstream `cua-driver-rs-v0.9.1` was released on 2026-07-20 and is marked
 `prerelease=true` on GitHub. The reviewed `cua-driver.exe` and `cua-driver-uia.exe` have no PE
 certificate table, so they cannot be described as trusted by Authenticode or SmartScreen.
 
-Therefore, `0.8.3` may enter only the `internal` acceptance channel. Ling does not re-sign the
+Therefore, `0.9.1` may enter only the `internal` acceptance channel. Ling does not re-sign the
 reference assets. The bundled target's signing authority is `ling_approved_repackage`: Ling
-builds `0.8.3 (Ling build 1)` from the fixed MIT source and signs its own final PE. The TryCua
+builds `0.9.1 (Ling build 1)` from the fixed MIT source and signs its own final PE. The TryCua
 tag, archive, and hash remain provenance evidence only; Ling test or production certificates
 must not be attributed to TryCua. Public production release remains blocked until a stable
 upstream version passes the same source-build/signing/acceptance matrix, or the responsible

@@ -90,7 +90,7 @@
               "providerAuthenticodeSignerSubject": { "type": "string", "minLength": 1 },
               "providerAuthenticodeCertificateSha256": { "$ref": "#/$defs/sha256" },
               "providerCatalogRelativePath": {
-                "const": "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat"
+                "const": "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat"
               },
               "providerCatalogSha256": { "$ref": "#/$defs/sha256" }
             }
@@ -121,7 +121,7 @@
               "providerAuthenticodeSignerSubject": { "type": "string", "minLength": 1 },
               "providerAuthenticodeCertificateSha256": { "$ref": "#/$defs/sha256" },
               "providerCatalogRelativePath": {
-                "const": "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat"
+                "const": "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat"
               },
               "providerCatalogSha256": { "$ref": "#/$defs/sha256" }
             }
@@ -160,18 +160,18 @@
       "properties": {
         "repository": { "const": "trycua/cua" },
         "component": { "const": "cua-driver-rs" },
-        "version": { "const": "0.8.3" },
-        "tag": { "const": "cua-driver-rs-v0.8.3" },
-        "assetName": { "const": "cua-driver-rs-0.8.3-windows-x86_64.zip" },
-        "assetBytes": { "const": 10585087 },
+        "version": { "const": "0.9.1" },
+        "tag": { "const": "cua-driver-rs-v0.9.1" },
+        "assetName": { "const": "cua-driver-rs-0.9.1-windows-x86_64.zip" },
+        "assetBytes": { "const": 12410644 },
         "archiveSha256": {
-          "const": "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0"
+          "const": "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10"
         },
         "providerSha256": {
-          "const": "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee"
+          "const": "27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d"
         },
         "providerHelperSha256": {
-          "const": "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c"
+          "const": "235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151"
         }
       }
     },
@@ -202,16 +202,16 @@
       ],
       "properties": {
         "providerRelativePath": {
-          "const": "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe"
+          "const": "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe"
         },
         "providerSealRelativePath": {
-          "const": "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/provider-seal.json"
+          "const": "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/provider-seal.json"
         },
         "providerSealSha256": { "$ref": "#/$defs/sha256" },
         "providerCatalogRelativePath": {
           "type": ["string", "null"],
           "enum": [
-            "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat",
+            "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat",
             null
           ]
         },

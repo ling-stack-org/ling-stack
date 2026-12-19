@@ -76,7 +76,7 @@ export class EmbeddedCuaDriverClient {
     });
     if (initialized?.protocolVersion !== SERVER_PROTOCOL_VERSION
       || initialized?.serverInfo?.name !== "cua-driver"
-      || initialized?.serverInfo?.version !== "0.8.3") {
+      || initialized?.serverInfo?.version !== "0.9.1") {
       throw new Error("locked_control_probe_provider_identity_mismatch");
     }
     this.notify("notifications/initialized", {});
@@ -455,7 +455,7 @@ export function createFeasibilityEvidence({
     inputAcknowledgedWhileLocked: proofs.inputAcknowledgedWhileLocked,
     secureSurfaceExcluded: proofs.secureSurfaceExcluded,
     providerIntegrationMode: "embedded-stdio",
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     distributionRevision: "ling.1",
     helperSha256,
     providerSha256,

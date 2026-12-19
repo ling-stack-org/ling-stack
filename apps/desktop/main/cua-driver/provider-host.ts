@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import { isAbsolute } from "node:path";
 import type { Writable, Readable } from "node:stream";
+import { CUA_DRIVER_PROVIDER_VERSION, type CuaDriverEmbeddedProviderVersion } from "@ling-stack/contracts";
 import type { CuaDriverStateRoot } from "./state-root.js";
 import type { CuaDriverTelemetrySink } from "./telemetry.js";
 import { createCuaDriverTelemetry, redactCuaDriverDiagnostic } from "./telemetry.js";
@@ -133,6 +134,7 @@ export interface CuaDriverPreparedProviderSpawn {
 
 export interface CuaDriverProviderHostOptions {
   readonly executablePath: string;
+  readonly providerVersion?: CuaDriverEmbeddedProviderVersion;
   readonly executableDigest?: string;
   readonly stateRoot: CuaDriverStateRoot;
   readonly generation: number;
@@ -299,7 +301,7 @@ export class CuaDriverProviderHost {
       this.stateValue = "initializing";
       try {
         const response = await this.sendRequest(parsed);
-        validateInitializeResponse(response);
+        validateInitializeResponse(response, this.options.providerVersion ?? CUA_DRIVER_PROVIDER_VERSION);
         this.stateValue = "ready";
         this.telemetry.emit("info", "cua_driver.host.ready", { generation: this.generation, pid: this.pid ?? null });
         return response;
@@ -872,7 +874,7 @@ export function createManagedProviderEnvironment(input: {
   }
   return {
     ...environment,
-    // Upstream 0.8.3 invokes the macOS system `screencapture` binary by
+    // Upstream 0.9.1 invokes the macOS system `screencapture` binary by
     // basename. Never inherit the caller's PATH; expose only immutable system
     // locations so window capture works without creating a PATH-hijack seam.
     ...(process.platform === "darwin"
@@ -932,14 +934,14 @@ function parseJsonRpcMessage(value: unknown, allowClientResponse: boolean): Json
   return value as unknown as JsonRpcResponse;
 }
 
-function validateInitializeResponse(response: JsonRpcResponse): void {
+function validateInitializeResponse(response: JsonRpcResponse, expectedProviderVersion: CuaDriverEmbeddedProviderVersion): void {
   if ("error" in response || !isRecord(response.result)) {
     throw new CuaDriverProviderHostError("initialize_invalid");
   }
   if (response.result.protocolVersion !== "2025-06-18") {
     throw new CuaDriverProviderHostError("initialize_invalid", "provider_protocol_version_mismatch");
   }
-  if (!isRecord(response.result.serverInfo) || response.result.serverInfo.version !== "0.8.3") {
+  if (!isRecord(response.result.serverInfo) || response.result.serverInfo.version !== expectedProviderVersion) {
     throw new CuaDriverProviderHostError("initialize_invalid", "provider_version_mismatch");
   }
 }

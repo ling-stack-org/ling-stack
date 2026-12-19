@@ -98,7 +98,7 @@ if (args["attestation"]) {
   const outputRoot = resolve(args["output-root"] || dirname(resolve(args.attestation)));
   const actual = await artifactDigestMap(outputRoot);
   if (Object.keys(actual).some((path) => path.startsWith(".git/") || path === ".git")) fail("source-build output must not contain a git repository");
-  if (Object.keys(actual).some((path) => path.includes("cua-driver-rs-0.8.3-"))) fail("upstream reference archive must never enter output");
+  if (Object.keys(actual).some((path) => path.includes("cua-driver-rs-0.9.1-"))) fail("upstream reference archive must never enter output");
   if (Object.keys(actual).some((path) => path.endsWith("provider-seal.json"))) fail("pre-sign source build must not fabricate a provider seal");
   const manifestPath = resolve(outputRoot, "source-build-manifest.json");
   const manifestSnapshot = await readBoundedJsonSnapshot(
@@ -235,7 +235,7 @@ function parseStagingExpectation(args) {
   return Object.freeze({ platform, providerSha256 });
 }
 
-function verifyObservedToolchain(platform, evidence, lock) {
+export function verifyObservedToolchain(platform, evidence, lock) {
   if (!evidence || typeof evidence !== "object" || Array.isArray(evidence)) {
     fail("observed toolchain evidence is missing");
   }
@@ -257,6 +257,7 @@ function verifyObservedToolchain(platform, evidence, lock) {
   if (
     evidence.visualStudioVersion !== pin.visualStudioVersion
     || evidence.msvcToolsetVersion !== pin.msvcToolsetVersion
+    || evidence.msvcCompilerProductVersion !== pin.msvcCompilerProductVersion
     || evidence.windowsSdkVersion !== pin.windowsSdkVersion
   ) {
     fail("observed Windows toolchain does not match the lock");
@@ -370,8 +371,8 @@ function verifySwiftArchiveNormalization(platform, evidence) {
     fail("Swift archive normalization target inventory mismatch");
   }
   const expectedArchives = [
-    { archive: "libapple_cf.rlib", machoMembers: 19, normalizedSections: 13, normalizedDwarfSections: 130 },
-    { archive: "libscreencapturekit.rlib", machoMembers: 21, normalizedSections: 10, normalizedDwarfSections: 100 },
+    { archive: "libapple_cf.rlib", machoMembers: 11, normalizedSections: 0, normalizedDwarfSections: 0 },
+    { archive: "libscreencapturekit.rlib", machoMembers: 12, normalizedSections: 0, normalizedDwarfSections: 0 },
   ];
   for (const target of evidence.targets) {
     assertExactKeys(target, ["archives", "target"], "Swift archive normalization target");

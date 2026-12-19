@@ -15,7 +15,7 @@ import {
 const TEAM_ID = "LINGTEAM01";
 const IDENTIFIER = "com.lingstack.desktop.cua-driver";
 const REQUIREMENT = `identifier "${IDENTIFIER}" and anchor apple generic`;
-const EXECUTABLE_PATH = "/Applications/Ling Stack.app/Contents/Resources/providers/cua-driver/0.8.3-ling.1/darwin/ling-cua-driver";
+const EXECUTABLE_PATH = "/Applications/Ling Stack.app/Contents/Resources/providers/cua-driver/0.9.1-ling.1/darwin/ling-cua-driver";
 const ENTITLEMENTS = Object.freeze({
   "com.apple.security.automation.apple-events": true,
   "com.apple.security.device.screen-capture": true,
