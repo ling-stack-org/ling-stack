@@ -24,7 +24,6 @@ import { IconButton, InlineFeedback } from "../../shared/ui/index.js";
 import { UserProfileAvatar } from "../../shared/components/index.js";
 import { TeammateAvatarView } from "../teammates/TeammateAvatarView.js";
 import type { ConversationGeneratedMedia, RunArtifact, RunSession, UserProfile } from "../../types.js";
-import { ConversationMediaArtifact } from "../../shared/conversation/blocks/ConversationMediaArtifact.js";
 import type {
   WorkspaceRightDockFileTarget,
   WorkspaceRightDockReviewTarget,
@@ -119,15 +118,15 @@ export function NormalConversationFeed({
     workspaceCwd,
   }), [detailContext, messages, projectPath, runById, t, visibleMessages, workspaceCwd]);
   const generatedMediaByRunId = useMemo(() => groupGeneratedMediaByRunId(generatedMedia), [generatedMedia]);
-  const videosByRunId = useMemo(() => {
-    const videos = new Map<string, RunArtifact[]>();
+  const exportsByRunId = useMemo(() => {
+    const mediaExports = new Map<string, RunArtifact[]>();
     for (const artifact of detailContext?.artifacts ?? []) {
-      if (artifact.type !== "video" || !artifact.runId) continue;
-      const items = videos.get(artifact.runId) ?? [];
+      if ((artifact.type !== "video" && artifact.type !== "audio") || !artifact.runId) continue;
+      const items = mediaExports.get(artifact.runId) ?? [];
       items.push(artifact);
-      videos.set(artifact.runId, items);
+      mediaExports.set(artifact.runId, items);
     }
-    return videos;
+    return mediaExports;
   }, [detailContext?.artifacts]);
   const timelineSnapshot = useMemo(() => {
     const canonicalItems = detailContext?.timelineProjection?.items;
@@ -274,7 +273,7 @@ export function NormalConversationFeed({
                   ownsMessageChrome={messageChromeOwnerIds.has(messageItem.id)}
                   composerGateApproval={composerGateApprovalPresentationForRunId(item.message.runId, composerGateApprovalByRunId)}
                   generatedMedia={item.message.runId ? generatedMediaByRunId.get(item.message.runId) ?? [] : []}
-                  videos={item.message.runId ? videosByRunId.get(item.message.runId) ?? [] : []}
+                  mediaExports={item.message.runId ? exportsByRunId.get(item.message.runId) ?? [] : []}
                   editing={editingMessageId === item.message.id}
                   editSaving={editSaving}
                   editable={item.message.id === latestEditableUserMessageId}
@@ -317,7 +316,7 @@ function NormalConversationMessageRow({
   editing,
   item,
   generatedMedia,
-  videos,
+  mediaExports,
   onCancelEdit,
   onEdit,
   onOpenFiles,
@@ -337,7 +336,7 @@ function NormalConversationMessageRow({
   readonly ownsMessageChrome: boolean;
   readonly composerGateApproval?: ComposerGateApprovalPresentation;
   readonly generatedMedia: readonly ConversationGeneratedMedia[];
-  readonly videos: readonly RunArtifact[];
+  readonly mediaExports: readonly RunArtifact[];
   readonly editing: boolean;
   readonly editSaving: boolean;
   readonly editable: boolean;
@@ -393,6 +392,7 @@ function NormalConversationMessageRow({
           <ConversationAttachmentStrip
             attachments={(message.attachments ?? []).map((attachment) => ({
             id: attachment.id,
+            kind: attachment.kind,
             label: attachment.fileName,
             meta: formatBytes(attachment.sizeBytes),
             icon: <FileText size={13} />,
@@ -424,15 +424,8 @@ function NormalConversationMessageRow({
           />
         </>
       ) : null}
-      workCellNode={ownsMessageChrome && message.role === "assistant" && (generatedMedia.length > 0 || videos.length > 0) ? (
-        <>
-          <ConversationGeneratedMediaBlock items={generatedMedia} cwd={workspaceCwd.trim()} />
-          {videos.length > 0 ? (
-            <div className="conversation-generated-media-list">
-              {videos.map((artifact) => <ConversationMediaArtifact key={artifact.id} artifact={artifact} cwd={workspaceCwd.trim()} />)}
-            </div>
-          ) : null}
-        </>
+      workCellNode={ownsMessageChrome && message.role === "assistant" && (generatedMedia.length > 0 || mediaExports.length > 0) ? (
+        <ConversationGeneratedMediaBlock items={generatedMedia} mediaExports={mediaExports} cwd={workspaceCwd.trim()} />
       ) : null}
       errorNode={ownsMessageChrome ? (
         <>

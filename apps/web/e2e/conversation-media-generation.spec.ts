@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { installNormalWorkCellFixture, installTeammateWorkCellFixture } from "./support/conversation-work-cell-fixture";
 import { mockDaemon } from "./support/mock-daemon";
@@ -6,6 +7,7 @@ import {
   createChatProvider,
   createMediaProvider,
   cwd,
+  isRecord,
   type MockState,
 } from "./support/mock-state";
 import { openEngineeringChannel } from "./support/test-helpers";
@@ -634,3 +636,309 @@ async function openTeammate(page: Page, displayName: string): Promise<void> {
   await expect(page.getByRole("heading", { name: displayName, level: 1 })).toBeVisible();
   await expect(page.getByText("Loading teammate workspace...")).toHaveCount(0);
 }
+
+async function serveMedia(page: Page, matcher: string | RegExp, contentType: string, bytes: Buffer) {
+  await page.route(matcher, route => {
+    const range = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range ?? "");
+    const start = Number(range?.[1] ?? 0);
+    const end = range?.[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+    return route.fulfill({
+      status: range ? 206 : 200,
+      contentType,
+      headers: { "Access-Control-Allow-Origin": "*", "Accept-Ranges": "bytes",
+        ...(range ? { "Content-Range": `bytes ${start}-${end}/${bytes.length}` } : {}) },
+      body: bytes.subarray(start, end + 1),
+    });
+  });
+}
+
+async function installWorkspaceVideoReplies(page: Page, published: boolean) {
+  await useEnglish(page, "dark");
+  const state = createBaseState({ approvalStatus: "expired" });
+  const title = installNormalWorkCellFixture(state);
+  const teammate = installTeammateWorkCellFixture(state);
+  const provider = "provider_ui2_work_cell";
+  state.providers = [createChatProvider({ id: provider, displayName: "Local Relay", model: "gpt-5.5", lastCheck: readyCheck })];
+  state.workspaceSettings = { ...state.workspaceSettings, defaultProviderPresetId: provider };
+  state.channels = state.channels.map(channel => isRecord(channel) ? { ...channel, defaultProviderPresetId: provider } : channel);
+  const movie = await readFile(new URL("./fixtures/dynamic-wallpaper.mp4", import.meta.url));
+  const video = (runId: string, name: string) => ({
+    id: "reply-video-" + name, runId, type: "video", title: name + ".mp4", contentType: "video/mp4",
+    path: "video-" + name + "/video.mp4", sizeBytes: movie.length, createdAt: "2026-08-12T00:00:00.000Z",
+  });
+  const normalId = "run_ui2_normal_work_cell";
+  state.artifactsByRun[normalId] = [video(normalId, "preview"), video(normalId, "final")];
+  state.eventsByRun[normalId]![0]!.data = { text: "Exported [preview](preview.mp4) and `final.mp4`. Source: input.mp4" };
+  const channelId = "run_channel_export";
+  const channel = { ...channelMessage("message_export", channelId), body: "Exported channel.mp4",
+    videoArtifacts: published ? [video(channelId, "channel"), video("foreign", "other")] : [] };
+  state.channelMessages = [channel];
+  const reply = state.teammateDirectMessages.find(message => isRecord(message) && message.authorType === "ai-teammate");
+  if (!isRecord(reply)) throw new Error("Missing private reply fixture");
+  reply.body = "Exported private.mp4";
+  reply.videoArtifacts = published ? [video(String(reply.linkedRunId), "private"), video("foreign", "other")] : [];
+  await mockDaemon(page, state);
+  const publishes: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && /\/runs\/[^/]+\/artifacts/.test(request.url())) publishes.push(request.url());
+  });
+  await page.route(url => url.origin === "http://127.0.0.1:17891" && ["/notifications", "/notifications/stream"].includes(url.pathname),
+    route => route.fulfill({ json: { schemaVersion: 1, notifications: [] } }));
+  await serveMedia(page, "**/artifacts/reply-video-*/content?**", "video/mp4", movie);
+  return { state, title, teammate, channel, channelId, reply, video, publishes };
+}
+
+test("workspace videos play and seek in all three reply feeds without another publication", async ({ page }, testInfo) => {
+  test.slow();
+  const { title, teammate, publishes } = await installWorkspaceVideoReplies(page, true);
+  async function play(feed: Locator, name: string, count: number) {
+    await expect(feed.locator("video")).toHaveCount(count);
+    const player = feed.locator(`video[aria-label="${name}.mp4"]`);
+    await expect(player).toBeVisible();
+    await expect(player).toHaveAttribute("controls", "");
+    await expect(player).not.toHaveAttribute("autoplay", "");
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
+    await player.evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true;
+      await v.play();
+    });
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+    await player.evaluate((v: HTMLVideoElement) => { v.pause(); v.currentTime = 1; });
+    await expect.poll(() => player.evaluate((v: HTMLVideoElement) =>
+      ({ seeking: v.seeking, paused: v.paused, time: v.currentTime }))).toEqual({ seeking: false, paused: true, time: 1 });
+    if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+      await player.scrollIntoViewIfNeeded();
+      await page.screenshot({ animations: "disabled", path: testInfo.outputPath(name + ".png") });
+    }
+  }
+  await page.goto("/");
+  await openNormalConversation(page, title);
+  await play(page.getByLabel("Conversation page"), "preview", 2);
+  await page.reload();
+  await openNormalConversation(page, title);
+  await play(page.getByLabel("Conversation page"), "final", 2);
+  await openEngineeringChannel(page);
+  await play(page.getByLabel("Channel message feed"), "channel", 1);
+  await page.reload();
+  await openEngineeringChannel(page);
+  await play(page.getByLabel("Channel message feed"), "channel", 1);
+  await openTeammate(page, teammate.displayName);
+  await play(page.getByLabel("Private message feed"), "private", 1);
+  await page.reload();
+  await openTeammate(page, teammate.displayName);
+  await play(page.getByLabel("Private message feed"), "private", 1);
+  expect(publishes).toHaveLength(0);
+});
+
+test("channel and private replies wait for confirmation before adding an existing MP4", async ({ page }) => {
+  test.slow();
+  const { teammate, channel, channelId, reply, video, publishes } = await installWorkspaceVideoReplies(page, false);
+  async function confirm(feed: Locator, runId: string, name: string, target: Record<string, unknown>) {
+    await feed.getByText("Exported " + name + ".mp4", { exact: true }).hover();
+    await expect(feed.locator("video")).toHaveCount(0);
+    await feed.getByRole("button", { name: "Add video to response" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add video to response" });
+    const path = dialog.getByLabel("Workspace MP4 path");
+    await expect(path).toHaveValue("");
+    await path.fill("output/" + name + ".mp4");
+    const before = publishes.length;
+    await page.route(`**/runs/${runId}/artifacts?**`, async route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      expect(route.request().postDataJSON()).toEqual({ path: "output/" + name + ".mp4" });
+      const artifact = video(runId, name);
+      target.videoArtifacts = [artifact];
+      await route.fulfill({ status: 201, json: { artifact } });
+    });
+    await dialog.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    const player = feed.locator(`video[aria-label="${name}.mp4"]`);
+    await expect(player).toBeVisible();
+    expect(publishes).toHaveLength(before + 1);
+    return player;
+  }
+  await page.goto("/");
+  await openEngineeringChannel(page);
+  const channelPlayer = await confirm(page.getByLabel("Channel message feed"), channelId, "channel", channel);
+  await page.reload();
+  await openEngineeringChannel(page);
+  await expect(channelPlayer).toBeVisible();
+  await openTeammate(page, teammate.displayName);
+  const privatePlayer = await confirm(page.getByLabel("Private message feed"), String(reply.linkedRunId), "private", reply);
+  await page.reload();
+  await openTeammate(page, teammate.displayName);
+  await expect(privatePlayer).toBeVisible();
+  expect(publishes).toHaveLength(2);
+});
+
+async function installAudioReplies(page: Page) {
+  const fixture = await installWorkspaceVideoReplies(page, true);
+  const { state, channel, reply, channelId } = fixture;
+  const runId = "run_ui2_normal_work_cell";
+  const audio = (runId: string) => ({
+    id: "sound-" + runId, runId, type: "audio", path: "audio-export/audio.wav", title: "试听.wav",
+    createdAt: "2026-08-12T00:00:00.000Z", contentType: "audio/wav", sizeBytes: 16044,
+  });
+  state.artifactsByRun[runId] = [audio(runId)];
+  state.eventsByRun[runId]![0]!.data = {
+    text: "Session mix\n\n| **Track** | Time | Notes |\n| :--- | ---: | :---: |\n| [Intro](https://example.org) | 0.5 | `Piano` |\n| Outro | 1.5 | **Fade** |",
+  };
+  state.conversationAttachments = [{
+    id: "upload-audio", kind: "audio", fileName: "原声.wav", contentType: "audio/wav", sizeBytes: 16044,
+    threadId: "thread_ui2_normal_work_cell", turnId: "turn_ui2_normal_work_cell",
+  }];
+  Object.assign(channel, { audioArtifacts: [audio(channelId), audio("foreign")] });
+  reply.audioArtifacts = [audio(String(reply.linkedRunId)), audio("foreign")];
+  const wav = Buffer.alloc(16044);
+  wav.write("RIFF");
+  wav.writeUInt32LE(16036, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(8000, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(16000, 40);
+  wav.fill(128, 44);
+  await serveMedia(page, /\/(?:artifacts\/sound-[^/]+|attachments\/upload-audio)\/content\?/, "audio/wav", wav);
+  return fixture;
+}
+
+test("inline audio, file actions and table controls survive history reload", async ({ page, context }, testInfo) => {
+  test.slow();
+  const { title, teammate, publishes } = await installAudioReplies(page);
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.addInitScript(() => Object.defineProperty(window, "showSaveFilePicker", { value: undefined }));
+  await page.goto("/");
+  await openNormalConversation(page, title);
+  async function play(feed: Locator, name: string) {
+    const sound = feed.locator(`audio[aria-label="${name}"]`);
+    await expect(sound).toHaveAttribute("controls", "");
+    await expect(sound).toHaveAttribute("preload", "metadata");
+    await expect.poll(() => sound.evaluate((a: HTMLAudioElement) => [a.duration, a.paused])).toEqual([2, true]);
+    await sound.evaluate(async (a: HTMLAudioElement) => { a.muted = true; await a.play(); });
+    await expect.poll(() => sound.evaluate((a: HTMLAudioElement) => a.currentTime)).toBeGreaterThan(0);
+    await sound.evaluate((a: HTMLAudioElement) => { a.pause(); a.currentTime = 1; });
+    await expect.poll(() => sound.evaluate((a: HTMLAudioElement) => [a.seeking, a.currentTime])).toEqual([false, 1]);
+  }
+  const feed = page.getByLabel("Conversation page");
+  await play(feed, "原声.wav");
+  await play(feed, "试听.wav");
+  const capture = async (name: string) => {
+    if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+      await page.screenshot({ animations: "disabled", path: testInfo.outputPath(name + ".png") });
+    }
+  };
+  await feed.getByRole("button", { name: "More actions for 原声.wav" }).click();
+  await page.getByRole("menuitem", { name: "Copy link" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("/attachments/upload-audio/content?");
+  const more = feed.getByRole("button", { name: "More actions for 试听.wav" });
+  await more.click();
+  await capture("audio-menu");
+  await page.getByRole("menuitem", { name: "Copy path" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(cwd + "/.ling-stack/artifacts/audio-export/audio.wav");
+  await more.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Save a copy…" }).click();
+  const saved = await download;
+  expect(saved.suggestedFilename()).toBe("试听.wav");
+  expect((await readFile(await saved.path())).length).toBe(16044);
+  await feed.getByRole("button", { name: "Copy table" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("Track\tTime\tNotes\nIntro\t0.5\tPiano\nOutro\t1.5\tFade");
+  const expand = feed.getByRole("button", { name: "Expand table" });
+  const before = await expand.boundingBox();
+  await expand.click();
+  const dialog = page.getByRole("dialog", { name: "Table" });
+  await expect(dialog.getByRole("columnheader", { name: "Time" })).toHaveCSS("text-align", "right");
+  await expect(dialog.getByRole("cell", { name: "Fade" }).locator("strong")).toHaveText("Fade");
+  await capture("expanded-table");
+  await page.keyboard.press("Escape");
+  await expect(expand).toBeFocused();
+  expect((await expand.boundingBox())?.y).toBeCloseTo(before!.y, 0);
+  await page.reload();
+  await openNormalConversation(page, title);
+  await play(feed, "试听.wav");
+  await openEngineeringChannel(page);
+  await play(page.getByLabel("Channel message feed"), "试听.wav");
+  await openTeammate(page, teammate.displayName);
+  await play(page.getByLabel("Private message feed"), "试听.wav");
+  expect(publishes).toHaveLength(0);
+});
+
+test("video actions apply the selected speed and expose picture in picture where supported", async ({ page }, testInfo) => {
+  const { title } = await installWorkspaceVideoReplies(page, true);
+  await page.goto("/");
+  await openNormalConversation(page, title);
+  const video = page.locator('video[aria-label="preview.mp4"]');
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(320);
+  const open = page.getByRole("button", { name: "More actions for preview.mp4" });
+  await open.click();
+  await expect(page.getByRole("menuitem", { name: "Save video as…" })).toBeVisible();
+  await expect(page.getByRole("menuitemradio")).toHaveCount(8);
+  await page.getByRole("menuitemradio", { name: "1.75×" }).click();
+  expect(await video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.75);
+  await open.click();
+  await expect(page.getByRole("menuitemradio", { name: "1.75×" })).toHaveAttribute("aria-checked", "true");
+  if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+    await page.screenshot({ animations: "disabled", path: testInfo.outputPath("video-menu.png") });
+  }
+  if (await page.evaluate(() => document.pictureInPictureEnabled)) {
+    await page.getByRole("menuitem", { name: "Picture in picture" }).click();
+    await expect.poll(() => video.evaluate(v => document.pictureInPictureElement === v)).toBe(true);
+    await open.click();
+    await page.getByRole("menuitem", { name: "Exit picture in picture" }).click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.pictureInPictureElement))).toBe(false);
+  } else {
+    await expect(page.getByRole("menuitem", { name: "Picture in picture" })).toHaveCount(0);
+  }
+});
+
+test("audio recovery, clipboard denial and save errors stay local to the action", async ({ page }, testInfo) => {
+  const { title } = await installAudioReplies(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined });
+  });
+  const broken = "**/artifacts/sound-*/content?**";
+  await page.route(broken, route => route.abort());
+  await page.goto("/");
+  await openNormalConversation(page, title);
+  const retry = page.locator(".conversation-audio").getByRole("button", { name: "Retry" });
+  await expect(retry).toBeVisible();
+  await page.getByRole("button", { name: "Copy table" }).click();
+  await expect(page.getByRole("button", { name: "Copy failed" })).toBeVisible();
+  await page.getByRole("button", { name: "More actions for 试听.wav" }).click();
+  await page.getByRole("menuitem", { name: "Save a copy…" }).click();
+  await expect(page.getByText("Could not save the file.", { exact: true }).first()).toBeVisible();
+  if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+    await page.screenshot({ animations: "disabled", path: testInfo.outputPath("audio-error.png") });
+  }
+  await page.unroute(broken);
+  await retry.click();
+  await expect(retry).toHaveCount(0);
+});
+
+test("audio and table actions fit all built-in themes", async ({ page }, testInfo) => {
+  test.slow();
+  const { title } = await installAudioReplies(page);
+  await page.goto("/");
+  for (const theme of ["ling-light", "ling-dark", "ling-breeze", "ling-ocean", "ling-night", "ling-journey"]) {
+    await page.evaluate(themeId => {
+      const selection = JSON.stringify({ mode: "fixed", themeId });
+      localStorage.setItem("ling-stack.themeSelection", selection);
+      localStorage.setItem("ling-stack.themeBootstrapSelection", selection);
+    }, theme);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-ui-theme", theme);
+    await openNormalConversation(page, title);
+    const audio = page.locator(".conversation-audio").filter({ hasText: "试听.wav" });
+    await expect(audio).toBeVisible();
+    await expect(page.getByRole("button", { name: "Expand table" })).toBeVisible();
+    expect(await audio.evaluate(a => a.scrollWidth <= a.clientWidth)).toBe(true);
+    if (process.env.LING_CAPTURE_UI2_EVIDENCE === "1") {
+      await page.screenshot({ animations: "disabled", path: testInfo.outputPath(theme + ".png") });
+    }
+  }
+});

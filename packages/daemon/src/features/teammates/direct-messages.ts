@@ -17,6 +17,7 @@ import type { RunStoreRegistry } from "../../runtime/store-registry.js";
 import { readJsonBody, readOptionalIntegerQuery } from "../../shared/request.js";
 import { writeJson } from "../../shared/response.js";
 import { allowLocalWorkspaceRequest } from "../../shared/local-workspace-access.js";
+import { replyMediaArtifacts } from "../runs/public-artifacts.js";
 import { createSseRunExecutionSink } from "../runs/run-execution-sink.js";
 import type { ActiveDirectReplyRegistry } from "./direct-reply-active-registry.js";
 import { assertDirectFileRefsWithinWorkspace, type DirectWorkspaceReady } from "./direct-workspace.js";
@@ -27,7 +28,6 @@ import {
 } from "../governance-notifications/private-delivery.js";
 import {
   enrichTeammateDirectMessageWithWebEvidence,
-  enrichTeammateDirectMessagesWithWebEvidence,
 } from "../web/message-web-evidence.js";
 import {
   buildConversationSupersessionProjection,
@@ -38,8 +38,17 @@ import { projectConversationActiveReplyTarget } from "../conversations/active-re
 import { buildConversationGeneratedMediaProjection } from "../media/conversation-projection.js";
 import { projectTeammateDirectMessageLifecycle } from "./direct-message-lifecycle.js";
 import { buildTeammateDirectTranscript } from "./direct-transcript.js";
-import { collectTeammateDirectRunIds, isTeammateDirectMessageInScope } from "./direct-run-owner.js";
+import { collectTeammateDirectRunIds, isTeammateDirectMessageInScope, resolveTeammateDirectRunOwner } from "./direct-run-owner.js";
 import { acceptDirectSubmission, directSubmissionReplyId, readDirectSubmissionReply } from "./direct-submissions.js";
+
+function projectDirectMessage(store: RunStore, message: TeammateDirectMessage): TeammateDirectMessage {
+  const reply = enrichTeammateDirectMessageWithWebEvidence(store, projectTeammateDirectMessageLifecycle(store, message));
+  if (!reply.linkedRunId || reply.authorType !== "ai-teammate" || reply.status !== "ready") return reply;
+  const owner = resolveTeammateDirectRunOwner(store, reply.linkedRunId, {
+    teammateId: reply.teammateId, directThreadId: reply.threadId, replyMessageId: reply.id,
+  });
+  return { ...reply, ...replyMediaArtifacts(store, owner?.run, reply.id, "teammate_direct_reply") };
+}
 
 export type CreateTeammateDirectAiReply = (input: {
   readonly store: RunStore;
@@ -152,8 +161,7 @@ export async function handleTeammateDirectMessagesCollection(
       const aiReply = message ? readDirectSubmissionReply(store, message) : undefined;
       writeJson(response, 200, { cwd, teammateId, idempotencyKey: submissionKey,
         status: message ? "accepted" : "unknown", ...(message ? { message } : {}),
-        ...(aiReply ? { aiReply: enrichTeammateDirectMessageWithWebEvidence(store,
-          projectTeammateDirectMessageLifecycle(store, aiReply)) } : {}) });
+        ...(aiReply ? { aiReply: projectDirectMessage(store, aiReply) } : {}) });
       return;
     }
     const thread = store.getOrCreateTeammateDirectThread(teammateId, new Date().toISOString());
@@ -184,9 +192,8 @@ export async function handleTeammateDirectMessagesCollection(
               ownerId: teammateId,
               laneId: thread.id,
             }));
-        const messages = enrichTeammateDirectMessagesWithWebEvidence(store, visibleMessages
-          .map((message) => projectTeammateDirectMessageRevisionMetadata(store, message))
-          .map((message) => projectTeammateDirectMessageLifecycle(store, message)));
+        const messages = visibleMessages.map(message =>
+          projectDirectMessage(store, projectTeammateDirectMessageRevisionMetadata(store, message)));
         const timeline = buildTeammateDirectTranscript(store, teammateId, {
           includeSuperseded: url.searchParams.get("includeSuperseded") === "true",
         });
@@ -237,8 +244,7 @@ export async function handleTeammateDirectMessagesCollection(
             workspace: undefined,
           })
         : undefined;
-      writeJson(response, created ? 201 : 200, aiReply ? { message, aiReply: enrichTeammateDirectMessageWithWebEvidence(store,
-        projectTeammateDirectMessageLifecycle(store, aiReply)) } : { message });
+      writeJson(response, created ? 201 : 200, aiReply ? { message, aiReply: projectDirectMessage(store, aiReply) } : { message });
       return;
     }
 
@@ -347,10 +353,9 @@ export async function handleTeammateDirectMessageStream(
             body: aiReply.body,
             narrationSegments: aiReply.narrationSegments,
           }),
-          onDone: (aiReply) => safeWriteSse("done", { message, aiReply: enrichTeammateDirectMessageWithWebEvidence(store,
-            projectTeammateDirectMessageLifecycle(store, aiReply)) }),
+          onDone: (aiReply) => safeWriteSse("done", { message, aiReply: projectDirectMessage(store, aiReply) }),
           onBlocked: (aiReply) => {
-            const enrichedReply = enrichTeammateDirectMessageWithWebEvidence(store, projectTeammateDirectMessageLifecycle(store, aiReply));
+            const enrichedReply = projectDirectMessage(store, aiReply);
             safeWriteSse(aiReply.status === "failed" ? "error" : "blocked", { message, aiReply: enrichedReply, error: aiReply.errorMessage });
           },
         },

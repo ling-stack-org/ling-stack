@@ -1,3 +1,4 @@
+import { replyMediaExports } from "../../shared/conversation/generated-media.js";
 import { renderReviewAnnotation } from "@ling-stack/contracts";
 import type { MutableRefObject, ReactNode, RefObject } from "react";
 import { terminalReportSourceRefs, visibleTerminalReportTimelineItem } from "@ling-stack/conversation-ui-core";
@@ -12,6 +13,7 @@ import {
   ThumbsDown,
   ThumbsUp,
 } from "lucide-react";
+import { ConversationResponseActionBar } from "./PublishConversationVideoDialog.js";
 import { effectiveApprovalStatus } from "../../lib/approvals.js";
 import { hasCollaborativeWorkflowGraph, selectWorkflowTimelineItems, workflowConversationTimelineItems } from "../../lib/workflow-timeline-content.js";
 import { canRequestWorkflowIsolation } from "../../lib/workflow-isolated-action.js";
@@ -540,6 +542,7 @@ export interface ChannelMessageRenderersInput {
   readonly generatedMedia: readonly ConversationGeneratedMedia[];
   readonly channelAttachmentById: ReadonlyMap<string, ChannelAttachment>;
   readonly channelLinkPreviewById: ReadonlyMap<string, ChannelLinkPreview>;
+  readonly onVideoPublished: () => void;
   readonly channelMessageFeedbackById: Readonly<Record<string, FeedbackValue>>;
   readonly channelConversationItems: readonly ConversationItemV1[];
   readonly channelUserInputs: readonly UserInputTranscriptItemV1[];
@@ -702,8 +705,10 @@ export function createChannelMessageRenderers(input: ChannelMessageRenderersInpu
     const feedback = input.channelMessageFeedbackById[message.id];
     return (
       <div className="channel-message-row-footer-stack">
-        <MessageActionBar
+        <ConversationResponseActionBar
           surface={channelSurface}
+          videoTarget={message.videoArtifacts && message.linkedRunId && /\.mp4\b/iu.test(message.body)
+            ? { runId: message.linkedRunId, cwd: input.cwd, onPublished: input.onVideoPublished } : undefined}
           className="channel-message-ai-actions"
           copiedLabel={input.t("Copied")}
           actions={[
@@ -848,7 +853,7 @@ export function createChannelMessageRenderers(input: ChannelMessageRenderersInpu
             )}
             attachmentsNode={renderChannelMessageAssets(message.attachmentIds, messageFileRefs, message.linkPreviewIds, message.channelId)}
             workCellNode={message.authorType === "ai-teammate" ? (
-              <ConversationGeneratedMediaBlock items={generatedMedia} cwd={input.cwd} />
+              <ConversationGeneratedMediaBlock items={generatedMedia} mediaExports={replyMediaExports(message)} cwd={input.cwd} />
             ) : null}
             evidenceNode={(messageUsedMemoryEvents.length > 0 || message.webEvidence) ? (
               <MessageEvidencePanel
@@ -1187,6 +1192,7 @@ export function createChannelMessageRenderers(input: ChannelMessageRenderersInpu
           loadPreview={input.loadPreview}
           attachments={attachments.map((attachment) => ({
             id: attachment.id,
+            kind: attachment.kind,
             label: attachment.fileName,
             meta: input.formatBytes(attachment.sizeBytes),
             href: input.attachmentContentUrl(attachment),

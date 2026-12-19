@@ -1,4 +1,4 @@
-export type ArtifactType = "file" | "diff" | "log" | "json" | "markdown" | "image" | "video";
+export type ArtifactType = "file" | "diff" | "log" | "json" | "markdown" | "image" | "video" | "audio";
 
 export interface RunArtifact {
   readonly id: string;

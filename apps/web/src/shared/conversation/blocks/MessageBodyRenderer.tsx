@@ -33,6 +33,10 @@ export function MessageBodyRenderer({
     ...props,
     onOpenLocalFile,
     onDeferredContentReady: notifyConversationDeferredContentReady,
+    tableLabels: {
+      copy: t("Copy table"), copied: t("Copied"), failed: t("Copy failed"),
+      expand: t("Expand table"), title: t("Table"), close: t("Close preview"),
+    },
     mermaidLabels: {
       expand: t("Expand details"), copy: t("Copy code"), copied: t("Copied"), unavailable: t("Preview unavailable"),
       title: t("Preview"), close: t("Close preview"),

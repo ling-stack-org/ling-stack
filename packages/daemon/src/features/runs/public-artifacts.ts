@@ -1,4 +1,4 @@
-import { redactSecrets, type ExecutionAction, type RunArtifact, type RunEventEnvelope } from "@ling-stack/core";
+import { redactSecrets, type ExecutionAction, type RunArtifact, type RunEventEnvelope, type RunSession, type RunStore } from "@ling-stack/core";
 
 /** These Host-only receipts are neither deliverables nor downloadable Run evidence. */
 export function isPrivateHostRecoveryArtifact(artifact: Pick<RunArtifact, "contentType">): boolean {
@@ -52,4 +52,16 @@ export function projectConversationArtifacts(artifacts: readonly RunArtifact[], 
     .filter((artifact) => !isPrivateHostRecoveryArtifact(artifact))
     .filter((artifact) => isWorkspaceDeliverableArtifact(artifact) || isOwnedEditDiffArtifact(artifact, actions))
     .map(toPublicArtifactMetadata);
+}
+
+/** A Turn can have several replies. Only its actual reply owner gets the media. */
+export function replyMediaArtifacts(store: RunStore, run: RunSession | undefined, messageId: string,
+  kind: "channel_ai_reply" | "teammate_direct_reply") {
+  if (!run?.workUnitId || run.status !== "succeeded") return {};
+  const unit = store.getWorkUnit(run.workUnitId);
+  if (unit?.kind !== kind || unit.linkedRunId !== run.id || unit.linkedMessageId !== messageId) return {};
+  const media = projectConversationArtifacts(store.listArtifacts(run.id).filter(artifact =>
+    artifact.runId === run.id && (artifact.type === "video" || artifact.type === "audio")));
+  const audio = media.filter(artifact => artifact.type === "audio");
+  return { videoArtifacts: media.filter(artifact => artifact.type === "video"), ...(audio.length ? { audioArtifacts: audio } : {}) };
 }

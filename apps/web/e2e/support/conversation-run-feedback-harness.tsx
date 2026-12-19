@@ -81,7 +81,7 @@ function ChannelFixture({ run, surface }: { readonly run: RunSession; readonly s
     timelineItemLocatorRef: locatorRef, onTimelineLocateIntent: feed.onLocateIntent, timelineScrollRef: feed.scrollRef,
     timelineViewRetainKeys: feed.viewRetainKeys, onTimelineDisclosureIntent: feed.onDisclosureIntent, usedMemoryEvents: [],
     workflowProgressByWorkflowId: new Map(), workflowErrors: {}, orchestratingWorkflowId: "", runningWorkflowStepId: "",
-    onAcceptProposedPlan: noop, onConvertProposedPlan: noop, onOpenExecutionProposal: noop, onOpenFileReference: noop,
+    onVideoPublished: noop, onAcceptProposedPlan: noop, onConvertProposedPlan: noop, onOpenExecutionProposal: noop, onOpenFileReference: noop,
     onOpenTerminalReportFile: noop, onOpenReview: noop, onOpenThreadForMessage: noop, onInvokeProtocolAction: noop,
     onRefineProposedPlan: noop, onSaveProposedPlan: noop, onToggleChannelMessageFeedback: noop, onBeginMessageEdit: noop,
     onCancelMessageEdit: noop, onSaveMessageEdit: noop, onRetryMessageReplacement: noop,

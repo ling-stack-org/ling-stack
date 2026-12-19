@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { tableTsv } from "../dist/blocks/MessageTable.js";
+import { parseMessageBody } from "@ling-stack/conversation-ui-core";
 import { MessageBodyRenderer } from "../dist/index.js";
 
 test("shared renderer keeps incomplete Mermaid as escaped source", () => {
@@ -64,4 +66,10 @@ test("shared renderer preserves complete and incomplete math fallback boundaries
   assert.match(incomplete, />x\^2<\/div>/);
   assert.match(complete, /data-rich-content="math"/);
   assert.match(complete, />x\^2<\/div>/);
+});
+
+test("table copy uses plain labels and preserves columns without active formulas", () => {
+  const table = parseMessageBody("| **Track** | Note |\n| --- | ---: |\n| [Intro](https://example.org) | `=1+1` |\n| -12 | |")[0];
+  assert.ok(table?.kind === "table");
+  assert.equal(tableTsv(table), "Track\tNote\nIntro\t'=1+1\n-12\t");
 });

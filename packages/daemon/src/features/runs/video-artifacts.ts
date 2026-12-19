@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { basename, extname, join, relative, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { RunStore } from "@ling-stack/core";
+import { AUDIO_PROBE_BYTES, audioContentType, matchesAudioHeader, MAX_AUDIO_BYTES } from "../../shared/audio.js";
 import { HttpError } from "../../errors.js";
 import type { RunStoreRegistry } from "../../runtime/store-registry.js";
 import { readJsonBody } from "../../shared/request.js";
@@ -59,15 +60,11 @@ export async function handlePublishRunVideo(
   response.once("close", () => abort.abort());
   try {
     const path = isRecord(body) && typeof body.path === "string" ? body.path.trim() : "";
-    if (!path || path.includes("\0") || extname(path).toLowerCase() !== ".mp4") {
+    if (extname(path).toLowerCase() !== ".mp4") {
       throw new HttpError(400, "invalid_video_path", "An MP4 file path is required.");
     }
-    const target = resolveWorkspaceFileTarget(run.cwd, path);
-    const segments = target.displayPath.split(sep);
-    if (segments.some(segment => [".git", ".ling-stack"].includes(segment.toLowerCase()))) {
-      throw new HttpError(403, "video_path_forbidden", "Select an MP4 from the workspace files.");
-    }
-    const { artifact, created } = await publishMp4(store, run.id, target, basename(path), abort.signal);
+    const target = resolveMediaTarget(run.cwd, path);
+    const { artifact, created } = await publishMedia(store, run.id, target, basename(path), abort.signal);
     if (!response.destroyed) writeJson(response, created ? 201 : 200, { artifact: toPublicArtifactMetadata(artifact) });
   } catch (error) {
     if (response.destroyed) return;
@@ -79,18 +76,32 @@ export async function handlePublishRunVideo(
   }
 }
 
-async function publishMp4(store: RunStore, runId: string, target: ResolvedWorkspaceFileTarget, title: string, signal: AbortSignal) {
+export function resolveMediaTarget(cwd: string, path: string): ResolvedWorkspaceFileTarget {
+  if (!path || path.includes("\0") || (!audioContentType(extname(path)) && extname(path).toLowerCase() !== ".mp4")) {
+    throw new HttpError(400, "invalid_video_path", "An MP4 file path is required.");
+  }
+  const target = resolveWorkspaceFileTarget(cwd, path);
+  const segments = target.displayPath.split(sep);
+  if (segments.some(segment => [".git", ".ling-stack"].includes(segment.toLowerCase()))) {
+    throw new HttpError(403, "video_path_forbidden", "Select an MP4 from the workspace files.");
+  }
+  return target;
+}
+
+export async function publishMedia(store: RunStore, runId: string, target: ResolvedWorkspaceFileTarget,
+  title: string, signal: AbortSignal, observedRevision?: BigIntStats) {
   const source = target.contentPath;
   const inspect = (path: string) => lstatSync(path, { bigint: true });
   let parent = target.workspaceRoot;
   const ancestors = ["", ...target.displayPath.split(sep).slice(0, -1)].map(segment => {
     parent = join(parent, segment);
     const revision = inspect(parent);
-    if (!revision.isDirectory()) throw videoSourceChanged();
+    if (!revision.isDirectory()) throw mediaSourceChanged();
     return { path: parent, revision };
   });
   const expected = inspect(source);
-  if (!expected.isFile() || realpathSync(source) !== source) throw videoSourceChanged();
+  if (observedRevision && !sameFileRevision(observedRevision, expected)) throw mediaSourceChanged();
+  if (!expected.isFile() || realpathSync(source) !== source) throw mediaSourceChanged();
   const input = await open(source, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
     // The existing artifact ID uses Node's numeric stat representation.
@@ -98,11 +109,20 @@ async function publishMp4(store: RunStore, runId: string, target: ResolvedWorksp
     const before = await input.stat({ bigint: true });
     if (!before.isFile() || !sameFileRevision(expected, before) || !sameFileRevision(before, inspect(source))
       || realpathSync(source) !== source || !ancestors.every(({ path, revision }) => sameFileRevision(revision, inspect(path)))) {
-      throw videoSourceChanged();
+      throw mediaSourceChanged();
     }
-    const header = Buffer.alloc(12);
+    const extension = extname(title).toLowerCase();
+    const audio = audioContentType(extension);
+    if (audio && before.size > BigInt(MAX_AUDIO_BYTES)) {
+      throw new HttpError(413, "audio_size_exceeded", "Audio exceeds the 25 MiB publication limit.");
+    }
+    const header = Buffer.alloc(audio ? Math.min(size, AUDIO_PROBE_BYTES) : 12);
     const { bytesRead } = await input.read(header, 0, header.length, 0);
-    if (bytesRead !== header.length || header.toString("ascii", 4, 8) !== "ftyp") {
+    if (audio) {
+      if (!matchesAudioHeader(header.subarray(0, bytesRead), audio)) {
+        throw new HttpError(415, "unsupported_audio", "The selected file does not match the audio format.");
+      }
+    } else if (bytesRead !== header.length || header.toString("latin1", 4, 8) !== "ftyp") {
       throw new HttpError(415, "unsupported_video", "The selected file is not a usable MP4.");
     }
     // Bind retries to the same source revision while retaining published bytes independently.
@@ -112,7 +132,7 @@ async function publishMp4(store: RunStore, runId: string, target: ResolvedWorksp
     const key = JSON.stringify([store.paths.databasePath, id]);
     let pending = pendingPublications.get(key);
     while (pending) {
-      await waitForVideoPublication(pending, signal);
+      await waitForMediaPublication(pending, signal);
       pending = pendingPublications.get(key);
     }
     const existing = store.getArtifact(id);
@@ -120,7 +140,9 @@ async function publishMp4(store: RunStore, runId: string, target: ResolvedWorksp
     if (before.size > MAX_VIDEO_BYTES) {
       throw new HttpError(413, "video_size_exceeded", "The MP4 exceeds the 512 MiB publication limit.");
     }
-    const publication = copyVideo(store, runId, id, title, input, before, signal);
+    const publication = copyMedia(store, runId, id, title, input, before, signal,
+      audio ? { type: "audio", contentType: audio, filename: `audio${extension}` }
+        : { type: "video", contentType: "video/mp4", filename: "video.mp4" });
     pendingPublications.set(key, publication.then(() => undefined, () => undefined));
     try {
       return await publication;
@@ -132,7 +154,7 @@ async function publishMp4(store: RunStore, runId: string, target: ResolvedWorksp
   }
 }
 
-async function waitForVideoPublication(pending: Promise<void>, signal: AbortSignal): Promise<void> {
+async function waitForMediaPublication(pending: Promise<void>, signal: AbortSignal): Promise<void> {
   signal.throwIfAborted();
   let listener: ReturnType<typeof addAbortListener> | undefined;
   const cancelled = new Promise<never>((_, reject) => {
@@ -143,27 +165,28 @@ async function waitForVideoPublication(pending: Promise<void>, signal: AbortSign
   signal.throwIfAborted();
 }
 
-async function copyVideo(store: RunStore, runId: string, id: string, title: string,
-  input: FileHandle, before: BigIntStats, signal: AbortSignal) {
+async function copyMedia(store: RunStore, runId: string, id: string, title: string,
+  input: FileHandle, before: BigIntStats, signal: AbortSignal,
+  format: { type: "audio" | "video"; contentType: string; filename: string }) {
   const storeRoot = store.paths.artifactsDir;
   const artifactRoot = realpathSync(storeRoot);
   const rootIdentity = lstatSync(artifactRoot, { bigint: true });
-  if (!rootIdentity.isDirectory()) throw videoStorageChanged();
-  const release = reserveVideoBytes(artifactRoot, rootIdentity.dev, before.size);
+  if (!rootIdentity.isDirectory()) throw mediaStorageChanged();
+  const release = reserveMediaBytes(artifactRoot, rootIdentity.dev, before.size);
   let staging: { path: string; identity: BigIntStats } | undefined;
   let destinationIdentity: BigIntStats | undefined;
   let retained = false;
   try {
     signal.throwIfAborted();
-    const dir = mkdtempSync(join(artifactRoot, "video-"), { encoding: "utf8" });
+    const dir = mkdtempSync(join(artifactRoot, `${format.type}-`), { encoding: "utf8" });
     const identity = lstatSync(dir, { bigint: true });
-    if (!identity.isDirectory() || identity.dev !== rootIdentity.dev || realpathSync(dir) !== dir) throw videoStorageChanged();
+    if (!identity.isDirectory() || identity.dev !== rootIdentity.dev || realpathSync(dir) !== dir) throw mediaStorageChanged();
     staging = { path: dir, identity };
-    const destination = join(dir, "video.mp4");
+    const destination = join(dir, format.filename);
     const sizeBytes = Number(before.size);
     const assertStorage = () => {
       if (realpathSync(storeRoot) !== artifactRoot || !ownsNode(artifactRoot, rootIdentity) || !ownsNode(dir, identity)) {
-        throw videoStorageChanged();
+        throw mediaStorageChanged();
       }
     };
     assertStorage();
@@ -173,12 +196,12 @@ async function copyVideo(store: RunStore, runId: string, id: string, title: stri
       destinationIdentity = await handle.stat({ bigint: true });
       assertStorage();
       if (!destinationIdentity.isFile() || destinationIdentity.dev !== identity.dev || !ownsNode(destination, destinationIdentity)) {
-        throw videoStorageChanged();
+        throw mediaStorageChanged();
       }
       output = handle.createWriteStream({ autoClose: false });
       await pipeline(input.createReadStream({ start: 0, end: sizeBytes - 1, autoClose: false }), output, { signal });
       if (output.bytesWritten !== sizeBytes || !sameFileRevision(before, await input.stat({ bigint: true }))) {
-        throw videoSourceChanged();
+        throw mediaSourceChanged();
       }
       destinationIdentity = await handle.stat({ bigint: true });
     } finally {
@@ -188,13 +211,13 @@ async function copyVideo(store: RunStore, runId: string, id: string, title: stri
     signal.throwIfAborted();
     assertStorage();
     const stored = lstatSync(destination, { bigint: true, throwIfNoEntry: false });
-    if (!stored?.isFile() || stored.size !== before.size || !sameFileRevision(stored, destinationIdentity)) throw videoStorageChanged();
+    if (!stored?.isFile() || stored.size !== before.size || !sameFileRevision(stored, destinationIdentity)) throw mediaStorageChanged();
     const artifactPath = relative(artifactRoot, destination).split(sep).join("/");
     const prior = store.getArtifact(id);
     if (prior) return { artifact: prior, created: false };
     try {
-      const artifact = store.createArtifact({ id, runId, type: "video", path: artifactPath, title,
-        contentType: "video/mp4", sizeBytes, createdAt: new Date().toISOString() });
+      const artifact = store.createArtifact({ id, runId, type: format.type, path: artifactPath, title,
+        contentType: format.contentType, sizeBytes, createdAt: new Date().toISOString() });
       retained = true;
       return { artifact, created: true };
     } catch (error) {
@@ -206,7 +229,7 @@ async function copyVideo(store: RunStore, runId: string, id: string, title: stri
   } finally {
     try {
       if (!retained && staging && ownsNode(artifactRoot, rootIdentity) && ownsNode(staging.path, staging.identity)) {
-        const destination = join(staging.path, "video.mp4");
+        const destination = join(staging.path, format.filename);
         if (destinationIdentity && ownsNode(destination, destinationIdentity)) unlinkSync(destination);
         if (readdirSync(staging.path).length === 0) rmdirSync(staging.path);
       }
@@ -214,11 +237,11 @@ async function copyVideo(store: RunStore, runId: string, id: string, title: stri
   }
 }
 
-function reserveVideoBytes(artifactRoot: string, volume: bigint, size: bigint): () => void {
+function reserveMediaBytes(artifactRoot: string, volume: bigint, size: bigint): () => void {
   const { bavail, bsize } = statfsSync(artifactRoot, { bigint: true });
   const reserved = (reservedBytesByVolume.get(volume) ?? 0n) + size;
   if (bavail * bsize < reserved + MIN_ARTIFACT_FREE_BYTES) {
-    throw new HttpError(507, "video_storage_insufficient", "There is insufficient free space to publish the MP4.");
+    throw new HttpError(507, "video_storage_insufficient", "There is insufficient free space to publish the media file.");
   }
   reservedBytesByVolume.set(volume, reserved);
   return () => {
@@ -238,10 +261,10 @@ function sameFileRevision(expected: BigIntStats, actual: BigIntStats): boolean {
     && expected.size === actual.size && expected.mtimeNs === actual.mtimeNs && expected.ctimeNs === actual.ctimeNs;
 }
 
-function videoSourceChanged() {
-  return new HttpError(409, "video_source_changed", "The MP4 changed while being published. Retry when the export has finished.");
+function mediaSourceChanged() {
+  return new HttpError(409, "video_source_changed", "The media file changed while being published. Retry when the export has finished.");
 }
 
-function videoStorageChanged() {
-  return new HttpError(409, "video_storage_changed", "The artifact directory changed while publishing the MP4.");
+function mediaStorageChanged() {
+  return new HttpError(409, "video_storage_changed", "The artifact directory changed while publishing the media file.");
 }

@@ -1,3 +1,4 @@
+import type { RunArtifact } from "./artifacts.js";
 import type {
   ContextSegment,
   ConversationContextProjectionMetadata,
@@ -50,6 +51,9 @@ export interface ListChannelConversationItemsOptions {
 export interface ChannelConversationItemDecoration {
   readonly itemId: string;
   readonly linkedRunId?: string;
+  /** Present only for a verified successful reply. Empty when no workspace media has been published. */
+  readonly audioArtifacts?: readonly RunArtifact[];
+  readonly videoArtifacts?: readonly RunArtifact[];
   readonly editedAt?: string;
   readonly pendingReplacement?: ConversationPendingReplacement;
   readonly webEvidence?: MessageWebEvidence;

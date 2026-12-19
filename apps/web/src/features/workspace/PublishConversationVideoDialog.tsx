@@ -1,12 +1,36 @@
+import { MessageActionBar, type MessageActionBarProps } from "@ling-stack/conversation-ui-react";
+import { Video } from "lucide-react";
 import { useState } from "react";
 import { publishRunVideo } from "../../api/media.js";
 import { useI18n } from "../../i18n.js";
 import { Button, Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader, Field, InlineFeedback, Input } from "../../shared/ui/index.js";
 
-export function PublishConversationVideoDialog({ cwd, runId, onPublished, onClose }: {
+interface VideoTarget {
   readonly cwd: string;
   readonly runId: string;
-  readonly onPublished: () => Promise<void>;
+  readonly onPublished: () => void | Promise<void>;
+}
+
+export function ConversationResponseActionBar({ videoTarget, actions, ...props }: MessageActionBarProps & {
+  readonly videoTarget?: VideoTarget;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const [openFor, setOpenFor] = useState<string>();
+  const identity = videoTarget && JSON.stringify([videoTarget.cwd, videoTarget.runId]);
+  return (
+    <>
+      <MessageActionBar {...props} actions={videoTarget ? [...actions, {
+        id: "add-video", kind: "custom", label: t("Add video to response"), icon: <Video size={14} />,
+        onClick: () => setOpenFor(identity),
+      }] : actions} />
+      {videoTarget && openFor === identity ? <PublishConversationVideoDialog
+        key={identity} {...videoTarget} onClose={() => setOpenFor(undefined)}
+      /> : null}
+    </>
+  );
+}
+
+function PublishConversationVideoDialog({ cwd, runId, onPublished, onClose }: VideoTarget & {
   readonly onClose: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();

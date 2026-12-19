@@ -107,7 +107,7 @@
 
 .message-body-table {
   width: max-content;
-  min-width: min(100%, 420px);
+  min-width: 100%;
   border-collapse: collapse;
   color: var(--ling-text-default);
   font: inherit;
@@ -571,4 +571,43 @@ button.message-local-file-link {
 .message-pending-spinner {
   flex: 0 0 auto;
   color: var(--ling-action-accent);
+}
+
+.message-table-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.message-table-actions {
+  display: inline-flex;
+  justify-self: end;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--ling-border-default);
+  border-radius: var(--ling-control-radius);
+  color: var(--ling-text-muted);
+}
+
+.message-table-dialog.ling-ui-dialog-content[data-size] {
+  height: auto;
+  max-height: calc(100vh - 48px);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.message-table-dialog .message-body-table-scroll {
+  overflow: auto;
+  padding: var(--ling-space-4);
+  overscroll-behavior: contain;
+}
+
+.message-table-dialog .message-body-table {
+  font-size: var(--ling-font-md);
+  line-height: 1.6;
+}
+
+.message-table-dialog th {
+  position: sticky;
+  top: 0;
+  background: var(--ling-bg-panel);
 }

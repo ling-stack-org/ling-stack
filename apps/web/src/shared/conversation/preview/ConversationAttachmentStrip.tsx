@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { ConversationAudio } from "../blocks/ConversationMediaPlayer.js";
 import { Eye } from "lucide-react";
 import { useI18n } from "../../../i18n.js";
 import { ArtifactPreviewDrawer, type ArtifactPreviewLoader, type ArtifactPreviewRequest } from "./ArtifactPreviewDrawer.js";
@@ -6,6 +7,7 @@ import { ArtifactPreviewDrawer, type ArtifactPreviewLoader, type ArtifactPreview
 export interface ConversationAttachmentChip {
   readonly id: string;
   readonly label: string;
+  readonly kind?: string;
   readonly href?: string;
   readonly meta?: string;
   readonly icon?: ReactNode;
@@ -42,6 +44,9 @@ export function ConversationAttachmentStrip({
   return (
     <div className={rootClassName}>
       {attachments.map((attachment) => {
+        if (attachment.kind === "audio" && attachment.href) {
+          return <ConversationAudio key={attachment.id} url={attachment.href} name={attachment.label} />;
+        }
         const content = (
           <>
             {attachment.icon}

@@ -11,6 +11,18 @@ and Conversation Surface. Advances in four independently verifiable batches: Run
 
 The design contract must be implemented first; the implementation must not invent a different selection order, persistence owner, or error semantics in the code than the contract.
 
+## Conversation playback and tables
+
+1. Add audio metadata and bounded format checks to the existing attachment
+   and verified Run export paths. Reuse byte-range serving and reply ownership.
+2. Render the same audio card and media actions across all three feeds. Retain
+   native playback and the generated video links. Add table actions in the
+   shared Markdown renderer and pass localized labels from Web.
+3. Verify malformed and stale files, history, seeking, downloads, playback rate,
+   optional picture in picture, clipboard errors, table alignment and keyboard
+   return. Check theme switching with the shared Web surface. Treat packaged
+   Desktop acceptance separately.
+
 ## Baseline
 
 - `@ling-stack/core` already has Provider generation resolver, MediaJob, MediaExecutionSource, WorkUnit

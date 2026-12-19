@@ -283,10 +283,44 @@ Three sessions use one `ConversationGeneratedMediaBlock`:
 - The channel only retains the existing speaker/mention differences and does not add a separate media generation UI;
 - Results updates must not insert a fake assistant text message or expose the model's thought process.
 
-The Assistant's reply to a completed normal conversation provides the "Add video to reply" operation. The user enters the MP4 path in the workspace of this run.
-The daemon saves the finished video as a Run video product and displays an inline player in the corresponding response. The player presses HTTP from the product interface
-Byte range reading, long videos can be loaded and positioned on demand. HTML, timeline and source materials belong to the HyperFrames editing project, and the exported
-MP4 is a finished piece that can be posted to replies.
+### Conversation playback and table actions
+
+Use the shared message surface for ordinary, channel and private replies. Audio
+attachments and exported WAV, MP3, Ogg and WebM audio use native controls with
+metadata preload and user-initiated playback. The media menu copies the stored
+artifact path or the attachment content link and saves a copy. Video retains
+its player and adds explicit quarter-step rates from 0.25× to 2× and picture
+in picture when supported. Use the shared menu and dialog surfaces, theme
+colors and localized action labels. Keep errors and retry local to the player.
+
+Each Markdown table offers a tab-separated copy of the cell text and a larger
+scrollable dialog with the same alignment and formatting. Closing restores
+focus without moving the conversation. Neither action changes message content.
+
+### Workspace video and audio exports
+
+Ordinary conversations, channel replies and teammate direct messages display inline players
+for workspace MP4s and supported audio files attached to the successful reply Run. The player loads metadata, starts
+on user action and uses HTTP byte ranges for seeking. Each player reads a stored artifact
+so moving the original export does not break playback.
+
+For local user conversations, the daemon tracks media file arguments of top-level `bash`, `write`
+and `edit` calls during the current execution. It compares file metadata before and after a
+successful call. A script may also report a new file in captured standard output if the file
+was created during that call. The assistant must then reference the same path in its reply.
+Absolute paths inside the execution directory, relative paths, inline code and Markdown
+destinations are supported. Duplicate references share a player. The daemon checks up to
+32 candidates per command and automatically saves up to eight distinct media files per reply. Video is limited to 512 MiB and audio to 25 MiB per file.
+
+Only regular files in the trusted execution directory qualify. Unchanged inputs, links,
+reserved directories, paths replaced after export and remote URLs are excluded. A failed
+copy leaves the reply available. The client never submits model text as a file request.
+History reads use already saved artifacts and do not scan old messages for files.
+
+**Add video to response** lets the user explicitly enter a workspace MP4 path, including
+an existing video or an export without tool evidence. It is available on successful ordinary
+replies and on verified channel and teammate replies that mention an MP4. The same revision
+of a file is saved only once per Run.
 
 The `channel_ai_reply` of the ordinary channel reply is a conversation reply, not an independent executed task. Even if the Run calls a media tool or produces
 execution evidence, no more Terminal Report or "Task Completed" messages must be generated; the media task status is entirely determined by the shared
