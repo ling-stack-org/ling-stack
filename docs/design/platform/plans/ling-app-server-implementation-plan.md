@@ -140,7 +140,7 @@ G1 源码回退使用已具备独立恢复日志的 `1fcf920b3` 构建创建 SQL
 
 2026-12-14 验证了 `27fbd03f7`、`c117e11d0` 和 `cb5e711e7` 的 macOS ZIP，12 月 16 日又验证了 `1c895de9c`。四版 Desktop 各连续三次启动包内 Daemon。启用可选的 `localOperatorCredentialSha256`，全局令牌保持关闭。本机操作员通过直连回环管理 grant，远端 WSS 拒绝该操作员凭据。CLI 使用受限凭据经 TLS 1.3 连接，只能访问授权工作项，不能写入设备回执。重启后能重放同一事件。撤权使当前连接以 1008 关闭，再次启动后使用原凭据得到 401。
 
-四个候选的打包应用分别与独立构建的 Device Fabric owner 在同一台 Mac 上联调。设备侧基于 `a983f38e5` 和包含未提交改动的隔离快照。前两版快照各有 4,126 项输入，`cb5e711e7` 和 `1c895de9c` 联调用的快照分别有 4,135 和 4,140 项输入。站号 1、地址 13 的合成 Modbus TCP 寄存器返回 47626。操作员从 owner 日志读取 Attempt 和观测 ID，显式登记工作项回执。两端重启后，重复调度复用原结果，总线累计读取一次。受限 WSS 观察者重放的事件 ID 与实时事件一致。自动回传、独立主机和实体设备仍待验证。
+四个候选的打包应用分别与独立构建的 Device Fabric owner 在同一台 Mac 上联调。设备侧基于 `a983f38e5` 和包含未提交改动的隔离快照。前两版快照各有 4,126 项输入，`cb5e711e7` 和 `1c895de9c` 联调用的快照分别有 4,135 和 4,140 项输入。站号 1、地址 13 的合成 Modbus TCP 寄存器返回 47626。操作员从 owner 日志读取 Attempt 和观测 ID，显式登记工作项回执。两端重启后，重复调度复用原结果，总线累计读取一次。受限 WSS 观察者重放的事件 ID 与实时事件一致。随后在锁定的 owner 工作树上运行 18 项 receipt transport 测试，覆盖签名 peer envelope、断线重放、幂等、过期 route、撤销发送方和重启后的 FC03 durable readback。这组是本机回环 peer transport 证据，自动回传跨物理主机和实体设备仍待验证。
 
 四版包内 Daemon 同时启用 Mobile Remote Gateway 和 App Server WSS 时，手机 SDK 使用软件 P-256 密钥完成配对和重连。撤权关闭活动连接，重启后再次认证仍返回 HTTP 403 `device_revoked`。手机管理凭据无法充当本机操作员，手机侧监听器也未开放管理撤权路由。另用设备开发分支的 4,140 项输入快照构建自托管 Ling Server 和手机 SDK，31 项本机检查通过，覆盖单次登记、信令、加密中继、丢失确认后的回执恢复及撤权。该服务独立运行。Desktop 候选的手机配对走本机 HTTPS 和 WSS，未使用 Ling Server 传输。 [手机接入设计](../../integrations/mobile-remote-access.md)
 
