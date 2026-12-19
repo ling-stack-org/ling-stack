@@ -89,6 +89,14 @@ built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
 
+The retained \`1288663c8\` ZIP completed this lifecycle again on Darwin 27.3.0.
+The catalog rejected unpublished 0.2.4, installed 0.2.2, upgraded to 0.2.3,
+and selected 0.2.2 after a catalog-DNS denial and rollback. The rollback made
+no catalog or release lookup. A following restart restored the provider and
+all 36 tools. Its passive reconciliation added one \`checked\` event attributed
+to \`system\`. The lifecycle used a temporary isolated profile and remains
+development evidence.
+
 On Darwin 27.2.0, `f6227a532` and all four builds in the candidate table
 rejected unpublished plugin 0.2.4 through the official catalog, installed signed plugin
 0.2.2, updated to 0.2.3 and launched one Desktop-owned Driver 0.8.3 process
