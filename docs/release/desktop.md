@@ -83,7 +83,8 @@ used a temporary entry point in Electron 45.3.1 to load the unmodified Desktop m
 Desktop cache reader received the test public key. Default trust rejected
 the test signature on each build.
 
-The public catalog currently carries plugin 0.2.3 with Driver 0.8.3. Desktop
+On 2026-12-19 the signed public catalog selected plugin 0.2.3 with Driver
+0.8.3 for Desktop 0.1.0 on macOS arm64 and Windows x64. Desktop
 built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
 catalog archives, including offline rollback. The active archive determines the
 provider version, handshake and version-isolated state directory.
@@ -158,6 +159,48 @@ lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
 source reader rejected the existing record. The proposal for `f6227a532`
 and the proposals for all four candidates below passed all six development
 prerequisite checks in separate temporary copies.
+
+### macOS arm64 reconnect audit on `1288663c8`
+
+The on-demand Desktop 0.1.0 development archives have these SHA-256 digests.
+
+- `Ling-Stack-0.1.0-macos-arm64.dmg` — `7b1584c9ec839a970c3e0c6d77e4096e48f709ea3750d7e00a0045f009ef41e5`
+- `Ling-Stack-0.1.0-macos-arm64.zip` — `d0501fe4ee50ea2ddc6349e80279364ef58a6eec9b5faf15dd3f7133b9ed8bc1`
+
+On Darwin 27.2.0, the ZIP and read-only DMG matched the inventory of 4,431
+files and 14 links. Packaged Electron wrote and verified a synthetic DOCX
+and closed all 18 native resources. Across nine launches, this DMG and
+`1c895de9c` shared one isolated profile with signed plugin 0.2.3.
+The enabled and disabled settings survived both directions. All 12 audit
+event IDs matched SQLite. The [reconnect check](../../packages/daemon/src/features/plugins/cua-driver-bundled-activation.ts)
+recorded `system` for all three automatic checks on `1288663c8` and
+`local-user` for manual checks. The earlier build attributed both to the user.
+
+Separately, a temporary Electron entry loaded the ZIP's Desktop modules
+and packaged Daemon. Default trust rejected the local 0.2.4 signature.
+Only the isolated cache reader trusted the test key. Driver 0.9.1 used a
+116-byte socket path and renewed its authority on Daemon restart. All 36
+inline approval decisions matched the Run snapshot. With fixed protocol
+responses, one approved `get_window_state` read the AppKit button and
+returned a 920 × 524 image locally. Disabling Cua removed the tools and
+the preview. Electron logged a sandbox extension warning and late
+availability reports failed during shutdown. All owned processes exited.
+
+The original build passed five of six prerequisites. The Office inventory
+omitted the catalog source seal and 33 of its 2,099 digests differed.
+The isolated 2,100-input proposal passed all six checks on Darwin 27.2.0.
+Independent review and maintainer adoption remain open.
+
+On Darwin 27.3.0 the existing DMG passed installed startup with an owned
+Daemon and a loaded main window. The empty profile reported
+`darwin_platform_adapter_not_installed` and a shutdown report returned
+`availability_daemon_unavailable`. The separate 0.9.1 executable passed
+MCP initialization, health, managed state isolation and restart checks.
+This run did not exercise interactive capture. A fresh prerequisite
+inspection passed four of six checks on the original source and five with
+the same isolated Office proposal and original Xcode toolchain. The
+restricted runtime still requires review of the new OS fingerprint.
+Both archives retain `releaseReady=false`.
 
 ### macOS arm64 development candidates
 
