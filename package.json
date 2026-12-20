@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.1.2",
-    "acorn": "8.19.0",
+    "acorn": "8.19.2",
     "tar": "7.5.23",
     "typescript": "^7.0.2"
   },
