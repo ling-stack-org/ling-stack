@@ -381,6 +381,7 @@
     "test/recovery-discovery-scheduled-ownership.test.mjs",
     "test/remote-conversation-facade.test.mjs",
     "test/remote-gateway-security.test.mjs",
+    "test/remote-profile-service.test.ts",
     "test/remote-reply-authority.test.mjs",
     "test/required-question-channel-e2e.test.mjs",
     "test/required-question-channel-parallel-e2e.test.mjs",

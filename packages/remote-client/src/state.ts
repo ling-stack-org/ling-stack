@@ -36,6 +36,7 @@ export interface RemoteConversationDetailState {
 
 export interface RemoteClientState {
   readonly connection: RemoteConnectionStatus;
+  readonly conversationListCurrent?: boolean;
   readonly policy?: RemoteAccessPolicySummaryV1;
   readonly workspace?: RemoteWorkspaceSummaryV1;
   readonly workspaceBindingId?: string;
@@ -72,11 +73,12 @@ export function createInitialRemoteClientState(): RemoteClientState {
 export function reduceRemoteClientState(state: RemoteClientState, action: RemoteStateAction): RemoteClientState {
   switch (action.type) {
     case "connection":
-      return { ...state, connection: action.status, ...(action.error ? { lastError: action.error } : { lastError: undefined }) };
+      return { ...state, connection: action.status, conversationListCurrent: false, lastError: action.error };
     case "session_ready":
       return {
         ...state,
         connection: "connected",
+        conversationListCurrent: false,
         policy: action.policy,
         workspaceBindingId: action.policy.workspaceBindingId,
         lastError: undefined,
@@ -87,6 +89,7 @@ export function reduceRemoteClientState(state: RemoteClientState, action: Remote
       return {
         ...state,
         workspaceBindingId: action.snapshot.workspaceBindingId,
+        conversationListCurrent: true,
         conversations: Object.fromEntries(action.snapshot.conversations.map((conversation) => [conversation.conversationId, conversation])),
       };
     case "conversation_snapshot":

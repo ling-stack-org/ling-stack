@@ -12,7 +12,7 @@ import { NativeMessageRow, PendingMessageRow } from "../components/NativeMessage
 import { PlainTextComposer } from "../components/PlainTextComposer";
 import { SyncStatusStrip } from "../components/SyncStatusStrip";
 import { ConversationIdentityAvatar } from "../components/ConversationIdentityAvatar";
-import { conversationDetailSubtitle, transcriptDayLabel } from "../domain/conversation-view-model";
+import { conversationDetailSubtitle, conversationSyncStatus, transcriptDayLabel } from "../domain/conversation-view-model";
 import {
   adaptRemoteConversationMessages,
   type MobileConversationMessageViewModel,
@@ -32,6 +32,7 @@ export function ConversationDetailScreen({ navigation, route }: Props) {
   const conversationId = route.params.conversationId;
   const summary = remoteState.conversations[conversationId];
   const detail = remoteState.details[conversationId];
+  const syncStatus = conversationSyncStatus(remoteState);
   const bindingId = remoteState.workspaceBindingId ?? "unbound";
   const { draft, setDraft } = useConversationDraft(bindingId, conversationId);
   const [screenError, setScreenError] = useState<string>();
@@ -66,6 +67,7 @@ export function ConversationDetailScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (!client || remoteState.connection !== "connected") return;
+    setScreenError(undefined);
     void client.openConversation(conversationId).then((handle) => handle.completion).catch(() => setScreenError("暂时无法同步这个会话。"));
   }, [client, conversationId, remoteState.connection]);
 
@@ -100,12 +102,16 @@ export function ConversationDetailScreen({ navigation, route }: Props) {
           </Pressable>
           <ConversationIdentityAvatar conversation={summary} size={34} />
           <View style={styles.headerText}><Text numberOfLines={1} style={styles.headerTitle}>{summary.title}</Text><Text numberOfLines={1} style={styles.headerSubtitle}>{conversationDetailSubtitle(summary)}</Text></View>
-          <SyncStatusStrip compact status={remoteState.connection} />
+          <SyncStatusStrip compact status={syncStatus} />
         </View>
         {remoteState.connection !== "connected" ? <SyncStatusStrip status={remoteState.connection} onRetry={() => void retryConnection()} /> : null}
         {screenError ? <Text accessibilityRole="alert" style={styles.errorStrip}>{screenError}</Text> : null}
         {!detail ? (
-          <View style={styles.center}><ActivityIndicator color={theme.action.accent} /><Text style={styles.muted}>正在同步会话…</Text></View>
+          <View style={styles.center}>
+            {remoteState.connection === "connected" && !screenError ? (
+              <><ActivityIndicator color={theme.action.accent} /><Text style={styles.muted}>正在同步会话…</Text></>
+            ) : <Text style={styles.muted}>会话内容暂不可用</Text>}
+          </View>
         ) : (
           <FlatList
             ref={listRef}

@@ -3,12 +3,21 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import type { RemoteConversationMessageV1 } from "@ling-stack/contracts";
+import { conversationSyncStatus } from "../src/features/conversations/domain/conversation-view-model.ts";
 import {
   adaptRemoteConversationMessage,
   adaptRemoteConversationMessages,
 } from "../src/features/conversations/domain/MobileConversationAdapter.ts";
 
 const source = async (path: string) => await readFile(new URL(path, import.meta.url), "utf8");
+
+test("the PC index is current only after receiving this session's conversation list", () => {
+  assert.equal(conversationSyncStatus({ connection: "connecting" }), "connecting");
+  assert.equal(conversationSyncStatus({ connection: "connected" }), "syncing");
+  assert.equal(conversationSyncStatus({ connection: "connected", conversationListCurrent: true }), "connected");
+  assert.equal(conversationSyncStatus({ connection: "disconnected", conversationListCurrent: true }), "disconnected");
+  assert.equal(conversationSyncStatus({ connection: "reconnecting" }), "reconnecting");
+});
 
 test("all three remote conversation kinds map to shared core surfaces", () => {
   const message = remoteMessage({ role: "teammate", authorId: "teammate-qa", authorLabel: "QA" });

@@ -346,6 +346,16 @@ Final integration gate after the UI 2.0 design sync:
   is withheld.
 - A reconnect never resends a non-idempotent command without the original `commandId`.
 - A missing event range produces a fresh snapshot instead of guessed local state.
+- A paired phone reports the conversation list as synced only after the current
+  session receives its first list snapshot, even if that list is empty. Cached
+  conversations remain available while the phone reconnects.
+- Authentication, session startup and the first list snapshot each have a ten-second
+  deadline. Transient network failures trigger retries with backoff capped at
+  fifteen seconds. A manual retry cancels the pending timer. Invalid Gateway
+  identity or malformed protocol data stops automatic retries.
+- If a PC avatar exceeds the mobile size limit or uses an unsupported format,
+  the Gateway omits that field from the mobile profile. Reading the profile leaves
+  the original PC avatar unchanged. Mobile uploads still require a valid image.
 - Authentication or protocol-version failure is fail-closed and never falls back to the
   general daemon API.
 - A second device cannot replace the active phone without local revocation/confirmation.

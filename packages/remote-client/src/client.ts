@@ -27,6 +27,7 @@ import {
   encodeBase64Url,
   decodeBase64Url,
   decodeUtf8Strict,
+  isRemoteProtocolError,
   parseRemoteServerFrameV1,
   sha256,
   validateRemoteAuthChallengeV1,
@@ -95,6 +96,8 @@ export class RemoteSessionClient {
   private clientSeq = 0;
   private reconnectAttempts = 0;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
+  private listTimer?: ReturnType<typeof setTimeout>;
+  private authAbort?: AbortController;
   private intentionalClose = false;
   private connectionGeneration = 0;
   private visualizationNegotiated = false;
@@ -128,6 +131,7 @@ export class RemoteSessionClient {
     this.stateValue = {
       ...cache.state,
       connection: "disconnected",
+      conversationListCurrent: false,
       lastError: undefined,
     };
     this.emit();
@@ -141,6 +145,7 @@ export class RemoteSessionClient {
       return;
     }
     if (!this.connectPromise) {
+      this.clearReconnectTimer();
       const generation = ++this.connectionGeneration;
       const tracked = this.openAuthenticatedSession(generation).finally(() => {
         if (this.connectPromise === tracked) {
@@ -348,12 +353,36 @@ export class RemoteSessionClient {
     });
     this.visualizationNegotiated = false;
     this.visualizationChunksNegotiated = false;
-    const proof = await this.createAuthProof(generation);
-    this.assertConnectionActive(generation);
+    const controller = new AbortController();
+    this.authAbort = controller;
+    const deadline = setTimeout(() => controller.abort(), 10_000);
+    let proof: RemoteAuthProofV1;
+    let socket: RemoteWebSocketLike;
+    try {
+      const cancelled = new Promise<never>((_, reject) => {
+        controller.signal.addEventListener("abort", () => {
+          reject(new Error(this.isConnectionActive(generation) ? "remote_auth_timeout" : "remote_connection_invalidated"));
+        }, { once: true });
+      });
+      proof = await Promise.race([this.createAuthProof(generation, controller.signal), cancelled]);
+      this.assertConnectionActive(generation);
+      socket = this.options.webSocketFactory(remoteWebSocketUrl(this.binding.gatewayOrigin));
+    } catch (error) {
+      if (this.isConnectionActive(generation)) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.dispatch({ type: "connection", status: "disconnected", error: message });
+        if (message === "remote_auth_timeout" || (error instanceof TypeError && /^(network request failed|failed to fetch|fetch failed|load failed|network request timed out)$/iu.test(message))) {
+          this.scheduleReconnect();
+        }
+      }
+      throw error;
+    } finally {
+      clearTimeout(deadline);
+      if (this.authAbort === controller) this.authAbort = undefined;
+    }
     this.clientSeq = 0;
     this.streamSequences.clear();
     this.streamSnapshots.clear();
-    const socket = this.options.webSocketFactory(remoteWebSocketUrl(this.binding.gatewayOrigin));
     if (!this.isConnectionActive(generation)) {
       socket.close(1000, "stale_connection");
       throw new Error("remote_connection_invalidated");
@@ -385,7 +414,6 @@ export class RemoteSessionClient {
     try {
       await ready;
       this.assertConnectionActive(generation);
-      this.reconnectAttempts = 0;
     } finally {
       clearTimeout(timeout);
       if (this.connectionGeneration === generation) {
@@ -395,14 +423,15 @@ export class RemoteSessionClient {
     }
   }
 
-  private async createAuthProof(generation: number): Promise<RemoteAuthProofV1> {
+  private async createAuthProof(generation: number, signal: AbortSignal): Promise<RemoteAuthProofV1> {
     const binding = this.binding;
     const path = this.options.requestConversationVisualizations
       ? "/v1/auth/challenge?feature=" + REMOTE_VISUALIZATION_FEATURE + "&feature=" + REMOTE_VISUALIZATION_CHUNKS_FEATURE
       : "/v1/auth/challenge";
     const response = await this.options.http.postJson<unknown>(binding.gatewayOrigin, path, {
       deviceId: binding.deviceId,
-    });
+    }, signal);
+    if (signal.aborted) throw new Error("remote_connection_invalidated");
     this.assertConnectionActive(generation);
     const challenge: RemoteAuthChallengeV1 = validateRemoteAuthChallengeV1(response.body, {
       nowMs: Date.parse(this.options.clock.now()),
@@ -513,17 +542,20 @@ export class RemoteSessionClient {
         await this.activateWorkspaceBinding(frame.payload.policy.workspaceBindingId, generation, socket);
         this.dispatch({ type: "session_ready", policy: frame.payload.policy });
         this.readyResolve?.();
+        this.listTimer = setTimeout(() => this.failSession(new Error("remote_list_timeout"), generation, socket), 10_000);
         const handle = await this.sendCommand("stream.subscribe", {
           commandId: await this.options.entropy.randomId("subscribe"),
           scope: { kind: "workspace", workspaceId: frame.payload.policy.workspaceId },
         });
-        void handle.completion.catch(() => undefined);
+        void handle.completion.catch((error) => this.failSession(error, generation, socket));
         return;
       }
       case "workspace.summary":
         this.dispatch({ type: "workspace", workspace: frame.payload });
         return;
       case "conversation.list_snapshot":
+        clearTimeout(this.listTimer);
+        this.reconnectAttempts = 0;
         this.dispatch({ type: "conversation_list", snapshot: frame.payload });
         return;
       case "conversation.snapshot": {
@@ -677,7 +709,7 @@ export class RemoteSessionClient {
     const cache = await this.options.cacheStore.read(workspaceBindingId);
     this.assertCurrentSocket(generation, socket);
     if (cache?.workspaceBindingId === workspaceBindingId) {
-      this.stateValue = { ...cache.state, connection: "connecting", lastError: undefined };
+      this.stateValue = { ...cache.state, connection: "connecting", conversationListCurrent: false, lastError: undefined };
       this.emit();
     }
   }
@@ -751,16 +783,18 @@ export class RemoteSessionClient {
       return;
     }
     const normalized = error instanceof Error ? error : new Error(String(error));
-    this.readyReject?.(normalized);
-    socket.close(1011, normalized.message.slice(0, 100));
-    this.dispatch({ type: "connection", status: "disconnected", error: normalized.message });
+    const retryable = !isRemoteProtocolError(error)
+      && !/^remote_(gateway_pin_mismatch|session_identity_mismatch|session_ready_required|binary_frame_not_supported)$/u.test(normalized.message);
+    this.handleClose(4000, normalized.message, generation, socket, retryable);
+    socket.close(4000, "session_failed");
   }
 
-  private handleClose(code: number | undefined, reason: string | undefined, generation: number, socket: RemoteWebSocketLike): void {
+  private handleClose(code: number | undefined, reason: string | undefined, generation: number, socket: RemoteWebSocketLike, retryable = true): void {
     if (!this.isCurrentSocket(generation, socket)) {
       return;
     }
     const closeMessage = reason || `remote_socket_closed_${code ?? 0}`;
+    clearTimeout(this.listTimer);
     this.readyReject?.(new Error(closeMessage));
     this.socket = undefined;
     this.currentSessionId = undefined;
@@ -768,8 +802,8 @@ export class RemoteSessionClient {
     if (this.intentionalClose || this.binding.status !== "active") {
       return;
     }
-    this.dispatch({ type: "connection", status: "reconnecting", error: closeMessage });
-    this.scheduleReconnect();
+    this.dispatch({ type: "connection", status: retryable ? "reconnecting" : "disconnected", error: closeMessage });
+    if (retryable) this.scheduleReconnect();
   }
 
   private rejectPendingCommands(message: string): void {
@@ -788,14 +822,15 @@ export class RemoteSessionClient {
   }
 
   private scheduleReconnect(): void {
-    if (this.options.autoReconnect === false || this.reconnectTimer) {
+    if (this.options.autoReconnect === false || this.reconnectTimer || this.intentionalClose || this.binding.status !== "active") {
       return;
     }
     const delay = Math.min(1_000 * 2 ** this.reconnectAttempts, 15_000);
     this.reconnectAttempts += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
-      void this.connect().catch(() => this.scheduleReconnect());
+      // Transport failures schedule their own retry. An invalid identity must stop here.
+      void this.connect().catch(() => undefined);
     }, delay);
   }
 
@@ -815,6 +850,8 @@ export class RemoteSessionClient {
   private invalidateConnection(code: number, reason: string): void {
     this.connectionGeneration += 1;
     this.intentionalClose = true;
+    this.authAbort?.abort();
+    clearTimeout(this.listTimer);
     this.clearReconnectTimer();
     this.readyReject?.(new Error("remote_connection_invalidated"));
     this.readyResolve = undefined;

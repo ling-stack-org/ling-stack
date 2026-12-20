@@ -9,13 +9,13 @@ import { useMobileTheme } from "../../../theme/mobile-theme-provider";
 import { ConversationKindFilter } from "../components/ConversationKindFilter";
 import { ConversationListRow } from "../components/ConversationListRow";
 import { SyncStatusStrip } from "../components/SyncStatusStrip";
-import { filterAndSortConversations, initials, type ConversationFilter } from "../domain/conversation-view-model";
+import { conversationSyncStatus, filterAndSortConversations, initials, type ConversationFilter, type ConversationSyncStatus } from "../domain/conversation-view-model";
 
 type Props = NativeStackScreenProps<MobileStackParamList, "Conversations">;
 
 export function ConversationIndexScreen({ navigation }: Props) {
   const { theme } = useMobileTheme();
-  const { remoteState, retryConnection } = useMobileRemote();
+  const { remoteState, retryConnection, error } = useMobileRemote();
   const [filter, setFilter] = useState<ConversationFilter>("all");
   const styles = useMemo(() => createStyles(theme), [theme]);
   const conversations = useMemo(
@@ -23,7 +23,9 @@ export function ConversationIndexScreen({ navigation }: Props) {
     [remoteState.conversations, filter],
   );
   const profileName = remoteState.profile?.displayName ?? "我";
-  const loading = conversations.length === 0 && (remoteState.connection === "connecting" || remoteState.connection === "reconnecting");
+  const status = conversationSyncStatus(remoteState);
+  const loading = conversations.length === 0 && (status === "connecting" || status === "syncing");
+  const offline = status === "disconnected" || status === "reconnecting";
 
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.screen}>
@@ -31,9 +33,9 @@ export function ConversationIndexScreen({ navigation }: Props) {
         <View style={styles.headerTitle}>
           <Text accessibilityRole="header" style={styles.title}>会话</Text>
           <View style={styles.pcLine}>
-            <View style={[styles.syncDot, { backgroundColor: connectionColor(remoteState.connection, theme) }]} />
+            <View style={[styles.syncDot, { backgroundColor: connectionColor(status, theme) }]} />
             <Text numberOfLines={1} style={styles.pcName}>
-              {remoteState.workspace?.displayName ?? "Ling PC"} · {connectionLabel(remoteState.connection)}
+              {remoteState.workspace?.displayName ?? "Ling PC"} · {connectionLabel(status)}
             </Text>
           </View>
         </View>
@@ -49,7 +51,12 @@ export function ConversationIndexScreen({ navigation }: Props) {
       </View>
       <ConversationKindFilter value={filter} onChange={setFilter} />
       {loading ? (
-        <View style={styles.loading}><ActivityIndicator color={theme.action.accent} /><Text style={styles.emptyBody}>正在同步 PC 会话…</Text></View>
+        <View style={styles.loading}><ActivityIndicator color={theme.action.accent} /><Text style={styles.emptyBody}>{status === "connecting" ? "正在连接 PC…" : "正在同步 PC 会话…"}</Text></View>
+      ) : offline && conversations.length === 0 ? (
+        <View style={styles.empty}>
+          <Text style={styles.emptyTitle}>暂时无法同步会话</Text>
+          <Text style={styles.emptyBody}>{error ?? "请确认 PC 上的 Ling 正在运行，且手机可以访问这台 PC。"}</Text>
+        </View>
       ) : (
         <FlatList
           contentContainerStyle={conversations.length === 0 ? styles.emptyList : undefined}
@@ -66,12 +73,13 @@ export function ConversationIndexScreen({ navigation }: Props) {
           style={styles.list}
         />
       )}
-      {remoteState.connection !== "connected" ? <SyncStatusStrip status={remoteState.connection} onRetry={() => void retryConnection()} /> : null}
+      {!loading && status !== "connected" ? <SyncStatusStrip status={status} onRetry={() => void retryConnection()} /> : null}
     </SafeAreaView>
   );
 }
 
-function connectionLabel(status: ReturnType<typeof useMobileRemote>["remoteState"]["connection"]): string {
+function connectionLabel(status: ConversationSyncStatus): string {
+  if (status === "syncing") return "同步中";
   if (status === "connected") return "已同步";
   if (status === "connecting") return "正在连接";
   if (status === "reconnecting") return "正在重连";
@@ -80,7 +88,7 @@ function connectionLabel(status: ReturnType<typeof useMobileRemote>["remoteState
 }
 
 function connectionColor(
-  status: ReturnType<typeof useMobileRemote>["remoteState"]["connection"],
+  status: ConversationSyncStatus,
   theme: ReturnType<typeof useMobileTheme>["theme"],
 ): string {
   if (status === "connected") return theme.status.success;
