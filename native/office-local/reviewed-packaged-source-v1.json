@@ -1204,7 +1204,7 @@
 "packages/daemon/src/features/runs/host-open-local-target.ts":"6e14e3ee27b92955e860913f403a9ce659b20794a3ada7b3750a8a4d2f96d869",
 "packages/daemon/src/features/runs/interventions.ts":"61ebb060458f68bac0a8fcb4b25c1c3c426f591314a7efba2aef70990799e062",
 "packages/daemon/src/features/runs/mcp.ts":"1802bc435e1d2cfffed2c0aa7e33ab88c2cbabe4567220d6859057d04620c810",
-"packages/daemon/src/features/runs/orchestrator.ts":"60c82e32cc26b2c61400d1ebf71ad38cfccf6af9b3f9e66b53bf54bb04abfe86",
+"packages/daemon/src/features/runs/orchestrator.ts":"93db694c188ebe10c28fb9a3119a6c9588139292db9ae2c630108b0b2eddae19",
 "packages/daemon/src/features/runs/patch-actions.ts":"c18a24f439646ddda6db1d8f35b88453cb5af83514d99eb68277f7326daec3e8",
 "packages/daemon/src/features/runs/permission-requests.ts":"ec4e009335a4d722f133c9ad90c7b372e8952a7a3566cdcc882b352e0333637c",
 "packages/daemon/src/features/runs/plan-mode-policy.ts":"2a88e217fae960da088fa9fed9015b4ac4e00cdabb16bf045ded23bffa5abec3",
