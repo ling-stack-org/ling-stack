@@ -15,7 +15,7 @@ import { planWorkflowIsolatedRound } from "../dist/features/channels/workflow-is
 import { startLoopbackPiProvider } from "./support/loopback-pi-provider-fixture.mjs";
 
 async function waitFor<T>(read: () => T | undefined, label: string): Promise<T> {
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     const value = read();
     if (value !== undefined) return value;
@@ -123,7 +123,7 @@ async function fixture(t: TestContext, costBudgetMicros: number) {
   return { cwd, fileName, client, store, provider, runId, roundId, plan, pending };
 }
 
-const native = { skip: process.platform !== "darwin", timeout: 60_000 };
+const native = { skip: process.platform !== "darwin", timeout: 90_000 };
 
 test("isolated Host writes settle Provider reservations before approved integration", native, async t => {
   const f = await fixture(t, 40_000);

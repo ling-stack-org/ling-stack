@@ -622,9 +622,13 @@ async function executeAdmittedRunRequest(
   mcpBroker: McpBroker,
   options: ExecuteRunRequestOptions = {},
 ): Promise<string | undefined> {
-  const delegationFeatures = runtimeSupervisor.getHarnessFeatures().delegations;
+  // Keep the preflight failure path inside the guarded execution boundary. A
+  // few transport-level callers intentionally omit runtime dependencies while
+  // checking that admission is tracked before a durable Run exists.
+  let delegationFeatures: ReturnType<RuntimeSupervisor["getHarnessFeatures"]>["delegations"] | undefined;
   const useProviderBudget = (isolated: boolean): boolean =>
-    delegationFeatures.mode !== "off" && (!isolated || delegationFeatures.rootBudget !== undefined);
+    delegationFeatures !== undefined && delegationFeatures.mode !== "off"
+      && (!isolated || delegationFeatures.rootBudget !== undefined);
   let store: RunStore | undefined;
   let run: RunSession | undefined;
   let workUnit: WorkUnit | undefined;
@@ -718,6 +722,7 @@ async function executeAdmittedRunRequest(
   const userInputAvailable = (): boolean => !delegatedExecution && !runRequest.workflowIsolationPlan && options.enableUserInputPause === true
     && Boolean(turn?.sourceItemId) && durableRunRequest.harnessFeatureSnapshot?.toolBroker === "enforce";
   try {
+    delegationFeatures = runtimeSupervisor.getHarnessFeatures().delegations;
     if ([existingContinuation, userInputContinuation, options.delegatedExecution, queuedClaim, nodeRerunTarget].filter(Boolean).length > 1) {
       throw new HttpError(409, "continuation_identity_conflict", "A Run cannot use two continuation owners.");
     }
@@ -3611,7 +3616,7 @@ async function executeAdmittedRunRequest(
       && runnerResolution.runner.adapter instanceof PiRunnerAdapter && (!run.parentRunId || delegatedExecution)
       ? bindOriginalDelegationProviderBudget({ store, run, attempt, originalProvider: activeProvider }) : undefined;
     if (workflowStep && readWorkItemDeliberationWorkflowBinding(store, workflowStep.workflowId)?.automatic
-      && (delegationFeatures.mode !== "enforce" || !providerBudget?.requiresTokenUpperBound)) {
+      && (delegationFeatures?.mode !== "enforce" || !providerBudget?.requiresTokenUpperBound)) {
       throw new HttpError(409, "work_item_deliberation_budget_unavailable", "Automatic deliberation requires enforced Provider reservations.");
     }
     const boundRunnerRequest: PiRunnerRunOptions = {
