@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import { spawnSync } from "node:child_process";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { makeNestedBuildUnsigned, prepareUnsignedJsiCapsule, removeConstantsLoginShell, verifyUnsignedJsiCapsule } from "../scripts/prepare-unsigned-jsi-capsule.mjs";
 
 const require = createRequire(import.meta.url);
@@ -18,8 +18,9 @@ function write(path: string, content: string, mode?: number) {
   writeFileSync(path, content, mode ? { mode } : undefined);
 }
 
-function fixture() {
+function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "ling-jsi-capsule-test-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const capsule = join(root, "capsule");
   const ios = join(capsule, "apps/mobile/ios");
   const pods = join(ios, "Pods");
@@ -60,8 +61,8 @@ function fixture() {
     prepare: () => prepareUnsignedJsiCapsule({ capsulePath: capsule, applePath: source, reactNativePath: rnRoot }) };
 }
 
-test("original real upstream nested invocation drops parent unsigned flags; patched copy preserves them", () => {
-  const f = fixture();
+test("original real upstream nested invocation drops parent unsigned flags; patched copy preserves them", (t) => {
+  const f = fixture(t);
   const original = spawnSync("/bin/bash", ["--noprofile", "--norc", join(f.source, "scripts/build-xcframework.sh")], { env: f.env, encoding: "utf8" });
   assert.equal(original.status, 73, original.stderr);
   const originalArgs = readFileSync(f.argvFile, "utf8");
@@ -81,8 +82,8 @@ test("original real upstream nested invocation drops parent unsigned flags; patc
   assert.equal(receipt.deviceInstalled, false);
 });
 
-test("relocation preserves vendor bytes, backs up generated consumers, and refuses repeat preparation", () => {
-  const f = fixture();
+test("relocation preserves vendor bytes, backs up generated consumers, and refuses repeat preparation", (t) => {
+  const f = fixture(t);
   const old = readFileSync(join(f.source, "scripts/build-xcframework.sh"));
   const receipt = f.prepare();
   assert.deepEqual(readFileSync(join(f.source, "scripts/build-xcframework.sh")), old);
@@ -96,10 +97,10 @@ test("relocation preserves vendor bytes, backs up generated consumers, and refus
   assert.throws(f.prepare, /already exists/);
 });
 
-test("upstream anchor or Constants phase drift fails before any capsule mutation", () => {
+test("upstream anchor or Constants phase drift fails before any capsule mutation", (t) => {
   assert.throws(() => makeNestedBuildUnsigned("xcodebuild build"), /Unexpected/);
   assert.throws(() => removeConstantsLoginShell("unknown phase"), /Unexpected/);
-  const f = fixture();
+  const f = fixture(t);
   write(join(f.source, "scripts/build-xcframework.sh"), "unexpected upstream\n");
   const before = readFileSync(f.projectPath, "utf8");
   assert.throws(f.prepare, /Unexpected/);
@@ -107,8 +108,8 @@ test("upstream anchor or Constants phase drift fails before any capsule mutation
   assert.equal(existsSync(join(f.ios, "ling-qa-native")), false);
 });
 
-test("copied immutable input changes and escaped generated roots reject before helper execution", () => {
-  const f = fixture();
+test("copied immutable input changes and escaped generated roots reject before helper execution", (t) => {
+  const f = fixture(t);
   const receipt = f.prepare();
   const receiptPath = join(f.ios, "ling-qa-native/receipt.json");
   const script = join(receipt.staged, "scripts/build-xcframework.sh");
@@ -117,7 +118,7 @@ test("copied immutable input changes and escaped generated roots reject before h
   assert.throws(() => verifyUnsignedJsiCapsule(receiptPath), /immutable source changed/);
   write(script, before);
   for (const root of [".generated", ".DerivedData", ".build", ".swiftpm"]) {
-    const another = fixture();
+    const another = fixture(t);
     const anotherReceipt = another.prepare();
     symlinkSync(another.source, join(anotherReceipt.staged, root));
     assert.throws(() => verifyUnsignedJsiCapsule(join(another.ios, "ling-qa-native/receipt.json")), /outside its writable root/);
@@ -125,16 +126,16 @@ test("copied immutable input changes and escaped generated roots reject before h
   assert.equal(existsSync(f.argvFile), false, "no native or synthetic child dispatch");
 });
 
-test("source symlinks are rejected without touching their targets", () => {
-  const f = fixture();
+test("source symlinks are rejected without touching their targets", (t) => {
+  const f = fixture(t);
   symlinkSync(f.projectPath, join(f.source, "source-link"));
   const before = readFileSync(f.projectPath, "utf8");
   assert.throws(f.prepare, /symlink/);
   assert.equal(readFileSync(f.projectPath, "utf8"), before);
 });
 
-test("generated copy drift and partial receipts never dispatch a child", () => {
-  const f = fixture();
+test("generated copy drift and partial receipts never dispatch a child", (t) => {
+  const f = fixture(t);
   f.prepare();
   const receiptPath = join(f.ios, "ling-qa-native/receipt.json");
   const consumer = join(f.support, "ExpoModulesJSI-xcframeworks.sh");
@@ -148,8 +149,8 @@ test("generated copy drift and partial receipts never dispatch a child", () => {
   assert.equal(existsSync(f.argvFile), false);
 });
 
-test("legitimate RN header links work, but retargeting or losing the reviewed root is rejected", () => {
-  const f = fixture();
+test("legitimate RN header links work, but retargeting or losing the reviewed root is rejected", (t) => {
+  const f = fixture(t);
   const receipt = f.prepare();
   const receiptPath = join(f.ios, "ling-qa-native/receipt.json");
   verifyUnsignedJsiCapsule(receiptPath);
@@ -169,9 +170,9 @@ test("legitimate RN header links work, but retargeting or losing the reviewed ro
   assert.equal(existsSync(f.argvFile), false);
 });
 
-test("new compile inputs and writable links into immutable source are rejected", () => {
+test("new compile inputs and writable links into immutable source are rejected", (t) => {
   for (const scenario of ["new-source", "internal-write", "optional-framework"]) {
-    const f = fixture();
+    const f = fixture(t);
     const receipt = f.prepare();
     if (scenario === "new-source") write(join(receipt.staged, "Sources/Unreviewed.swift"), "// unexpected input\n");
     if (scenario === "internal-write") {
@@ -184,8 +185,8 @@ test("new compile inputs and writable links into immutable source are rejected",
   }
 });
 
-test("the generated JSI phase strips Node and shell preloads and propagates the nonzero child status", () => {
-  const f = fixture();
+test("the generated JSI phase strips Node and shell preloads and propagates the nonzero child status", (t) => {
+  const f = fixture(t);
   const receipt = f.prepare();
   const project = readFileSync(f.projectPath, "utf8");
   const phase = project.split("\n").find((line) => line.includes("--run-jsi"));
@@ -198,21 +199,21 @@ test("the generated JSI phase strips Node and shell preloads and propagates the 
   assert.equal(existsSync(join(receipt.staged, ".DerivedData/Build/Products/Release-iphoneos/PackageFrameworks/ExpoModulesJSI.framework")), false);
 });
 
-test("copied runner drift and shell-active capsule names are refused", () => {
-  const f = fixture();
+test("copied runner drift and shell-active capsule names are refused", (t) => {
+  const f = fixture(t);
   const receipt = f.prepare();
   write(join(receipt.staged, "../capsule-runner.mjs"), "// different entry point\n");
   assert.throws(() => verifyUnsignedJsiCapsule(join(f.ios, "ling-qa-native/receipt.json")), /runner changed/);
-  const other = fixture();
+  const other = fixture(t);
   const unsafeCapsule = `${other.capsule}-$QA_PATH`;
   renameSync(other.capsule, unsafeCapsule);
   assert.throws(() => prepareUnsignedJsiCapsule({ capsulePath: unsafeCapsule, applePath: other.source, reactNativePath: other.rnRoot }), /Unsupported characters/);
   assert.equal(existsSync(join(unsafeCapsule, "apps/mobile/ios/ling-qa-native")), false);
 });
 
-test("Constants keeps the real upstream config helper and capsule xcode.env for shallow and deep bundles", () => {
+test("Constants keeps the real upstream config helper and capsule xcode.env for shallow and deep bundles", (t) => {
   for (const format of ["shallow", "deep"]) {
-    const f = fixture();
+    const f = fixture(t);
     const project: string = removeConstantsLoginShell(readFileSync(f.projectPath, "utf8"));
     const phase = project.split("\n").find((line) => line.includes("get-app-config-ios.sh"));
     assert.ok(phase, "generated Constants shell phase is missing");
@@ -239,7 +240,7 @@ test("Constants keeps the real upstream config helper and capsule xcode.env for 
 });
 
 test("an actual preparation write failure preserves backups and an unusable partial receipt", (t) => {
-  const f = fixture();
+  const f = fixture(t);
   const failingPath = join(f.support, "ExpoModulesJSI.debug.xcconfig");
   const originalWrite = fs.writeFileSync;
   t.mock.method(fs, "writeFileSync", (...args: Parameters<typeof originalWrite>) => {
@@ -270,8 +271,8 @@ test("an actual preparation write failure preserves backups and an unusable part
   }
 });
 
-test("a Simulator invocation keeps its own SDK and destination while remaining explicitly unsigned", () => {
-  const f = fixture();
+test("a Simulator invocation keeps its own SDK and destination while remaining explicitly unsigned", (t) => {
+  const f = fixture(t);
   const receipt = f.prepare();
   const result = spawnSync(process.execPath, [join(receipt.staged, "../capsule-runner.mjs"), "--run-jsi", join(f.ios, "ling-qa-native/receipt.json")], {
     env: { ...f.env, PLATFORM_NAME: "iphonesimulator" }, encoding: "utf8",
