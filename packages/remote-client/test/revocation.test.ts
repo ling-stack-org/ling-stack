@@ -148,11 +148,11 @@ test("revocation invalidates an authentication attempt before it can create a so
   assert.equal(client.state.connection, "revoked");
 });
 
-test("a socket close before session ready rejects connect and permits a fresh retry", async () => {
-  const sockets: RemoteWebSocketLike[] = [];
+function connectionFixture(postJson: RemoteHttpClient["postJson"], autoReconnect = false) {
+  const sockets: ReturnType<typeof createClosableSocket>[] = [];
   const client = new RemoteSessionClient({
     binding,
-    autoReconnect: false,
+    autoReconnect,
     clock: { now: () => "2026-07-31T10:00:00.000Z" },
     entropy: {
       randomBytes: (length) => new Uint8Array(length).fill(2),
@@ -176,7 +176,7 @@ test("a socket close before session ready rejects connect and permits a fresh re
     },
     http: {
       getJson: async () => { throw new Error("not_used"); },
-      postJson: async <T>() => ({ status: 200, body: authChallenge as T }),
+      postJson,
     } satisfies RemoteHttpClient,
     webSocketFactory: () => {
       const socket = createClosableSocket();
@@ -184,6 +184,112 @@ test("a socket close before session ready rejects connect and permits a fresh re
       return socket;
     },
   });
+  return { client, sockets };
+}
+
+test("unreachable PC leaves connecting, retries automatically and stops on disconnect", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let attempts = 0;
+  const { client } = connectionFixture(async () => {
+    attempts++;
+    throw new TypeError("Network request failed");
+  }, true);
+  await assert.rejects(client.connect(), /Network request failed/u);
+  assert.equal(client.state.connection, "disconnected");
+  assert.equal(client.state.lastError, "Network request failed");
+  t.mock.timers.tick(1000);
+  assert.equal(attempts, 2);
+  await assert.rejects(client.connect(), /Network request failed/u);
+  client.disconnect();
+  t.mock.timers.tick(30_000);
+  assert.equal(attempts, 2);
+});
+
+test("a stuck challenge expires, aborts HTTP and cannot compete with a manual retry", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pending = deferred<{ status: number; body: unknown }>();
+  let signal: AbortSignal | undefined;
+  let attempts = 0;
+  const { client, sockets } = connectionFixture(async <T>(_origin: string, _path: string, _body: unknown, requestSignal?: AbortSignal) => {
+    attempts++;
+    if (attempts > 1) throw new Error("manual_retry");
+    signal = requestSignal;
+    return await pending.promise as { status: number; body: T };
+  }, true);
+  const first = client.connect();
+  t.mock.timers.tick(10_000);
+  await assert.rejects(first, /remote_auth_timeout/u);
+  assert.equal(signal?.aborted, true);
+  assert.equal(client.state.connection, "disconnected");
+  await assert.rejects(client.connect(), /manual_retry/u);
+  pending.resolve({ status: 200, body: authChallenge });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  t.mock.timers.tick(30_000);
+  assert.equal(attempts, 2);
+  assert.equal(sockets.length, 0);
+  assert.equal(client.state.lastError, "manual_retry");
+});
+
+test("a mismatched PC identity fails closed without background retries", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let attempts = 0;
+  const { client, sockets } = connectionFixture(async <T>() => {
+    attempts++;
+    return { status: 200, body: { ...authChallenge, deviceEpoch: 9 } as T };
+  }, true);
+  await assert.rejects(client.connect(), /identity_mismatch/u);
+  assert.equal(client.state.connection, "disconnected");
+  t.mock.timers.tick(30_000);
+  assert.equal(attempts, 1);
+  assert.equal(sockets.length, 0);
+});
+
+test("a missing first conversation list times out and a malformed response stops automatic retries", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { client, sockets } = connectionFixture(async <T>() => ({ status: 200, body: authChallenge as T }), true);
+  const connected = client.connect();
+  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
+  await flush();
+  const now = authChallenge.issuedAt;
+  const ready = {
+    version: 1, type: "session.ready", messageId: "m1", gatewayId: binding.gatewayId,
+    sessionId: authChallenge.candidateSessionId, sentAt: now, streamId: "control", eventId: "e1", serverSeq: 1, occurredAt: now,
+    payload: {
+      deviceId: binding.deviceId, protocolVersion: 1, connectedAt: now,
+      policy: {
+        version: 1, workspaceId: "default", workspaceBindingId: binding.workspaceBindingId, policyVersion: 1,
+        conversationAccess: { mode: "all_in_workspace", kinds: ["conversation"] }, capabilities: ["conversation.read"],
+      },
+    },
+  };
+  sockets[0].message(ready);
+  await connected;
+  await flush();
+  t.mock.timers.tick(10_000);
+  assert.equal(client.state.lastError, "remote_list_timeout");
+  assert.equal(client.state.conversationListCurrent, false);
+  t.mock.timers.tick(1_000);
+  await flush();
+  assert.equal(sockets.length, 2);
+  sockets[1].message(ready);
+  sockets[1].message({
+    ...ready, type: "conversation.list_snapshot", streamId: "workspace",
+    payload: { workspaceId: "default", workspaceBindingId: binding.workspaceBindingId, conversations: [], generatedAt: now },
+  });
+  await flush();
+  assert.equal(client.state.conversationListCurrent, true);
+  sockets[1].message({ ...ready, type: "profile.snapshot", streamId: "workspace", serverSeq: 2, payload: {} });
+  await flush();
+  assert.equal(client.state.connection, "disconnected");
+  assert.equal(client.state.conversationListCurrent, false);
+  t.mock.timers.tick(30_000);
+  await flush();
+  assert.equal(sockets.length, 2);
+  client.disconnect();
+});
+
+test("a socket close before session ready rejects connect and permits a fresh retry", async () => {
+  const { client, sockets } = connectionFixture(async <T>() => ({ status: 200, body: authChallenge as T }));
 
   const firstConnect = client.connect();
   await waitFor(() => sockets.length === 1);
@@ -215,16 +321,21 @@ async function waitFor(predicate: () => boolean): Promise<void> {
   throw new Error("condition_not_met");
 }
 
-function createClosableSocket(): RemoteWebSocketLike {
+function createClosableSocket(): RemoteWebSocketLike & { message(frame: unknown): void } {
   const closeListeners: Array<(event: RemoteSocketCloseEvent) => void> = [];
+  const messageListeners: Array<(event: RemoteSocketMessageEvent) => void> = [];
   return {
-    readyState: 0,
+    readyState: 1,
+    message(frame) {
+      for (const listener of messageListeners) listener({ data: JSON.stringify(frame) });
+    },
     send: (_data: string): void => undefined,
     addEventListener: (
       type: "open" | "message" | "close" | "error",
       listener: (() => void) | ((event: RemoteSocketMessageEvent) => void) | ((event: RemoteSocketCloseEvent) => void),
     ): void => {
       if (type === "close") closeListeners.push(listener as (event: RemoteSocketCloseEvent) => void);
+      if (type === "message") messageListeners.push(listener as (event: RemoteSocketMessageEvent) => void);
     },
     close(code?: number, reason?: string): void {
       for (const listener of closeListeners) listener({ code, reason });

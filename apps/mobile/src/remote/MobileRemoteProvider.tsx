@@ -61,8 +61,10 @@ export function MobileRemoteProvider({ children }: { readonly children: ReactNod
   const userUnpairing = useRef(false);
 
   useEffect(() => {
+    let mounted = true;
     void mobileRemoteBindingStore.read()
       .then(async (stored) => {
+        if (!mounted) return;
         if (!stored || stored.status !== "active") {
           setPhase("welcome");
           return;
@@ -70,10 +72,12 @@ export function MobileRemoteProvider({ children }: { readonly children: ReactNod
         await startSession(stored);
       })
       .catch((loadError) => {
+        if (!mounted) return;
         setError(userFacingError(loadError));
         setPhase("error");
       });
     return () => {
+      mounted = false;
       pairingGeneration.current += 1;
       unsubscribeClient.current?.();
     };
@@ -113,18 +117,26 @@ export function MobileRemoteProvider({ children }: { readonly children: ReactNod
       webSocketFactory: (url) => new WebSocket(url) as unknown as RemoteWebSocketLike,
     });
     let observedWorkspaceBindingId = nextBinding.workspaceBindingId;
-    unsubscribeClient.current = nextClient.subscribe((nextState) => {
+    const unsubscribe = nextClient.subscribe((nextState) => {
       observedWorkspaceBindingId = nextState.workspaceBindingId ?? observedWorkspaceBindingId;
       setRemoteState(nextState);
+      if (nextState.connection === "connected") setError(undefined);
+      if (nextState.connection === "disconnected" && nextState.lastError) setError(userFacingError(nextState.lastError));
       if (nextState.connection === "revoked" && !userUnpairing.current) {
         void finishRemoteRevocation(observedWorkspaceBindingId);
       }
     });
+    const dispose = () => {
+      unsubscribe();
+      if (nextClient.state.connection !== "revoked") nextClient.disconnect();
+    };
+    unsubscribeClient.current = dispose;
     setClient(nextClient);
     await nextClient.restoreCachedState();
+    if (unsubscribeClient.current !== dispose) return;
     setPhase("paired");
     void nextClient.connect().catch((connectError) => {
-      setError(userFacingError(connectError));
+      if (unsubscribeClient.current === dispose) setError(userFacingError(connectError));
     });
   };
 
@@ -254,5 +266,5 @@ function userFacingError(error: unknown): string {
   if (/secure_enclave|keychain|secure_device/u.test(message)) {
     return "无法使用此 iPhone 的安全设备密钥。";
   }
-  return "暂时无法连接 Ling PC，请稍后重试。";
+  return "请确认 PC 上的 Ling 正在运行，且手机可以访问这台 PC。";
 }

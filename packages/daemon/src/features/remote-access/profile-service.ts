@@ -31,7 +31,8 @@ export class RemoteProfileService {
     }
     const displayName = input.displayName === undefined ? undefined : normalizeDisplayName(input.displayName);
     if (input.avatarDataUrl !== undefined && input.avatarDataUrl !== null) {
-      validateAvatarDataUrl(input.avatarDataUrl);
+      const error = avatarValidationError(input.avatarDataUrl);
+      if (error) throw new RemoteAccessError("profile_update_invalid", error);
     }
     const profile = this.store.updateUserProfile({
       ...(displayName === undefined ? {} : { displayName }),
@@ -50,7 +51,8 @@ export class RemoteProfileService {
       workspaceId: this.workspaceId,
       displayName: profile.displayName,
       ...(profile.handle ? { handle: profile.handle } : {}),
-      ...(profile.avatarDataUrl ? { avatarDataUrl: profile.avatarDataUrl } : {}),
+      // PC profiles allow larger images and additional formats. The mobile avatar is optional.
+      ...(profile.avatarDataUrl && !avatarValidationError(profile.avatarDataUrl) ? { avatarDataUrl: profile.avatarDataUrl } : {}),
       revision: version.revision,
       updatedAt: profile.updatedAt,
     };
@@ -65,25 +67,26 @@ function normalizeDisplayName(value: string): string {
   return displayName;
 }
 
-function validateAvatarDataUrl(value: string): void {
+function avatarValidationError(value: string): string | undefined {
   if (Buffer.byteLength(value, "utf8") > REMOTE_PROTOCOL_LIMITS.maxAvatarDataUrlBytes) {
-    throw new RemoteAccessError("profile_update_invalid", "The avatar data URL is too large.");
+    return "The avatar data URL is too large.";
   }
   const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/u.exec(value);
   if (!match) {
-    throw new RemoteAccessError("profile_update_invalid", "The avatar must be a PNG, JPEG, or WebP base64 data URL.");
+    return "The avatar must be a PNG, JPEG, or WebP base64 data URL.";
   }
   const bytes = Buffer.from(match[2]!, "base64");
   if (bytes.length === 0 || bytes.length > MAX_AVATAR_DECODED_BYTES || bytes.toString("base64") !== match[2]) {
-    throw new RemoteAccessError("profile_update_invalid", "The avatar base64 payload is invalid or too large.");
+    return "The avatar base64 payload is invalid or too large.";
   }
   const dimensions = imageDimensions(match[1]!, bytes);
   if (!dimensions || dimensions.width < 1 || dimensions.height < 1) {
-    throw new RemoteAccessError("profile_update_invalid", "The avatar image header is invalid.");
+    return "The avatar image header is invalid.";
   }
   if (dimensions.width > MAX_AVATAR_DIMENSION || dimensions.height > MAX_AVATAR_DIMENSION) {
-    throw new RemoteAccessError("profile_update_invalid", "The avatar dimensions must not exceed 1024 by 1024 pixels.");
+    return "The avatar dimensions must not exceed 1024 by 1024 pixels.";
   }
+  return undefined;
 }
 
 function imageDimensions(mimeType: string, bytes: Buffer): { readonly width: number; readonly height: number } | undefined {

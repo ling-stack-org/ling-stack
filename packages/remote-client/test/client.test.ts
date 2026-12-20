@@ -170,10 +170,17 @@ for (const variant of ["legacy", "new-phone-old-pc", "negotiated", "chunks"] as 
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     assert.equal(client.state.connection, "connected");
+    assert.equal(client.state.conversationListCurrent, false);
     assert.equal(client.state.workspaceBindingId, "workspace-binding-1");
     assert.equal((binding as RemoteBindingV1).workspaceBindingId, "workspace-binding-1");
     assert.ok(socket.sent.some((frame) => frame.type === "stream.subscribe" && (frame.payload as { scope: { workspaceId: string } }).scope.workspaceId === "default"));
     assert.ok(socket.sent.some((frame) => frame.type === "stream.ack" && (frame.payload as { ackServerSeq: number }).ackServerSeq === 1));
+    socket.message({
+      ...readyFrame, type: "conversation.list_snapshot", streamId: "workspace-stream-1",
+      messageId: "server-message-list", eventId: "event-list",
+      payload: { workspaceId: "default", workspaceBindingId: "workspace-binding-1", conversations: [], generatedAt: now },
+    });
+    await waitFor(() => client.state.conversationListCurrent === true);
 
     const artifactId = "viz_" + "a".repeat(32);
     let serverSeq = 1;
@@ -263,6 +270,7 @@ for (const variant of ["legacy", "new-phone-old-pc", "negotiated", "chunks"] as 
       false,
     );
     client.disconnect();
+    assert.equal(client.state.conversationListCurrent, false);
 });
 }
 

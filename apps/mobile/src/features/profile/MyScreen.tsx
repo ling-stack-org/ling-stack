@@ -160,7 +160,7 @@ export function MyScreen({ navigation }: Props) {
           <View style={styles.settingsRow}>
             <View style={styles.settingsCopy}>
               <Text numberOfLines={1} style={styles.settingsLabel}>{remoteState.workspace?.displayName ?? "Ling PC"}</Text>
-              <Text numberOfLines={1} style={styles.settingsHint}>上次同步：{remoteState.connection === "connected" ? "刚刚" : "等待重新连接"}</Text>
+              <Text numberOfLines={1} style={styles.settingsHint}>{remoteState.connection !== "connected" ? "等待重新连接" : remoteState.conversationListCurrent ? "会话已同步" : "正在同步会话…"}</Text>
             </View>
             <View style={styles.pcStatus}>
               <View style={[styles.pcStatusDot, { backgroundColor: remoteState.connection === "connected" ? theme.status.success : theme.status.warning }]} />

@@ -33,7 +33,7 @@ export interface RemoteHttpResponse<T> {
 
 export interface RemoteHttpClient {
   getJson<T>(origin: string, path: string): Promise<RemoteHttpResponse<T>>;
-  postJson<T>(origin: string, path: string, body: unknown): Promise<RemoteHttpResponse<T>>;
+  postJson<T>(origin: string, path: string, body: unknown, signal?: AbortSignal): Promise<RemoteHttpResponse<T>>;
 }
 
 export interface RemoteSocketMessageEvent {
@@ -100,9 +100,10 @@ export function createFetchRemoteHttpClient(fetchImpl: typeof globalThis.fetch =
     async getJson<T>(origin: string, path: string): Promise<RemoteHttpResponse<T>> {
       return await requestJson<T>(fetchImpl, origin, path, { method: "GET" });
     },
-    async postJson<T>(origin: string, path: string, body: unknown): Promise<RemoteHttpResponse<T>> {
+    async postJson<T>(origin: string, path: string, body: unknown, signal?: AbortSignal): Promise<RemoteHttpResponse<T>> {
       return await requestJson<T>(fetchImpl, origin, path, {
         method: "POST",
+        signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });

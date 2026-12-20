@@ -1,6 +1,14 @@
 import type { RemoteConversationKindV1, RemoteConversationSummaryV1 } from "@ling-stack/contracts";
+import type { RemoteClientState, RemoteConnectionStatus } from "@ling-stack/remote-client";
 
 export type ConversationFilter = "all" | RemoteConversationKindV1;
+export type ConversationSyncStatus = RemoteConnectionStatus | "syncing";
+
+export function conversationSyncStatus(
+  state: Pick<RemoteClientState, "connection" | "conversationListCurrent">,
+): ConversationSyncStatus {
+  return state.connection === "connected" && !state.conversationListCurrent ? "syncing" : state.connection;
+}
 
 export function filterAndSortConversations(
   conversations: readonly RemoteConversationSummaryV1[],

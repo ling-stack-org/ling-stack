@@ -1156,7 +1156,7 @@
 "packages/daemon/src/features/remote-access/dispatch-worker.ts":"df63dd1e7f1fc4190a8c8c389dc71a02af6f8b58b52c8ac7a5788efc42a51a4c",
 "packages/daemon/src/features/remote-access/errors.ts":"537d45573faf3bf520262c7e0d276f3c16cb3c32dc4590e113daa1807dc3afbc",
 "packages/daemon/src/features/remote-access/pairing-auth-service.ts":"3886daa3538fc56b20440e6d804da709b88d35bfd53ab9b679018ab0bc2aea58",
-"packages/daemon/src/features/remote-access/profile-service.ts":"8395606201f8f21772b70a32b9e3f06c28b844f1bce236d77b2ace11b80e4ea2",
+"packages/daemon/src/features/remote-access/profile-service.ts":"e19fbea01f82859efcc06ba805aac351151ac20d0e2d62d3b422209fc4389a4c",
 "packages/daemon/src/features/remote-access/projection-outbox-worker.ts":"907be6481dffc54722780e36aa60ffe30fa3d13c3e3b2bf8d5a776bb028f0878",
 "packages/daemon/src/features/remote-access/session.ts":"81b360557e7b680588670a14f06ca06919abb616405da5f4ed0bbb98709e8ea8",
 "packages/daemon/src/features/remote-access/state-store.ts":"8411e5b8c1fe3eb2dd7a5a3ed7394e651e9785ad88b7693626a8d753db032635",
