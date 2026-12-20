@@ -159,7 +159,7 @@ export async function installRemotePluginArtifact(input: RemotePluginInstallInpu
     await extractZipSafely(bytes, stagingRoot, maxBytes);
     await verifyPackageIntegrity(stagingRoot, input.artifact);
     const stagedPlugin = loadPluginPackageFromRoot(stagingRoot);
-    assertRemoteManifest(stagedPlugin, input.artifact);
+    assertRemoteManifest(stagedPlugin, input);
     if (runtimeChecksumSignature) {
       const checksums = await readFile(join(stagingRoot, ".ling-plugin", "checksums.json"));
       if (!verifyOfficialRuntimeChecksumSignature(checksums, runtimeChecksumSignature, artifactPublicKey)) {
@@ -185,7 +185,7 @@ export async function installRemotePluginArtifact(input: RemotePluginInstallInpu
         }
       }
       const plugin = loadPluginPackageFromRoot(packageRoot);
-      assertRemoteManifest(plugin, input.artifact);
+      assertRemoteManifest(plugin, input);
 
       const selection = await readPointer(pointerPath);
       const previous = selection?.cacheRef !== cacheRef
@@ -439,7 +439,7 @@ function normalizeZipEntry(entryName: string): string {
   return normalized;
 }
 
-function assertRemoteManifest(plugin: LoadedPluginPackage, artifact: LingPluginArtifactDescriptor): void {
+function assertRemoteManifest(plugin: LoadedPluginPackage, { artifact, lingVersion }: RemotePluginInstallInput): void {
   if (!plugin.validation.ok) {
     throw new Error(`Plugin package validation failed: ${plugin.validation.errors.join("; ")}`);
   }
@@ -453,6 +453,7 @@ function assertRemoteManifest(plugin: LoadedPluginPackage, artifact: LingPluginA
   if (plugin.manifest.manifestVersion !== 2) {
     throw new Error("Official remote plugin packages must use manifest version 2.");
   }
+  assertCompatibleVersion(plugin.manifest, lingVersion);
 }
 
 async function verifyPackageIntegrity(packageRoot: string, artifact: { readonly artifactId?: string }): Promise<void> {

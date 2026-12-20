@@ -251,6 +251,11 @@ export const defaultDaemonConfig: DaemonConfig = {
 
 export function resolveConfig(config: DaemonConfig): ResolvedDaemonConfig {
   const port = config.port ?? 17891;
+  const authToken = config.authToken ?? process.env.LING_STACK_AUTH_TOKEN;
+  const appServerWss = resolveAppServerWssConfig(config.appServerWss);
+  if (authToken && appServerWss?.localOperatorCredentialSha256) {
+    throw new Error("Configure either the Daemon bearer token or localOperatorCredentialSha256.");
+  }
   const appServerRecoveryDirectory = config.appServerRecoveryDirectory ?? process.env.LING_STACK_APP_SERVER_RECOVERY_DIRECTORY;
   if (appServerRecoveryDirectory !== undefined && !isAbsolute(appServerRecoveryDirectory)) {
     throw new Error("The App Server recovery directory must be an absolute Host path.");
@@ -260,7 +265,7 @@ export function resolveConfig(config: DaemonConfig): ResolvedDaemonConfig {
     port,
     maxBodyBytes: config.maxBodyBytes ?? 1024 * 1024,
     maxMediaBodyBytes: config.maxMediaBodyBytes ?? 24 * 1024 * 1024,
-    authToken: config.authToken ?? process.env.LING_STACK_AUTH_TOKEN ?? undefined,
+    authToken,
     defaultWorkspaceCwd: resolvePath(config.defaultWorkspaceCwd ?? process.env.LING_STACK_DEFAULT_WORKSPACE_CWD ?? process.cwd()),
     runners: config.runners ?? {},
     sandbox: config.sandbox ?? {},
@@ -278,7 +283,7 @@ export function resolveConfig(config: DaemonConfig): ResolvedDaemonConfig {
     appServerNativeIntake: resolveNativeWorkIntakePolicies(config.appServerNativeIntake),
     appServerDeliberationPolicies: resolveAppServerDeliberationPolicies(config.appServerDeliberationPolicies),
     appServerRecoveryDirectory,
-    appServerWss: resolveAppServerWssConfig(config.appServerWss),
+    appServerWss,
     transports: {
       providerWebSocketFallback: config.transports?.providerWebSocketFallback ??
         readBooleanEnv(process.env.LING_STACK_PROVIDER_WS_FALLBACK, true),

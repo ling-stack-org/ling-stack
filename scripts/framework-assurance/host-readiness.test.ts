@@ -251,6 +251,37 @@ test("readiness rejects isolation safety plans that permit session-policy networ
   assert.ok(report.blockers.includes("host_readiness.isolated_profile_invalid"));
 });
 
+test("readiness accepts a retained binding only after the matching round is applied", () => {
+  const terminal = clone(ready) as {
+    isolation: {
+      binding: { status: string; matchesCurrentFence: boolean };
+      round: { lastConfirmedPhase: string };
+      apply: { intentPresent: boolean };
+    };
+    admission: { binding: { status: string; matchesCurrentFence: boolean } };
+  };
+  terminal.isolation.binding.status = "stale";
+  terminal.admission.binding.status = "stale";
+  const report = assessHostReadiness(terminal);
+  assert.equal(report.status, "ready-for-trial-review");
+  assert.equal(report.domains.isolation.bindingStatus, "stale");
+  assert.equal(report.executionAuthorized, false);
+
+  const pending = clone(terminal);
+  pending.isolation.round.lastConfirmedPhase = "applying";
+  const missingIntent = clone(terminal);
+  missingIntent.isolation.apply.intentPresent = false;
+  const mismatched = clone(terminal);
+  mismatched.isolation.binding.matchesCurrentFence = false;
+  mismatched.admission.binding.matchesCurrentFence = false;
+  for (const unusable of [pending, missingIntent, mismatched]) {
+    const blocked = assessHostReadiness(unusable);
+    assert.equal(blocked.status, "blocked");
+    assert.ok(blocked.blockers.includes("host_readiness.execution_binding_invalid"));
+    assert.ok(blocked.blockers.includes("host_readiness.admission_binding_invalid"));
+  }
+});
+
 test("readiness requires a confirmed isolation apply operation", () => {
   for (const mutate of [
     (candidate: { isolation: { apply: { status: string } } }) => { candidate.isolation.apply.status = "failed"; },

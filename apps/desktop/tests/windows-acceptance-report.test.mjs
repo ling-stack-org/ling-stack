@@ -414,7 +414,7 @@ test("real installed-provider verifier output passes the report gate and every i
     evidence.bindings.provider = verifierArtifact(
       verifierReport.provider,
       providerSignature,
-      { version: "0.8.3" },
+      { version: "0.9.1" },
     );
     evidence.bindings.providerSeal = {
       path: verifierReport.providerSeal.path,
@@ -1167,15 +1167,15 @@ test("candidate manifest binds the approved policy and exact reviewed provider r
       lingApp: { sha256: SHA_A },
       lingInstaller: { sha256: SHA_B },
       provider: {
-        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\ling-cua-driver.exe",
+        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\ling-cua-driver.exe",
         sha256: SHA_C,
       },
       providerSeal: {
-        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\provider-seal.json",
+        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\provider-seal.json",
         sha256: SHA_D,
       },
       providerCatalog: {
-        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\provider-integrity.cat",
+        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\provider-integrity.cat",
         sha256: WINDOWS_TEST_PROVIDER_CATALOG_SHA256,
       },
       releasePolicy: policyReference,
@@ -1298,7 +1298,7 @@ test("Windows release evidence schemas pin policy, provider tuple, and six manua
   assert.equal(
     candidateSchema.$defs.packagedProvider.properties.providerRelativePath
       .const,
-    "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe",
+    "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe",
   );
   assert.ok(candidateSchema.required.includes("tierGovernedArtifacts"));
   assert.ok(candidateSchema.required.includes("vendorNativeInventory"));
@@ -1375,19 +1375,19 @@ function completeEvidence({ production = true } = {}) {
       ),
       provider: {
         ...artifact(
-          "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\ling-cua-driver.exe",
+          "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\ling-cua-driver.exe",
           SHA_C,
           policy.providerSignerSubject,
         ),
-        version: "0.8.3",
+        version: "0.9.1",
       },
       providerSeal: {
-        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\payload\\provider-seal.json",
+        path: "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\payload\\provider-seal.json",
         exists: true,
         sha256: SHA_D,
       },
       providerCatalog: artifact(
-        "C:\\candidate\\resources\\providers\\cua-driver\\0.8.3-ling.1\\win32-x64\\provider-integrity.cat",
+        "C:\\candidate\\resources\\providers\\cua-driver\\0.9.1-ling.1\\win32-x64\\provider-integrity.cat",
         WINDOWS_TEST_PROVIDER_CATALOG_SHA256,
         policy.catalogSignerSubject,
       ),

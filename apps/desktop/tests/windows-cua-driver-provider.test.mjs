@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
+import sourceBuildInputs from "../resources/providers/cua-driver/0.9.1-ling.1/source-build-inputs.json" with { type: "json" };
 import {
   WINDOWS_CUA_DRIVER_RELEASE,
   WINDOWS_INSTALLED_PROVIDER_IDENTITY_SCRIPT,
@@ -48,30 +49,31 @@ test("provider verifier child execution has a bounded timeout", async () => {
   assert.ok(Date.now() - startedAt < 2_000);
 });
 
-test("pins the reviewed cua-driver-rs v0.8.3 Windows x86_64 release asset", () => {
+test("pins the reviewed cua-driver-rs v0.9.1 Windows x86_64 release asset", () => {
+  const reference = sourceBuildInputs.referenceArtifacts.win32X64;
   assert.deepEqual(WINDOWS_CUA_DRIVER_RELEASE, {
     repository: "trycua/cua",
     component: "cua-driver-rs",
-    version: "0.8.3",
-    tag: "cua-driver-rs-v0.8.3",
-    assetName: "cua-driver-rs-0.8.3-windows-x86_64.zip",
-    assetRoot: "cua-driver-rs-0.8.3-windows-x86_64",
-    assetBytes: 10_585_087,
-    sha256: "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0",
+    version: "0.9.1",
+    tag: "cua-driver-rs-v0.9.1",
+    assetName: "cua-driver-rs-0.9.1-windows-x86_64.zip",
+    assetRoot: "cua-driver-rs-0.9.1-windows-x86_64",
+    assetBytes: reference.sizeBytes,
+    sha256: reference.sha256,
     binaries: {
       "cua-driver.exe": {
-        sha256: "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee",
+        sha256: reference.mainSha256,
       },
       "cua-driver-uia.exe": {
-        sha256: "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c",
+        sha256: reference.uiaSha256,
       },
     },
-    url: "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.8.3/cua-driver-rs-0.8.3-windows-x86_64.zip",
+    url: "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.9.1/cua-driver-rs-0.9.1-windows-x86_64.zip",
   });
-  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.8.3"), true);
-  assert.equal(matchesPinnedProviderVersionOutput("cua-driver v0.8.3 (reviewed build)"), true);
-  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.8.3.1"), false);
-  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.8.3-beta"), false);
+  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.9.1"), true);
+  assert.equal(matchesPinnedProviderVersionOutput("cua-driver v0.9.1 (reviewed build)"), true);
+  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.9.1.1"), false);
+  assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.9.1-beta"), false);
   assert.equal(matchesPinnedProviderVersionOutput("cua-driver 0.8.30"), false);
 });
 

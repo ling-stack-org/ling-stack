@@ -180,7 +180,7 @@ input.on("line", (line) => {
   const message = JSON.parse(line);
   if (!("id" in message)) return;
   const result = message.method === "initialize"
-    ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "cua-driver", version: "0.8.3" } }
+    ? { protocolVersion: "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "cua-driver", version: "0.9.1" } }
     : message.params?.name === "check_permissions" ? { checked: true } : { accepted: true };
   process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: message.id, result }) + "\n");
 });

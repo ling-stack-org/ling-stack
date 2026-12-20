@@ -36,7 +36,7 @@ test("Windows smoke accepts only a daemon-ready bundled lease/child projection",
       details: {
         providerState: "ready",
         platform: "win32",
-        providerVersion: "0.8.3",
+        providerVersion: "0.9.1",
         providerDistributionRevision: "ling.1",
         integrityCoverage: "standard",
         desktopInstanceId: "desktop-fixture",
@@ -54,7 +54,7 @@ test("Windows smoke accepts only a daemon-ready bundled lease/child projection",
     desktopInstanceId: "desktop-fixture",
     desktopInstanceEpoch: 2,
     generation: 3,
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     providerSealDigest: "a".repeat(64),
     providerCatalogDigest: "b".repeat(64),
     toolCount: 1,
@@ -76,7 +76,7 @@ test("Windows smoke rejects fake, external, or incomplete bundled activation evi
       details: {
         providerState: "ready",
         platform: "win32",
-        providerVersion: "0.8.3",
+        providerVersion: "0.9.1",
         providerDistributionRevision: "ling.1",
         integrityCoverage: "standard",
         desktopInstanceId: "desktop-fixture",
@@ -186,6 +186,7 @@ test("Windows smoke fails closed on malformed, duplicated, or cross-generation r
 
 test("Windows smoke binds an unsigned official-cache child to the verified cache and current daemon lease", () => {
   const officialRuntime = {
+    providerVersion: "0.8.3",
     executableSha256: "a".repeat(64),
     sealDigest: "b".repeat(64),
     lockDigest: "c".repeat(64),
@@ -197,12 +198,12 @@ test("Windows smoke binds an unsigned official-cache child to the verified cache
       details: {
         providerState: "ready",
         platform: "win32",
-        providerVersion: "0.8.3",
         providerDistributionRevision: "ling.1",
         integrityCoverage: "standard",
         desktopInstanceId: "desktop-fixture",
         desktopInstanceEpoch: 2,
         generation: 3,
+        providerVersion: officialRuntime.providerVersion,
         providerSealDigest: officialRuntime.sealDigest,
       },
     },
@@ -212,6 +213,7 @@ test("Windows smoke binds an unsigned official-cache child to the verified cache
   const activation = parseWindowsBundledProviderActivation(status, officialRuntime);
   assert.throws(() => parseWindowsBundledProviderActivation(status), /activation_not_ready/u);
   for (const details of [
+    { ...status.health.details, providerVersion: "0.9.1" },
     { ...status.health.details, providerSealDigest: "d".repeat(64) },
     { ...status.health.details, providerCatalogDigest: "e".repeat(64) },
   ]) {
@@ -302,7 +304,7 @@ test("Windows provider smoke accepts only a healthy schema-v1 interactive report
   const report = parseWindowsProviderHealthReport(JSON.stringify({
     schema_version: "1",
     platform: "win32",
-    driver_version: "0.8.3",
+    driver_version: "0.9.1",
     overall: "ok",
     checks: [
       "binary_version",
@@ -312,7 +314,7 @@ test("Windows provider smoke accepts only a healthy schema-v1 interactive report
       "screen_capture_capability",
     ].map((name) => ({ name, status: "pass", message: "ok" })),
   }));
-  assert.equal(report.driverVersion, "0.8.3");
+  assert.equal(report.driverVersion, "0.9.1");
   assert.deepEqual(report.checks.map((check) => check.name), [
     "binary_version",
     "platform_supported",
@@ -326,7 +328,7 @@ test("Windows provider smoke rejects unreviewed, degraded, and Session-0-like re
   const base = {
     schema_version: "1",
     platform: "win32",
-    driver_version: "0.8.3",
+    driver_version: "0.9.1",
     overall: "ok",
     checks: [
       "binary_version",

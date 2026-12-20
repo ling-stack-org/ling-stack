@@ -90,7 +90,7 @@ export function verifyOfficialRuntimeChecksumSignature(
 export async function readVerifiedOfficialPluginRuntime(input: {
   readonly pluginId: NativePluginId;
   readonly lingVersion: string;
-  readonly executable: string;
+  readonly executable: string | ((selectedVersion: string) => string);
   readonly cacheDir?: string;
   readonly platform?: string;
   readonly arch?: string;
@@ -117,9 +117,11 @@ export async function readVerifiedOfficialPluginRuntime(input: {
   if (pointer.pluginId !== input.pluginId || pointer.platform !== platform || pointer.arch !== arch
     || typeof pointer.version !== "string" || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/u.test(pointer.version)
     || typeof pointer.packageHash !== "string" || !digestPattern.test(pointer.packageHash)
-    || typeof pointer.runtimeChecksumSignature !== "string" || !safeRuntimePath(input.executable)) {
+    || typeof pointer.runtimeChecksumSignature !== "string") {
     throw new Error("Invalid official plugin runtime receipt.");
   }
+  const executable = typeof input.executable === "string" ? input.executable : input.executable(pointer.version);
+  if (!safeRuntimePath(executable)) throw new Error("Invalid official plugin runtime executable path.");
   const expectedRef = `host/official-remote/${input.pluginId.replace(":", "-")}/${pointer.version}/${platform}/${arch}/${pointer.packageHash.slice(0, 12)}`;
   if (pointer.cacheRef !== expectedRef) throw new Error("Official plugin runtime cache identity changed.");
   const cacheRoot = await realpath(cacheDir);
@@ -132,7 +134,7 @@ export async function readVerifiedOfficialPluginRuntime(input: {
   const index = JSON.parse(checksums) as { algorithm?: string; files?: Record<string, string> };
   const manifestRef = ".ling-plugin/plugin.json";
   if (index.algorithm !== "sha256" || !index.files
-    || !Object.hasOwn(index.files, manifestRef) || !Object.hasOwn(index.files, input.executable)) {
+    || !Object.hasOwn(index.files, manifestRef) || !Object.hasOwn(index.files, executable)) {
     throw new Error("Official plugin runtime checksum index is incomplete.");
   }
   const manifestText = await readMetadata(join(root, manifestRef));
@@ -163,7 +165,7 @@ export async function readVerifiedOfficialPluginRuntime(input: {
     for await (const chunk of createReadStream(path)) hash.update(chunk);
     if (hash.digest("hex") !== expected) throw new Error("Official plugin runtime checksum changed.");
   }
-  const executablePath = join(root, input.executable);
+  const executablePath = join(root, executable);
   if (platform === "darwin" && !((await lstat(executablePath)).mode & 0o100)) {
     throw new Error("Official plugin runtime executable mode is missing.");
   }

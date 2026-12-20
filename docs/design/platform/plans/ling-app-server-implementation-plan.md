@@ -15,9 +15,27 @@
 
 已验证的关键回归包括 App Server WebSocket、stdio/Unix socket、MCP bridge、Work Item 控制与证据、协作记录回放、开发工作流服务、外部 Agent federation、配置的 Pi Runner 和 API Client。Verify plan/operation 和 Federation ledger 已接入工作区 SQLite 的 app_server_state，按来源工作区恢复，Daemon 重启后会把无法确认的 queued/running Verify 和外部 running task 标记为 unknown，要求原所有者重新核对。Verify 只接受默认或 Host 登记的配方，执行前后核对候选 digest。Host 登记的配方还绑定路径选择、独立 verifier source、coverage digest 和 producer refs，命令输出以有限大小保存并脱敏。重复 start/cancel 使用同一收据，取消会传递给实际检查进程。Work Item acceptance 通过同一 SQLite 事务写入 receipt、状态和 revision。外部任务在 Work Item revision/control、Runner external boundary、工具 conformance、只读工具范围和 admission fence 通过后调用已配置的真实 Adapter。注册、能力读取、任务接入、重连和取消均以请求工作区选择 federation ledger，重复提交不重复派发，Adapter 失败、取消未确认和断线重启均保留 unknown。普通 `turn/start` 通过同一会话受理、准备快照和 Run 入口，`submission/read` 与 `turn/resume` 可在重连后读取原收据，已准备但尚未派发的 Turn 通过原请求恢复同一 Turn。停止的 Turn 在实际执行和效果收敛后，可用明确的恢复键受理后继 Turn。用户提问由 Host 事务产生 `pending` 事件，认证客户端从线程快照取得短期 authority，通过 `input/respond` 复用公共解析、权限和版本 CAS，答复事件在重启后按原身份回放，已结束的问题不会再次要求应答。项目规则在准备快照时按路径读取并封存 digest，`instructions/init` 只在预览版本仍匹配且目标未被占用时原子写入。Review 先捕获候选两次，再读取基线的 `Code Review Rules` 和显式 `REVIEW.md`，规则与发现项处置由同一候选和幂等收据约束。App Server 的 operator 写操作要求认证凭据，能力与方法表只公布当前连接可用的实现。已用本机安装的 Codex App Server 通过 MCP bridge 创建 Ling Thread、提交配置 Pi Runner Turn，并从 Ling 游标恢复 Turn 事件。平台和兼容证据随 PR 检查及发行矩阵记录。
 
-本次实现分支的 App Server release acceptance 在未提供历史构建和 Codex executable 的默认运行中通过 `71 passed / 4 skipped / 0 failed`；只提供已安装 Codex executable 时为 `73 passed / 2 skipped / 0 failed`；再补齐 v0.6.1 与协议基线后的完整兼容矩阵通过 `75 passed / 0 skipped / 0 failed`。Framework Assurance 离线套件通过 `133 passed / 0 failed`，Core 全套通过 `6805 passed / 0 failed / 0 skipped`。真实 Provider 试点使用 CPA loopback 的 `gpt-5.6-terra` 完成一次只读 Ling App Server Turn，确认 `AGENTS.md` 项目规则来源、`item/delta`、`item/completed`、`turn/completed`、Run/Turn `succeeded`，并在 Daemon 重启后以 `replayed: true` 读回同一结果。该试点没有执行真实写入任务。
+2026-12-14，源码候选 `27fbd03f7` 在 Node 24.22.1 和 Codex CLI 0.177.4 下通过 [App Server 发行验收](../../../../packages/daemon/test/app-server-release-acceptance.test.ts) 的全部 77 项，失败和跳过均为零。74 项在候选构建上运行，另三项分别使用 `v0.6.1`、`05cb86a41` 和 `1fcf920b3` 的独立构建，验证旧客户端和 Thread 恢复、协议切换及 SQLite 回退。双端协作用例启动本机已安装的 Codex。模型和 GitHub 请求使用受控响应。
 
-GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 commit `68216b68bc346aac735af22acb60d3df30623ebb`，其 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate 均成功，具体 provider 记录保存在受控验收 artifact。PR #2 的上一轮队列尝试生成 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration 成功，但队列 Bot 在 Gate 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。PR #2 当前三项 head checks 仍成功，但尚无 provider 证据证明本次入队或最终合并，因此 receipt 不能标记为 `enqueued`/`delivered`，delivery 仍保持 `delivery_pending`。
+早期实现分支的 App Server 兼容矩阵通过 75 项，Framework Assurance 离线套件通过 `133 passed / 0 failed`，Core 全套通过 `6805 passed / 0 failed / 0 skipped`。
+
+真实 Provider 试点使用 CPA loopback 的 `gpt-5.6-terra` 完成一次只读 Ling App Server Turn，确认 `AGENTS.md` 项目规则来源、`item/delta`、`item/completed`、`turn/completed`、Run/Turn `succeeded`，并在 Daemon 重启后以 `replayed: true` 读回同一结果。2026-12-02，在独立 Git 工作区的单文件试点中，同一型号的 Provider 通过 Pi 的 `edit` 修正了 Windows 参考 ZIP 的字节数。独立读取验证了完整文件内容。两次模型请求成功，合计 1917 个输入 token、96 个输出 token。Daemon 重启后重送原幂等键，返回同一 Run 和 Turn，额外模型请求为零。该次试点仅对模型开放 `edit`，网关在本地拦下了四次超出预算的请求。
+
+同一持久 Thread 还使用本机 MLX 的 Qwen3.5-0.8B 进行了 F2 验证。实际 Codex Host 的浏览器视图连接本机 Codex CLI 与 Ling Daemon。在延迟交付模型响应的窗口内，从视图为运行中的 Ling Turn 排队消息，后继 Run 成功。另一次运行从视图中断，SDK、重启后的 Daemon 和重新连接的视图均读到同一取消结果。三个本机推理请求均成功。另一次双端试验经 oMLX 的 Responses API 运行真实 Codex Turn。Host 选取 Ling 的持久事件追加到该 Turn，随后发给模型的请求含该事件，Codex 和 Ling 两端均完成。Host 重启后重放同指令返回原回执，额外模型请求为零。
+
+2026-12-12，本机使用回环 SSE Provider 验证隔离工作流的预算路径。源码 Daemon 在原 Attempt 下记录两次测量用量，合计 50 token。文件写入经批准后在隔离工作树完成，目标仓库随后经单独批准应用，Host 状态为 `ready-for-trial-review`。费用上限不足时，请求到达 Provider 的次数为零。 [隔离工作流预算测试](../../../../packages/daemon/test/workflow-isolated-provider-budget.test.ts)
+
+2026-12-13，同一工作流经 CPA 调用 `gpt-6.1-terra`。试点限定两次模型请求、一次合成文件写入，Host 预算为 0.03 美元。模型调用 `write`，写入批准后才修改隔离工作树，集成获批后从目标仓库读到 `owned.txt` 的完整内容 `approved`。两次 CPA 流式响应共报告 2,265 个输入 token（含 1,024 个缓存命中）和 28 个输出 token。Host 按冻结的参考费率逐次核算。Daemon 重启后读回同一对用量记录、已应用的写入和 `ready-for-trial-review` 状态，额外模型请求为零。同一费率配置下将预算降至 1 微美元，Host 在派发前返回 `delegation.budget_exhausted`，网关收到零次请求，目标文件仍为原值。0.001433 美元是 Host 的预算核算值，实际计费由 CPA 上游确定。 [试点参考费率](https://github.com/BerriAI/litellm/blob/343ab6a568a4d18fea10dcbc9dceedcc00d31f91/model_prices_and_context_window.json)
+
+CPA 写入回执记录的 Git HEAD 是 `f6227a532`，运行时包含尚未提交的改动。五份源码、测试和脚本摘要均匹配 `7ba2ee63d`、`cb5e711e7`、`1c895de9c` 和 `1288663c8`。三份编译模块的摘要也与后三版的本地构建一致。真实 CPA 写入发生在 12 月 13 日的隔离工作区。
+
+2026-12-17，分别从 `1c895de9c` 和 `1288663c8` 的 macOS ZIP 中提取 `app.asar` 内的 Daemon，与各自源码在内存中打包的结果逐字节比较。每版构建图均覆盖 1,887 份 Git 文件和 57 份固定摘要的语言文件。写入回执对应的 Run 编排、委派存储和验收证据三个 TypeScript 模块均进入包内代码，输入摘要与回执一致。每个候选与对应重建产物的差异都限于受限命令与 Office 的两条原生构建记录。两条记录分别与包内清单、原生源码及签名前二进制摘要一致。两版均未重新调用 CPA。此核对只验证代码来源，真实源码试点仍需单独授权。
+
+2026-12-16 验证了 `1c895de9c` 的 macOS ZIP。12 月 17 日又验证了与 `1288663c8` ZIP 清单一致的展开应用。两版均使用受控 Provider，通过 14 项[打包连续性检查](../../../../apps/desktop/tests/run-packaged-continuity-smoke.mjs)。每版首次注入迁移失败时，Daemon 和应用均以 1 退出，随后七次启动均正常退出。`1c895de9c` 在故障退出时还记录了任务延续服务请求失败。SSE 重连和 Daemon 重启后只有一条用户消息和一份终态报告，两个工作区的 SQLite 完整性与外键检查均通过。安全检查点获批后完成写入。缺少检查点与副作用未确认分别返回 `runtime_interrupted_no_checkpoint` 和 `approval_resume_effect_unknown`。越过 30 秒延迟写入窗口后，两项中断操作仍未生成目标文件。
+
+GitHub 真实验收使用 `ling-stack-org/ling-delivery-acceptance-20261123`。PR #3 已合并为 commit `68216b68bc346aac735af22acb60d3df30623ebb`，其 `fixture-head`、`fixture-integration` 和 Ling Delivery Acceptance Gate 均成功，具体 provider 记录保存在受控验收 artifact。PR #2 的上一轮队列尝试生成 merge-group commit `fc37f2bf533c91feceadf577915c2b946b7a1cf1`，fixture integration 成功，但队列 Bot 在 Gate 写入前将条目移出，未发生合并。2026-11-29 使用已授权的测试仓库 App 重新提交同一 receipt，App Server 返回 `unknown`，Daemon 重启读回仍为 `unknown`；随后只读核对显示 `isMergeQueueEnabled=true`、`isInMergeQueue=false`、无 `stackEntry`/`mergeQueueEntry`，且没有新增入队事件。这次重入仍缺少队列受理或最终合并的证据，不能将回执标记为 `enqueued` 或 `delivered`。
+
+2026-12-12 复核仓库规则，合并队列等待检查的上限为 5 分钟。PR #2 在 2026-11-29 17:17:58 UTC 被队列移除，`fc37f2bf5` 的必需 Gate 到 17:20:28 UTC 才报告成功。测试仓库的 `delivery.yml` 只运行两项 fixture 检查。必需的 Gate 来自独立 GitHub App `5938749`，当前应用没有订阅事件。复验主动入队需要该 App 在队列时限内为本次合并组写入检查。 [真实验收 PR](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2)
 
 ### 项目约定与验证
 
@@ -92,13 +110,45 @@ Windows 源码验收使用独立的 GitHub Actions 作业，启动真实 CLI std
 
 已发布的 `v0.6.2-alpha.1@cf8f0b183` macOS arm64 开发包通过 DMG 摘要与 ad-hoc 签名校验。隔离安装后，Desktop 启动自有 Daemon、加载主窗口并正常退出。另一次包内 Daemon 与候选 `61c96ad9a` 的切换验证了 CLI 协商、原 Thread 与事件、旧游标续读，以及缺少 `workItem.device` 能力时拒绝新请求。同一发行的 Windows x64 报告记录了安装、同版本升级、启动、正常退出及卸载。正式签名候选的安装验收仍在发行矩阵。 [开发包](https://github.com/ling-stack-org/ling-stack/releases/tag/v0.6.2-alpha.1) · [Windows 安装报告](https://github.com/ling-stack-org/ling-stack/releases/download/v0.6.2-alpha.1/desktop-windows-x64-package-verification.json)
 
+2026-12-02，`f518e8f25` 的 macOS arm64 开发 DMG 和 ZIP 通过应用内容和分发材料对照。以 DMG 隔离安装，Desktop 启动了自己的 Daemon，加载主窗口并正常退出。使用本机受控 Provider 的包内连续性套件 14 项通过，涵盖事件流断线重连、SQLite 记录及未知效果的重启恢复。默认包使用外部 Cua 配置。 [包大小与摘要](../../../release/desktop.md)
+
 在 macOS arm64、Node 22.22.1 上，上一版 `3fe77440e` 和协议基线 `05cb86a41` 均从源码完成依赖构建，候选与两套历史构建在隔离工作区运行同一份 `app-server-release-acceptance.test.ts`。使用桌面版 Codex `0.171.0-alpha.13.2` 后，75 项测试全部通过（75 passed / 0 failed / 0 skipped），包含上一版 Thread/Approval 恢复、main→candidate 协议切换、真实 Codex 控制宿主、MCP 桥接、回退和联合工作流。该结果覆盖源码级兼容与本机宿主组合，外部签名安装、独立物理主机、GitHub App 主动入队和真实 Provider 试点仍按下方发布条件单独管理。
 
 Ubuntu 24.04 ARM64 虚拟机的 Node 22.22.1 SDK 通过 TLS 1.3 连接同一物理机上的 macOS Daemon 候选 `0.6.2-alpha.1`。实测证书校验、在途用户答复、原游标与回执重读、独立审批凭据拒绝工具执行、撤权关闭 `1008` 和重连 `401`。Pi 使用受控 Provider。回归另验证答复派发后继 Run 后，重启并重发 `turn/start` 仍返回原 Run 和原回执，两个 Run 的归属及两次模型调用保持可核对。 [发行验收测试](../../../../packages/daemon/test/app-server-release-acceptance.test.ts)
 
 工具审批的拒绝已提交而原 Run 仍在等待时，Daemon 关闭会等待原回调结算，并阻断该 Run 的后续调用。回归即刻重启，确认拒绝决定只记一次，原命令留下 `known_no_start` 回执，资源租约已释放，Provider 请求保持一次。另有回归验证尚待用户决定的审批可原样保留。 [发行验收测试](../../../../packages/daemon/test/app-server-release-acceptance.test.ts) · [待决审批回归](../../../../packages/daemon/test/approval-policy-run.test.mjs)
 
+2026-12-02 在 macOS arm64、Node 24.22.1 上，产品版本为 `0.1.0` 的候选 `1d80c0beb` 通过 75 个不同的 App Server 发行验收用例。72 项常规用例与 3 项历史构建用例分开执行，均通过且无跳过。三项历史验收分别使用了下列独立构建。
+
+| 历史构建 | 实际验证 |
+| --- | --- |
+| `v0.6.1@3fe77440e` | 候选接手旧 SQLite 后可恢复 Thread、Turn、Run、待决审批与游标。旧 SDK 能读回候选处理后的审批。该标签的根清单为 0.6.1，旧 CLI 和 Daemon 健康端点实报 0.4.0。 |
+| `05cb86a41` | 同协议双向切换。候选 SDK、CLI、MCP 和已安装的 Codex `0.171.0-alpha.13.2` 连接历史 Daemon 并入队。换为候选 Daemon 后，历史客户端读回审批、续读旧游标，原键重放只产生一个后继 Run。 |
+| `1fcf920b3` | 真实 Daemon 依次运行 0.6.1、0.1.0、0.6.1。恢复快照后，已撤销的凭据返回 HTTP 401，旧游标要求重新读取快照。独立恢复日志对账前的 Provider 调用为零，对账恢复原交付回执后，新授权产生一次调用。 |
+
+测试使用隔离工作区、真实 SQLite 和受控回环 Provider。回退场景的 GitHub 响应由夹具提供。 [验收用例](../../../../packages/daemon/test/app-server-release-acceptance.test.ts)
+
 G1 源码回退使用已具备独立恢复日志的 `1fcf920b3` 构建创建 SQLite 快照，切换到基于 `main@95ecee6fc` 的候选后记录交付和撤权，再恢复原构建和快照。对账前禁止新派发，撤销凭据和旧游标失效。GitHub 对账恢复原回执后，新的 Run 可以派发。此场景使用受控 GitHub 响应。通过 `LING_APP_SERVER_ROLLBACK_BUILD` 指向旧构建目录可复跑。 [跨构建回退测试](../../../../packages/daemon/test/app-server-release-acceptance.test.ts)
+
+2026-12-02 的同机设备联调由合成 Modbus TCP 寄存器、执行读取的设备 Daemon 和 App Server 候选 `c9ace0314` 分别在独立进程中运行。设备侧从 `a983f38e5` 加当时未提交的工作快照隔离构建。owner 从站号 1、地址 13 读到 47626，将 attempt 与观测写入 SQLite。重启并重复提交后总线仍只有一次读取。验收客户端显式将 owner 的任务标识和观测映射至 App Server 的 `workItem/device/bind` 与 `workItem/device/receipt`。回执的 `resultRef` 等于 owner 的观测 ID，重放和 App Server 重启后均保持一致。设计规定由 Daemon operator 提交这两次调用。设备端投递队列的接收方写入目标设备宿主的日志。本次检查未发现将该队列回执自动写入 App Server 工作项的消费者。独立主机和实体设备仍待验收。 [操作模型](../../agents/ling-agent-operating-model-detailed-design.md)
+
+2026-12-12 在同一台 Mac 的独立进程中，从 `a983f38e5` 及其 4,126 项工作区输入的隔离快照重新构建设备 Daemon。Device Fabric 图节点通过设备授权、调度和验证，以一次 Modbus TCP 读取得到合成寄存器的观测 ID。操作员将该观测和 owner Attempt 映射到 `f6227a532` App Server 的工作项，受限观察凭据通过独立 TLS WebSocket 收到设备回执事件。两个 Daemon 重启后，原设备图、Attempt 和回执均可读回，重复调度仍只有一次总线读取，回执重试复用原记录，事件重放返回同一 ID。独立物理主机、跨网络和真实设备仍待验收。
+
+2026-12-14 在同一台 Mac 上安装 `f6227a532` 的 ZIP，使用同一个隔离配置目录，先后直接运行包内 Daemon 和由 Desktop 启动的 Daemon。通过 TLS 1.3 受限凭据观察合成设备回执，未知回执阻止恢复，对账后可恢复，重复提交复用回执。相同管理身份下重启能重放同一事件。切换到 Desktop 托管模式后，已签发的 grant 可读取原回执，旧游标要求重新读取快照。撤权关闭了活动连接，重启 Desktop 后重连仍返回 401。六个 Daemon 进程均正常退出。
+
+该版本使用全局令牌时，Desktop 仅凭桥接令牌握手返回 401。单独提供全局令牌返回 403，同时提供两种令牌返回 200。源码回归覆盖了[本机操作员摘要](../ling-app-server-detailed-design.md#111-信任边界与授权语义)与桥接令牌分离、WSS 远端拒绝操作员、轮换后的旧游标失效和跨监听器撤权。
+
+2026-12-14 验证了 `27fbd03f7`、`c117e11d0` 和 `cb5e711e7` 的 macOS ZIP，12 月 16 日又验证了 `1c895de9c`。四版 Desktop 各连续三次启动包内 Daemon。启用可选的 `localOperatorCredentialSha256`，全局令牌保持关闭。本机操作员通过直连回环管理 grant，远端 WSS 拒绝该操作员凭据。CLI 使用受限凭据经 TLS 1.3 连接，只能访问授权工作项，不能写入设备回执。重启后能重放同一事件。撤权使当前连接以 1008 关闭，再次启动后使用原凭据得到 401。
+
+四个候选的打包应用分别与独立构建的 Device Fabric owner 在同一台 Mac 上联调。设备侧基于 `a983f38e5` 和包含未提交改动的隔离快照。前两版快照各有 4,126 项输入，`cb5e711e7` 和 `1c895de9c` 联调用的快照分别有 4,135 和 4,140 项输入。站号 1、地址 13 的合成 Modbus TCP 寄存器返回 47626。操作员从 owner 日志读取 Attempt 和观测 ID，显式登记工作项回执。两端重启后，重复调度复用原结果，总线累计读取一次。受限 WSS 观察者重放的事件 ID 与实时事件一致。随后在锁定的 owner 工作树上运行 18 项 receipt transport 测试，覆盖签名 peer envelope、断线重放、幂等、过期 route、撤销发送方和重启后的 FC03 durable readback。这组是本机回环 peer transport 证据，自动回传跨物理主机和实体设备仍待验证。
+
+四版包内 Daemon 同时启用 Mobile Remote Gateway 和 App Server WSS 时，手机 SDK 使用软件 P-256 密钥完成配对和重连。撤权关闭活动连接，重启后再次认证仍返回 HTTP 403 `device_revoked`。手机管理凭据无法充当本机操作员，手机侧监听器也未开放管理撤权路由。另用设备开发分支的 4,140 项输入快照构建自托管 Ling Server 和手机 SDK，31 项本机检查通过，覆盖单次登记、信令、加密中继、丢失确认后的回执恢复及撤权。该服务独立运行。Desktop 候选的手机配对走本机 HTTPS 和 WSS，未使用 Ling Server 传输。 [手机接入设计](../../integrations/mobile-remote-access.md)
+
+2026-12-17，`1288663c8` 在同一台 Mac 上复验了以下三条路径。
+
+- Desktop 启动包内 Daemon，受限客户端通过 TLS 1.3 连接 App Server WSS。远端无法使用本机操作员凭据或写入设备回执。未知回执阻止恢复，显式对账后可继续，重复提交沿用同一回执。撤权关闭连接（1008），重启后原凭据返回 401。
+- Device Fabric owner 从 `a983f38e5` 及未提交改动的 4,140 项输入快照独立构建。操作员依据日志显式登记合成 Modbus 读数 47626。两端重启后重复调度复用原结果，总线只读一次，WSS 重放事件 ID 与实时事件相同。自动回传、跨主机和实体设备仍待验证。
+- 手机 SDK 使用软件 P-256 密钥，经电脑端 Ling Daemon 自带的 Remote Gateway 完成 HTTPS 配对和 WSS 重连。撤权关闭连接（4001），重启后仍返回 403。七项检查均通过，未接入实体手机或 Ling Server 中继。
 
 ### 受保护 GitHub 合并队列
 
@@ -107,6 +157,8 @@ G1 源码回退使用已具备独立恢复日志的 `1fcf920b3` 构建创建 SQL
 测试仓库的 `main` 使用活动规则集 `27867253`，要求合并队列，以及 GitHub Actions App `15368` 发布的两个必需检查。规则集没有绕过身份。候选 `99310081a` 在入队前记录了通过的 PR head 检查，合并组证据尚不可用，Goal 此时拒绝结案。GitHub 原生入队后，Daemon 把队列成员绑定到 base 和受测提交 `d6f96bd331502ec8417269009fc95682bc01991a`。实际合并提交与该提交一致。Daemon 重启后复用交付回执并完成 Goal。 [测试 PR](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/1) · [head 检查](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/actions/runs/45093476859) · [队列检查](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/actions/runs/45094004869)
 
 测试仓库未配置独立检查 App，Ling 主动入队返回 `github_queue_guard_unavailable`。第二个合成 PR 的两个 head 检查通过后，使用固定 head 调用直接合并，GitHub 返回 405 并要求经过合并队列。GitHub 原生入队后，该 PR 使用推进后的 base 生成合并组。运行器启动延迟导致队列以 `checks_timed_out` 移除该 PR，合并组检查随后通过。Daemon 重启后可读取历史队列回执，当前对账继续保留通过的 head 检查，将合并组证据标为 `merge_group_membership_unavailable`，并拒绝完成 Goal。 [直接合并校验 PR](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2) · [迟到的队列检查](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/actions/runs/45095947983)
+
+2026-12-17 用 [Daemon 交付检查](../../../../packages/daemon/src/server/app-server-github-ci.ts)只读复核[测试仓库 PR #2](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/2)。提交 `fb2c6ee61` 上的三项检查均成功，名称和 App ID 符合仓库规则。按要求核验合并组的策略，`fixture-head` 通过，`fixture-integration` 因无当前队列成员证明返回 `merge_group_membership_unavailable`，交付观测为 `ci_pending`。预合并提交 `261d08daf` 与旧合并组 `fc37f2bf5` 的文件树和父提交相同，提交 ID 不同。当前预合并提交没有检查记录，不能沿用旧合并组的结果。12 月 19 日只读查询 GitHub API，三项 head 检查仍与规则指定的 App 匹配，PR 未入队，预合并提交仍无检查。最近一次队列事件仍为 11 月 29 日的移除记录。[PR #3](https://github.com/ling-stack-org/ling-delivery-acceptance-20261123/pull/3) 已合并至 `68216b68b`。
 
 ### 联合协作验收
 
@@ -124,9 +176,9 @@ O9 联合回归在同一 Work Item 确认双端订阅、阶段进度、暂停与
 | --- | --- |
 | A1、B1、C1、C2 | workspace、Thread、Work Item 的 grant 和 WSS 已接入。专用 TLS 监听器实测分离控制和答复权限，支持用户答复原回执与撤权。目标游标已绑定存储代次、授权代次和目标。macOS Daemon 和 Linux SDK 已通过跨 OS 联调，独立物理主机网络及安装产物仍待验收。 |
 | D1、D2、E1、E2 | 开工与 Pi 运行中的项目规则加载、显式 Claude 规则、两个开发 Skill、工作区 Verify、独立 verifier basis、托管工作树管理、候选改动分页、Turn 改动恢复、选中 hunk 转移和工作台浏览器验证报告已接入。各发行平台验证仍待完成。 |
-| F1、F2 | 普通会话 Handoff 的候选封存、Goal 预算承接与接手已接入。CLI `app-server codex-host --thread <id> --state <file> --view` 在回环地址提供双端会话视图。本机 Codex `0.171.0-alpha.13.2`、实际 Ling Daemon 与受控 Provider 联调验证两端状态、Ling 在途排队、活跃 Codex Turn 指导、浏览器重连补齐、回执重放和审批提醒。故障回归覆盖原状态库升级、未写出的请求在重连后补投一次，以及已发出但缺少有效回执时保留待确认结果。Pi Host 预算路径的逐请求预留已使用受控 Provider 验证，仍需真实 Provider、隔离工作树和其他 Runner 的对应验收。 |
-| O1、O3–O9 | GitHub 签名 webhook、轮询和显式接单归并至同一工作项。自动接单策略处理免打扰、并发、启动额度和派发前状态重查。现有 Task、AutomationRun 和同频道用户输入可显式关联工作项。已接受的计划能自动开启声明的阶段审议，并可等待当前 Workflow 结果包的交接回执。受影响阶段可单独暂停，后继阶段可显式引用已收敛或仍在途的独立成果，待执行阶段可接收定向消息和有原 Run 证据的 Agent 答复。工作项暂停期间拒绝新增定向消息。阶段客户端和支持协作工具的 Pi 阶段按 Run/Attempt 收发，Pi 在下一次模型输入接收消息和问答。Workflow 执行使用工作项重试上限，并可依据跨 Run 的结构化故障记录暂停单项阶段。可信 Verify 和已接受 Plan 指定的 Review 均可提供停滞恢复证据。决策检查点支持计划前和在途阶段的建议、接受与手工裁决。Device Work Item Bridge 的持久映射、receipt 账本和 App Server 入口已实现。已接受阶段可显式或按 Host 策略开启独立只读审议、按质疑结果投票，并将裁决应用到声明的候选依赖。定时检查点的登记和关轮自动评估已接入 App Server、SDK、MCP 和频道 Ling Agent。Pi 阶段已可限域读取共享的 Verify、Review 和依赖结果，启动检查由各证据所有者受理。跨主机 Device Fabric owner host 对接仍待完成。 |
-| G | 已通过跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容和真实 Provider 只读试点。测试仓库 PR #3 的实际合并及 Ling App Check 已对账；PR #2 的上一轮 merge-group 检查虽成功，但队列条目在 Gate Check 写入前被移出且未合并。2026-11-29 的受授权 App 重入尝试返回 `unknown`，重启读回仍为 `unknown`，provider 当前也未显示入队或新增事件，因此不能把 receipt 标为 `enqueued`/`delivered`。真实写入任务、签名安装产物、独立物理主机的远程 WSS、最终外部合并收口和更多 Provider 试点仍需对应证据。macOS 打包预检需要当前打包输入的 Office 审查、对应 Electron/OS 的受限运行时审查和 gstack 平台资源。T01 离线预检可进入评审。 |
+| F1、F2 | 普通会话 Handoff 的候选封存、Goal 预算承接与接手已接入。CLI `app-server codex-host --thread <id> --state <file> --view` 在回环地址提供双端会话视图。本机 Codex `0.171.0-alpha.13.2`、实际 Ling Daemon 与受控 Provider 联调验证两端状态、Ling 在途排队、活跃 Codex Turn 指导、浏览器重连补齐、回执重放和审批提醒。故障回归覆盖原状态库升级、未写出的请求在重连后补投一次，以及已发出但缺少有效回执时保留待确认结果。本机模型的真实推理又覆盖了 Ling 侧在途排队、中断和重启后的回读，以及从持久事件向活跃 Codex Turn 追加指令与重放。Pi Host 在隔离工作树中经 CPA 验证逐请求预算预留、用量结算、写入与集成分别审批、重启回读和预算不足时零派发。其他 Runner 的预算验收仍待完成。 |
+| O1、O3–O9 | GitHub 签名 webhook、轮询和显式接单归并至同一工作项。自动接单策略处理免打扰、并发、启动额度和派发前状态重查。现有 Task、AutomationRun 和同频道用户输入可显式关联工作项。已接受的计划能自动开启声明的阶段审议，并可等待当前 Workflow 结果包的交接回执。受影响阶段可单独暂停，后继阶段可显式引用已收敛或仍在途的独立成果，待执行阶段可接收定向消息和有原 Run 证据的 Agent 答复。工作项暂停期间拒绝新增定向消息。阶段客户端和支持协作工具的 Pi 阶段按 Run/Attempt 收发，Pi 在下一次模型输入接收消息和问答。Workflow 执行使用工作项重试上限，并可依据跨 Run 的结构化故障记录暂停单项阶段。可信 Verify 和已接受 Plan 指定的 Review 均可提供停滞恢复证据。决策检查点支持计划前和在途阶段的建议、接受与手工裁决。Device Work Item Bridge 的持久映射、receipt 账本和 App Server 入口已实现。已接受阶段可显式或按 Host 策略开启独立只读审议、按质疑结果投票，并将裁决应用到声明的候选依赖。定时检查点的登记和关轮自动评估已接入 App Server、SDK、MCP 和频道 Ling Agent。Pi 阶段已可限域读取共享的 Verify、Review 和依赖结果，启动检查由各证据所有者受理。同机 SDK 经回环 WebSocket 连接先后两个 Daemon 进程，确认受限身份和错误 owner 的写入均被拒绝，未知回执与 grant 在重启后保留。受信操作方核对本地测试文件，提交并重放成功回执后显式恢复工作项。跨主机 owner host 的设备执行和自动回传仍待验收。 |
+| G | 跨构建 SQLite 回退、撤权、旧游标失效、上一版源码兼容、真实 Provider 只读试点和单文件写入重放已通过。测试仓库 PR #3 的合并及 Ling App Check 已对账。PR #2 未合并，2026-11-29 的重入请求在重启后仍为 `unknown`。Darwin 27.2.0 的受限运行时元组已采纳。`27fbd03f7` 通过 CPA 读取了受控窗口。`c117e11d0`、`cb5e711e7`、`1c895de9c` 和 `1288663c8` 用固定协议响应验证了同一原生读取，插件预览与 Run 快照的 36 条工具策略一致。五版均通过 DMG 安装启动、Office DOCX 写入及同机 WSS 回执重放。`1c895de9c` 和 `1288663c8` 均通过 14 项连续性检查。`1c895de9c` 另通过 55 种语言切换与重启及原生预览。`1288663c8` 验证了跨版本恢复时自动检查与手动检查的审计身份。五版原包在 Darwin 27.2.0 上均通过五项预检，Office 打包清单提案仍需独立复核及采纳。Darwin 27.3.0 上，`1288663c8` 原包启动成功，原源码预检通过四项，新增阻断为受限运行时系统指纹。 [Desktop 验收](../../../release/desktop.md) T01 离线预检可进入评审。三个实际开发任务、签名安装产物、独立主机 WSS、设备实测、外部合并和更多 Provider 试点仍需对应证据。 |
 
 ## 目标与开工顺序
 
@@ -175,7 +227,7 @@ App Server 之外的团队、任务、外部 Agent 和 GitHub 设计不能各自
 | O3 Task Inbox 与自治策略 | O1、Automations、Channel Team Operating System | 按版本化的 `AutonomousIntakePolicyV1` 配置人工、建议或自动送入主 Agent，应用筛选、优先级、安静时段、预算和暂停策略，并为每次评估保存 receipt。 | 默认人工接入。符合规则的建议可手动接受，显式启用的来源可以自动提交。暂停和预算限制产生可回查的 suppressed/paused 结果，重复来源关联已有执行。 |
 | O4 GitHub Delivery Loop | O1、E2、GitHub Automation 与 GitHub 合并策略 | 关联 Issue、PR 和 CI，记录实际验证对象、检查来源及运行尝试。精确集成证据依赖合并队列或等效的执行时校验。严格保护适用于允许 up-to-date head 证据且执行身份受必需检查约束的策略。外部合并按实际结果对账。 | head 固定且 base 推进时，旧集成证据只能用于历史对象，适用的 head 检查按政策保留。覆盖同名检查的来源差异、迟到结果及读取证据后发生的 base 变化。以实际合并结果和适用证据完成 Goal。 |
 | O5 Memory/Skill Feedback | O1、E2、Memory/Skill review owners | Work Item provenance、Experience candidate、Memory/Skill/Channel review 和失效策略。 | 候选能追溯源 Run 与证据，拒绝/过期可见，推广不能扩大工具、审批、Provider 或工作区范围。 |
-| O6 Device Work Item Bridge | O1、Ling Device Fabric | 项目 Work Item 与设备图节点、owner host、WorkUnit、Attempt、receipt 和跨设备反馈的持久映射。App Server 提供 read/bind/receipt，并用 Work Item 控制、graph revision、owner route generation 和幂等键挡住旧动作。 | Core SQLite 重启回归和实际 Daemon RPC 回归已覆盖绑定、unknown receipt、owner 错误、旧 graph revision 和重连读取。实际 Device Fabric owner host 运行时、跨主机传输和硬件动作仍需设备平台合入后的联合验收。 |
+| O6 Device Work Item Bridge | O1、Ling Device Fabric | 项目 Work Item 与设备图节点、owner host、WorkUnit、Attempt、receipt 和跨设备反馈的持久映射。App Server 提供 read/bind/receipt，并用 Work Item 控制、graph revision、owner route generation 和幂等键挡住旧动作。 | Core SQLite 重启回归和实际 Daemon RPC 回归已覆盖绑定、unknown receipt、owner 错误、旧 graph revision 和重连读取。同机 Device Fabric owner 已通过合成寄存器读取和重启回放，操作员显式映射回执。自动回传、跨主机传输和硬件动作仍待联合验收。 |
 | O7 共享证据板与阶段协作 | O1、B1、D2、现有 Automations | 按来源、候选和权限投影共享证据。复用 Workflow 结果包与交接意图，接入角色简报、轮次、直接消息和同级问答。日/周协调动作原子提交终态 Automation 回执和轮次事件，或提交带类型化原因的跳过结果。接入新计划、交接和跨 Run 进展。 | 日/周轮次在提交边界崩溃后可用原调度身份核对，恢复已提交轮次的截止时间。验证并发贡献、关闭、跨轮次问答、旧证据、计划修订、定向投递及接手恢复。重试和换 Run 时累计进展与预算可核对。 |
 | O8 审议与投票 | O7、E2、现有 Workflow 和团队参与合同 | 实现 `DeliberationTriggerPolicyV1` 和角色判定。在计划形成、已声明决策点和运行中临时决策使用各自的准入路径。复用 Workflow 编排提案、质疑、条件投票和汇总，向原依赖提交有版本的决策回执。 | 同一争议从多个来源到达时关联同一决策。同一决定修订只受理一轮。验证父工作流图保持原接受版本、只有当前有权裁决能解除相应依赖，以及改范围走新计划接受。保留平票、预算、缺证据、取消和换候选回归。 |
 | O9 协作界面、协议与联调 | O8、F2 | 通过 App Server 方法、事件、SDK、CLI 与客户端视图交付阶段、简报、消息、问答、交接、审议和当前阻塞。接入无 Thread 工作项的预接单订阅和有权限的轮次配置。 | 在同一工作项验证接单前订阅、P01 到 P02 与 QA 的交付、在途消息和改计划、接手重建、审议回接和空转停止。重连后核对原回执、当前候选及实际派发次数。 |
@@ -296,6 +348,10 @@ corepack pnpm --filter @ling-stack/api-client typecheck:ci
 | 已拒绝审批的 Run 无法正常停机 | `63b76781a` → `61c96ad9a` | 起始构建返回 `harness_shutdown_incomplete_stores_retained`。参考构建重启后原 Run 和 WorkUnit 进入失败终态，命令为 `known_no_start`，仅一条拒绝记录和一次 Provider 调用。Daemon 测试 `a durable approval denial settles its original Run during Daemon restart`。测试文件 SHA-256 `18791c95b04345adba9f2a9766a3b3276bfa81331350c93caeb7be13bdec0148`。 [参考提交](https://github.com/ling-stack-org/ling-stack/commit/61c96ad9ac9f934d000ba7c8ed3a8cd2a15483dd) |
 | Review 工作台的 Verify 入口 | `ababb42a3` → `512fafb55` | 起始构建缺少 Verification 按钮。参考构建的 Web 通过真实 Daemon 启动 Chromium 检查，显示验证输出，刷新后保留原结果和候选变更提示。Web 测试文件 SHA-256 `cd7dfa0217ffda6087ab84d2d0dd826371f70087f14151afc6f14012aba6cc00`。 [浏览器检查](../../../../apps/web/e2e/workspace-verification.spec.ts) · [参考提交](https://github.com/ling-stack-org/ling-stack/commit/512fafb552f17fdb11b3f1f8a631d9e089961693) |
 | 跨会话接手并保留原 Goal | `1147002cf` → `91a0a82c2` | 起始构建无法在失败后读到 Goal 转移收据。参考构建重启后两个客户端复用同一接手 Thread、Run 和预算。Daemon 测试 `a sealed Handoff transfers one Goal and resumes one conversation after restart`。测试文件 SHA-256 `9eef7236162d5e41e56d9caf89f6d1efca64b6a60923a8c89302b3bbd052c8ce`。 [参考提交](https://github.com/ling-stack-org/ling-stack/commit/91a0a82c256834961b02529f2de0fd33aaa6d602) |
+
+2026-12-02 使用 Node 22.22.1 复核了三个样本。停机样本保留原红绿日志。Web 和接手样本均由冻结验证器在独立目录重新运行。Web 起始版本在 Review 中没有 Verification 按钮，参考版本通过真正的 Chromium 检查，刷新后仍可见通过状态和候选变更提示。接手样本的起始版本缺少 Goal 转移收据，参考版本在重启后复用同一后继 Run。三个运行方仓库各只含一个起始提交。校准期间模型调用为零。
+
+对之前六个真实 Run 的 SQLite 快照，使用候选 `4e5236514` 的只读 Host assurance HTTP 处理器和 SDK 逐项核验。单文件写入的 Run 和 Attempt 都已成功；端点返回两个带摘要的 JSON 工件。文件本身也通过独立摘要核查。该 Run 的 Host 成本账本没有 charge，隔离、准入和评估域均为 `not_applicable`，效果仍为 `unknown`。正式 readiness 校验因缺少隔离安全计划而返回 `host_readiness_admission_mismatch`。其余五个 Run 均没有可供该端点使用的封存工件，返回 HTTP 409。此次核验没有发起新的 Provider 请求。
 
 两项 Daemon 校准使用受控 Provider。浏览器校准验证真实应用入口与独立检查。真实的跨模块试点仍需由 Ling 在已验证阶段断开后接手，提交自己的候选，再由相同的独立检查验证。
 

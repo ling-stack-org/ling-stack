@@ -25,7 +25,7 @@ test("Darwin platform owner starts one process-wide permission monitor and dispo
     policy: validateCuaDriverRuntimeTrustPolicy({
       schemaVersion: 1,
       componentId: "cua-driver",
-      distributionRevision: "0.8.3-ling.1",
+      distributionRevision: "0.9.1-ling.1",
       platform: "darwin",
       expectedTeamId: "ABCDEFGHIJ",
     }, "darwin"),
@@ -75,7 +75,7 @@ test("Darwin platform owner retries a transient monitor startup failure without 
     policy: validateCuaDriverRuntimeTrustPolicy({
       schemaVersion: 1,
       componentId: "cua-driver",
-      distributionRevision: "0.8.3-ling.1",
+      distributionRevision: "0.9.1-ling.1",
       platform: "darwin",
       expectedTeamId: "ABCDEFGHIJ",
     }, "darwin"),
@@ -136,7 +136,7 @@ test("platform owner rejects a policy for the other host before creating an adap
   const darwinPolicy = validateCuaDriverRuntimeTrustPolicy({
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "darwin",
     expectedTeamId: "ABCDEFGHIJ",
   }, "darwin");
@@ -155,7 +155,7 @@ test("packaged platform-owner composition accepts only a preverified platform po
     const darwinPolicy = validateCuaDriverRuntimeTrustPolicy({
       schemaVersion: 1,
       componentId: "cua-driver",
-      distributionRevision: "0.8.3-ling.1",
+      distributionRevision: "0.9.1-ling.1",
       platform: "darwin",
       expectedTeamId: "ABCDEFGHIJ",
     }, "darwin");
@@ -212,7 +212,7 @@ function internalWindowsPolicy() {
   return {
     schemaVersion: 1,
     componentId: "cua-driver",
-    distributionRevision: "0.8.3-ling.1",
+    distributionRevision: "0.9.1-ling.1",
     platform: "win32",
     signingPolicy: {
       signingTier: "test_signed_internal",

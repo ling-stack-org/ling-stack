@@ -1,6 +1,6 @@
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/input_fence.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/input_fence.rs
 new file mode 100644
-index 0000000..5b24274
+index 00000000..5b242747
 --- /dev/null
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/input_fence.rs
 @@ -0,0 +1,356 @@
@@ -360,27 +360,43 @@ index 0000000..5b24274
 +        }
 +    }
 +}
-
-diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
-index 928f15b..2158343 100644
---- a/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
-+++ b/libs/cua-driver/rust/crates/cua-driver-core/src/lib.rs
-@@ -39,6 +39,7 @@ pub mod element_token;
- pub mod ffmpeg_install;
- pub mod health_report;
- pub mod image_utils;
-+pub mod input_fence;
- pub mod ling_managed;
- pub mod ling_managed_readiness;
- pub mod page;
 diff --git a/libs/cua-driver/rust/crates/cua-driver-core/src/server.rs b/libs/cua-driver/rust/crates/cua-driver-core/src/server.rs
-index c5407e3..efecb9a 100644
+index c1a4a9de..6319bf06 100644
 --- a/libs/cua-driver/rust/crates/cua-driver-core/src/server.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver-core/src/server.rs
-@@ -756,6 +756,22 @@ async fn handle_request_with_dispatch_guard(
-                         }
-                     };
+@@ -787,11 +787,28 @@ pub async fn handle_request(
+     match req.method.as_str() {
+         "initialize" => Response::ok(id, initialize_result()),
+ 
++        crate::ling_managed_readiness::METHOD => {
++            match crate::ling_managed_readiness::snapshot(req.params.as_ref()) {
++                Ok(value) => Response::ok(id, value),
++                Err(code) => Response::error(id, -32603, code),
++            }
++        }
++
+         "tools/list" => Response::ok(id, registry.tools_list()),
+ 
+         "tools/call" => match req.tool_call() {
+             Err(e) => Response::error(id, -32602, format!("Invalid params: {e}")),
+             Ok(mut call) => {
++                if let Err(code) = crate::ling_managed_readiness::pre_dispatch_guard() {
++                    let result = crate::protocol::ToolResult::error(code.clone())
++                        .with_structured(serde_json::json!({ "code": code }));
++                    return match serde_json::to_value(result) {
++                        Ok(value) => Response::ok(id, value),
++                        Err(error) => {
++                            Response::error(id, -32603, format!("Serialize error: {error}"))
++                        }
++                    };
++                }
+                 crate::tool_args::sanitize_reserved_args(&mut call.args);
+                 match configured_policy() {
+                     Ok(Some(policy)) => match policy.evaluate(&call.name, &call.args) {
+@@ -857,6 +874,20 @@ pub async fn handle_request(
+                     }
                  }
+ 
 +                let _input_permit = match crate::input_fence::acquire_for_tool(&call.name) {
 +                    Ok(permit) => permit,
 +                    Err(_) => {
@@ -389,11 +405,9 @@ index c5407e3..efecb9a 100644
 +                            .with_structured(serde_json::json!({ "code": code }));
 +                        return match serde_json::to_value(result) {
 +                            Ok(value) => Response::ok(id, value),
-+                            Err(error) => Response::error(
-+                                id,
-+                                -32603,
-+                                format!("Serialize error: {error}"),
-+                            ),
++                            Err(error) => {
++                                Response::error(id, -32603, format!("Serialize error: {error}"))
++                            }
 +                        };
 +                    }
 +                };
@@ -401,17 +415,200 @@ index c5407e3..efecb9a 100644
                  match serde_json::to_value(result) {
                      Ok(v) => Response::ok(id, v),
 diff --git a/libs/cua-driver/rust/crates/cua-driver/src/main.rs b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-index 25c9745..8b8d546 100644
+index 8726556a..91489173 100644
 --- a/libs/cua-driver/rust/crates/cua-driver/src/main.rs
 +++ b/libs/cua-driver/rust/crates/cua-driver/src/main.rs
-@@ -93,6 +93,10 @@ fn validate_ling_managed_environment() {
-         eprintln!("cua-driver: invalid Ling-managed lifetime: {error}");
-         std::process::exit(78);
-     }
-+    if let Err(error) = cua_driver_core::input_fence::start_server_from_env() {
-+        eprintln!("cua-driver: invalid Ling input-fence environment: {error:?}");
-+        std::process::exit(78);
-+    }
+@@ -21,6 +21,7 @@ mod bundle;
+ mod check_update_tool;
+ mod cli;
+ mod doctor;
++mod ling_managed_lifetime;
+ mod mcp_http;
+ mod proxy;
+ mod responsibility;
+@@ -41,6 +42,76 @@ fn init_logging() {
+     telemetry::register_stdio_observer();
  }
  
- fn register_managed_readiness_provider() {
++struct LingManagedPipState;
++
++impl pip_preview::ManagedStateAccess for LingManagedPipState {
++    fn read_config(&self) -> Result<Option<Vec<u8>>, String> {
++        cua_driver_core::ling_managed::read_state("config.json")
++    }
++
++    fn update_config_key(&self, key: &str, value: serde_json::Value) -> Result<(), String> {
++        cua_driver_core::ling_managed::update_json_key_atomic("config.json", key, value)
++    }
++}
++
++fn validate_ling_managed_environment() {
++    if let Err(error) = cua_driver_core::ling_managed::validate_state_root() {
++        eprintln!("cua-driver: invalid Ling-managed environment: {error}");
++        std::process::exit(78);
++    }
++    if cua_driver_core::ling_managed::is_managed()
++        && !pip_preview::set_managed_state_access(Box::new(LingManagedPipState))
++    {
++        eprintln!("cua-driver: managed PiP state access registration failed");
++        std::process::exit(78);
++    }
++    if let Err(error) = ling_managed_lifetime::start_host_watcher() {
++        eprintln!("cua-driver: invalid Ling-managed lifetime: {error}");
++        std::process::exit(78);
++    }
++    // The MCP child is a stdio proxy. Its managed sibling `serve --embedded`
++    // owns the input-fence listener so the daemon, where mutating tools run,
++    // is the process that admits and drains input. A proxy must not bind the
++    // same generation-specific port first.
++    let is_mcp_proxy = std::env::args().skip(1).any(|arg| arg == "mcp");
++    if !is_mcp_proxy {
++        if let Err(error) = cua_driver_core::input_fence::start_server_from_env() {
++            eprintln!("cua-driver: invalid Ling input-fence environment: {error:?}");
++            std::process::exit(78);
++        }
++    }
++}
++
++fn register_managed_readiness_provider() {
++    #[cfg(target_os = "windows")]
++    if cua_driver_core::ling_managed::is_managed() {
++        if let Err(error) = platform_windows::managed_lifetime::ensure_kill_on_close_job() {
++            eprintln!("cua-driver: {error}");
++            std::process::exit(78);
++        }
++        if !platform_windows::managed_readiness::register() {
++            eprintln!("cua-driver: managed readiness provider registration failed");
++            std::process::exit(78);
++        }
++    }
++}
++
++fn run_native_acceptance_lifetime_hook() -> bool {
++    match ling_managed_lifetime::run_acceptance_grandchild_helper_if_requested() {
++        Ok(true) => return true,
++        Ok(false) => {}
++        Err(error) => {
++            eprintln!("cua-driver: native acceptance helper failed: {error}");
++            std::process::exit(78);
++        }
++    }
++    if let Err(error) = ling_managed_lifetime::start_acceptance_grandchild_if_requested() {
++        eprintln!("cua-driver: native acceptance grandchild failed: {error}");
++        std::process::exit(78);
++    }
++    false
++}
++
+ /// Execute finite commands in a child so the parent can observe every exit,
+ /// including validation failures and legacy `process::exit` paths. Delivery is
+ /// delegated to a detached, no-output worker after the child exits, so network
+@@ -92,7 +163,9 @@ fn run_telemetry_command(command: cli::TelemetryCommand) {
+             }
+         },
+         cli::TelemetryCommand::Disable => match telemetry::set_enabled(false) {
+-            Ok(()) => println!("Telemetry disabled. The local installation ID was retained; run `cua-driver telemetry reset-id` to erase it."),
++            Ok(()) => println!(
++                "Telemetry disabled. The local installation ID was retained; run `cua-driver telemetry reset-id` to erase it."
++            ),
+             Err(error) => {
+                 eprintln!("cua-driver: failed to disable telemetry: {error}");
+                 std::process::exit(1);
+@@ -101,23 +174,45 @@ fn run_telemetry_command(command: cli::TelemetryCommand) {
+         cli::TelemetryCommand::Status { json } => {
+             let status = telemetry::status();
+             if json {
+-                println!("{}", serde_json::to_string_pretty(&status).expect("serialize telemetry status"));
++                println!(
++                    "{}",
++                    serde_json::to_string_pretty(&status).expect("serialize telemetry status")
++                );
+             } else {
+-                println!("Telemetry: {} (source: {})", if status.enabled { "enabled" } else { "disabled" }, status.source);
+-                println!("Installation ID: {}", status.installation_id.as_deref().unwrap_or("not created"));
++                println!(
++                    "Telemetry: {} (source: {})",
++                    if status.enabled {
++                        "enabled"
++                    } else {
++                        "disabled"
++                    },
++                    status.source
++                );
++                println!(
++                    "Installation ID: {}",
++                    status.installation_id.as_deref().unwrap_or("not created")
++                );
+                 println!("Registration recorded: {}", status.registration_recorded);
+-                println!("Current release recorded: {}", status.current_release_recorded);
++                println!(
++                    "Current release recorded: {}",
++                    status.current_release_recorded
++                );
+             }
+         }
+         cli::TelemetryCommand::ResetId => match telemetry::reset_id() {
+-            Ok(()) => println!("Telemetry installation ID and event markers erased. The enable/disable preference was retained."),
++            Ok(()) => println!(
++                "Telemetry installation ID and event markers erased. The enable/disable preference was retained."
++            ),
+             Err(error) => {
+                 eprintln!("cua-driver: failed to reset telemetry ID: {error}");
+                 std::process::exit(1);
+             }
+         },
+         cli::TelemetryCommand::Inspect { event } => match telemetry::inspect_event(&event) {
+-            Ok(payload) => println!("{}", serde_json::to_string_pretty(&payload).expect("serialize telemetry payload")),
++            Ok(payload) => println!(
++                "{}",
++                serde_json::to_string_pretty(&payload).expect("serialize telemetry payload")
++            ),
+             Err(error) => {
+                 eprintln!("cua-driver: {error}");
+                 std::process::exit(64);
+@@ -197,14 +292,19 @@ fn maybe_init_pip() {
+ #[cfg(target_os = "macos")]
+ fn build_macos_registry() -> cua_driver_core::tool::ToolRegistry {
+     let mut r = platform_macos::register_tools();
+-    check_update_tool::register_into(&mut r);
++    if !cua_driver_core::ling_managed::is_managed() {
++        check_update_tool::register_into(&mut r);
++    }
+     r
+ }
+ 
+ #[cfg(target_os = "macos")]
+ fn build_macos_registry_with_compat(compat: bool) -> cua_driver_core::tool::ToolRegistry {
++    register_managed_readiness_provider();
+     let mut r = platform_macos::register_tools_with_compat(compat);
+-    check_update_tool::register_into(&mut r);
++    if !cua_driver_core::ling_managed::is_managed() {
++        check_update_tool::register_into(&mut r);
++    }
+     r
+ }
+ 
+@@ -213,6 +313,11 @@ fn build_macos_registry_with_compat(compat: bool) -> cua_driver_core::tool::Tool
+ #[cfg(target_os = "macos")]
+ fn main() {
+     init_logging();
++    validate_ling_managed_environment();
++    register_managed_readiness_provider();
++    if run_native_acceptance_lifetime_hook() {
++        return;
++    }
+     if telemetry::run_cli_completion_worker_if_requested() {
+         return;
+     }
+@@ -567,6 +672,11 @@ fn main() {
+ #[cfg(not(target_os = "macos"))]
+ fn main() -> anyhow::Result<()> {
+     init_logging();
++    validate_ling_managed_environment();
++    register_managed_readiness_provider();
++    if run_native_acceptance_lifetime_hook() {
++        return Ok(());
++    }
+     if telemetry::run_cli_completion_worker_if_requested() {
+         return Ok(());
+     }

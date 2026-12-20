@@ -14,6 +14,8 @@ import {
 } from "./windows-provider-smoke-support.mjs";
 import { spawnOwnedWindowsProcess } from "../scripts/cua-driver-package-atomic-publish.mjs";
 import { cuaDriverArtifactLayoutFor } from "../shared/cua-driver-artifact-layout.mjs";
+import { CUA_DRIVER_PACKAGE_REVISION } from "../scripts/cua-driver-package-staging-contract.mjs";
+import { cuaDriverCatalogExecutablePath, cuaDriverCatalogProviderVersion } from "../shared/cua-driver-catalog-source-seal.mjs";
 import {
   CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY,
   validateCuaDriverPackageAuthority,
@@ -66,7 +68,7 @@ async function runWindowsProviderSmoke() {
       : undefined;
     const providerCommand = officialRuntime?.executablePath ?? await resolveProviderCommand();
     const expectedProviderPath = officialRuntime?.executablePath ?? join(
-      resourcesPath, "providers", "cua-driver", "0.8.3-ling.1",
+      resourcesPath, "providers", "cua-driver", CUA_DRIVER_PACKAGE_REVISION,
       cuaDriverArtifactLayoutFor("win32-x64").packagedExecutableRelativePath,
     );
     if (
@@ -75,7 +77,7 @@ async function runWindowsProviderSmoke() {
     ) {
       throw new Error("windows_provider_smoke_expected_provider_not_packaged");
     }
-    const health = await readProviderHealth(providerCommand);
+    const health = await readProviderHealth(providerCommand, officialRuntime?.providerVersion);
     process.stdout.write(`Windows provider health passed (${health.driverVersion})\n`);
 
     targetA = await startTarget("A", targetAUserDataDirectory);
@@ -358,12 +360,12 @@ async function readDesktopStartupLog(desktop) {
   );
 }
 
-async function readProviderHealth(command) {
+async function readProviderHealth(command, expectedProviderVersion) {
   const result = await runFiniteProcess(command, ["call", "health_report"], 10_000);
   if (result.exitCode !== 0) {
     throw new Error(`windows_provider_smoke_health_failed:${result.exitCode ?? result.signal ?? "unknown"}\n${result.stderr}`);
   }
-  return parseWindowsProviderHealthReport(result.stdout);
+  return parseWindowsProviderHealthReport(result.stdout, expectedProviderVersion);
 }
 
 async function startTarget(label, userDataDirectory) {
@@ -431,17 +433,19 @@ async function resolveOfficialCacheProvider(resourcesPath) {
   }
   const { readVerifiedOfficialPluginRuntime } = await import("@ling-stack/core/official-plugin-runtime");
   const layout = cuaDriverArtifactLayoutFor("win32-x64");
-  const providerRoot = `runtime/providers/cua-driver/${authority.distributionRevision}`;
-  const executable = `${providerRoot}/${layout.packagedExecutableRelativePath}`;
   const runtime = await readVerifiedOfficialPluginRuntime({
     pluginId: "official:cua-driver",
     lingVersion: metadata.version,
     platform: "win32",
     arch: "x64",
-    executable,
+    executable: version => cuaDriverCatalogExecutablePath(version, layout.packagedExecutableRelativePath),
   });
   if (!runtime) throw new Error("windows_provider_smoke_verified_official_cache_missing");
+  const providerVersion = cuaDriverCatalogProviderVersion(runtime.version);
+  const providerRoot = `runtime/providers/cua-driver/${providerVersion}-ling.1`;
+  const executable = cuaDriverCatalogExecutablePath(runtime.version, layout.packagedExecutableRelativePath);
   return {
+    providerVersion,
     executablePath: runtime.executablePath,
     executableSha256: runtime.runtimeChecksums[executable],
     lockDigest: runtime.runtimeChecksums[`${providerRoot}/provider-lock.json`],

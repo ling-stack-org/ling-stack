@@ -26,8 +26,8 @@ main. `signingTier` says the highest conclusion the candidate may receive.
 
 | Platform | Target | Current evidence boundary |
 | --- | --- | --- |
-| macOS | Apple Silicon arm64 | Open-source DMGs use ad-hoc signing. A native provider-bearing DMG built with the locked tag and Cargo.lock, patches 1–4, and an Apple Development identity passed the bundled and coexistence smoke checks. Developer ID and notarization apply to publisher-trusted distribution. |
-| Windows | x86_64 | The open-source Setup uses `unsigned_dev + development` and the plugin catalog verifies cached provider bytes. Authenticode and publisher policy apply to publisher-trusted distribution. Windows installation, coexistence and uninstall evidence records the tested host. |
+| macOS | Apple Silicon arm64 | Cua Driver 0.9.1 has a reproducible pre-sign binary and a Darwin platform lock. The earlier Apple Development DMG and coexistence smoke covered 0.8.3. Developer ID, notarization, clean-machine TCC and upgrade/rollback require evidence for the 0.9.1 candidate. |
+| Windows | x86_64 | The 0.9.1 upstream reference archive is pinned. The packaged provider requires native source-build and UIAccess audit digests, followed by Setup install, coexistence and uninstall tests. Authenticode, Publisher, SmartScreen and WDAC remain public-release gates. |
 | Windows | ARM64 | Unsupported; no installer or provider payload is produced. |
 | Linux | — | Unsupported; the provider gate must fail closed. |
 
@@ -35,6 +35,264 @@ On-demand Desktop candidates record archive size, installation startup and resou
 evidence for both platforms. The installed plugin checks cover signature verification of the first
 download, native invocation, update, offline rollback, and existing-configuration migration. See
 [Independent plugin packaging and distribution](../design/integrations/plugin-independent-packaging.md).
+Cua Driver 0.9.1 uses upstream commit `683e8b7420d10f37cd935c4b50e335d3fa3855a8`.
+Two independent Darwin arm64 builds matched the locked pre-sign executable
+`7359e36a4f686c6c80a3b7370480926b159c5e23f5b60a0f7691b0a8271c3952`.
+The local 0.2.4 arm64 development archive passed standalone MCP `ping`, version,
+health and EOF checks. The packaged Daemon from `f518e8f25` discovered 49 tools
+and invoked the native `health_report` through the external local provider.
+These observations cover the respective development artifacts. Native Windows
+0.9.1 source-build, UIAccess audit and installed-app capture remain release gates.
+
+On macOS arm64 (Darwin 27.2.0), the installed `unsigned_dev` on-demand Desktop
+candidate from `f6227a532` started its packaged Daemon and reported granted
+screen-recording permission in the current user session. The independent 0.2.4
+development archive installed through the source-development Daemon at the same
+commit and ran the native 0.9.1 provider. A standalone native test confirmed one
+background click on a test-owned AppKit button through both the fixture event
+and accessibility readback.
+
+After installing signed catalog plugin 0.2.3 and restarting the installed
+candidate, Electron launched one Driver 0.8.3 child. The packaged Daemon reused
+that child for two consecutive health checks.
+
+On 2026-12-14 the packaged Desktop candidates from `f6227a532` and `27fbd03f7`
+each ran the executable from the 0.2.4 archive at plugin commit `a13af1692`
+as a custom stdio MCP server in an isolated profile. Through CPA,
+`gpt-6.1-terra` requested one `get_window_state` call per run.
+The test gateway checked the AppKit fixture's process, window and output path
+before forwarding the call. The packaged Daemon ran the driver and captured
+a 920 × 524 PNG. The gateway returned only the button label from the tool
+result to the model, which replied `Acknowledge probe`. The image stayed on
+the host. For `27fbd03f7`, one model preflight and two streaming requests
+reported 1,347 tokens in total. Desktop exited normally and its Daemon and
+driver processes stopped. Official catalog activation of 0.2.4, publisher
+signing and clean-machine acceptance remain open.
+
+The `27fbd03f7` Desktop modules also ran 0.2.4 through the built-in
+`mcp_cua_driver` server. CPA reported 1,319 tokens across one preflight and
+two streaming requests to `gpt-6.1-terra`. The client approved one
+`get_window_state` call after checking the workspace, process, window and
+complete arguments. Only the button label from the result went to CPA.
+The Run succeeded and SQLite recorded the approval and 36 tool policies.
+The inline catalog preview incorrectly reported a missing package.
+
+The embedded checks on the four builds in the [candidate table](#macos-arm64-development-candidates)
+used a temporary entry point in Electron 45.3.1 to load the unmodified Desktop modules from
+`app.asar`. The packaged executable started the Daemon. Only the isolated
+Desktop cache reader received the test public key. Default trust rejected
+the test signature on each build.
+
+On 2026-12-19 the signed public catalog selected plugin 0.2.3 with Driver
+0.8.3 for Desktop 0.1.0 on macOS arm64 and Windows x64. Desktop
+built for Driver 0.9.1 accepts the reviewed 0.8.3 provider from the signed 0.2.2 and 0.2.3
+catalog archives, including offline rollback. The active archive determines the
+provider version, handshake and version-isolated state directory.
+
+The retained \`1288663c8\` ZIP completed this lifecycle again on Darwin 27.3.0.
+The catalog rejected unpublished 0.2.4, installed 0.2.2, upgraded to 0.2.3,
+and selected 0.2.2 after a catalog-DNS denial and rollback. The rollback made
+no catalog or release lookup. A following restart restored the provider and
+all 36 tools. Its passive reconciliation added one \`checked\` event attributed
+to \`system\`. The lifecycle used a temporary isolated profile and remains
+development evidence.
+
+On Darwin 27.2.0, `f6227a532` and all four builds in the candidate table
+rejected unpublished plugin 0.2.4 through the official catalog, installed signed plugin
+0.2.2, updated to 0.2.3 and launched one Desktop-owned Driver 0.8.3 process
+after restart. The packaged Daemon rolled back to 0.2.2 while the
+catalog and GitHub Release DNS routes were blocked in that process. Rollback
+used the signed cache without a lookup on either route. After a normal Desktop
+restart, the previous version provided the same 36 MCP tools through one
+Desktop-owned child. On `1c895de9c`, the inline preview matched all 36 approval
+decisions after both the update and the rollback. Both signed archives
+contained the same Driver 0.8.3 executable.
+
+The macOS ZIPs from `e866299a1` and `f6227a532` both report Desktop 0.1.0.
+In a module replay, both bundled Daemon selectors chose 0.2.3 from the signed
+catalog and 0.2.4 when the local candidate was added in memory. With a test
+key for 0.2.4, the earlier Desktop startup code looked for the 0.8.3 executable
+and rejected its missing checksum. The later code located 0.9.1. Both accepted
+the signed 0.2.3 runtime. The official collector requires a higher minimum Ling
+version for Driver 0.9.1. Rebuild the plugin for a verified Desktop release
+before [catalog publication](../design/integrations/plugin-independent-packaging.md).
+
+The source Daemon installed the Darwin 0.2.3 archive and upgraded to 0.2.4
+through its HTTP API. The tested pairs were Daemon `f6227a532` with plugin
+`a13af1692` and Daemon `cb5e711e7` with plugin `219e74a2c`.
+The local catalog, archive and runtime checksums used ephemeral Ed25519 test keys.
+After restart, Driver 0.9.1 from the verified cache passed MCP `ping` and the
+version, platform and session health checks. With plugin downloads disabled,
+rollback restored 0.2.3. Another Daemon restart ran Driver 0.8.3 from that cache.
+
+The source Daemon also checked a test-signed 0.2.4 archive with a synthetic
+minimum Ling version of 0.1.1. A 0.1.0 client refused the incompatible catalog
+entry before download. When the catalog omitted the minimum, the Daemon
+rejected the extracted manifest and kept the active 0.2.3 selection. The
+installer checks the manifest again when reusing a cached package. A compatible
+test client ran Driver 0.8.3, upgraded to 0.9.1 and rolled back to 0.8.3 with
+zero network requests during rollback. The retained local 0.2.4 ZIP specifies
+0.1.0 and is for development on the upgraded branch only.
+
+On 2026-12-14, the Windows x64 archive check on macOS verified the public
+catalog at source `b91652093` and six pinned ZIPs covering two releases each
+of Office, Chrome and Cua Driver. The check verified archive hashes, Ed25519
+signatures on the archives and runtime checksums, and the files listed in
+each checksum inventory. Both Cua ZIPs contained the same 0.8.3 executable.
+When the catalog-wide stable version was set to 0.2.4 in memory, the Windows
+probes selected 0.2.3 from the compatible records and checked both historical
+pins. Windows execution and native 0.9.1 evidence remain outstanding.
+
+On the same Mac, each candidate DMG from `f6227a532` and `27fbd03f7` supplied
+the Desktop package metadata and trust policy from a read-only mount.
+Fifteen compiled verification modules matched their ASAR entries
+byte for byte. Running those modules in Node with the default trust root rejected
+the test-signed cache. With the test key passed to the isolated cache reader,
+the Desktop platform verifier used macOS system tools to confirm the arm64
+Driver's ad-hoc signature, code identifier, CDHash and empty entitlements.
+
+For `f6227a532` and the four builds in the candidate table, the read-only DMG and ZIP matched the
+build inventory across 4,431 regular files and 14 symbolic links. The 15 Office
+native source inputs matched the candidate commit, both shipped source copies,
+and the build manifest. Electron 45.3.1 from the DMG loaded the ad-hoc-signed
+`office-local.node`, wrote and installed a test DOCX, verified its complete
+contents, and closed every native resource. The `1c895de9c` test used a
+deeper fixture directory and closed 18 resources, including both extra
+ancestor handles. The other runs closed 16.
+
+The fixed Office packaging inventories omit
+`apps/desktop/shared/cua-driver-catalog-source-seal.mjs`. Packaged Desktop
+uses this module to choose the Cua executable and check the legacy catalog
+lock. Its freshly compiled bytes match the copy in the shipped ASAR. The strict
+source reader rejected the existing record. The proposal for `f6227a532`
+and the proposals for all four candidates below passed all six development
+prerequisite checks in separate temporary copies.
+
+### macOS arm64 reconnect audit on `1288663c8`
+
+The on-demand Desktop 0.1.0 development archives have these SHA-256 digests.
+
+- `Ling-Stack-0.1.0-macos-arm64.dmg` — `7b1584c9ec839a970c3e0c6d77e4096e48f709ea3750d7e00a0045f009ef41e5`
+- `Ling-Stack-0.1.0-macos-arm64.zip` — `d0501fe4ee50ea2ddc6349e80279364ef58a6eec9b5faf15dd3f7133b9ed8bc1`
+
+On Darwin 27.2.0, the ZIP and read-only DMG matched the inventory of 4,431
+files and 14 links. Packaged Electron wrote and verified a synthetic DOCX
+and closed all 18 native resources. Across nine launches, this DMG and
+`1c895de9c` shared one isolated profile with signed plugin 0.2.3.
+The enabled and disabled settings survived both directions. All 12 audit
+event IDs matched SQLite. The [reconnect check](../../packages/daemon/src/features/plugins/cua-driver-bundled-activation.ts)
+recorded `system` for all three automatic checks on `1288663c8` and
+`local-user` for manual checks. The earlier build attributed both to the user.
+
+Separately, a temporary Electron entry loaded the ZIP's Desktop modules
+and packaged Daemon. Default trust rejected the local 0.2.4 signature.
+Only the isolated cache reader trusted the test key. Driver 0.9.1 used a
+116-byte socket path and renewed its authority on Daemon restart. All 36
+inline approval decisions matched the Run snapshot. With fixed protocol
+responses, one approved `get_window_state` read the AppKit button and
+returned a 920 × 524 image locally. Disabling Cua removed the tools and
+the preview. Electron logged a sandbox extension warning and late
+availability reports failed during shutdown. All owned processes exited.
+
+The original build passed five of six prerequisites. The Office inventory
+omitted the catalog source seal and 33 of its 2,099 digests differed.
+The isolated 2,100-input proposal passed all six checks on Darwin 27.2.0.
+Independent review and maintainer adoption remain open.
+
+On Darwin 27.3.0 the existing DMG passed installed startup with an owned
+Daemon and a loaded main window. The empty profile reported
+`darwin_platform_adapter_not_installed` and a shutdown report returned
+`availability_daemon_unavailable`. The separate 0.9.1 executable passed
+MCP initialization, health, managed state isolation and restart checks.
+This run did not exercise interactive capture. A fresh prerequisite
+inspection passed four of six checks on the original source and five with
+the same isolated Office proposal and original Xcode toolchain. The
+restricted runtime still requires review of the new OS fingerprint.
+Both archives retain `releaseReady=false`.
+
+### macOS arm64 development candidates
+
+Desktop 0.1.0 uses on-demand plugins and ad-hoc signing. The following SHA-256
+digests identify the local archives even when another build has the same name.
+
+| Source | File | SHA-256 |
+| --- | --- | --- |
+| `1c895de9c` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `98b4c8e2818e4c60db0c584d7d0c67373221881b2bd7d42e21bcfa29ef08451f` |
+| `1c895de9c` | `Ling-Stack-0.1.0-macos-arm64.zip` | `3198919eee980bca9b84f579d5b9331bcf1f722aab121054bb539515da642cd9` |
+| `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `ef5378b417ad6fd592d312dfec7e326d8f5dab7f1dd634ac021a8fede59ef06e` |
+| `cb5e711e7` | `Ling-Stack-0.1.0-macos-arm64.zip` | `5ab07149830ae12265321856c8300f750e4e58eb0f30f97fcd558db4d57a719d` |
+| `c117e11d0` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `11e4d3774bdc4af50193d6fa0bcf1439f655c4ad95bd245bea2c340eb464175f` |
+| `c117e11d0` | `Ling-Stack-0.1.0-macos-arm64.zip` | `6516ec7565cd6d0eceb0dbd5ae3f81f9c02af9a7861d57348bab385a4bf67493` |
+| `27fbd03f7` | `Ling-Stack-0.1.0-macos-arm64.dmg` | `c32908cd72a6ca81040bad8795b1e907f0e2375839e48e31863fd0c8b4b660d3` |
+| `27fbd03f7` | `Ling-Stack-0.1.0-macos-arm64.zip` | `558b7636263f8f747b023ef85795c9177f96f0928e55bfc3812720e24bdf51da` |
+
+Plugin `219e74a2c` produced the local 0.2.4 ZIP with SHA-256
+`4a4d8f4959f8e3a564722b681eca82e823ad56c182607c7b3f4067f3bc63b20e`.
+The binary in `a13af1692` failed to listen on all six managed socket paths
+of 104–187 UTF-8 bytes. The binary in `219e74a2c` initialized, answered MCP
+`ping` and removed the socket on exit on all eight paths, including 97 and
+103 bytes. The managed MCP server listed 48 tools. Desktop admitted 36.
+The standalone AppKit test recorded a single background click on the
+fixture button and confirmed the change through accessibility.
+
+On `c117e11d0`, `cb5e711e7` and `1c895de9c`, a deterministic chat protocol fixture exercised the same
+native AppKit window read without a model request. The inline preview
+matched the persisted Run capability, including all 36 approval decisions.
+Cold start and Daemon restart each used one Driver 0.9.1 child. Restart
+renewed the authority and replaced the child. Disabling Cua left zero
+tools and no inline preview. During shutdown, late availability reports
+logged `availability_daemon_unavailable`. On `cb5e711e7`, both launches
+created the socket under a 134-byte path containing spaces and Chinese
+characters. A late shutdown report also returned HTTP 503 on that build.
+On `1c895de9c` the socket path measured 117 bytes. One approved
+`get_window_state` call read the fixture's button label and produced a
+920 × 524 image. All owned processes exited.
+
+The standard `1c895de9c` ZIP and read-only DMG passed the fake-source,
+window and primary-display preview checks. Electron delivered a first frame,
+hid and restored the preview, then released capture. Each real capture run
+also rejected requests without a valid grant. In a separate handoff check,
+the 0.9.1 CLI identified exactly one window owned by the test process for
+each capture target, including its replacement. The temporary CLI service used
+`serve --no-permissions-gate` with an isolated home. Screen recording was
+already granted to Electron. This verifies window identity and Electron
+capture. With no plugin installed, the packaged runtime reported
+`darwin_platform_adapter_not_installed`. Official 0.2.4 activation and
+clean-machine permissions remain open.
+
+The installed `1c895de9c` ZIP matched the source registry, all 55 catalogs
+and 7,820 message keys. Across 56 launches, every locale persisted after a
+restart. Changing the product language preserved the response language.
+The Settings check found no clipped navigation or horizontal overflow.
+The theme picker loaded its artwork from the packaged page.
+
+The [continuity test](../../apps/desktop/tests/run-packaged-continuity-smoke.mjs)
+reads `lingPluginResourceMode` from the packaged manifest. In on-demand
+mode even an empty `browser-host` directory or dangling link fails the
+layout check. In bundled mode the metadata must match the source executable
+hash. The test records the installed hash separately because signing may
+change the bytes. Missing mode metadata selects the legacy bundled layout.
+
+For each build in the table, the installed DMG started the Desktop-owned Daemon. The ZIP passed the
+[local App Server and Device Fabric checks](../design/platform/plans/ling-app-server-implementation-plan.md).
+The packaged Daemon also ran with both the App Server WSS listener and
+Mobile Remote Gateway enabled. The mobile SDK paired after PC confirmation,
+reconnected after restart and lost its session on revocation (close code
+4001). A new challenge returned HTTP 403 `device_revoked` before and after a
+second restart. This used a software P-256 key and loopback TLS on one Mac.
+Physical phone, Ling Server transport and independent host checks remain open.
+
+All four builds passed five of six prerequisites. Among the 2,099 fixed Office
+packaging inputs, 28 digests differed for `27fbd03f7` and 32 each for
+`c117e11d0`, `cb5e711e7` and `1c895de9c`. The last two builds share the same
+review inputs. On 2026-12-17 a clean temporary copy of `1c895de9c` with
+the `cb5e711e7` proposal passed `desktop-prerequisites.mjs require`. The
+toolchain and restricted runtime observations matched the original build.
+Three tests checked the signing hooks, the catalog startup dependencies and
+the digests of 2,100 packaging files and 15 native files. All five Desktop
+TypeScript configurations passed. This check produced no new archives.
+Independent review and maintainer adoption remain pending. The original
+archives retain `releaseReady=false`.
 
 ## Chrome Native Messaging Host boundaries
 
@@ -89,14 +347,14 @@ latest.yml
 
 The product workflow requires macOS and Windows packages to contain locked Ling source builds
 and a version-isolated provider-state contract. Permissions and acceptance status are not written
-into the installer. macOS local acceptance is complete; Windows real-machine acceptance is not,
-so Windows capabilities must not be described as accepted.
+into the installer. The 0.9.1 Darwin lock covers the source-built provider. Package and
+real-machine acceptance evidence must identify the tested Desktop and provider versions.
 
 Windows upstream reference baseline:
 
 ```text
-trycua/cua  cua-driver-rs-v0.8.3
-SHA-256      6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0
+trycua/cua  cua-driver-rs-v0.9.1
+SHA-256      a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10
 ```
 
 The upstream release is `prerelease=true`, and neither reviewed Windows provider executable has a
@@ -338,7 +596,7 @@ changing the global `PATH`:
 
 ```powershell
 node apps/desktop/tests/verify-windows-cua-driver-provider.mjs `
-  --output-dir "$env:RUNNER_TEMP\ling-cua-driver-rs-v0.8.3"
+  --output-dir "$env:RUNNER_TEMP\ling-cua-driver-rs-v0.9.1"
 ```
 
 In an unlocked Windows x64 interactive session, run real smoke again:
@@ -556,7 +814,7 @@ separate artifact and acceptance channel.
    post-sign provider seal, exact entitlements, and the outer code-resource seal.
 2. Install Ling into `/Applications`; perform the first TCC authorization only after copying the
    app from the mounted DMG.
-3. Do not install Cua Driver separately. Confirm `0.8.3 (Ling build 1)` is spawned directly by
+3. Do not install Cua Driver separately. Confirm `0.9.1 (Ling build 1)` is spawned directly by
    Electron main; the daemon establishes one long-lived MCP client within the same lease generation.
 4. Use `health_report({"skip":["bundle_identity"]})` and `check_permissions({"prompt":false})`
    to verify protocol, core health, host attribution, and live capture; System Settings should
@@ -576,7 +834,7 @@ separate artifact and acceptance channel.
 1. Check artifact checksum, x64 architecture, app/NSIS identity, the
    `test_signed_internal + internal` policy, and all actual signatures. Confirm the test trust is
    provisioned by an external harness and is not included in Setup.
-2. Install Ling; do not install Cua Driver separately. Confirm the packaged `0.8.3 (Ling build 1)`
+2. Install Ling; do not install Cua Driver separately. Confirm the packaged `0.9.1 (Ling build 1)`
    main-provider post-sign seal and signed resource catalog are valid. `cua-driver-uia.exe` must
    not be in the standard package; the candidate manifest records provenance only.
 3. Confirm Electron main spawns `cua-driver.exe mcp --embedded --host-bundle-id com.lingstack.desktop`

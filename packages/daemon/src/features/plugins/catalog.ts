@@ -391,13 +391,16 @@ function createManagedPluginView(input: {
   const documentProcessingCatalogAvailable = !documentProcessingPlugin
     || !isPackagedDesktopProcess()
     || effectiveSourceKind === "official-remote";
-  const runtimePreviewAvailable = packagedPlugin || runtimeProvidedByLing || documentProcessingPlugin;
+  const runtimePreviewAvailable = bundledProjection
+    ? bundledProviderState === "ready"
+    : packagedPlugin || runtimeProvidedByLing || documentProcessingPlugin;
   const runtimePreview = runtimePreviewAvailable
     ? buildManagedPluginRuntimePreview({
         cwd: input.cwd,
         store: input.store,
         descriptor: input.descriptor,
-        now: new Date().toISOString(),
+        now: input.now,
+        cuaDriverRuntimeAuthority: bundledProjection ? input.cuaDriverRuntimeAuthority : undefined,
       })
     : undefined;
   return {
@@ -433,10 +436,11 @@ function createManagedPluginView(input: {
         : !blocked && status !== "enabled" && (input.descriptor.id !== CUA_DRIVER_PLUGIN_ID || setup?.state === "connected"),
       canDisable: bundledProjection ? requestedEnabled : status === "enabled",
       canCheck: input.descriptor.id === CUA_DRIVER_PLUGIN_ID || linkedResources.length > 0 || effectiveSourceKind === "built-in" || effectiveSourceKind === "bundled" || effectiveSourceKind === "official-remote",
-      canCheckUpdate: (effectiveSourceKind === "official-remote" || documentProcessingPlugin)
+      canCheckUpdate: (!bundledProjection || catalogManagedCua)
+        && (effectiveSourceKind === "official-remote" || documentProcessingPlugin)
         && documentProcessingCatalogAvailable,
       canApplyPreset: !bundledProjection && !blocked && input.descriptor.id === CUA_DRIVER_PLUGIN_ID,
-      canInstall: !blocked && bundledPackageAvailable && packageView?.status !== "installed",
+      canInstall: !blocked && !bundledProjection && bundledPackageAvailable && packageView?.status !== "installed",
       canInstallRemote: (catalogManagedCua || !blocked && !bundledProjection
         && (effectiveSourceKind === "official-remote" || documentProcessingPlugin)
         && documentProcessingCatalogAvailable)
@@ -445,7 +449,7 @@ function createManagedPluginView(input: {
       canRefreshPackage: !blocked && !bundledProjection && bundledPackageAvailable && packageView?.status === "installed",
       canRollback: (catalogManagedCua || !blocked && !bundledProjection) && effectiveSourceKind === "official-remote"
         && Boolean(packageView?.previousVersion),
-      canRuntimePreview: runtimePreviewAvailable,
+      canRuntimePreview: !bundledProjection && runtimePreviewAvailable,
     },
   };
 }

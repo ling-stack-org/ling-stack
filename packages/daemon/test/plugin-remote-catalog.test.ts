@@ -3,7 +3,8 @@ import test from "node:test";
 import { generateKeyPairSync, sign } from "node:crypto";
 import type { LingPluginArtifactDescriptor, LingPluginCatalog } from "@ling-stack/plugin-sdk";
 import { downloadPluginBytes } from "../dist/features/plugins/plugin-download.js";
-import { comparePluginVersions, fetchOfficialPluginCatalog, selectOfficialPluginArtifact } from "../dist/features/plugins/remote-catalog.js";
+import { comparePluginVersions, DEFAULT_PLUGIN_CATALOG_URL, fetchOfficialPluginCatalog, selectOfficialPluginArtifact } from "../dist/features/plugins/remote-catalog.js";
+import { reviewedWindowsCatalogArtifacts, selectWindowsCatalogArtifact } from "../../../scripts/release/windows-plugin-catalog.mjs";
 
 const catalog: LingPluginCatalog = {
   schemaVersion: 1,
@@ -94,10 +95,12 @@ test("packaged Desktop rejects catalog and trust-root overrides", async (t) => {
   }), /packaged_plugin_trust_override_forbidden/u);
 });
 
-function artifact(version: string, channel: LingPluginArtifactDescriptor["channel"]): LingPluginArtifactDescriptor {
+function artifact(
+  version: string, channel: LingPluginArtifactDescriptor["channel"], pluginId = "official:test",
+): LingPluginArtifactDescriptor {
   return {
-    artifactId: `official:test-${version}-${channel}`,
-    pluginId: "official:test",
+    artifactId: `${pluginId}-${version}-${channel}`,
+    pluginId,
     version,
     platform: "darwin",
     arch: "arm64",
@@ -121,6 +124,53 @@ test("selects the newest version compatible with the Ling release", () => {
     catalog: current, pluginId: entry.pluginId, platform: "darwin", arch: "arm64",
     lingVersion: "0.7.0",
   }).version, "1.2.0");
+});
+
+test("Desktop 0.1.0 selects the compatible Cua archive and rejects an explicit incompatible version", () => {
+  const pluginId = "official:cua-driver";
+  const previous = { ...artifact("0.2.3", "stable", pluginId), minLingVersion: "0.1.0" };
+  const next = { ...artifact("0.2.4", "stable", pluginId), minLingVersion: "0.1.1" };
+  const input = {
+    catalog: { ...catalog, plugins: [{
+      ...catalog.plugins[0]!, pluginId, latestStableVersion: next.version, artifacts: [next, previous],
+    }] },
+    pluginId, platform: next.platform, arch: next.arch, lingVersion: previous.minLingVersion,
+  };
+  assert.equal(selectOfficialPluginArtifact(input).version, previous.version);
+  assert.throws(() => selectOfficialPluginArtifact({ ...input, version: next.version }), /No stable artifact/u);
+  assert.equal(selectOfficialPluginArtifact({ ...input, lingVersion: next.minLingVersion }).version, next.version);
+});
+
+test("Windows probes use the Daemon's compatible stable artifacts and enforce both reviewed pins", () => {
+  const pluginId = "official:cua-driver";
+  function windowsArtifact(version: string, digest: string): LingPluginArtifactDescriptor {
+    return {
+      ...artifact(version, "stable", pluginId), platform: "win32", arch: "x64",
+      sha256: digest.repeat(64), signature: "ed25519:YWJj", runtimeChecksumSignature: "ed25519:ZGVm",
+    };
+  }
+  const initial = windowsArtifact("0.2.2", "a");
+  const latest = windowsArtifact("0.2.3", "b");
+  const next = windowsArtifact("0.2.4", "c");
+  const pins = [[initial, latest].map(({ version, sha256 }) => ({ id: pluginId, version, sha256 }))];
+  function response(...artifacts: LingPluginArtifactDescriptor[]) {
+    return {
+      signatureVerified: true, catalogUrl: DEFAULT_PLUGIN_CATALOG_URL,
+      catalog: { ...catalog, plugins: [{ ...catalog.plugins[0]!, pluginId, latestStableVersion: next.version, artifacts }] },
+    };
+  }
+  const filtered = response(initial, { ...next, channel: "beta" }, latest);
+  assert.equal(selectWindowsCatalogArtifact(filtered, pluginId), latest);
+  const selected = reviewedWindowsCatalogArtifacts(filtered, pins);
+  assert.equal(selected.get(`${pluginId}/0.2.2`), initial);
+  assert.equal(selected.get(`${pluginId}/0.2.3`), latest);
+  assert.throws(() => reviewedWindowsCatalogArtifacts(response(initial, latest, next), pins), /reviewed pin/u);
+  assert.throws(() => reviewedWindowsCatalogArtifacts(response({ ...initial, sha256: next.sha256 }, latest), pins), /reviewed bytes/u);
+  assert.throws(() => reviewedWindowsCatalogArtifacts(response(initial, { ...latest, sha256: next.sha256 }), pins), /reviewed bytes/u);
+  assert.throws(() => selectWindowsCatalogArtifact(response({ ...next, platform: "darwin" }), pluginId), /No stable artifact/u);
+  assert.throws(() => selectWindowsCatalogArtifact({ ...filtered, signatureVerified: false }, pluginId));
+  assert.throws(() => selectWindowsCatalogArtifact({ ...filtered, catalogUrl: "https://example.test/catalog.json" }, pluginId));
+  assert.throws(() => selectWindowsCatalogArtifact(response({ ...latest, runtimeChecksumSignature: undefined }), pluginId));
 });
 
 test("verifies the signed standalone catalog without following redirects", async () => {

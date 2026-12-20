@@ -8,6 +8,8 @@ import { createRequire } from "node:module";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { cuaDriverArtifactLayoutFor } from "../../apps/desktop/shared/cua-driver-artifact-layout.mjs";
+import { cuaDriverCatalogExecutablePath, cuaDriverCatalogProviderVersion } from "../../apps/desktop/shared/cua-driver-catalog-source-seal.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const [executable, reportPath] = process.argv.slice(2);
@@ -26,7 +28,7 @@ const extensionId = "mbmlnnfhebclljonhedpjghbhibfapei";
 const plugins = [
   { id: office, releases: ["v0.1.1", "v0.1.2"], executable: "runtime/office-driver/win32-x64/ling-office-driver.exe" },
   { id: chrome, releases: ["v0.1.1", "v0.1.2"], executable: "runtime/ling-browser-host.exe" },
-  { id: cua, releases: ["v0.2.2", "v0.2.3"], executable: "runtime/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe" },
+  { id: cua, releases: ["v0.2.2", "v0.2.3"] },
 ];
 const windowsKeys = ["Google\\Chrome", "Chromium"].map(browser =>
   `HKCU:\\Software\\${browser}\\NativeMessagingHosts\\com.lingstack.browser`);
@@ -47,6 +49,7 @@ try {
   const { spawnOwnedWindowsProcess } = await sourceImport("apps/desktop/scripts/cua-driver-package-atomic-publish.mjs");
   const { readVerifiedOfficialPluginRuntime } = await sourceImport("packages/core/dist/official-plugin-runtime.js");
   const { DEFAULT_PLUGIN_CATALOG_URL } = await sourceImport("packages/daemon/dist/features/plugins/remote-catalog.js");
+  const { reviewedWindowsCatalogArtifacts } = await import("./windows-plugin-catalog.mjs");
   const { CUA_DRIVER_PACKAGE_AUTHORITY_METADATA_KEY, validateCuaDriverPackageAuthority } =
     await sourceImport("apps/desktop/shared/cua-driver-package-authority-contract.mjs");
   const desktopRequire = createRequire(join(repo, "apps/desktop/package.json"));
@@ -71,11 +74,11 @@ try {
   const log = join(userData, "desktop-startup.log");
   let catalog;
   const byPhase = plugins.map(plugin => plugin.releases.map(tag => reviewedPin(pins, plugin.id, tag)));
-  const artifacts = new Map();
+  let artifacts;
 
   await launch("first download", async ask => {
     catalog = await ask("/plugins/catalog");
-    verifyCatalog(catalog, DEFAULT_PLUGIN_CATALOG_URL, byPhase, artifacts);
+    artifacts = reviewedWindowsCatalogArtifacts(catalog, byPhase);
     report.catalog = { url: catalog.catalogUrl, signatureVerified: true, generatedAt: catalog.catalog.generatedAt };
     const phase = { versions: [] };
     report.launches.at(-1).checks = phase;
@@ -166,14 +169,17 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
       const artifact = getArtifact(plugin, phase);
       const { plugin: view } = await ask(route(plugin.id));
       assertPackage(view.package, artifact);
+      const runtimePath = plugin.id === cua
+        ? cuaDriverCatalogExecutablePath(artifact.version, cuaDriverArtifactLayoutFor("win32-x64").packagedExecutableRelativePath)
+        : plugin.executable;
       const runtime = await readVerifiedOfficialPluginRuntime({
-        pluginId: plugin.id, lingVersion: metadata.version, executable: plugin.executable, platform: "win32", arch: "x64",
+        pluginId: plugin.id, lingVersion: metadata.version, executable: runtimePath, platform: "win32", arch: "x64",
         cacheDir: join(lingHome, "plugins", "cache"),
       });
       assert.equal(runtime?.version, artifact.version);
       observations[plugin.id] = {
         version: runtime.version, artifactSha256: artifact.sha256, executable: runtime.executablePath,
-        executableSha256: runtime.runtimeChecksums[plugin.executable],
+        executableSha256: runtime.runtimeChecksums[runtimePath],
       };
       if (plugin.id === office) {
         const { health } = await ask(route(office, "check"), "POST");
@@ -199,7 +205,10 @@ if ($rule.Name -ne $env:LING_FIXTURE_OFFLINE_RULE) { throw 'The fixture firewall
         const details = activation.health.details;
         assert.equal(details.providerState, "ready");
         assert.equal(details.platform, "win32");
-        assert.equal(details.providerSealDigest, runtime.runtimeChecksums[plugin.executable.replace(/[^/]+$/u, "provider-seal.json")]);
+        assert.equal(details.providerVersion, cuaDriverCatalogProviderVersion(artifact.version));
+        const sealDigest = runtime.runtimeChecksums[runtimePath.replace(/[^/]+$/u, "provider-seal.json")];
+        assert.match(sealDigest, /^[a-f0-9]{64}$/u);
+        assert.equal(details.providerSealDigest, sealDigest);
         assert.equal(details.integrityCoverage, "standard");
         assert.equal(details.providerCatalogDigest, undefined);
         assert.ok(activation.tools.some(tool => tool.rawName === "list_windows"));
@@ -348,23 +357,6 @@ function reviewedPin(pins, id, tag) {
   assert.match(pin?.sourceSha ?? "", /^[a-f0-9]{40}$/u);
   assert.match(pin?.sha256?.["win32-x64"] ?? "", /^[a-f0-9]{64}$/u);
   return { id, version: tag.slice(1), sha256: pin.sha256["win32-x64"] };
-}
-
-function verifyCatalog(result, url, byPhase, artifacts) {
-  assert.equal(result.signatureVerified, true);
-  assert.equal(result.catalogUrl, url);
-  for (const versions of byPhase) {
-    const entry = result.catalog.plugins.find(plugin => plugin.pluginId === versions[0].id);
-    assert.equal(entry?.latestStableVersion, versions[1].version);
-    for (const pin of versions) {
-      const artifact = entry.artifacts.find(item => item.platform === "win32" && item.arch === "x64"
-        && item.channel === "stable" && item.version === pin.version);
-      assert.equal(artifact?.sha256, pin.sha256, `${pin.id}/${pin.version} is absent or differs from reviewed bytes`);
-      assert.match(artifact.signature, /^ed25519:/u);
-      assert.match(artifact.runtimeChecksumSignature, /^ed25519:/u);
-      artifacts.set(`${pin.id}/${pin.version}`, artifact);
-    }
-  }
 }
 
 function assertPackage(record, artifact) {

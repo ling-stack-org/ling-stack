@@ -89,7 +89,7 @@ export function inspectArm64MachO(buffer, label = "macOS provider binary") {
   };
 }
 
-export function verifyVersionOutput(output, expectedVersion = "0.8.3") {
+export function verifyVersionOutput(output, expectedVersion = "0.9.1") {
   const normalized = String(output).trim();
   assert(normalized === `cua-driver ${expectedVersion}`, `provider version output mismatch: ${normalized || "<empty>"}`);
   return normalized;

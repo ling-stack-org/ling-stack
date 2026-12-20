@@ -25,7 +25,7 @@ const PACKAGE_AUTHORITY_KEY = "lingCuaDriverPackageAuthority";
 const WIN32_AUTHORITY = Object.freeze({
   schemaVersion: 1,
   componentId: "cua-driver",
-  distributionRevision: "0.8.3-ling.1",
+  distributionRevision: "0.9.1-ling.1",
   providerExpected: true,
   platform: "win32",
   signingTier: "test_signed_internal",
@@ -47,7 +47,7 @@ test("packaged app metadata loads a valid provider authority and keeps every run
       win32: true,
     });
 
-    assert.equal(authority.distributionRevision, "0.8.3-ling.1");
+    assert.equal(authority.distributionRevision, "0.9.1-ling.1");
     assert.equal(CUA_DRIVER_DISTRIBUTION_REVISION, authority.distributionRevision);
     assert.equal(CUA_DRIVER_STATE_DISTRIBUTION_ID, authority.distributionRevision);
     assert.equal(CUA_DRIVER_RESOURCE_ROOT_SEGMENTS.at(-1), authority.distributionRevision);
@@ -66,7 +66,7 @@ test("legacy packaged app metadata without an authority remains external-only", 
     assert.deepEqual(await loadDesktopCuaDriverPackageAuthority(appPath), {
       schemaVersion: 1,
       componentId: "cua-driver",
-      distributionRevision: "0.8.3-ling.1",
+      distributionRevision: "0.9.1-ling.1",
       providerExpected: false,
     });
   } finally {

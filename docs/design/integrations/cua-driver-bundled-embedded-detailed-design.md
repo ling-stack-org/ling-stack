@@ -86,8 +86,17 @@ clear effective state and close the pool; the canonical plugin routes use the ac
 transaction; the shared generation broker and generic MCP route fence prevent raw or
 non-atomic bypass; runner cancellation and post-result checks discard late calls; and the
 Catalog projects requested versus effective enablement only while exact host-platform
-authority and a current Desktop lease remain live. The new composition is inert while
-the gate is off, so external behavior and persisted external commands remain unchanged.
+authority and a current Desktop lease remain live. With the gate off, Desktop preserves
+the external command and its configuration.
+
+For a ready bundled provider the Catalog builds the inline `runtimePreview` with
+the same workspace authority and tool policies as a Run snapshot. A selected
+provider can remain in `pluginIds` after lease loss. Its cached installation
+cannot authorize capabilities or policy overlays. The standalone
+`runtime-preview` route returns HTTP 409 for bundled Cua, so the Catalog keeps
+`canRuntimePreview` and `canInstall` false. Catalog-managed installations can
+still check for remote updates.
+
 Opt-in pre-sign package staging and the
 Darwin/Win32 native no-replace atomic publisher core are implemented without release signing
 or promoted native final-identity authority. The normal package commands now use one
@@ -114,7 +123,7 @@ A committed enable intent that is waiting for Desktop returns `202 Accepted`, so
 continues to render `requestedEnabled=true`, `effectiveEnabled=false` instead of losing the
 intent behind an error transport. Bundled projections carrying any `external_*` provider
 state normalize to an invalid fail-closed state and never enter legacy auto-connect.
-Provider revision `ling.1` is shown as `0.8.3 (Ling build 1)`. The old row remains visible
+Provider revision `ling.1` is shown as `0.9.1 (Ling build 1)`. The old row remains visible
 only for `external_local`; packaged clean-host product smoke remains a later release gate.
 Complete output-parent
 staging/cleanup mutation sections use a cross-process native parent lease; temp-root
@@ -167,7 +176,7 @@ The staged delivery plan is
 | Term | Meaning |
 | --- | --- |
 | Plugin shell | Ling metadata under `packages/daemon/src/features/plugins/bundled/cua-driver`; it is not the native provider |
-| Provider distribution | The Ling-carried platform binaries built from upstream `cua-driver-rs-v0.8.3` plus the locked managed-embedding patch series |
+| Provider distribution | The Ling-carried platform binaries built from upstream `cua-driver-rs-v0.9.1` plus the locked managed-embedding patch series |
 | Embedded host | The Electron main process inside the tier-appropriate Ling Desktop package |
 | Provider host | Desktop module that owns the platform process group and stdio MCP connection |
 | macOS provider | Thin arm64 Mach-O distributed as `ling-cua-driver`, launched directly in upstream embedded mode |
@@ -201,9 +210,9 @@ package version must never be presented as the native provider version.
 ## Upstream Contract
 
 The runtime embedding boundary depends on the public MIT-licensed Cua Driver interface
-shipped in upstream tag `cua-driver-rs-v0.8.3`:
+shipped in upstream tag `cua-driver-rs-v0.9.1`:
 
-<https://github.com/trycua/cua/blob/cua-driver-rs-v0.8.3/libs/cua-driver/rust/Skills/cua-driver/EMBEDDING.md>
+<https://github.com/trycua/cua/blob/cua-driver-rs-v0.9.1/libs/cua-driver/rust/Skills/cua-driver/EMBEDDING.md>
 
 ```text
 cua-driver mcp --embedded --host-bundle-id com.lingstack.desktop
@@ -233,7 +242,7 @@ tier must add a signed secure-path helper lifecycle; simply shipping the second 
 sufficient.
 
 Packaging carries one reviewed `ling-managed-embedded-v1` patch series because upstream
-`0.8.3` does not isolate driver-owned config, expose a deterministic Windows managed
+`0.9.1` does not isolate driver-owned config, expose a deterministic Windows managed
 readiness contract, or return stable capability codes for UIAccess-only action paths.
 Every patch and touched path is locked below; standalone behavior remains unchanged.
 
@@ -261,7 +270,7 @@ apps/desktop/
       coordinator.ts            # enable/disable/restart reconciliation
       telemetry.ts              # bounded Desktop diagnostics
   resources/
-    providers/cua-driver/0.8.3-ling.1/
+    providers/cua-driver/0.9.1-ling.1/
       darwin/{ling-cua-driver,provider-seal.json}
       win32-x64/provider-integrity.cat  # signed tiers only
       win32-x64/payload/{ling-cua-driver.exe,provider-seal.json}
@@ -317,10 +326,10 @@ The existing macOS record becomes:
 ```ts
 interface BundledCuaDriverUpstreamV1 {
   readonly repository: "https://github.com/trycua/cua";
-  readonly tag: "cua-driver-rs-v0.8.3";
-  readonly commit: "0612c26b2c7b8556f6de7f6b4f3927ecac914e4f";
-  readonly tree: "831819eaf2b79c4d81c2b68773cd5920772e91e9";
-  readonly version: "0.8.3";
+  readonly tag: "cua-driver-rs-v0.9.1";
+  readonly commit: "683e8b7420d10f37cd935c4b50e335d3fa3855a8";
+  readonly tree: "4278ee7e3996f4f4cb4a948ede6a653bc29fa657";
+  readonly version: "0.9.1";
   readonly releaseStage: "prerelease";
   readonly license: "MIT";
   readonly licenseSha256: string;
@@ -343,11 +352,11 @@ interface DarwinBundledCuaDriverLockV1 {
   readonly componentId: "cua-driver-darwin";
   readonly integrationMode: "embedded-stdio";
   readonly distributionRevision: "ling.1";
-  readonly productVersionLabel: "0.8.3 (Ling build 1)";
+  readonly productVersionLabel: "0.9.1 (Ling build 1)";
   readonly referenceReleaseArtifact: {
-    readonly filename: "cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz";
-    readonly sizeBytes: 15320898;
-    readonly sha256: "a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1";
+    readonly filename: "cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz";
+    readonly sizeBytes: 16872911;
+    readonly sha256: "1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097";
     readonly binaryArchivePath: "cua-driver";
     readonly teamId: "YCK386LBJ7";
     readonly authority: "Developer ID Application: Cua AI, Inc. (YCK386LBJ7)";
@@ -355,7 +364,7 @@ interface DarwinBundledCuaDriverLockV1 {
     readonly entitlementsCanonicalSha256: "5c301f02f6b64d3feb13c1b0f29f4135174132b33a828b85264aee8b8a5ac7ac";
   };
   readonly sourceBuild: {
-    readonly cargoLockSha256: "098b0527c35def4fdd1d08e5dd3d1b0d5f5dda9a04b1888ec1bf15b52311c51b";
+    readonly cargoLockSha256: "4fcb88603ac478aaec08c2f79e91c76f6e12faa2edc00f731449441e61c9083b";
     readonly rustcVersion: string;
     readonly cargoVersion: string;
     readonly xcodeBuildVersion: string;
@@ -373,7 +382,7 @@ interface DarwinBundledCuaDriverLockV1 {
       { readonly major: "15"; readonly architectures: readonly ["arm64"] },
       { readonly major: "26"; readonly architectures: readonly ["arm64"] },
     ];
-    readonly expectedUpstreamVersion: "0.8.3";
+    readonly expectedUpstreamVersion: "0.9.1";
     readonly lingBuild: 1;
     readonly hardenedRuntime: true;
     readonly requiredEntitlements: {
@@ -410,23 +419,23 @@ interface WindowsBundledCuaDriverLockV1 {
   readonly componentId: "cua-driver-win32-x64";
   readonly integrationMode: "embedded-stdio";
   readonly distributionRevision: "ling.1";
-  readonly productVersionLabel: "0.8.3 (Ling build 1)";
+  readonly productVersionLabel: "0.9.1 (Ling build 1)";
   readonly referenceReleaseArtifact: {
-    readonly filename: "cua-driver-rs-0.8.3-windows-x86_64.zip";
-    readonly sizeBytes: 10585087;
-    readonly sha256: "6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0";
+    readonly filename: "cua-driver-rs-0.9.1-windows-x86_64.zip";
+    readonly sizeBytes: 12410644;
+    readonly sha256: "a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10";
     readonly binaries: {
       readonly "cua-driver.exe": {
-        readonly sha256: "3cc33572defac29e23bc07e211c20245da9f6ebe8e6481f865b31534b1de8cee";
+        readonly sha256: "27cb92a5cb4c6131d47133eee65a0c9900851c455cd159800a4aaa965470242d";
       };
       readonly "cua-driver-uia.exe": {
-        readonly sha256: "1b35a27d41008507d66f819248751b9e79a15c9e6e03390c56749c6fe5daca1c";
+        readonly sha256: "235be65371082c22bf0b3fae703e1f250c817519e1d2b40a814f5ebe5b011151";
       };
     };
     readonly authenticodeStatus: "unsigned-reference";
   };
   readonly sourceBuild: {
-    readonly cargoLockSha256: "098b0527c35def4fdd1d08e5dd3d1b0d5f5dda9a04b1888ec1bf15b52311c51b";
+    readonly cargoLockSha256: "4fcb88603ac478aaec08c2f79e91c76f6e12faa2edc00f731449441e61c9083b";
     readonly rustcVersion: string;
     readonly cargoVersion: string;
     readonly windowsSdkVersion: string;
@@ -440,7 +449,7 @@ interface WindowsBundledCuaDriverLockV1 {
   };
   readonly binary: {
     readonly architecture: "x86_64";
-    readonly expectedUpstreamVersion: "0.8.3";
+    readonly expectedUpstreamVersion: "0.9.1";
     readonly lingBuild: 1;
     readonly mainRelativePath: "payload/ling-cua-driver.exe";
     readonly providerSealRelativePath: "payload/provider-seal.json";
@@ -523,12 +532,12 @@ before that platform's packaging gate can be enabled. A complete macOS record do
 wait for Windows values, and a complete Windows record does not wait for macOS values.
 Missing or incomplete data for the active platform fails its package.
 
-The upstream release binaries remain reference evidence for the reviewed `0.8.3` release;
+The upstream release binaries remain reference evidence for the reviewed `0.9.1` release;
 they are not the binaries shipped by Ling. `CUA_DRIVER_STATE_HOME` does not exist in
-upstream `0.8.3`, so every packaged provider binary must be built from the exact tag
+upstream `0.9.1`, so every packaged provider binary must be built from the exact tag
 commit, `Cargo.lock`, and the committed `ling-managed-embedded-v1` patch series. The
-product-visible label is `0.8.3 (Ling build 1)` while the upstream semantic version
-remains `0.8.3`.
+product-visible label is `0.9.1 (Ling build 1)` while the upstream semantic version
+remains `0.9.1`.
 
 Entitlement digests are computed from canonical JSON, not raw plist bytes: parse the
 entitlement plist into key/value data, recursively sort keys, retain JSON booleans, and
@@ -544,9 +553,9 @@ platform produce different canonical bytes without a lock update.
 
 Protocol fields distinguish request from response. Ling's locked MCP SDK `1.29.0` sends
 `2025-11-25` in the initialize request and accepts the older supported response. Cua
-Driver `0.8.3` always returns `2025-06-18`; that returned value is the provider
+Driver `0.9.1` always returns `2025-06-18`; that returned value is the provider
 compatibility gate. The `2024-11-05` value in an upstream embedding example is sample
-client input, not the `0.8.3` server response contract.
+client input, not the `0.9.1` server response contract.
 
 Any MCP SDK upgrade that changes the request version or supported-version set requires a
 provider-lock change and compatibility rerun.
@@ -695,7 +704,7 @@ interface BundledProviderSealV1 {
   readonly designatedRequirementSha256: string;
   readonly hardenedRuntime: true;
   readonly entitlementsCanonicalSha256: "5c301f02f6b64d3feb13c1b0f29f4135174132b33a828b85264aee8b8a5ac7ac";
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: "0.9.1";
   readonly serverInitializeProtocolVersion: "2025-06-18";
   readonly healthSchemaVersion: "1";
   readonly toolsListCanonicalSha256: string;
@@ -720,7 +729,7 @@ interface WindowsBundledProviderSealCommonV2 {
   readonly componentId: "cua-driver-win32-x64";
   readonly lockSha256: string;
   readonly distributionRevision: "ling.1";
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: "0.9.1";
   readonly serverInitializeProtocolVersion: "2025-06-18";
   readonly healthSchemaVersion: "1";
   readonly toolsListCanonicalSha256: string;
@@ -984,28 +993,22 @@ one-day retention. This changes runner ownership only: upload/download,
 review-only proposal, independent lock anchor, second A/B build and Windows VM sign-off
 remain mandatory.
 
-The macOS final link keeps a valid `LC_UUID` load command. Swift 6.3 emits a non-runtime
-16-byte `__LLVM,__swift_modhash` and embeds the SwiftPM scratch root in `__DWARF` inside
-otherwise identical `apple-cf` and `screencapturekit` archive members. Because those inputs
-change clean-build stub ordering, the builder first primes each target, verifies the exact
-two locked archive/member inventories, and zeroes both the module hash and non-runtime
-DWARF contents only in Mach-O members carrying the Swift module-hash marker. It then forces
-a final-only relink with fixed Rust metadata and Apple ld `-reproducible`. Before that relink,
-the builder runs the locked `cargo clean --package cua-driver` against only the current target;
-this removes the prime executable and its root-package fingerprint while preserving the already
-normalized dependency archives, so Cargo cannot incorrectly reuse the prime link. Default linker
-deduplication remains enabled: disabling it leaves two equivalent `_objc_msgSend` GOT slots,
-and arm64 may select different slots across repeated links even when every archive byte is
-identical. This archive normalization does not change runtime sections or Rust release
-optimization. A later self-hosted replay showed that Apple ld's arm64 parallel stub layout
-can still produce two runtime-byte identities across clean invocations even when load
-commands and normalized Swift archives are identical. The source-build contract therefore
-pins the reviewed canonical arm64 identity
-`e79f3c696c623aaa18074f44d668416018525c8b1ffb8d262bf1fd77e1ade99a`
-and permits at most 32 clean root-package relinks. Each rejected candidate is discarded before any write or
-codesign operation. Exhaustion fails the source build and therefore cannot upload,
-promote, sign or package a candidate. Changing the identity or attempt bound requires a
-reviewed source-input and independent anchor change; A/B byte equality remains mandatory.
+The Windows source builder selects Visual Studio installation build `17.14.37502.11`,
+MSVC toolset directory `14.44.35207`, and Windows SDK `10.0.26100.0`. The selected
+x64 `cl.exe` must report ProductVersion `14.44.35228.0`. The build attestation
+records that observed version alongside the compiler, linker and resource compiler paths.
+
+The macOS final link keeps a valid `LC_UUID` load command. The builder primes the target
+and checks the locked `apple-cf` and `screencapturekit` archive inventories. Xcode 27.2
+produces 11 and 12 Mach-O members respectively, with zero module-hash and DWARF sections
+to clear. The normalizer also handles embedded build-root paths in Swift bridge objects.
+The first final link changes the Rust metadata from the priming build. Each retry
+updates the modification time of the binary's Rust entry point, causing Cargo to
+relink the target while reusing the normalized dependency archives. Apple ld links with `-reproducible` and fixed Rust metadata.
+The pre-UUID arm64 identity must match `expectedSourceSha256` in
+[source-build-inputs.json](../../../apps/desktop/resources/providers/cua-driver/0.9.1-ling.1/source-build-inputs.json).
+After 32 unsuccessful relinks the build fails. Independent A/B byte comparison checks the
+resulting output.
 
 After the selector accepts a thin binary, the builder zeroes only the derived `LC_UUID`
 and existing linker-signature region in an in-memory copy, hashes the remaining thin Mach-O
@@ -1199,7 +1202,7 @@ The provider must be outside `app.asar` and addressed by an absolute path derive
 providers/
   cua-driver/
     runtime-trust-policy.json  # build-carried host policy; not provider-declared
-    0.8.3-ling.1/
+    0.9.1-ling.1/
       provider-lock.json
       LICENSE.md
       THIRD_PARTY_NOTICES.md
@@ -1273,16 +1276,18 @@ explicit `unsigned_dev + development` gate.
 
 ## Ling-Carried Managed Embedded Patch Series
 
-Upstream `0.8.3` reads and writes driver configuration at
-`$HOME/.cua-driver/config.json`. That silently inherits standalone-driver values such as
-`capture_scope=desktop` and `max_image_dimension`, and `set_config` can modify the same
-file. Ling therefore carries one reviewed patch series. Its state-isolation member introduces
+Upstream `0.9.1` reads and writes driver configuration at
+`$HOME/.cua-driver/config.json`. Standalone settings include the global `max_image_dimension` and the experimental
+PiP enablement and geometry. On macOS, `set_config` also accepts an in-memory
+screenshot-size override for a named session. Both platforms reject the retired
+`set_config` key `capture_scope` and direct callers to `start_session.capture_scope`.
+The Ling patch series introduces
 `CUA_DRIVER_STATE_HOME` for driver-owned state; later sections define the managed
 readiness and structured capability-error members.
 
 Patch-series contract:
 
-- only upstream commit `0612c26b2c7b8556f6de7f6b4f3927ecac914e4f` is an accepted base;
+- only upstream commit `683e8b7420d10f37cd935c4b50e335d3fa3855a8` is an accepted base;
 - the complete ordered patch list, each patch SHA and the union of touched paths match the
   provider lock with no fuzzy application;
 - `CUA_DRIVER_STATE_HOME` is consulted only when upstream embedded mode is active;
@@ -1306,15 +1311,26 @@ and files with mode `0600`. Windows applies a current-user-only ACL and rejects 
 points, junction escapes and paths outside the canonical userData root.
 
 ```text
-<Desktop userData>/providers/cua-driver/state/v1/0.8.3-ling.1/
+<Desktop userData>/providers/cua-driver/state/v1/0.9.1-ling.1/
   config.json
   telemetry/
   version-check/
 ```
 
+On macOS, Desktop starts the provider in the state root. The managed socket
+is `run/cua-driver.sock` under that root. Darwin's `sun_path` holds 104 bytes
+including the terminator. When the absolute name reaches 104 UTF-8 bytes,
+the listener, request client and control connection use the relative name
+only if the working directory and state root have the same device and inode.
+Ownership checks, stale socket removal and shutdown cleanup use the absolute
+path. A regular file or symbolic link at the socket path blocks startup and
+remains in place.
+
 Rollback reuses the previous distribution's directory; an upgrade starts from reviewed
-defaults unless a future explicit migration is designed. The initial defaults remain
-`capture_scope=window` and `max_image_dimension=1568`.
+defaults unless a future explicit migration is designed. The default screenshot limit is 1568 pixels on the long edge. Upstream starts
+a named session with the `auto` capture policy and window-only access by default.
+The bundled Ling policy requires approval for `start_session` and `end_session` and
+excludes `escalate_session`.
 
 The patch acceptance test launches embedded mode with a sentinel-filled temporary real
 `HOME`, reads and writes config, restarts the child, and runs health. External
@@ -1341,7 +1357,7 @@ CUA_DRIVER_HOST_BUNDLE_ID=com.lingstack.desktop
 CUA_DRIVER_HOST_PID=<electron-main-pid>
 CUA_DRIVER_CHILD_INSTANCE_NONCE=<memory-only-random-nonce>
 CUA_DRIVER_LEASE_GENERATION=<positive-integer>
-CUA_DRIVER_STATE_HOME=<Desktop userData>/providers/cua-driver/state/v1/0.8.3-ling.1
+CUA_DRIVER_STATE_HOME=<Desktop userData>/providers/cua-driver/state/v1/0.9.1-ling.1
 CUA_DRIVER_TELEMETRY_HOME=<CUA_DRIVER_STATE_HOME>/telemetry
 CUA_DRIVER_RS_TELEMETRY_ENABLED=false
 CUA_DRIVER_RS_UPDATE_CHECK=false
@@ -1362,7 +1378,7 @@ Rules:
   tool catalog. The external provider mode may retain its own separately disclosed
   policy.
 - Ling's managed embedded launch path never invokes or exposes provider update/install
-  operations and never performs background provider downloads. Upstream `0.8.3` still
+  operations and never performs background provider downloads. Upstream `0.9.1` still
   contains the standalone CLI command `update --apply`; direct user or generic shell
   execution of that command is outside this provider-integration boundary.
 - Inherit only environment variables required for native application interaction.
@@ -1413,7 +1429,7 @@ exact PID/nonce and executable identity through a content-free managed-readiness
 sent to the active MCP child. Windows acceptance
 then uses a test-owned synthetic target for real WGC/UIA/input probes and process-tree
 cleanup. Upstream
-`health_report.session_active` is not accepted as proof because `0.8.3` reports that
+`health_report.session_active` is not accepted as proof because `0.9.1` reports that
 check as a fixed pass on Windows.
 
 ### Windows managed readiness and lifetime boundary
@@ -1626,7 +1642,7 @@ interface DesktopCuaDriverLease {
   readonly daemonAuthorityEpoch: string;
   readonly workspaceCwd: string;
   readonly endpoint: string;
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: "0.9.1";
   readonly distributionRevision: "ling.1";
   readonly integrationMode: "embedded-stdio";
   readonly expiresAt: string;
@@ -1725,7 +1741,7 @@ Current Slice 3 daemon-composition sub-slice status:
   server/tool authority revisions plus bundled requested revision/activation epoch are
   checked again before a completed result is exposed; revisions are independent of
   wall-clock timestamps, so same-millisecond disable/re-enable ABA is also rejected;
-- activation admits only the reviewed pinned `0.8.3` tool surface, removes
+- activation admits only the reviewed pinned `0.9.1` tool surface, removes
   `check_for_update` and `install_ffmpeg`, rejects unknown future tools as an embedded
   protocol mismatch, and locally forces read/ask/deny policy without trusting provider
   annotations;
@@ -1872,10 +1888,10 @@ Bundled activation is:
    the persisted contribution or tools eligible. The Desktop proxy lazily starts the
    child and accepts this single initialize session.
 5. Complete MCP initialize. Require client request `2025-11-25`, server response
-   `2025-06-18`, and server version `0.8.3`; also require that the response version remains
+   `2025-06-18`, and server version `0.9.1`; also require that the response version remains
    in the locked SDK's supported-version set.
 6. Call `health_report` with `{"skip":["bundle_identity"]}` and require schema `1`.
-   Upstream `0.8.3` hard-codes that check to standalone `com.trycua.driver`, so it is not
+   Upstream `0.9.1` hard-codes that check to standalone `com.trycua.driver`, so it is not
    a valid embedded identity check. Bundled mode consumes structured status only and never
    displays raw upstream health hints. Ling's readiness controller supplies the correct
    embedded repair UX for the active platform.
@@ -2080,7 +2096,7 @@ remain supported and are validated separately.
 ## Supported macOS Matrix
 
 `LC_BUILD_VERSION minos=13.0` proves only that the Mach-O can be loaded by macOS 13 or
-newer. It does not prove runtime compatibility. Cua Driver `0.8.3` uses the private
+newer. It does not prove runtime compatibility. Cua Driver `0.9.1` uses the private
 SkyLight SPI for background mouse and keyboard delivery, so Ling declares Computer Use
 support only for signed, installed-app cells with archived evidence.
 
@@ -2827,7 +2843,7 @@ stderr, or signature internals. Those details belong in redacted release/support
   and touched-path allowlist;
 - clean patch-series application and every platform binary SHA before signing;
 - macOS arm64 Mach-O plus Windows PE32+ x86_64 main and audit-only UIAccess output;
-- minimum macOS, Windows product policy, upstream `0.8.3`, and Ling revision `ling.1`;
+- minimum macOS, Windows product policy, upstream `0.9.1`, and Ling revision `ling.1`;
 - macOS reference signer/runtime/entitlements, Windows unsigned-reference status, and
   final platform signing identities;
 - MIT license digest and third-party notices/SBOM;
@@ -3149,14 +3165,14 @@ A platform may be declared release-ready only after its external machine evidenc
 Public release additionally requires one of:
 
 1. a stable upstream Cua Driver version that passes the same locked review; or
-2. an explicit release-policy exception accepting prerelease `0.8.3`, with external
+2. an explicit release-policy exception accepting prerelease `0.9.1`, with external
    reviewer evidence bound to the exact signed Ling artifacts.
 
 ## Unresolved Decisions
 
 No product or architecture choice remains open for the standard-capability internal alpha:
 
-- provider: upstream Cua Driver Rust `0.8.3` plus locked Ling build `1` managed
+- provider: upstream Cua Driver Rust `0.9.1` plus locked Ling build `1` managed
   embedded patch series;
 - ownership: Electron main provider process group;
 - transport: Desktop stdio-to-Streamable-HTTP proxy plus memory-only daemon lease;

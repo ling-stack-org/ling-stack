@@ -12,6 +12,10 @@ const committedLock = new URL(`../../apps/desktop/resources/providers/cua-driver
 const winCatalog = `${cuaRoot}/win32-x64/provider-integrity.cat`;
 const mainPe = "payload/ling-cua-driver.exe";
 const limits = ["elevated_pixel_input", "uwp_send_input"];
+const historicalProvider = {
+  revision: "0.8.3-ling.1",
+  lockSha256: "3c61056f81b8b453b0c063239c984cf2865a00c8f2540929e67706da1674fe34",
+};
 
 test("catalog inputs accept a single reviewed release or a unique sequence ordered by stable version", () => {
   const pin = (tag: string) => ({
@@ -28,6 +32,34 @@ test("catalog inputs accept a single reviewed release or a unique sequence order
   assert.throws(() => reviewedReleasePins([old, old], pluginId), /Duplicate stable release pin/u);
   assert.throws(() => reviewedReleasePins([old, pin("v0.10.0-dev.1")], pluginId), /stable tag/u);
   assert.throws(() => reviewedReleasePins({ ...next, sha256: { "darwin-arm64": sha256("Darwin only") } }, pluginId), /asset digests/u);
+});
+
+test("historical Cua Driver pins require the reviewed release, source commit and provider lock", () => {
+  const pluginId = "official:cua-driver";
+  const previous = {
+    tag: "v0.2.3",
+    sourceSha: "004638a31d0fcad32c6ebc9706ee180ef3392f74",
+    sha256: { "darwin-arm64": sha256("darwin"), "win32-x64": sha256("win32") },
+    provider: historicalProvider,
+  };
+  const rollback = { ...previous, tag: "v0.2.2", sourceSha: "c3fcbcbe52e83f2c91548d5ec952c212c6de3dfa" };
+  const current = { tag: "v0.2.4", sourceSha: "a".repeat(40), sha256: previous.sha256 };
+  assert.deepEqual(reviewedReleasePins([current, rollback, previous], pluginId), [rollback, previous, current]);
+  for (const changed of [
+    { ...current, provider: historicalProvider },
+    { ...previous, provider: undefined },
+    { ...rollback, provider: { ...historicalProvider, revision: CUA_DRIVER_PACKAGE_REVISION } },
+    { ...previous, tag: "v0.2.2" },
+    { ...previous, sourceSha: "a".repeat(40) },
+    { ...previous, provider: { ...historicalProvider, lockSha256: sha256("another lock") } },
+    { ...previous, provider: { ...historicalProvider, revision: "0.7.0-ling.1" } },
+  ]) {
+    assert.throws(() => reviewedReleasePins(changed, pluginId), /does not match the reviewed release/u);
+  }
+  assert.throws(() => reviewedReleasePins({ ...previous, provider: { revision: historicalProvider.revision } }, pluginId),
+    /requires a Cua Driver revision and reviewed lock digest/u);
+  assert.throws(() => reviewedReleasePins(previous, "official:chrome-browser"),
+    /requires a Cua Driver revision and reviewed lock digest/u);
 });
 
 test("collection requires downloaded bytes, GitHub metadata and the review pin to agree", async (t) => {
@@ -88,12 +120,32 @@ test("collection rejects a file missing from the signed checksum index", async (
   const { members, lockDigest } = await providerFixture("win32");
   const { zip, index } = archiveFixture({ ...members, "extra.txt": "unindexed" });
   delete index.files["extra.txt"];
-  await assert.rejects(verifyRuntimeMembers(zip, index, "official:cua-driver", "win32", lockDigest), /unexpected member extra\.txt/u);
+  await assert.rejects(verifyRuntimeMembers(zip, index, "official:cua-driver", "win32", {
+    revision: CUA_DRIVER_PACKAGE_REVISION,
+    lockSha256: lockDigest,
+  }), /unexpected member extra\.txt/u);
+});
+
+test("a historical archive must contain the exact reviewed lock bytes", async () => {
+  const { members, lockDigest } = await providerFixture("darwin");
+  const renamed = Object.fromEntries(Object.entries(members).map(([path, value]) => [
+    path.replace(CUA_DRIVER_PACKAGE_REVISION, historicalProvider.revision), value,
+  ]));
+  const { zip, index } = archiveFixture(renamed);
+  await assert.rejects(verifyRuntimeMembers(zip, index, "official:cua-driver", "darwin", {
+    revision: historicalProvider.revision,
+    lockSha256: lockDigest,
+  }), /allowed Cua Driver provider and reviewed source lock are required/u);
+  await assert.rejects(verifyRuntimeMembers(zip, index, "official:cua-driver", "darwin", historicalProvider),
+    /provider lock differs from the reviewed source commit/u);
 });
 
 async function verifyProvider(members: Record<string, string>, platform: "darwin" | "win32", lockDigest: string) {
   const { zip, index } = archiveFixture(members);
-  await verifyRuntimeMembers(zip, index, "official:cua-driver", platform, lockDigest);
+  await verifyRuntimeMembers(zip, index, "official:cua-driver", platform, {
+    revision: CUA_DRIVER_PACKAGE_REVISION,
+    lockSha256: lockDigest,
+  });
 }
 
 function archiveFixture(members: Record<string, string>) {

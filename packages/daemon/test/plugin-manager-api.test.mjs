@@ -691,7 +691,7 @@ class FakePluginMcpBroker {
         structuredContent: {
           schema_version: "1",
           platform: "win32",
-          driver_version: "0.8.3",
+          driver_version: "0.9.1",
           overall: "ok",
           checks: [
             "binary_version",

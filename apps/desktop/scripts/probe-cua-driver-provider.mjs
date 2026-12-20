@@ -25,7 +25,7 @@ const execFile = promisify(execFileCallback);
 const CLIENT_PROTOCOL_VERSION = "2025-11-25";
 const SERVER_PROTOCOL_VERSION = "2025-06-18";
 const HEALTH_SCHEMA_VERSION = "1";
-const PROVIDER_VERSION = "0.8.3";
+const PROVIDER_VERSION = "0.9.1";
 const MAX_MCP_LINE_BYTES = 4 * 1024 * 1024;
 const MAX_MCP_STDOUT_BYTES = 16 * 1024 * 1024;
 const WINDOWS_FULL_CONTROL_MASK = 2_032_127;
@@ -95,7 +95,11 @@ export async function probeCuaDriverProvider({
 
   const setConfigRequest = {
     name: "set_config",
-    arguments: { capture_scope: "desktop", experimental_pip: true },
+    arguments: {
+      max_image_dimension: 1920,
+      experimental_pip: true,
+      experimental_pip_geometry: "320x200",
+    },
   };
   const negative = await runProviderSession({
     binaryPath,
@@ -154,7 +158,9 @@ export async function probeCuaDriverProvider({
     expectConfigError: false,
   });
   const persisted = restarted.configResult?.structuredContent;
-  if (persisted?.capture_scope !== "desktop" || persisted?.experimental_pip !== true) {
+  // The daemon scopes max_image_dimension to the MCP session; PiP keys are
+  // persisted defaults and therefore prove restart persistence here.
+  if (persisted?.experimental_pip !== true || persisted?.experimental_pip_geometry !== "320x200") {
     throw new Error("managed config did not survive a real provider restart");
   }
 
@@ -252,6 +258,7 @@ async function runProviderSession({
     CUA_DRIVER_LEASE_GENERATION: "1",
   };
   const child = spawnProcess(binaryPath, ["mcp", "--embedded", "--host-bundle-id", "com.lingstack.desktop"], {
+    ...(platform === "darwin" ? { cwd: stateHome } : {}),
     env: environment,
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
@@ -264,7 +271,7 @@ async function runProviderSession({
   let stdinClosed = false;
   let settled = false;
   let timer;
-  const expectedResponseIds = new Set([1, 2, 3]);
+  const expectedResponseIds = new Set([1, 2, 3, 6]);
   if (platform === "win32-x64") expectedResponseIds.add(4);
   if (configRequest) expectedResponseIds.add(5);
 
@@ -280,6 +287,7 @@ async function runProviderSession({
     const sendToolRequests = () => {
       if (toolRequestsSent) return;
       toolRequestsSent = true;
+      send(child, { jsonrpc: "2.0", id: 6, method: "ping", params: {} });
       send(child, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
       send(child, {
         jsonrpc: "2.0",
@@ -297,9 +305,7 @@ async function runProviderSession({
       }
     };
     const finishIfReady = () => {
-      const required = platform === "win32-x64" ? [1, 2, 3, 4] : [1, 2, 3];
-      if (configRequest) required.push(5);
-      if (!required.every((id) => responses.has(id)) || stdinClosed) return;
+      if (responses.size !== expectedResponseIds.size || stdinClosed) return;
       stdinClosed = true;
       child.stdin.end();
     };
@@ -424,6 +430,10 @@ async function runProviderSession({
           const hasError = Object.hasOwn(message, "error");
           if (hasResult === hasError) {
             fail(new Error(`provider response ${message.id} must contain exactly one of result or error`));
+            return;
+          }
+          if (message.id === 6 && (!message.result || typeof message.result !== "object" || Array.isArray(message.result))) {
+            fail(new Error("provider did not acknowledge MCP ping"));
             return;
           }
           responses.set(message.id, message);

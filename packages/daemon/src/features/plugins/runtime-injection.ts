@@ -42,8 +42,10 @@ export function buildManagedPluginRuntimePreview(input: {
 }): ManagedPluginRuntimePreview {
   const record = input.store.getManagedPlugin(input.descriptor.id);
   const packageRecord = input.store.getManagedPluginPackage(input.descriptor.id);
-  const bundledEmbedded = input.descriptor.id === CUA_DRIVER_PLUGIN_ID
+  const bundledSelected = input.descriptor.id === CUA_DRIVER_PLUGIN_ID
     && input.cuaDriverRuntimeAuthority !== undefined
+    && isBundledEmbeddedCuaDriverSelected(input.cuaDriverRuntimeAuthority, input.store.paths.cwd);
+  const bundledEmbedded = bundledSelected
     && isBundledEmbeddedCuaDriverRuntime(
       input.store,
       input.cuaDriverRuntimeAuthority,
@@ -53,11 +55,14 @@ export function buildManagedPluginRuntimePreview(input: {
   if (!record?.enabled) {
     blockers.push("Plugin is disabled.");
   }
+  if (bundledSelected && !bundledEmbedded) {
+    blockers.push("Cua Driver requires an active Ling Desktop connection.");
+  }
   const runtimeProvidedByLing = isRuntimeProvidedByLing(input.descriptor.id);
   const documentProcessingPackageRequired = isDocumentProcessingPlugin(input.descriptor.id)
     && process.env.LING_DOCUMENT_PROCESSING_MODE === "plugin";
   const packageRequired = documentProcessingPackageRequired
-    || (input.descriptor.sourceKind !== "built-in" && !runtimeProvidedByLing && !bundledEmbedded);
+    || (input.descriptor.sourceKind !== "built-in" && !runtimeProvidedByLing && !bundledSelected);
   if (packageRequired && (!packageRecord || packageRecord.status !== "installed")) {
     blockers.push("Plugin package is not installed.");
   } else if (packageRequired && packageRecord && !cacheRefExists(input.store.paths, packageRecord.cacheRef)) {

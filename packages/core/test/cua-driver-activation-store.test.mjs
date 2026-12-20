@@ -11,7 +11,7 @@ const serverId = "mcp_cua_driver";
 const descriptor = {
   id: pluginId,
   displayName: "Cua Driver",
-  version: "0.8.3",
+  version: "0.9.1",
   sourceKind: "trusted-local-preset",
   trustSummary: "Desktop-owned embedded provider.",
   contributions: [{

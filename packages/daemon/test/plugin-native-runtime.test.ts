@@ -181,6 +181,32 @@ test("packaged native installation rejects a caller-selected artifact key", asyn
   }), /packaged_plugin_trust_override_forbidden/u);
 });
 
+test("an incompatible Cua manifest leaves the current host selection intact when the catalog omits a limit", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "ling-cua-version-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  setFixtureEnvironment(t, { LING_STACK_HOME: join(root, "config") });
+  const workspace = join(root, "workspace");
+  await mkdir(workspace);
+  const paths = resolveStoragePaths(workspace, { workspaceStateLocation: "repo-local" }).workspace;
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const now = "2026-11-22T00:00:00.000Z";
+  const id = CUA_DRIVER_PLUGIN_ID;
+  const install = ({ artifact, bytes }: Awaited<ReturnType<typeof createArtifact>>) => installRemotePluginArtifact({
+    paths, now, catalogVersion: now, lingVersion: "0.1.0", artifact,
+    artifactPublicKey: publicKey.export({ format: "pem", type: "spki" }).toString(),
+    fetchImpl: async () => new Response(new Uint8Array(bytes)),
+  });
+  await install(await createArtifact(privateKey, "0.2.3", "current", { id, minLingVersion: "0.1.0" }));
+  const current = await readCurrentPluginPointer(paths, id);
+  assert.equal(current?.version, "0.2.3");
+  for (const limits of [{ minLingVersion: "0.1.1" }, { maxLingVersion: "0.0.9" }]) {
+    const next = await createArtifact(privateKey, "0.2.4", "incompatible", { id, ...limits });
+    const artifact = { ...next.artifact, minLingVersion: undefined, maxLingVersion: undefined };
+    await assert.rejects(install({ ...next, artifact }), /newer Ling version|does not support this Ling version/u);
+    assert.deepEqual(await readCurrentPluginPointer(paths, id), current);
+  }
+});
+
 test("a failed plugin health check keeps the current selection when rollback cannot support Ling", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "ling-plugin-rollback-"));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -461,11 +487,16 @@ function setFixtureEnvironment(t: TestContext, entries: Record<string, string>) 
   }
 }
 
-async function createArtifact(key: KeyObject, version: string, payload: string, options?: { id: string; maxLingVersion?: string; includeRuntimeChecksumSignature?: boolean }) {
+async function createArtifact(key: KeyObject, version: string, payload: string, options?: {
+  id: string;
+  minLingVersion?: string;
+  maxLingVersion?: string;
+  includeRuntimeChecksumSignature?: boolean;
+}) {
   const id = options?.id ?? pluginId;
   const native = isOfficialNativePluginId(id);
   const artifactId = `${id}-${version}-${platform}-${arch}`;
-  const compatibility = options?.maxLingVersion ? { maxLingVersion: options.maxLingVersion } : {};
+  const compatibility = { minLingVersion: options?.minLingVersion, maxLingVersion: options?.maxLingVersion };
   const manifest = JSON.stringify({
     id, displayName: id === pluginId ? "Office" : "Rollback fixture", trustSummary: "Test plugin.",
     version, sourceKind: "official-remote", trustLevel: "official",

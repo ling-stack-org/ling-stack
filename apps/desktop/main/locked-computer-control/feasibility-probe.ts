@@ -1,3 +1,4 @@
+import { CUA_DRIVER_PROVIDER_VERSION } from "@ling-stack/contracts";
 import type {
   LockedComputerControlCapabilityV1,
   LockedComputerControlPlatform,
@@ -29,7 +30,7 @@ export interface LockedControlFeasibilityEvidenceV1 {
   readonly inputAcknowledgedWhileLocked: boolean;
   readonly secureSurfaceExcluded: boolean;
   readonly providerIntegrationMode: "embedded-stdio";
-  readonly providerVersion: "0.8.3";
+  readonly providerVersion: "0.8.3" | typeof CUA_DRIVER_PROVIDER_VERSION;
   readonly distributionRevision: "ling.1";
   readonly helperSha256: string;
   readonly providerSha256: string;
@@ -94,7 +95,7 @@ export function isLockedControlFeasibilityEvidenceV1(
       "secureSurfaceExcluded",
     ])
     || value.providerIntegrationMode !== "embedded-stdio"
-    || value.providerVersion !== "0.8.3"
+    || (value.providerVersion !== "0.8.3" && value.providerVersion !== CUA_DRIVER_PROVIDER_VERSION)
     || value.distributionRevision !== "ling.1"
     || !isSha256(value.helperSha256)
     || !isSha256(value.providerSha256)
@@ -138,6 +139,7 @@ export function createLockedControlFeasibilityProbe(options: {
         return { capability: negativeCapability(options, "probe_required", "locked_control_probe_required") };
       }
       if (!isLockedControlFeasibilityEvidenceV1(rawEvidence)
+        || rawEvidence.providerVersion !== CUA_DRIVER_PROVIDER_VERSION
         || rawEvidence.platform !== options.platform
         || rawEvidence.adapterVersion !== options.adapterVersion
         || rawEvidence.osVersion !== options.osVersion) {

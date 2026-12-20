@@ -11,7 +11,8 @@ export interface AppServerReplayScope {
   eventId(workspaceId: string, seq: number): string;
 }
 
-export function loadAppServerReplayIdentity(store: RunStore, cwd: string, authToken: string | undefined, recoveryEpoch?: string) {
+export function loadAppServerReplayIdentity(store: RunStore, cwd: string, authToken: string | undefined, recoveryEpoch?: string,
+  localOperatorCredentialSha256?: string) {
   const record = store.getAppServerState("replay_identity", recordId)
     ?? store.putAppServerState({
       kind: "replay_identity",
@@ -28,7 +29,9 @@ export function loadAppServerReplayIdentity(store: RunStore, cwd: string, authTo
     createHmac("sha256", key).update(JSON.stringify(parts)).digest("base64url");
   const epoch = recoveryEpoch ? [recoveryEpoch] : [];
   const storeIncarnation = digest("store", cwd, ...epoch);
-  const authorizationEpoch = digest("authorization", cwd, authToken, ...epoch);
+  const authorizationEpoch = localOperatorCredentialSha256
+    ? digest("local-operator", cwd, localOperatorCredentialSha256, authToken, ...epoch)
+    : digest("authorization", cwd, authToken, ...epoch);
   const eventId = (workspaceId: string, seq: number) => `${workspaceId}:${storeIncarnation}:${seq}`;
   return {
     storeIncarnation,

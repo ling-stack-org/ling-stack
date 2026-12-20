@@ -185,7 +185,7 @@ eligibility follows the lease runtime without a package-cache record; and the Ca
 projects requested versus effective state only while exact host-platform authority and a
 current Desktop lease remain live. The bundled activation filters
 `check_for_update` and `install_ffmpeg`, rejects every unreviewed future tool, and derives
-approval levels from Ling's reviewed `0.8.3` policy instead of trusting provider hints.
+approval levels from Ling's reviewed `0.9.1` policy instead of trusting provider hints.
 Explicit revoke reports a durable projection failure as retryable HTTP 503; expiry and new
 handshake retirement keep one bounded-backoff projection retry active while the missing
 lease hides stale capabilities. The new composition is inert while its
@@ -340,7 +340,7 @@ Delivery matrix decision update: 2026-07-23.
   `latest-mac.yml`, Windows blockmap, and `latest.yml` are updater assets rather than a
   second user-facing platform matrix.
 
-The first internal pin is upstream `cua-driver-rs-v0.8.3`. That release is a prerelease,
+The current internal pin is upstream `cua-driver-rs-v0.9.1`. That release is a prerelease,
 so it is allowed for internal alpha validation only. Public release remains blocked until
 either a stable upstream release passes the same acceptance matrix or the release owner
 records an explicit prerelease exception.
@@ -354,15 +354,15 @@ Related documents:
 - [Desktop Computer Use Picture-in-Picture](../clients/desktop-computer-use-picture-in-picture.md)
 - [Plugin Manager](plugin-manager.md)
 - [Desktop Release Acceptance](../../release/desktop.md)
-- [Upstream v0.8.3 Embedding Contract](https://github.com/trycua/cua/blob/cua-driver-rs-v0.8.3/libs/cua-driver/rust/Skills/cua-driver/EMBEDDING.md)
-- [Upstream v0.8.3 Release](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.8.3)
-- [Upstream MIT License](https://github.com/trycua/cua/blob/cua-driver-rs-v0.8.3/LICENSE.md)
+- [Upstream v0.9.1 Embedding Contract](https://github.com/trycua/cua/blob/cua-driver-rs-v0.9.1/libs/cua-driver/rust/Skills/cua-driver/EMBEDDING.md)
+- [Upstream v0.9.1 Release](https://github.com/trycua/cua/releases/tag/cua-driver-rs-v0.9.1)
+- [Upstream MIT License](https://github.com/trycua/cua/blob/cua-driver-rs-v0.9.1/LICENSE.md)
 
 ## Summary
 
 Packaged Ling Desktop on macOS and Windows should carry one reviewed Cua Driver build and
-run it as a Desktop-owned provider. The initial package is upstream `0.8.3` plus one
-locked Ling managed-embedding patch series, shown as `0.8.3 (Ling build 1)`. The Electron main
+run it as a Desktop-owned provider. The provider is upstream `0.9.1` plus one
+locked Ling managed-embedding patch series, shown as `0.9.1 (Ling build 1)`. The Electron main
 process owns the provider lifecycle, and the daemon reaches it through an authenticated
 Desktop-owned MCP bridge.
 
@@ -466,10 +466,10 @@ policy and approval path.
 
 | Runtime shape | Default provider source | User installation | Permission identity |
 | --- | --- | --- | --- |
-| Packaged macOS Desktop | Bundled embedded `0.8.3 (Ling build 1)` | None | `Ling Stack.app` |
+| Packaged macOS Desktop | Bundled embedded `0.9.1 (Ling build 1)` | None | `Ling Stack.app` |
 | macOS source/dev Desktop | Bundled dev asset when present; explicit external fallback otherwise | Sometimes | Host app for embedded; external identity for fallback |
 | Standalone daemon/Web/CLI on macOS | Explicit external provider | Required | External provider or caller |
-| Packaged Windows Desktop | Bundled embedded `0.8.3 (Ling build 1)` x64 main provider | None for standard Medium-IL targets | Same interactive user session as Ling Desktop |
+| Packaged Windows Desktop | Bundled embedded `0.9.1 (Ling build 1)` x64 main provider | None for standard Medium-IL targets | Same interactive user session as Ling Desktop |
 | Windows source/dev Desktop | Bundled dev asset when present; explicit external fallback otherwise | Sometimes | Host session for embedded; external provider for fallback |
 | Standalone daemon/Web/CLI on Windows | Explicit external provider | Required | External provider session/integrity model |
 | Linux | Out of scope | Out of scope | Out of scope |
@@ -543,21 +543,24 @@ replace the daemon projection with a second local state machine.
 
 ## Distribution And Version Policy
 
-The initial internal alpha provider is fixed to:
+Ling pins the `0.9.1` line for embedded compatibility. It retains the `pip-preview`
+crate used by Ling's managed-state patch. The `0.70.6` line removes that crate
+and introduces separate contract and SDK crates, requiring a new integration review.
+Only Darwin arm64 currently has a native pre-sign digest in the product lock.
 
 | Field | Value |
 | --- | --- |
-| Version | `0.8.3` |
-| Ling distribution | `ling.1`, displayed as `0.8.3 (Ling build 1)` |
-| Upstream tag | `cua-driver-rs-v0.8.3` |
-| Tag commit | `0612c26b2c7b8556f6de7f6b4f3927ecac914e4f` |
-| Upstream Git tree | `831819eaf2b79c4d81c2b68773cd5920772e91e9` |
-| Cargo.lock SHA-256 | `098b0527c35def4fdd1d08e5dd3d1b0d5f5dda9a04b1888ec1bf15b52311c51b` |
-| macOS reference asset | `cua-driver-rs-0.8.3-darwin-universal-binary.tar.gz` |
-| macOS reference SHA-256 | `a2a29f3ccbd45989819df639d60fa68ac6f28b844f74d7d2b0a1495e4359c6a1` |
-| Windows reference asset | `cua-driver-rs-0.8.3-windows-x86_64.zip` |
-| Windows reference size / SHA-256 | `10,585,087` / `6acdc84b98629fcd0be2368cc16565c18d5f21d9dedd4e10fdb6f58547fce9d0` |
-| Windows reference binaries | `cua-driver.exe` `3cc33572…8cee`; `cua-driver-uia.exe` `1b35a27d…ca1c` |
+| Version | `0.9.1` |
+| Ling distribution | `ling.1`, displayed as `0.9.1 (Ling build 1)` |
+| Upstream tag | `cua-driver-rs-v0.9.1` |
+| Tag commit | `683e8b7420d10f37cd935c4b50e335d3fa3855a8` |
+| Upstream Git tree | `4278ee7e3996f4f4cb4a948ede6a653bc29fa657` |
+| Cargo.lock SHA-256 | `4fcb88603ac478aaec08c2f79e91c76f6e12faa2edc00f731449441e61c9083b` |
+| macOS reference asset | `cua-driver-rs-0.9.1-darwin-universal-binary.tar.gz` |
+| macOS reference SHA-256 | `1e8c71a45c7d1631569daf3ef64a7410384ddca5249318c11539f08cc92b5097` |
+| Windows reference asset | `cua-driver-rs-0.9.1-windows-x86_64.zip` |
+| Windows reference size / SHA-256 | `12,410,644` / `a66991e51fa66d987b40a13fb22d170cc45f86a97a4de4373e1d6c49df9bdd10` |
+| Windows reference binaries | `cua-driver.exe` `27cb92a5…242d`; `cua-driver-uia.exe` `235be653…1151` |
 | Ling patch series | `ling-managed-embedded-v1`, including isolated state, managed readiness, and structured Windows capability errors; exact digest required by the provider lock |
 | License | MIT, Copyright Cua AI, Inc. |
 | Release channel | Internal alpha prerelease |
@@ -604,7 +607,7 @@ MCP and functional behavior only. It does not establish public Publisher identit
 SmartScreen reputation, WDAC/App Control allowability, or release readiness.
 
 The upstream binary assets are reference evidence, not the packaged executables. Upstream
-`0.8.3` reads user-global Cua configuration, so Ling builds both platforms from the exact
+`0.9.1` reads user-global Cua configuration, so Ling builds both platforms from the exact
 tag and `Cargo.lock` with the reviewed `ling-managed-embedded-v1` patch series. The release
 pipeline must lock that patch series and each platform toolchain, then verify
 platform-specific final identity seals. macOS evidence uses Mach-O slices, entitlements,
@@ -632,10 +635,9 @@ Rules:
 ## Embedded State Isolation
 
 The bundled provider must not inherit or mutate a separately installed Cua Driver's
-`$HOME/.cua-driver/config.json` or `%USERPROFILE%\.cua-driver\config.json`. Values such as
-`capture_scope=desktop` and
-`max_image_dimension` change privacy and screenshot behavior, so they are part of the
-compatibility unit.
+`$HOME/.cua-driver/config.json` or `%USERPROFILE%\.cua-driver\config.json`. The persistent screenshot size and experimental PiP settings belong to
+the provider distribution's state. In upstream 0.9.1, a named session selects capture
+scope through `start_session`. The bundled Ling policy requires approval for that tool.
 
 Ling build `1` introduces an embedded-only `CUA_DRIVER_STATE_HOME` source patch. Desktop
 points it at a versioned directory under Electron `userData` on both platforms; upgrades
@@ -760,6 +762,9 @@ Migration rules:
 - The daemon remains the only path from agent tool selection to provider execution.
 - Read-only Cua Driver tools may retain existing allow defaults; capture, application
   launch, input, configuration mutation, recording, and replay remain approval-gated.
+- The embedded catalog omits the upstream browser tools, including browser setup, file
+  transfer and browser inspection. It also omits session escalation and session-state
+  inspection. An unrecognized tool name fails activation before publication.
 - A bundled provider is not automatically enabled, assigned to teammates, or granted
   macOS permissions.
 - Bundled V1 never controls a locked computer. Lock/suspend/session invalidation closes the
@@ -769,7 +774,7 @@ Migration rules:
   new product and security design.
 - The Ling-managed embedded path never invokes or exposes updater/install operations,
   performs background provider downloads, or falls back to unreviewed `PATH` entries.
-  Upstream `0.8.3` still contains a standalone CLI updater; direct generic-shell execution
+  Upstream `0.9.1` still contains a standalone CLI updater; direct generic-shell execution
   is outside this provider-integration boundary.
 
 ## Alternatives Considered
@@ -827,14 +832,14 @@ Desktop plus its reviewed provider.
 - No direct renderer-to-provider IPC.
 - No bypass around daemon approvals, teammate bindings, run snapshots, or audit.
 - No automatic plugin enablement or automatic TCC grant.
-- No public-release approval for prerelease `0.8.3` from this design alone.
+- No public-release approval for prerelease `0.9.1` from this design alone.
 
 ## Acceptance Criteria
 
 - Packaged macOS and Windows builds work on clean machines for their declared capability
   tier without a separately installed Cua Driver.
 - A wrong version earlier on `PATH` does not affect packaged Desktop behavior.
-- The packaged main provider reports upstream `0.8.3`, Ling distribution `ling.1` and
+- The packaged main provider reports upstream `0.9.1`, Ling distribution `ling.1` and
   embedded mode. macOS additionally proves host attribution; Windows proves exact
   interactive session and PID/path identity.
 - The macOS post-sign seal matches helper bytes, both architecture CDHashes, Ling Team ID,
@@ -917,7 +922,7 @@ Desktop plus its reviewed provider.
 ## Unresolved Decisions
 
 There is no unresolved architecture decision for the internal standard-capability alpha.
-The selected pin is `0.8.3`, both platform providers are Desktop-owned, updates are tied
+The selected pin is `0.9.1`, both platform providers are Desktop-owned, updates are tied
 to Ling releases, external resolution is an explicit fallback, bundled identities are
 hidden from ordinary Plugin/MCP settings, and the unique product entry is
 Settings > Device > Computer Control. Pure Web/Linux hide that entry and V1 locked-screen

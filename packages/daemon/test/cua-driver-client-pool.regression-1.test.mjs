@@ -18,7 +18,7 @@ const lease = {
   daemonAuthorityEpoch: "authority-drain",
   workspaceCwd: "/tmp/ling-host-lease-drain",
   endpoint: "http://127.0.0.1:43123/mcp",
-  providerVersion: "0.8.3",
+  providerVersion: "0.9.1",
   distributionRevision: "ling.1",
   integrationMode: "embedded-stdio",
   expiresAt: "2026-10-26T00:01:00.000Z",

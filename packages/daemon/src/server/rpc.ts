@@ -119,7 +119,7 @@ import { cleanupAppServerWorktree, createAppServerWorktree, previewAppServerWork
 import { checkAppServerHandoff, createAppServerHandoff, handoffInstruction, readAppServerHandoff, readAppServerHandoffGoalTransfer } from "./app-server-handoff.js";
 import { normalConversationForkId } from "../features/conversations/normal-conversation-fork.js";
 import {
-  appServerGrantBearerPrefix, appServerGrantStillActive, authenticateAppServerGrant, createAppServerGrant,
+  appServerGrantBearerPrefix, appServerGrantStillActive, authenticateAppServerGrant, authenticateLocalAppServerOperator, createAppServerGrant,
   grantAllowsMethod, grantAllowsRequest, listAppServerGrants, revokeAppServerGrant,
   type AuthorizedAppServerGrant,
 } from "./app-server-authorization.js";
@@ -277,20 +277,23 @@ export function attachRpcWebSocketServer(
       rejectUpgrade(socket, 404, "WebSocket RPC transport is disabled");
       return;
     }
-    const authorization = request.headers.authorization;
-    const daemonAuthorized = daemonRequestIsAuthorized(context.config.authToken, authorization);
-    const scopedBearer = appServer && typeof authorization === "string" && authorization.startsWith(appServerGrantBearerPrefix)
-      && !(context.config.authToken && daemonAuthorized);
     if (remote && !options.permitsRemoteUpgrade?.(request)
       || appServer && !remote && (!isDirectLoopbackRequest(request) || !isAllowedLocalOrigin(request.headers.origin))) {
       rejectUpgrade(socket, 403, "The App Server listener does not permit this host or origin.");
       return;
     }
+    const authorization = request.headers.authorization;
+    const localDigest = appServer && !remote ? context.config.appServerWss?.localOperatorCredentialSha256 : undefined;
+    const authorized = localDigest ? authenticateLocalAppServerOperator(localDigest, authorization)
+      : daemonRequestIsAuthorized(context.config.authToken, authorization);
+    const operator = !remote && authorized && Boolean(localDigest || context.config.authToken);
+    const scopedBearer = appServer && typeof authorization === "string" && authorization.startsWith(appServerGrantBearerPrefix)
+      && !(context.config.authToken && authorized);
     if (remote && !scopedBearer) {
       rejectUpgrade(socket, 401, "Remote App Server access requires a scoped grant.");
       return;
     }
-    if (!daemonAuthorized && !scopedBearer) {
+    if (!authorized && !scopedBearer) {
       rejectUpgrade(socket, 401, "A valid bearer token is required for WebSocket RPC access.");
       return;
     }
@@ -325,7 +328,7 @@ export function attachRpcWebSocketServer(
       }
     }
     wss.handleUpgrade(request, socket, head, (ws) => {
-      const connection = new RpcConnection(ws, workspaceCwd, context, appServer, Boolean(context.config.authToken && daemonAuthorized),
+      const connection = new RpcConnection(ws, workspaceCwd, context, appServer, operator,
         () => draining, grant, (cwd, id) => {
           for (const peer of daemonConnections) if (peer !== connection) peer.invalidateAuthorization(cwd, id);
         });
@@ -1050,7 +1053,8 @@ class RpcConnection {
     const key = this.grant
       ? JSON.stringify([this.context.config.authToken, this.grant.grantId, this.grant.revision])
       : this.context.config.authToken;
-    return loadAppServerReplayIdentity(store, cwd, key, appServerRecoveryFor(this.context.config, store)?.epoch());
+    return loadAppServerReplayIdentity(store, cwd, key, appServerRecoveryFor(this.context.config, store)?.epoch(),
+      this.context.config.appServerWss?.localOperatorCredentialSha256);
   }
 
   private grantIsCurrent(): boolean {

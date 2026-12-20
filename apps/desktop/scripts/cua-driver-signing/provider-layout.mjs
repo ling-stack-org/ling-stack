@@ -4,7 +4,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { cuaDriverArtifactLayoutFor } from "../../shared/cua-driver-artifact-layout.mjs";
 import { SigningContractError, normalizeSigningPlatform } from "./signing-contract.mjs";
 
-export const DEFAULT_PROVIDER_REVISION = "0.8.3-ling.1";
+export const DEFAULT_PROVIDER_REVISION = "0.9.1-ling.1";
 
 /**
  * Locate only the versioned private provider layout emitted by the Desktop

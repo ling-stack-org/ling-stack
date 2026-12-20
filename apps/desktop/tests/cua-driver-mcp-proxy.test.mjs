@@ -56,7 +56,7 @@ test("loopback proxy authenticates one generation and rejects wrong token/origin
   assert.equal(initialized.status, 200);
   const sessionId = initialized.headers.get("mcp-session-id");
   assert.match(sessionId, /^[A-Za-z0-9_-]{16,128}$/u);
-  assert.equal((await initialized.json()).result.serverInfo.version, "0.8.3");
+  assert.equal((await initialized.json()).result.serverInfo.version, "0.9.1");
   assert.equal(readinessChecks, 1);
 
   const secondInitialize = await fetch(endpoint.url, {
@@ -464,7 +464,7 @@ function createHostFixture() {
           result: {
             protocolVersion: "2025-06-18",
             capabilities: { tools: {} },
-            serverInfo: { name: "cua-driver", version: "0.8.3" },
+            serverInfo: { name: "cua-driver", version: "0.9.1" },
           },
         };
       }

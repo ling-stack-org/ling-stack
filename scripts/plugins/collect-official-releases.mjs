@@ -4,7 +4,11 @@ import { lstat, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { cuaDriverArtifactLayoutFor, cuaDriverArtifactPlatformForRuntime } from "../../apps/desktop/shared/cua-driver-artifact-layout.mjs";
-import { validateCuaDriverCatalogSourceSeal } from "../../apps/desktop/shared/cua-driver-catalog-source-seal.mjs";
+import {
+  CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256,
+  cuaDriverCatalogProviderVersion,
+  validateCuaDriverCatalogSourceSeal,
+} from "../../apps/desktop/shared/cua-driver-catalog-source-seal.mjs";
 import { validateCuaDriverProviderLockContract } from "../../apps/desktop/shared/cua-driver-provider-lock-contract.mjs";
 import { CUA_DRIVER_PACKAGE_REVISION } from "../../apps/desktop/scripts/cua-driver-package-staging-contract.mjs";
 import { verifyOfficialReleaseSidecar } from "./official-release-sidecar.mjs";
@@ -20,6 +24,14 @@ const manifestPath = ".ling-plugin/plugin.json";
 const checksumsPath = ".ling-plugin/checksums.json";
 const provenancePath = ".ling-plugin/provenance.json";
 const compareStableTags = new Intl.Collator("en", { numeric: true }).compare;
+const historicalCuaProviderRevision = "0.8.3-ling.1";
+const historicalCuaReleaseSources = new Map([
+  ["v0.2.2", "c3fcbcbe52e83f2c91548d5ec952c212c6de3dfa"],
+  ["v0.2.3", "004638a31d0fcad32c6ebc9706ee180ef3392f74"],
+]);
+
+/** @typedef {{ revision: string, lockSha256: string }} ReviewedCuaProvider */
+/** @typedef {{ tag: string, sourceSha: string, sha256: Record<string, string>, provider?: ReviewedCuaProvider }} ReleasePin */
 
 if (import.meta.main) await collectOfficialReleases();
 
@@ -94,7 +106,7 @@ async function collectOfficialReleases() {
 /**
  * @param {unknown} input
  * @param {string} pluginId
- * @returns {ReadonlyArray<{ tag: string, sourceSha: string, sha256: Record<string, string> }>}
+ * @returns {ReadonlyArray<ReleasePin>}
  */
 export function reviewedReleasePins(input, pluginId) {
   const pins = Array.isArray(input) ? input : [input];
@@ -111,6 +123,22 @@ export function reviewedReleasePins(input, pluginId) {
   if (new Set(pins.map((pin) => pin.tag)).size !== pins.length) {
     throw new Error(`Duplicate stable release pin for ${pluginId}.`);
   }
+  for (const pin of pins) {
+    if (pin.provider !== undefined && (pluginId !== "official:cua-driver" || !pin.provider
+      || typeof pin.provider.revision !== "string" || typeof pin.provider.lockSha256 !== "string"
+      || !/^[a-f0-9]{64}$/u.test(pin.provider.lockSha256))) {
+      throw new Error("A provider pin requires a Cua Driver revision and reviewed lock digest.");
+    }
+    if (pluginId !== "official:cua-driver") continue;
+    const matchesProvider = cuaDriverCatalogProviderVersion(pin.tag.slice(1)) === "0.8.3"
+      ? pin.provider?.revision === historicalCuaProviderRevision
+        && pin.provider.lockSha256 === CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256
+        && pin.sourceSha === historicalCuaReleaseSources.get(pin.tag)
+      : pin.provider === undefined || pin.provider.revision === CUA_DRIVER_PACKAGE_REVISION;
+    if (!matchesProvider) {
+      throw new Error(`The Cua Driver provider pin does not match the reviewed release ${pin.tag}.`);
+    }
+  }
   return [...pins].sort((left, right) => compareStableTags(left.tag, right.tag));
 }
 
@@ -120,7 +148,7 @@ async function collectPluginRelease({ root, pluginId, repository, pin, JSZip, va
   if (published.tag_name !== pin.tag || published.draft !== false || published.prerelease !== false || commit.sha !== pin.sourceSha) {
     throw new Error(`Release ${repository}@${pin.tag} does not match the reviewed source.`);
   }
-  const sourceLockDigest = pluginId === "official:cua-driver" ? readPinnedCuaLockDigest(repository, pin.sourceSha) : undefined;
+  const sourceProvider = pluginId === "official:cua-driver" ? readReviewedCuaProvider(repository, pin) : undefined;
   const slug = pluginId.replace(":", "-");
   const version = pin.tag.slice(1);
   const artifacts = [];
@@ -155,7 +183,7 @@ async function collectPluginRelease({ root, pluginId, repository, pin, JSZip, va
       rollbackAllowed: manifest.rollbackAllowed,
     };
     await verifyOfficialReleaseSidecar(`${path}.json`, releaseArtifact);
-    const tier = await verifyRuntimeMembers(archive, JSON.parse(checksums.toString("utf8")), pluginId, platform, sourceLockDigest);
+    const tier = await verifyRuntimeMembers(archive, JSON.parse(checksums.toString("utf8")), pluginId, platform, sourceProvider);
     if (tier) cuaTiers.add(tier);
     artifacts.push({
       ...releaseArtifact,
@@ -200,9 +228,11 @@ export async function readVerifiedReleaseAsset(directory, assets, name, maxBytes
   return bytes;
 }
 
-function readPinnedCuaLockDigest(repository, sourceSha) {
-  const path = `provider/${CUA_DRIVER_PACKAGE_REVISION}/provider-lock.json`;
-  const file = github(["api", `repos/${repository}/contents/${path}?ref=${sourceSha}`]);
+/** @param {string} repository @param {ReleasePin} pin @returns {ReviewedCuaProvider} */
+function readReviewedCuaProvider(repository, pin) {
+  const revision = pin.provider?.revision ?? CUA_DRIVER_PACKAGE_REVISION;
+  const path = `provider/${revision}/provider-lock.json`;
+  const file = github(["api", `repos/${repository}/contents/${path}?ref=${pin.sourceSha}`]);
   if (file.type !== "file" || file.path !== path || file.encoding !== "base64"
     || typeof file.content !== "string" || !Number.isSafeInteger(file.size)
     || file.size < 1 || file.size > 256 * 1024) {
@@ -210,7 +240,11 @@ function readPinnedCuaLockDigest(repository, sourceSha) {
   }
   const bytes = Buffer.from(file.content, "base64");
   if (bytes.length !== file.size) throw new Error("The reviewed Cua Driver provider lock size does not match.");
-  return sha256(bytes);
+  const lockSha256 = sha256(bytes);
+  if (pin.provider && lockSha256 !== pin.provider.lockSha256) {
+    throw new Error("The Cua Driver lock at the reviewed source commit differs from the release pin.");
+  }
+  return { revision, lockSha256 };
 }
 
 /**
@@ -221,16 +255,22 @@ function readPinnedCuaLockDigest(repository, sourceSha) {
  * @param {{ algorithm: string, files: Readonly<Record<string, string>> }} index
  * @param {string} pluginId
  * @param {"darwin" | "win32"} platform
- * @param {string} [sourceLockDigest]
+ * @param {ReviewedCuaProvider} [sourceProvider]
  */
-export async function verifyRuntimeMembers(zip, index, pluginId, platform, sourceLockDigest) {
+export async function verifyRuntimeMembers(zip, index, pluginId, platform, sourceProvider) {
   if (index?.algorithm !== "sha256" || !index.files || typeof index.files !== "object"
     || Array.isArray(index.files) || !Object.hasOwn(index.files, manifestPath)) {
     throw new Error("Plugin checksums do not cover the manifest.");
   }
   const names = Object.keys(index.files);
   const isWindows = platform === "win32";
-  const cuaRoot = `runtime/providers/cua-driver/${CUA_DRIVER_PACKAGE_REVISION}`;
+  const historicalCuaLock = sourceProvider?.revision === historicalCuaProviderRevision
+    && sourceProvider.lockSha256 === CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256;
+  if (pluginId === "official:cua-driver"
+    && sourceProvider?.revision !== CUA_DRIVER_PACKAGE_REVISION && !historicalCuaLock) {
+    throw new Error("An allowed Cua Driver provider and reviewed source lock are required.");
+  }
+  const cuaRoot = `runtime/providers/cua-driver/${sourceProvider?.revision ?? CUA_DRIVER_PACKAGE_REVISION}`;
   const cuaLayout = cuaDriverArtifactLayoutFor(cuaDriverArtifactPlatformForRuntime(platform));
   const required = pluginId === "official:chrome-browser"
     ? ["runtime/ling-for-chrome.zip", `runtime/ling-browser-host${isWindows ? ".exe" : ""}`]
@@ -264,10 +304,12 @@ export async function verifyRuntimeMembers(zip, index, pluginId, platform, sourc
   if (pluginId === "official:cua-driver") {
     const lockPath = `${cuaRoot}/provider-lock.json`;
     const lockDigest = index.files[lockPath];
-    if (sourceLockDigest !== lockDigest) {
+    if (sourceProvider?.lockSha256 !== lockDigest) {
       throw new Error("Cua Driver provider lock differs from the reviewed source commit.");
     }
-    const lock = validateCuaDriverProviderLockContract(JSON.parse((await readMember(zip, lockPath)).toString("utf8")), {
+    const lockDocument = JSON.parse((await readMember(zip, lockPath)).toString("utf8"));
+    // Historical collection accepts only the exact lock reviewed under the 0.8.3 contract.
+    const lock = historicalCuaLock ? lockDocument : validateCuaDriverProviderLockContract(lockDocument, {
       platform, architecture: cuaLayout.architecture, requireReleaseEvidence: true,
     });
     const seal = JSON.parse((await readMember(zip, `${cuaRoot}/${cuaLayout.providerSealRelativePath}`)).toString("utf8"));

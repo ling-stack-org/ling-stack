@@ -20,6 +20,7 @@ import { computeAppBundleTreeSha256 } from "./verify-macos-signed-candidate.mjs"
 
 const repositoryRoot = fileURLToPath(new URL("../../../", import.meta.url));
 const defaultAppBundle = join(repositoryRoot, "apps/desktop/release/mac-arm64/Ling Stack.app");
+const settingsButtonSelector = "button.config-button:not(.companion-config-button)";
 const defaultOutputRoot = join(
   repositoryRoot,
   "apps/desktop/test-results/packaged-language-parity",
@@ -490,7 +491,7 @@ async function verifyPrimarySurface(page, locale, catalog) {
   const returnButton = page.locator("button.settings-app-return-button");
   await returnButton.waitFor({ state: "visible", timeout: options.operationTimeoutMs });
   await returnButton.click();
-  const settingsButton = page.locator("button.config-button");
+  const settingsButton = page.locator(settingsButtonSelector);
   const conversationButton = page.locator("button.sidebar-command-button-top");
   const channelsHeading = page.locator('[data-sidebar-section="channels"] .sidebar-section-heading');
   await settingsButton.waitFor({ state: "visible", timeout: options.operationTimeoutMs });
@@ -523,7 +524,7 @@ async function waitForApplicationReady(page, locale) {
 
 async function openInterfacePreferences(page) {
   if (await page.locator("[data-ui2-interface-preferences]").isVisible().catch(() => false)) return;
-  await page.locator("button.config-button").click();
+  await page.locator(settingsButtonSelector).click();
   const section = page.locator('[data-settings-section="interface-preferences"]:not([hidden])');
   await section.waitFor({ state: "visible", timeout: options.operationTimeoutMs });
   await section.click();

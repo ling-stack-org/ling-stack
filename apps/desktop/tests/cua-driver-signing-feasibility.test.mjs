@@ -473,7 +473,7 @@ test("provider mutation after seal fails closed in afterSign and artifact verifi
       destinationRoot: fixture.artifactRoot,
       expectedKind: "zip",
     });
-    await writeFile(join(fixture.artifactRoot, "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe"), Buffer.from("artifact mutation"), { flag: "a" });
+    await writeFile(join(fixture.artifactRoot, "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe"), Buffer.from("artifact mutation"), { flag: "a" });
     await assert.rejects(
       runArtifactBuildCompleted(
         { ...context, artifactPath },
@@ -705,7 +705,7 @@ test("afterSign rejects symlinked seal, lock, catalog, and package-authority doc
         state.packageAuthority = {
           schemaVersion: 1,
           componentId: "cua-driver",
-          distributionRevision: "0.8.3-ling.1",
+          distributionRevision: "0.9.1-ling.1",
           providerExpected: true,
           platform: "darwin",
           signingTier: "test_signed_internal",
@@ -784,9 +784,9 @@ test("production hook rejects a reused internal signed payload even with a match
     const reusedDigest = await sha256File(fixture.providerPath);
     const productionRoot = join(fixture.root, "production-reused");
     await cp(fixture.appOutDir, productionRoot, { recursive: true });
-    await rm(join(productionRoot, "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/provider-seal.json"), { force: true });
-    await rm(join(productionRoot, "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/provider-integrity.cat"), { force: true });
-    const reusedProviderPath = join(productionRoot, "resources/providers/cua-driver/0.8.3-ling.1/win32-x64/payload/ling-cua-driver.exe");
+    await rm(join(productionRoot, "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/provider-seal.json"), { force: true });
+    await rm(join(productionRoot, "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/provider-integrity.cat"), { force: true });
+    const reusedProviderPath = join(productionRoot, "resources/providers/cua-driver/0.9.1-ling.1/win32-x64/payload/ling-cua-driver.exe");
     const productionStateDirectory = join(fixture.root, "production-evidence");
     await assert.rejects(
       runAfterPack({ appOutDir: productionRoot, electronPlatformName: "win32" }, {
@@ -974,7 +974,7 @@ async function createFixture(platform, profile) {
   const appOutDir = join(root, "app-output");
   const stateDirectory = join(root, "evidence");
   const artifactRoot = join(root, "artifact-root");
-  const revision = "0.8.3-ling.1";
+  const revision = "0.9.1-ling.1";
   const platformRoot =
     platform === "win32"
       ? join(appOutDir, "resources", "providers", "cua-driver", revision, "win32-x64")

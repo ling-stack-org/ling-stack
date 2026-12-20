@@ -1,11 +1,16 @@
-import { lstat, readFile, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { lstat, readFile, readdir, utimes, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 
 const ARCHIVE_MAGIC = "!<arch>\n";
 const ARCHIVE_HEADER_BYTES = 60;
 const ARCHIVE_TRAILER = "`\n";
 const MACHO_64_MAGIC = 0xfeedfacf;
+const MH_OBJECT = 1;
+const LC_SYMTAB = 0x2;
 const LC_SEGMENT_64 = 0x19;
+const NLIST_64_BYTES = 16;
+const N_AST = 0x32;
+const N_OSO = 0x66;
 const MACHO_64_HEADER_BYTES = 32;
 const SEGMENT_64_BYTES = 72;
 const SECTION_64_BYTES = 80;
@@ -16,11 +21,8 @@ const SWIFT_DWARF_SEGMENT = "__DWARF";
 const SWIFT_ARCHIVE_PATTERN = /^lib(?:apple_cf|screencapturekit)-[0-9a-f]+\.rlib$/u;
 
 /**
- * Remove non-runtime Swift build identity from the two locked macOS bridge
- * archives. Swift 6.3 emits a different module hash and embeds the absolute
- * SwiftPM scratch path in DWARF for otherwise identical object files. Leaving
- * either in the linker inputs changes stub ordering, LC_UUID, and the arm64
- * linker signature across clean builds.
+ * Remove toolchain-specific module hashes, DWARF and Swift bridge debug path
+ * references from the two locked linker inputs for reproducible arm64 builds.
  */
 export async function normalizeCuaDriverSwiftArchives(dependencyRoot) {
   const entries = (await readdir(dependencyRoot, { withFileTypes: true }))
@@ -33,6 +35,7 @@ export async function normalizeCuaDriverSwiftArchives(dependencyRoot) {
     throw new Error(`locked Swift bridge archive inventory mismatch: ${JSON.stringify(entries)}`);
   }
 
+  const buildRoot = resolve(dependencyRoot, "../../../..");
   const evidence = [];
   for (const name of entries) {
     const path = join(dependencyRoot, name);
@@ -40,8 +43,15 @@ export async function normalizeCuaDriverSwiftArchives(dependencyRoot) {
     if (!metadata.isFile() || metadata.isSymbolicLink()) {
       throw new Error(`Swift bridge archive is not a regular file: ${name}`);
     }
-    const normalized = normalizeSwiftArchiveForReproducibility(await readFile(path));
+    const normalized = normalizeSwiftArchiveForReproducibility(await readFile(path), {
+      allowMissingModuleHash: true,
+      allowMissingDwarf: true,
+      pathPrefix: buildRoot,
+    });
     await writeFile(path, normalized.bytes);
+    // Keep Cargo's original timestamps so this byte normalization does not
+    // invalidate the dependency and discard the normalized archive.
+    await utimes(path, metadata.atime, metadata.mtime);
     evidence.push(Object.freeze({
       archive: name.replace(/-[0-9a-f]+\.rlib$/u, ".rlib"),
       machoMembers: normalized.machoMembers,
@@ -52,14 +62,24 @@ export async function normalizeCuaDriverSwiftArchives(dependencyRoot) {
   return Object.freeze(evidence);
 }
 
-/** Pure archive transformer used by the build and deterministic fixtures. */
-export function normalizeSwiftArchiveForReproducibility(input) {
+/**
+ * Pure archive transformer used by the build and deterministic fixtures.
+ *
+ * Swift toolchains that do not emit `__LLVM,__swift_modhash` can still be
+ * normalized when the caller explicitly allows that toolchain shape; DWARF
+ * paths remain subject to the same normalization.
+ */
+export function normalizeSwiftArchiveForReproducibility(input, options = {}) {
+  const allowMissingModuleHash = options.allowMissingModuleHash === true;
+  const allowMissingDwarf = options.allowMissingDwarf === true;
+  const pathPrefix = options.pathPrefix === undefined
+    ? null
+    : Buffer.from(options.pathPrefix, "utf8");
   const bytes = Buffer.from(input);
   if (bytes.subarray(0, ARCHIVE_MAGIC.length).toString("ascii") !== ARCHIVE_MAGIC) {
     throw new Error("Swift bridge archive magic mismatch");
   }
   let cursor = ARCHIVE_MAGIC.length;
-  let members = 0;
   let machoMembers = 0;
   let normalizedSections = 0;
   let normalizedDwarfSections = 0;
@@ -79,22 +99,28 @@ export function normalizeSwiftArchiveForReproducibility(input) {
       throw new Error("Swift bridge archive has a truncated member payload");
     }
     let payloadStart = memberStart;
+    let memberName = rawName.replace(/\/$/u, "");
     if (rawName.startsWith("#1/")) {
       const nameBytes = Number.parseInt(rawName.slice(3), 10);
       if (!Number.isSafeInteger(nameBytes) || nameBytes < 1 || nameBytes > memberSize) {
         throw new Error("Swift bridge archive has an invalid BSD member name");
       }
+      memberName = bytes.subarray(memberStart, memberStart + nameBytes)
+        .toString("ascii")
+        .replace(/\0+$/u, "");
       payloadStart += nameBytes;
     }
     const payloadSize = memberEnd - payloadStart;
-    members += 1;
-    if (payloadSize >= MACHO_64_HEADER_BYTES
+    const metadataMember = memberName === "lib.rmeta" || memberName === "lib.rmeta-link";
+    if (!metadataMember && payloadSize >= MACHO_64_HEADER_BYTES
       && bytes.readUInt32LE(payloadStart) === MACHO_64_MAGIC) {
       machoMembers += 1;
       const normalized = normalizeMachOSwiftReproducibilitySections(
         bytes,
         payloadStart,
         payloadSize,
+        allowMissingModuleHash,
+        memberName.endsWith("Bridge.o") ? pathPrefix : null,
       );
       normalizedSections += normalized.moduleHashSections;
       normalizedDwarfSections += normalized.dwarfSections;
@@ -104,10 +130,13 @@ export function normalizeSwiftArchiveForReproducibility(input) {
   if (cursor !== bytes.length) {
     throw new Error("Swift bridge archive alignment mismatch");
   }
-  if (members < 1 || machoMembers < 1 || normalizedSections < 1) {
+  if (machoMembers === 0) {
+    throw new Error("Swift bridge archive contained no Mach-O members");
+  }
+  if (!allowMissingModuleHash && normalizedSections < 1) {
     throw new Error("Swift bridge archive contained no module hashes to normalize");
   }
-  if (normalizedDwarfSections < 1) {
+  if (!allowMissingDwarf && normalizedDwarfSections < 1) {
     throw new Error("Swift bridge archive contained no DWARF sections to normalize");
   }
   return Object.freeze({
@@ -118,7 +147,13 @@ export function normalizeSwiftArchiveForReproducibility(input) {
   });
 }
 
-function normalizeMachOSwiftReproducibilitySections(bytes, payloadStart, payloadSize) {
+function normalizeMachOSwiftReproducibilitySections(
+  bytes,
+  payloadStart,
+  payloadSize,
+  allowMissingModuleHash,
+  pathPrefix,
+) {
   const payloadEnd = payloadStart + payloadSize;
   const commandCount = bytes.readUInt32LE(payloadStart + 16);
   const commandBytes = bytes.readUInt32LE(payloadStart + 20);
@@ -133,6 +168,10 @@ function normalizeMachOSwiftReproducibilitySections(bytes, payloadStart, payload
     const size = bytes.readUInt32LE(command + 4);
     if (size < 8 || command + size > commandEnd) {
       throw new Error("Mach-O load command size is invalid");
+    }
+    if (type === LC_SYMTAB && pathPrefix?.length && bytes.readUInt32LE(payloadStart + 12) === MH_OBJECT) {
+      if (size !== 24) throw new Error("Mach-O symbol table command size is invalid");
+      normalizeBridgeDebugPathSymbols(bytes, payloadStart, payloadEnd, commandEnd, command, pathPrefix);
     }
     if (type === LC_SEGMENT_64) {
       if (size < SEGMENT_64_BYTES) throw new Error("Mach-O segment command is truncated");
@@ -170,7 +209,7 @@ function normalizeMachOSwiftReproducibilitySections(bytes, payloadStart, payload
     command += size;
   }
   if (command !== commandEnd) throw new Error("Mach-O load command byte count mismatch");
-  if (moduleHashSections.length === 0) {
+  if (moduleHashSections.length === 0 && !allowMissingModuleHash) {
     return Object.freeze({ moduleHashSections: 0, dwarfSections: 0 });
   }
   for (const section of [...moduleHashSections, ...dwarfSections]) {
@@ -185,6 +224,28 @@ function normalizeMachOSwiftReproducibilitySections(bytes, payloadStart, payload
     moduleHashSections: moduleHashSections.length,
     dwarfSections: dwarfSections.length,
   });
+}
+
+function normalizeBridgeDebugPathSymbols(bytes, payloadStart, payloadEnd, commandEnd, command, pathPrefix) {
+  const symbols = payloadStart + bytes.readUInt32LE(command + 8);
+  const symbolEnd = symbols + bytes.readUInt32LE(command + 12) * NLIST_64_BYTES;
+  const strings = payloadStart + bytes.readUInt32LE(command + 16);
+  const stringEnd = strings + bytes.readUInt32LE(command + 20);
+  if (symbols < commandEnd || symbolEnd > strings || stringEnd > payloadEnd) {
+    throw new Error("Mach-O symbol or string table exceeds archive member");
+  }
+  for (let symbol = symbols; symbol < symbolEnd; symbol += NLIST_64_BYTES) {
+    const type = bytes[symbol + 4];
+    if (type !== N_AST && type !== N_OSO) continue;
+    const name = strings + bytes.readUInt32LE(symbol);
+    if (name >= stringEnd) throw new Error("Mach-O debug symbol name exceeds string table");
+    const end = name + pathPrefix.length;
+    if (end < stringEnd && bytes[end] === 0x2f && bytes.subarray(name, end).equals(pathPrefix)) {
+      // n_strx = 0 denotes an empty debug path. Other symbols may reference
+      // the same string-table bytes, including suffixes of the STABS path.
+      bytes.writeUInt32LE(0, symbol);
+    }
+  }
 }
 
 function normalizeMachOSectionContents({

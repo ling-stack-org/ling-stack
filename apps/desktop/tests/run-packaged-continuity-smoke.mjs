@@ -5,11 +5,13 @@ import { createServer } from "node:http";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { arch, platform, release, tmpdir, type as osType, version as osVersion } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 
+import { sha256File as hashFile } from "./macos-acceptance-common.mjs";
 import { resolvePackagedArtifactName } from "./packaged-artifact-path.mjs";
+import { inspectContinuityBrowserHost } from "./support/packaged-continuity-browser-host.ts";
+import { verifyMigrationFailure } from "./support/packaged-continuity-startup.ts";
 import {
   buildPackagedContinuityIntentFixture,
   extractPackagedExactCommand,
@@ -38,8 +40,6 @@ if (process.platform !== "darwin") {
 const appExecutable = resolve(options.app ?? defaultApp);
 const artifact = options.artifact ? resolve(options.artifact) : defaultArtifact;
 const packagedContentsPath = resolve(dirname(appExecutable), "..");
-const browserHostMetadataPath = join(packagedContentsPath, "Resources", "browser-host", "build-metadata.json");
-const browserHostDefaultExecutable = process.arch === "x64" ? "ling-browser-host.exe" : "ling-browser-host";
 const runRoot = options.output ? resolve(options.output) : await mkdtemp(join(tmpdir(), "ling-packaged-continuity-"));
 const userData = join(runRoot, "user-data");
 const lingHome = join(runRoot, "ling-stack-home");
@@ -80,7 +80,6 @@ const report = {
     lingHome,
     logs,
     desktopStartupLog,
-    browserHostMetadata: browserHostMetadataPath,
   },
   checks: [],
 };
@@ -90,13 +89,6 @@ const launchedSessions = [];
 function check(id, status, details) {
   report.checks.push({ id, status, details });
   if (status !== "passed") throw new Error(`${id}:${details?.message ?? "failed"}`);
-}
-
-function hashFile(path) {
-  return new Promise((resolveHash, reject) => {
-    const hash = createHash("sha256");
-    readFile(path).then((bytes) => resolveHash(hash.update(bytes).digest("hex")), reject);
-  });
 }
 
 function commandOutput(command, args) {
@@ -113,10 +105,6 @@ function readMacOsMetadata() {
     productVersion: commandOutput("/usr/bin/sw_vers", ["-productVersion"]),
     buildVersion: commandOutput("/usr/bin/sw_vers", ["-buildVersion"]),
   };
-}
-
-async function readJson(path) {
-  return JSON.parse(await readFile(path, "utf8"));
 }
 
 async function readDesktopStartupEvents() {
@@ -378,9 +366,13 @@ async function waitForHealth(baseUrl, session) {
   throw new Error("packaged_daemon_health_timeout");
 }
 
-function launch(baseUrl, cwd) {
+function launch(baseUrl, cwd, { expectMigrationFailure = false } = {}) {
   const launchIndex = launchedSessions.length + 1;
-  const child = spawn(appExecutable, [`--user-data-dir=${userData}`], {
+  // Only the malformed database launch must exit without an interactive recovery dialog.
+  const args = [`--user-data-dir=${userData}`];
+  if (expectMigrationFailure) args.push("--ling-desktop-smoke-headless");
+  const startedAt = new Date().toISOString();
+  const child = spawn(appExecutable, args, {
     cwd,
     env: {
       ...process.env,
@@ -400,7 +392,7 @@ function launch(baseUrl, cwd) {
     stdout,
     stderr,
     cwd,
-    startedAt: new Date().toISOString(),
+    startedAt,
     stdoutPath: join(logs, `app-${launchIndex}.stdout.log`),
     stderrPath: join(logs, `app-${launchIndex}.stderr.log`),
   };
@@ -566,16 +558,19 @@ const PACKAGED_STARTUP_BUDGET_MS = 120_000;
 const PACKAGED_STARTUP_POLL_MS = 200;
 
 async function waitForPackagedStartupFailure(baseUrl, session) {
-  let lastResponse;
   // Packaged Desktop and its bundled daemon share a 120 second cold-start
   // budget. The migration-failure case should exit early, but a valid cold
   // start must not be mistaken for failure while the daemon is still readying.
   for (let attempt = 0; attempt < Math.ceil(PACKAGED_STARTUP_BUDGET_MS / PACKAGED_STARTUP_POLL_MS); attempt += 1) {
-    if (session.child.exitCode !== null) return { processExited: true, lastResponse };
+    if (session.child.exitCode !== null || session.child.signalCode !== null) {
+      const events = (await readDesktopStartupEvents()).filter(event => event.ts >= session.startedAt);
+      const failure = verifyMigrationFailure(baseUrl, session.child.exitCode, events);
+      session.daemonPid = failure.daemonPid;
+      return failure;
+    }
     try {
       const response = await fetch(`${baseUrl}/health`, { signal: AbortSignal.timeout(250) });
       const text = await response.text();
-      lastResponse = { status: response.status, text };
       let body;
       try {
         body = JSON.parse(text);
@@ -590,7 +585,7 @@ async function waitForPackagedStartupFailure(baseUrl, session) {
     }
     await sleep(PACKAGED_STARTUP_POLL_MS);
   }
-  return { processExited: session.child.exitCode !== null, lastResponse };
+  throw new Error("packaged_migration_failure_timeout");
 }
 
 function inspectPreReleaseMigrationFixture(databasePath) {
@@ -783,40 +778,30 @@ try {
     webIndex: { path: webIndexPath, sha256: await hashFile(webIndexPath) },
     artifactToBundleParityVerified: false,
   };
-  const browserHostMetadata = await readJson(browserHostMetadataPath);
-  const browserHostExecutable = join(dirname(browserHostMetadataPath), browserHostMetadata.executable ?? browserHostDefaultExecutable);
-  const browserHostSourceExecutable = join(repositoryRoot, "packages/browser-host/dist/native", browserHostMetadata.executable ?? browserHostDefaultExecutable);
-  const browserHostSourceSha256 = await hashFile(browserHostSourceExecutable);
-  const browserHostPackagedSha256 = await hashFile(browserHostExecutable);
-  if (browserHostMetadata.hostSha256 !== browserHostSourceSha256) {
-    throw new Error(`browser_host_source_hash_mismatch:${JSON.stringify({ expected: browserHostMetadata.hostSha256, actual: browserHostSourceSha256 })}`);
-  }
-  report.browserHost = {
-    metadataPath: browserHostMetadataPath,
-    sourceExecutable: browserHostSourceExecutable,
-    packagedExecutable: browserHostExecutable,
-    metadata: browserHostMetadata,
-    sourceSha256: browserHostSourceSha256,
-    packagedSha256: browserHostPackagedSha256,
-    packagingChangedBytes: browserHostSourceSha256 !== browserHostPackagedSha256,
-  };
   check("artifact", "passed", {
     sha256: artifactSha256,
     app: appExecutable,
     packageIdentity: report.packageIdentity,
   });
-  check("browser_host_build", "passed", {
-    sourceSha256: browserHostSourceSha256,
-    packagedSha256: browserHostPackagedSha256,
-    packagingChangedBytes: browserHostSourceSha256 !== browserHostPackagedSha256,
-    sourceCommit: browserHostMetadata.sourceCommit,
-    platform: browserHostMetadata.platform,
-  });
+  const host = await inspectContinuityBrowserHost(appAsarPath, join(repositoryRoot, "packages/browser-host/dist/native"));
+  report.browserHost = host;
+  if (host.mode === "on-demand") {
+    check("browser_host_on_demand", "passed", host);
+  } else {
+    report.paths.browserHostMetadata = host.metadataPath;
+    check("browser_host_build", "passed", {
+      sourceSha256: host.sourceSha256,
+      packagedSha256: host.packagedSha256,
+      packagingChangedBytes: host.packagingChangedBytes,
+      sourceCommit: host.metadata.sourceCommit,
+      platform: host.metadata.platform,
+    });
+  }
   const daemonPort = await freePort();
   const baseUrl = `http://127.0.0.1:${daemonPort}`;
   mockProvider = await startMockOpenAICompatibleServer();
   const releaseMigrationFixture = await seedPreReleaseMigrationFixture(workspace);
-  session = launch(baseUrl, workspace);
+  session = launch(baseUrl, workspace, { expectMigrationFailure: true });
   const failedStartup = await waitForPackagedStartupFailure(baseUrl, session);
   const failedMigrationState = inspectPreReleaseMigrationFixture(releaseMigrationFixture.databasePath);
   if (failedMigrationState.authorityColumnPresent
@@ -837,7 +822,7 @@ try {
   });
   check("packaged_release_migration_recovery", "passed", {
     startupFailureObserved: true,
-    processExited: failedStartup.processExited,
+    ...failedStartup,
     preMigration: failedMigrationState,
     postMigration: auditReleaseMigrations(releaseMigrationFixture.databasePath),
   });

@@ -1,6 +1,19 @@
 import { createHash } from "node:crypto";
 import { cuaDriverArtifactLayoutFor } from "./cua-driver-artifact-layout.mjs";
 
+export const CUA_DRIVER_LEGACY_CATALOG_LOCK_SHA256 =
+  "3c61056f81b8b453b0c063239c984cf2865a00c8f2540929e67706da1674fe34";
+
+/** @param {string} pluginVersion */
+export function cuaDriverCatalogProviderVersion(pluginVersion) {
+  return pluginVersion === "0.2.2" || pluginVersion === "0.2.3" ? "0.8.3" : "0.9.1";
+}
+
+/** @param {string} pluginVersion @param {string} executableRelativePath */
+export function cuaDriverCatalogExecutablePath(pluginVersion, executableRelativePath) {
+  return `runtime/providers/cua-driver/${cuaDriverCatalogProviderVersion(pluginVersion)}-ling.1/${executableRelativePath}`;
+}
+
 /**
  * Validate a catalog provider against the exact bytes of its reviewed source build.
  * The caller supplies the archive or runtime digest observed under the catalog trust root.

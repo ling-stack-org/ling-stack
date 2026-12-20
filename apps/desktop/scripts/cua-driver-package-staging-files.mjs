@@ -18,7 +18,7 @@ import {
 
 import { fail, isWithin } from "./cua-driver-package-staging-contract.mjs";
 
-// The fixed 0.8.3-ling.1 inventory needs at most four directories plus eleven
+// The fixed 0.9.1-ling.1 inventory needs at most four directories plus eleven
 // files, three relative path components, and far less than 128 MiB in total.
 // Keep traversal bounded before the exact platform inventory is evaluated.
 export const CUA_DRIVER_PACKAGE_TREE_LIMITS = Object.freeze({

@@ -4,7 +4,7 @@ import { readBundledCuaDriverSetupMetadata } from "../dist/features/plugins/cua-
 
 test("catalog projection keeps the complete Windows standard coverage tuple", () => {
   assert.deepEqual(readBundledCuaDriverSetupMetadata({
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     providerDistributionRevision: "ling.1",
     providerSealDigest: "a".repeat(64),
     providerCatalogDigest: "b".repeat(64),
@@ -21,7 +21,7 @@ test("catalog projection keeps the complete Windows standard coverage tuple", ()
       uiaHelper: "not_required",
     },
   }, "win32"), {
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     providerDistributionRevision: "ling.1",
     providerSealDigest: "a".repeat(64),
     providerCatalogDigest: "b".repeat(64),
@@ -53,10 +53,10 @@ test("catalog projection rejects partial coverage and bounded display metadata",
 
 test("catalog projection never exposes Windows coverage on another platform", () => {
   assert.deepEqual(readBundledCuaDriverSetupMetadata({
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
     integrityCoverage: "standard",
     limitations: ["elevated_pixel_input", "uwp_send_input"],
   }, "darwin"), {
-    providerVersion: "0.8.3",
+    providerVersion: "0.9.1",
   });
 });

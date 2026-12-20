@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { createLingExtensionRegistry } from "@ling-stack/plugin-sdk";
 import { createSqliteRunStore } from "@ling-stack/core";
 import { listManagedPluginViews } from "../dist/features/plugins/catalog.js";
+import { createManagedPluginRuntimeSnapshot } from "../dist/features/plugins/runtime-injection.js";
 import { buildManagedPluginPolicyOverlays } from "../dist/features/plugins/policy-overlay.js";
 import {
   createBundledCuaDriverLogicalMcpServerInput,
@@ -126,7 +128,7 @@ test("bundled Cua Driver catalog projects disabled, waiting, ready, and failed a
         seedCatalogState(store, fixture.seed);
         const plugin = listManagedPluginViews({
           cwd,
-          extensionRegistry: {},
+          extensionRegistry: createLingExtensionRegistry(),
           store,
           now,
           cuaDriverRuntimeAuthority: runtimeAuthority(cwd),
@@ -145,12 +147,71 @@ test("bundled Cua Driver catalog projects disabled, waiting, ready, and failed a
         assert.equal(plugin.actions.canDisable, fixture.expected.canDisable);
         assert.equal(plugin.actions.canCheck, true);
         assert.equal(plugin.actions.canApplyPreset, false);
+        assert.equal(plugin.actions.canInstall, false);
+        assert.equal(plugin.actions.canCheckUpdate, false);
+        assert.equal(plugin.actions.canRuntimePreview, false);
       } finally {
         store.close();
         await rm(cwd, { recursive: true, force: true });
       }
     });
   }
+});
+
+test("the inline preview and the run use the same Desktop lease and per-tool approvals", {
+  skip: !supportedPlatform,
+}, async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "ling-cua-preview-"));
+  const store = createSqliteRunStore(cwd);
+  t.after(async () => {
+    store.close();
+    await rm(cwd, { recursive: true, force: true });
+  });
+  seedCatalogState(store, { requestedEnabled: true, effectiveEnabled: true, providerState: "ready" });
+  store.replaceMcpServerTools(serverId, [{
+    rawName: "get_window_state",
+    displayName: "Read a window",
+    inputSchema: { type: "object" },
+    callableNamespace: serverId,
+    callableName: "get_window_state",
+    sideEffectLevel: "external",
+    defaultApproval: "ask",
+    enabled: true,
+  }], now);
+  const view = (hasLease: boolean) => listManagedPluginViews({
+    cwd, store, now,
+    extensionRegistry: createLingExtensionRegistry(),
+    cuaDriverRuntimeAuthority: runtimeAuthority(cwd, hasLease),
+    cuaDriverFeatureFlags: { ...featureFlags, catalogManaged: true },
+  }).find((plugin) => plugin.id === pluginId);
+  const snapshot = (hasLease: boolean) => createManagedPluginRuntimeSnapshot({
+    cwd, store, now,
+    descriptors: [createCuaDriverDescriptor()],
+    cuaDriverRuntimeAuthority: runtimeAuthority(cwd, hasLease),
+  });
+
+  const active = view(true);
+  assert.ok(active);
+  assert.equal(active.package, undefined);
+  assert.equal(active.runtimePreview?.status, "injectable");
+  assert.deepEqual(active.runtimePreview, snapshot(true).capabilities[0]);
+  assert.deepEqual(active.runtimePreview.policyOverlays.map(rule => [rule.targetId, rule.defaultApproval]),
+    [[`${serverId}:get_window_state`, "ask"]]);
+  assert.equal(active.actions.canRuntimePreview, false);
+  assert.equal(active.actions.canInstall, false);
+  assert.equal(active.actions.canCheckUpdate, true);
+
+  const cacheRef = "official-remote/cua-driver/0.2.3/test";
+  await mkdir(join(store.paths.pluginCacheDir, cacheRef), { recursive: true });
+  store.upsertManagedPluginPackage({
+    pluginId, sourceKind: "official-remote", version: "0.2.3", status: "installed",
+    cacheRef, manifestJson: JSON.stringify({ id: pluginId, version: "0.2.3" }),
+  }, now);
+  const stale = view(false);
+  assert.ok(stale);
+  assert.equal(stale.setup?.effectiveEnabled, false);
+  assert.notEqual(stale.runtimePreview?.status, "injectable");
+  assert.deepEqual(snapshot(false).capabilities, []);
 });
 
 test("bundled Cua Driver catalog hides every stale provider state without a current Desktop lease", {
@@ -175,7 +236,7 @@ test("bundled Cua Driver catalog hides every stale provider state without a curr
         });
         const plugin = listManagedPluginViews({
           cwd,
-          extensionRegistry: {},
+          extensionRegistry: createLingExtensionRegistry(),
           store,
           now,
           cuaDriverRuntimeAuthority: runtimeAuthority(cwd, false),
@@ -215,7 +276,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
       effectiveEnabled: true,
       providerState: "ready",
       healthDetails: {
-        providerVersion: "0.8.3",
+        providerVersion: "0.9.1",
         providerDistributionRevision: "ling.1",
         providerSealDigest: "a".repeat(64),
         providerCatalogDigest: "b".repeat(64),
@@ -225,7 +286,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
     });
     const plugin = listManagedPluginViews({
       cwd,
-      extensionRegistry: {},
+      extensionRegistry: createLingExtensionRegistry(),
       store,
       now,
       cuaDriverRuntimeAuthority: runtimeAuthority(cwd),
@@ -233,7 +294,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
     }).find((view) => view.id === pluginId);
 
     assert.ok(plugin);
-    assert.equal(plugin.setup?.providerVersion, "0.8.3");
+    assert.equal(plugin.setup?.providerVersion, "0.9.1");
     assert.equal(plugin.setup?.providerDistributionRevision, "ling.1");
     assert.equal(plugin.setup?.providerSealDigest, "a".repeat(64));
     assert.equal(plugin.setup?.providerCatalogDigest, "b".repeat(64));
@@ -260,7 +321,7 @@ test("bundled Cua Driver catalog projects bounded provider metadata and platform
     }, "2026-07-20T00:01:00.000Z");
     const rejected = listManagedPluginViews({
       cwd,
-      extensionRegistry: {},
+      extensionRegistry: createLingExtensionRegistry(),
       store,
       now: "2026-07-20T00:01:00.000Z",
       cuaDriverRuntimeAuthority: runtimeAuthority(cwd),
@@ -343,7 +404,7 @@ test("built-in runtime adapters expose remote package state after marketplace in
 
     const plugin = listManagedPluginViews({
       cwd,
-      extensionRegistry: {},
+      extensionRegistry: createLingExtensionRegistry(),
       store,
       now,
       cuaDriverRuntimeAuthority: undefined,
@@ -362,7 +423,12 @@ test("built-in runtime adapters expose remote package state after marketplace in
   }
 });
 
-function seedCatalogState(store, seed) {
+function seedCatalogState(store: ReturnType<typeof createSqliteRunStore>, seed: {
+  requestedEnabled: boolean;
+  effectiveEnabled: boolean;
+  providerState?: string;
+  healthDetails?: Record<string, unknown>;
+}) {
   if (!seed.requestedEnabled && !seed.effectiveEnabled && !seed.providerState) {
     return;
   }
@@ -399,7 +465,7 @@ function seedCatalogState(store, seed) {
   }
 }
 
-function runtimeAuthority(cwd, hasCurrentLease = true) {
+function runtimeAuthority(cwd: string, hasCurrentLease = true) {
   return {
     enabled: true,
     workspaceCwd: cwd,

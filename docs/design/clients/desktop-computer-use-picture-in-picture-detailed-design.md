@@ -1101,11 +1101,11 @@ with the adapter. The negative matrix covers subframes, foreign/missing webConte
 URL/query/origin/Session, audio requests, detached/destroyed/navigated frames, expiry,
 release/dispose interruption, late rearm, and replay.
 The selected Windows identity/automation provider is the exact reviewed open-source
-`trycua/cua-driver-rs` `v0.8.3` provider. It supplies explicit structured HWND and PID
+`trycua/cua-driver-rs` `v0.9.1` provider. It supplies explicit structured HWND and PID
 identity; Electron remains the PiP video capture/presentation adapter. Ling now supports
 the provider's Windows plugin/install/command boundary, requires canonical HWND+PID, binds
 preflight to the exact descriptor, and fails stale/missing descriptors closed. The plugin
-apply/check gate also requires exact-allowlisted Cua Driver `v0.8.3`, `health_report`,
+apply/check gate also requires exact-allowlisted Cua Driver `v0.9.1`, `health_report`,
 `list_windows`, and `get_window_state`; the provider-owned schema-v1 report must pass `session_active`, UIA
 (`ax_capability`), and DXGI/D3D (`screen_capture_capability`). Session 0, headless graphics,
 missing tools, incompatible schemas, or degraded reports fail closed. This is not release
@@ -1124,9 +1124,9 @@ target distribution is now platform-specific:
 
 | Platform/runtime | Provider boundary |
 | --- | --- |
-| Packaged macOS Desktop | Ling packages locked `0.8.3 (Ling build 1)`, Electron main spawns it in embedded mode, and Ling owns the TCC identity |
+| Packaged macOS Desktop | Ling packages locked `0.9.1 (Ling build 1)`, Electron main spawns it in embedded mode, and Ling owns the TCC identity |
 | macOS standalone/dev/external override | daemon resolves an explicit or supported external command and fails missing providers closed |
-| Packaged Windows Desktop | bundled source-built x64 `0.8.3 (Ling build 1)` in Desktop-owned embedded mode; standard integrity tier, Windows-team VM acceptance required |
+| Packaged Windows Desktop | bundled source-built x64 `0.9.1 (Ling build 1)` in Desktop-owned embedded mode; standard integrity tier, Windows-team VM acceptance required |
 | Windows standalone/dev/external override | separately installed exact-reviewed provider remains available |
 
 No renderer or public Computer Use contract may depend on a native installation path. The

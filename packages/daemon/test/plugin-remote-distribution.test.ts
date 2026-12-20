@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import JSZip from "jszip";
 import test from "node:test";
 import { resolveStoragePaths } from "@ling-stack/core";
+import type { LingPluginArtifactDescriptor } from "@ling-stack/plugin-sdk";
 import {
   installRemotePluginArtifact,
   readCurrentPluginPointer,
@@ -17,7 +18,7 @@ test("remote plugin mutations serialize pointer and store transitions", async ()
   const root = await mkdtemp(resolve(tmpdir(), "ling-remote-plugin-lock-"));
   const previousHome = process.env.LING_STACK_HOME;
   process.env.LING_STACK_HOME = join(root, "config");
-  const order = [];
+  const order: string[] = [];
   try {
     const first = withRemotePluginMutation("official:test", async () => {
       order.push("first:start");
@@ -43,17 +44,19 @@ test("remote plugin installation verifies identity, caches atomically, and rolls
   const paths = resolveStoragePaths(cwd, { homeDir: join(root, "home"), env: {}, workspaceStateLocation: "repo-local" }).workspace;
   const first = await createArtifact("0.2.0", "a".repeat(3));
   const second = await createArtifact("0.3.0", "b".repeat(3));
-  const fetchImpl = async (url) => new Response(url.endsWith("second.zip") ? second.bytes : first.bytes, { status: 200 });
+  const fetchImpl: typeof fetch = async url => new Response(
+    new Uint8Array(String(url).endsWith("second.zip") ? second.bytes : first.bytes), { status: 200 },
+  );
   const base = { paths, catalogVersion: "2026-11-18T00:00:00.000Z", lingVersion: "0.6.1", now: "2026-11-18T00:00:00.000Z", fetchImpl };
   try {
     const installed = await installRemotePluginArtifact({ ...base, artifact: first.artifact });
     assert.equal(installed.plugin.validation.ok, true);
-    assert.equal((await readCurrentPluginPointer(paths, first.artifact.pluginId)).version, "0.2.0");
+    assert.equal((await readCurrentPluginPointer(paths, first.artifact.pluginId))?.version, "0.2.0");
     const upgraded = await installRemotePluginArtifact({ ...base, artifact: second.artifact, now: "2026-11-18T00:01:00.000Z" });
     assert.equal(upgraded.previousVersion, "0.2.0");
     const rolledBack = await rollbackRemotePluginArtifact({ paths, pluginId: first.artifact.pluginId, now: "2026-11-18T00:02:00.000Z" });
     assert.equal(rolledBack.plugin.manifest.version, "0.2.0");
-    assert.equal((await readCurrentPluginPointer(paths, first.artifact.pluginId)).version, "0.2.0");
+    assert.equal((await readCurrentPluginPointer(paths, first.artifact.pluginId))?.version, "0.2.0");
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -62,7 +65,7 @@ test("remote plugin installation verifies identity, caches atomically, and rolls
 test("remote plugin installation rejects a changed artifact digest", async () => {
   const root = await mkdtemp(resolve(tmpdir(), "ling-remote-plugin-hash-"));
   const paths = resolveStoragePaths(join(root, "workspace"), { homeDir: join(root, "home"), env: {}, workspaceStateLocation: "repo-local" }).workspace;
-  const artifact = {
+  const artifact: LingPluginArtifactDescriptor = {
     artifactId: "official:test-0.1.0-linux-x64",
     pluginId: "official:test",
     version: "0.1.0",
@@ -102,7 +105,7 @@ test("remote plugin installation rejects checksum metadata tampering", async () 
       catalogVersion: "catalog",
       lingVersion: "0.6.1",
       now: "2026-11-18T00:00:00.000Z",
-      fetchImpl: async () => new Response(bytes, { status: 200 }),
+      fetchImpl: async () => new Response(new Uint8Array(bytes), { status: 200 }),
     }), /checksum verification failed/);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -115,7 +118,7 @@ test("remote plugin installation rejects zip path traversal", async () => {
   const zip = new JSZip();
   zip.file("../escape.txt", "escape");
   const bytes = await zip.generateAsync({ type: "nodebuffer" });
-  const artifact = {
+  const artifact: LingPluginArtifactDescriptor = {
     artifactId: "official:test-0.5.0-linux-x64",
     pluginId: "official:test",
     version: "0.5.0",
@@ -133,15 +136,17 @@ test("remote plugin installation rejects zip path traversal", async () => {
       catalogVersion: "catalog",
       lingVersion: "0.6.1",
       now: "2026-11-18T00:00:00.000Z",
-      fetchImpl: async () => new Response(bytes, { status: 200 }),
+      fetchImpl: async () => new Response(new Uint8Array(bytes), { status: 200 }),
     }), /unsafe path/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
 });
 
-async function createArtifact(version, fill) {
+async function createArtifact(version: string, fill: string) {
   const zip = new JSZip();
+  const platform = "linux";
+  const arch = "arm64";
   const manifest = {
     id: "official:test",
     displayName: "Test plugin",
@@ -151,15 +156,15 @@ async function createArtifact(version, fill) {
     sourceKind: "official-remote",
     trustLevel: "official",
     trustSummary: "Test official plugin.",
-    artifactId: `official:test-${version}-${["dar", "win"].join("")}-arm64`,
-    platform: ["dar", "win"].join(""),
-    arch: "arm64",
+    artifactId: `official:test-${version}-${platform}-${arch}`,
+    platform,
+    arch,
     contributions: [{ kind: "mcp-server", id: "mcp:test", path: "./mcp-server.json" }],
   };
   zip.file(".ling-plugin/plugin.json", `${JSON.stringify(manifest)}\n`);
   zip.file("mcp-server.json", JSON.stringify({ command: "ling-test" }));
   zip.file("payload.bin", fill);
-  const checksums = {};
+  const checksums: Record<string, string> = {};
   checksums[".ling-plugin/plugin.json"] = createHash("sha256").update(`${JSON.stringify(manifest)}\n`).digest("hex");
   checksums["mcp-server.json"] = createHash("sha256").update(JSON.stringify({ command: "ling-test" })).digest("hex");
   checksums["payload.bin"] = createHash("sha256").update(fill).digest("hex");
@@ -172,12 +177,12 @@ async function createArtifact(version, fill) {
       artifactId: manifest.artifactId,
       pluginId: manifest.id,
       version,
-      platform: manifest.platform,
-      arch: manifest.arch,
+      platform,
+      arch,
       channel: "stable",
       url: version === "0.3.0" ? "https://example.test/second.zip" : "https://example.test/first.zip",
       sizeBytes: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex"),
-    },
+    } satisfies LingPluginArtifactDescriptor,
   };
 }
