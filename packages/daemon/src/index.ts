@@ -149,6 +149,7 @@ import { StartupOptionalWarmupCoordinator } from "./startup/optional-warmups.js"
 import { StartupStateRegistry } from "./startup/state.js";
 import { initializeDaemonWithCleanup } from "./startup/initialization.js";
 import { warmDefaultWorkspaceStartup } from "./startup/warmup.js";
+import { createComputerActionOwner } from "./features/computer-use/action-owner.js";
 import { ComputerUseProjectionRegistry } from "./features/computer-use/registry.js";
 import { CuaDriverDesktopBridgeAuthority } from "./features/computer-use/desktop-bridge-authority.js";
 import { HumanEvaluationDesktopAuthority } from "./features/harness/evaluations/human-evaluation-authority.js";
@@ -756,6 +757,7 @@ export function createDaemonServer(
     workspaceCwd: resolvedConfig.defaultWorkspaceCwd,
     leaseRegistry: cuaDriverDesktopBridgeAuthority.leaseRegistry,
     clientPool: cuaDriverClientPool,
+    actionOwner: createComputerActionOwner(resolvedConfig.defaultWorkspaceCwd, computerUsePreviews, storeRegistry, controlPlaneEvents),
     ...(lockedComputerControl ? { lockedControlRegistry: lockedComputerControl } : {}),
   });
   const backgroundSchedulers = new ExternalWorkBackgroundSchedulerRegistry(storeRegistry, secretResolver, externalWorkFetch);

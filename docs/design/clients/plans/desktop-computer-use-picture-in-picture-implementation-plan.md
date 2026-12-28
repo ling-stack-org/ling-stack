@@ -6,6 +6,7 @@ Last verified: 2026-08-03
 
 ## Owning Contracts
 
+- [Computer Use observation, action receipts and replay](../../integrations/plans/orca-pattern-reuse-implementation-plan.md#delivered-behavior)
 - [Desktop Computer Use PiP](../desktop-computer-use-picture-in-picture.md)
 - [Desktop Computer Use PiP Detailed Design](../desktop-computer-use-picture-in-picture-detailed-design.md)
 - [Locked Computer Control Policy](../../integrations/locked-computer-control-policy.md)

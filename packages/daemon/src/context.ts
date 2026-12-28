@@ -138,7 +138,9 @@ interface McpBrokerCommonOptions {
   readonly toolCallId?: string;
   /** Synchronous authorization fence run after transport completion. */
   readonly assertResultCurrent?: () => void;
+  readonly assertComputerReadbackAllowed?: () => void;
   readonly lockedControlExecution?: {
+    readonly policyAllowed?: boolean;
     readonly runId: string;
     readonly computerUseSessionId: string;
     readonly toolCallId: string;

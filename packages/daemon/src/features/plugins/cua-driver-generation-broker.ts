@@ -8,7 +8,9 @@ import type { McpBroker, McpBrokerOptions } from "../../context.js";
 import { createMcpAuthStatus, createMcpStatusSnapshot } from "../mcp/status.js";
 import type { CuaDriverClientPool } from "./cua-driver-client-pool.js";
 import type { CuaDriverLeaseMcpClient } from "./cua-driver-lease-client.js";
-import type { CuaDriverLeaseRegistry } from "./cua-driver-lease.js";
+import { ComputerActionFailure, record } from "../computer-use/snapshot-cache.js";
+import { ComputerActions, type ComputerActionOwner } from "../computer-use/computer-actions.js";
+import { cuaDriverLeasePoolKey, type CuaDriverLeaseRegistry } from "./cua-driver-lease.js";
 import type { LockedComputerControlRegistry } from "../computer-use/locked-control-registry.js";
 import { CUA_DRIVER_MCP_SERVER_ID } from "./presets.js";
 import { createHostMcpGenerationFacade } from "../mcp/broker.js";
@@ -36,8 +38,10 @@ export function createCuaDriverGenerationBroker(input: {
   readonly workspaceCwd: string;
   readonly leaseRegistry: CuaDriverLeaseRegistry;
   readonly clientPool: CuaDriverClientPool<CuaDriverLeaseMcpClient>;
-  readonly lockedControlRegistry?: LockedComputerControlRegistry;
+  readonly actionOwner?: ComputerActionOwner;
+  readonly lockedControlRegistry?: Pick<LockedComputerControlRegistry, "captureActionFence">;
 }): McpBroker {
+  const actions = new ComputerActions(input.actionOwner);
   const useBundledClient = (server: McpServer): boolean =>
     input.bundledEnabled && server.id === CUA_DRIVER_MCP_SERVER_ID;
 
@@ -170,55 +174,62 @@ export function createCuaDriverGenerationBroker(input: {
       if (!useBundledClient(server)) {
         return input.baseBroker.callTool(server, options, toolName, toolInput);
       }
-      if (!server.enabled) {
-        throw new CuaDriverGenerationBrokerError("cua_desktop_lease_unavailable");
-      }
-      const unavailable = bundledAvailabilityError(input.workspaceCwd, options, input.leaseRegistry);
-      if (unavailable) {
-        throw new CuaDriverGenerationBrokerError(unavailable);
-      }
       const lease = input.leaseRegistry.getCurrent();
-      if (!lease) {
-        throw new CuaDriverGenerationBrokerError("cua_desktop_lease_unavailable");
-      }
-      assertCurrentLease(input.leaseRegistry, lease);
-      options.assertResultCurrent?.();
       const execution = options.lockedControlExecution;
-      const actionFence = input.lockedControlRegistry?.captureActionFence({
-        leaseGeneration: lease.generation,
+      const capture = (name: string) => input.lockedControlRegistry?.captureActionFence({
+        leaseGeneration: lease!.generation,
         workspaceCwd: options.workspaceCwd,
         runId: execution?.runId,
         computerUseSessionId: execution?.computerUseSessionId,
-        toolId: toolName,
-        toolCallId: execution?.toolCallId ?? `daemon:${toolName}`,
-        defaultApproval: execution?.defaultApproval ?? "deny",
+        toolId: name,
+        toolCallId: execution?.toolCallId ?? `daemon:${name}`,
+        defaultApproval: name === toolName ? execution?.defaultApproval ?? "deny" : "allow",
         ...(execution?.approvalId ? { approvalId: execution.approvalId } : {}),
       });
-      let handle: Awaited<ReturnType<typeof input.clientPool.acquire>>;
-      try {
-        handle = await input.clientPool.acquire(lease);
-      } catch (error) {
-        rethrowGenerationError(error, input.leaseRegistry, lease);
-        throw error;
-      }
-      try {
-        const result = await handle.client.callTool(
-          server,
-          toolName,
-          toolInput,
-          combineAbortSignals(options.signal, handle.signal),
-        );
+      let actionFence: ReturnType<typeof capture>;
+      const assertCurrent = () => {
+        if (!server.enabled || !lease) throw new CuaDriverGenerationBrokerError("cua_desktop_lease_unavailable");
+        if (options.workspaceCwd !== input.workspaceCwd) throw new CuaDriverGenerationBrokerError("cua_driver_workspace_mismatch");
         options.signal?.throwIfAborted();
         assertCurrentLease(input.leaseRegistry, lease);
         options.assertResultCurrent?.();
         actionFence?.assertCurrent();
-        return result;
-      } catch (error) {
-        rethrowGenerationError(error, input.leaseRegistry, lease);
-        throw error;
-      } finally {
-        handle.release();
-      }
+      };
+      return actions.call({ options, name: toolName, input: toolInput,
+        generation: lease ? cuaDriverLeasePoolKey(lease) : "", assertCurrent,
+        dispatch: async (name, args, binding) => {
+          assertCurrent();
+          const fence = capture(name);
+          if (name === toolName) actionFence = fence;
+          let handle: Awaited<ReturnType<typeof input.clientPool.acquire>> | undefined;
+          try {
+            handle = await input.clientPool.acquire(lease!);
+            if (execution) {
+              assertCurrent();
+              input.actionOwner?.assertActive(execution, binding);
+              if (name !== toolName) options.assertComputerReadbackAllowed?.();
+              fence?.assertCurrent();
+            }
+            const signal = combineAbortSignals(options.signal, handle.signal);
+            signal.throwIfAborted();
+            if (binding && binding.expires <= Date.now()) throw new ComputerActionFailure("stale_observation");
+            // Locked Desktop verifies explicit pid/window/index and forbids opaque routing.
+            if (binding?.token && fence?.mode !== "locked" && record(args)) {
+              const { element_index: _, ...rest } = args;
+              args = { ...rest, element_token: binding.token };
+            }
+            const result = await handle.client.callTool(server, name, args, signal);
+            assertCurrent();
+            if (name !== toolName) fence?.assertCurrent();
+            return result;
+          } catch (error) {
+            rethrowGenerationError(error, input.leaseRegistry, lease!);
+            throw error;
+          } finally {
+            handle?.release();
+          }
+        },
+      });
     },
   };
   return createHostMcpGenerationFacade({ baseBroker: input.baseBroker,

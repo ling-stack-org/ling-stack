@@ -51,6 +51,7 @@ export interface ComputerUseFailure {
 }
 
 export interface ComputerUsePreviewProjection {
+  readonly lastAction?: import("./computer-use-actions.js").ComputerActionEvidence;
   readonly sessionId: string;
   readonly conversationId: string;
   readonly turnId?: string;

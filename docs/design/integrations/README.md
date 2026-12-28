@@ -29,6 +29,7 @@ Read the [design overview](../README.md) for the cross-domain map and [Implement
 - [Mobile Conversation UI 2.0 Detailed Design](mobile-conversation-ui2-detailed-design.md)
 - [Mobile Remote Access Detailed Design](mobile-remote-access-detailed-design.md)
 - [Ling Mobile Remote Access](mobile-remote-access.md)
+- [Orca Pattern Reuse For Ling](orca-pattern-reuse-for-ling.md)
 - [Native engine dependency substitution and license check](native-execution-engines-license-review.md)
 - [Native Execution Engines](native-execution-engines.md)
 - [Office Documents Native Plugin](office-documents-native-plugin.md)
@@ -50,3 +51,4 @@ Read the [design overview](../README.md) for the cross-domain map and [Implement
 - [Execution engine adapts to the latest mainline and old entrance retirement plan](plans/native-execution-engines-implementation-plan.md)
 - [Native Execution Engines Validation](plans/native-execution-engines-validation.md)
 - [Office Documents Native Plugin Implementation Plan](plans/office-documents-native-plugin-implementation-plan.md)
+- [Orca Pattern Reuse For Ling Implementation Plan](plans/orca-pattern-reuse-implementation-plan.md)

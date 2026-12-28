@@ -6,6 +6,7 @@ Last verified: 2026-08-03
 
 ## Owning Contracts
 
+- [Computer Use observation, action receipts and replay](orca-pattern-reuse-implementation-plan.md#delivered-behavior)
 - [Bundled CUA Driver](../cua-driver-bundled-embedded.md)
 - [Bundled CUA Driver Detailed Design](../cua-driver-bundled-embedded-detailed-design.md)
 - [Guided Installation](../cua-driver-guided-installation.md)

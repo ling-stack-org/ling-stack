@@ -563,7 +563,7 @@ async function handleStopComputerUse(
       writeJson(response, 409, { error: "computer_use_session_stopping", message: `Computer Use session is already stopping: ${sessionId}` });
       return;
     }
-    const requestedAt = new Date().toISOString();
+    const requestedAt = nextIsoTimestampAfter(projection.updatedAt);
     const auditId = `computer_use_stop_${randomUUID()}`;
     const stopping = context.computerUsePreviews.upsert(cwd, {
       ...projection,
@@ -580,7 +580,7 @@ async function handleStopComputerUse(
       acknowledged: false,
       reason: "computer_use_stop_handler_failed",
     }));
-    const acknowledgedAt = result.acknowledged ? new Date().toISOString() : undefined;
+    const acknowledgedAt = result.acknowledged ? nextIsoTimestampAfter(stopping.updatedAt) : undefined;
     const currentProjection = context.computerUsePreviews.get(cwd, sessionId);
     const terminalBase = currentProjection ?? stopping;
     const finalProjection = result.acknowledged

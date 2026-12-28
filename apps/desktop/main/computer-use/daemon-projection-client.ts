@@ -76,7 +76,7 @@ export class DaemonComputerUseProjectionClient implements ComputerUseProjectionC
           listener,
           signal,
           forceSnapshotReset,
-          lastSnapshotSeq,
+          lastSnapshotSeq === undefined ? undefined : afterSeq,
         );
         forceSnapshotReset = false;
         if (signal.aborted) {
@@ -169,6 +169,23 @@ export class DaemonComputerUseProjectionClient implements ComputerUseProjectionC
     const latestSeq = snapshot.latestSeq;
     const epochReset = previousLatestSeq !== undefined && latestSeq < previousLatestSeq;
     const shouldReset = forceReset || epochReset;
+    // Recover intermediate receipts before applying a terminal snapshot. A retention
+    // gap or daemon epoch change falls back to the authoritative snapshot.
+    if (!shouldReset && previousLatestSeq !== undefined && latestSeq > previousLatestSeq) {
+      let cursor = previousLatestSeq;
+      while (cursor < latestSeq && !signal.aborted) {
+        const page = await this.client.listComputerUsePreviewEvents(this.cwd, cursor, 500);
+        if (signal.aborted) throw signal.reason;
+        if (!page.events.length || page.latestSeq < latestSeq
+          || page.events.some((item, i) => item.seq !== cursor + i + 1)) break;
+        for (const event of page.events) {
+          if (event.seq > latestSeq || signal.aborted) break;
+          cursor = event.seq;
+          this.rememberEvent(event);
+          listener(event);
+        }
+      }
+    }
     const current = new Map(projections.map((projection) => [projection.sessionId, projection]));
     const snapshotEventSeq = latestSeq;
     const occurredAt = new Date().toISOString();
