@@ -1,10 +1,11 @@
+import type { PiRunnerMcpToolCallResult } from "@ling-stack/runner-pi";
 import { resolve } from "node:path";
 import type {
   ComputerUsePreviewEvent,
   ComputerUsePreviewEventsResponse,
   ComputerUsePreviewProjection,
 } from "@ling-stack/contracts";
-import { isTerminalComputerUseStatus } from "@ling-stack/contracts";
+import { isTerminalComputerUseStatus, parseComputerActionEvidence, type ComputerActionEvidence } from "@ling-stack/contracts";
 
 export interface ComputerUseProjectionSubscription {
   close(): void;
@@ -92,6 +93,9 @@ interface PrivateDescriptorLease {
 export class ComputerUseProjectionRegistry {
   private readonly workspaces = new Map<string, WorkspaceComputerUseState>();
   private readonly listeners = new Set<ProjectionListener>();
+  private readonly actionResults = new Map<string, {
+    cwd: string; sessionId: string; expiresAt: number; result: PiRunnerMcpToolCallResult;
+  }>();
   private readonly stopAudits: ComputerUseStopAuditRecord[] = [];
   private readonly privateDescriptors = new Map<string, Map<string, PrivateDescriptorLease>>();
   private readonly now: () => Date;
@@ -156,6 +160,11 @@ export class ComputerUseProjectionRegistry {
     occurredAt = new Date().toISOString(),
   ): ComputerUsePreviewProjection {
     validateProjection(projection);
+    if (projection.lastAction !== undefined) {
+      const lastAction = parseComputerActionEvidence(projection.lastAction);
+      if (!lastAction) throw new Error("computer_use_receipt_invalid");
+      projection = { ...projection, lastAction };
+    }
     const normalizedCwd = normalizeCwd(cwd);
     const state = this.workspace(normalizedCwd);
     const current = state.projections.get(projection.sessionId);
@@ -355,6 +364,9 @@ export class ComputerUseProjectionRegistry {
    */
   prune(now = this.now()): void {
     const nowMs = now.getTime();
+    for (const [id, audit] of this.actionResults) {
+      if (audit.expiresAt <= nowMs) this.actionResults.delete(id);
+    }
     const terminalCutoffMs = nowMs - this.terminalRetentionMs;
     const eventCutoffMs = nowMs - this.eventRetentionMs;
 
@@ -391,6 +403,26 @@ export class ComputerUseProjectionRegistry {
     }
   }
 
+  /** Local audit only. No HTTP or renderer access to provider content. */
+  privateActionResult(cwd: string, sessionId: string, auditId: string): PiRunnerMcpToolCallResult | undefined {
+    this.prune();
+    const audit = this.actionResults.get(auditId);
+    return audit?.cwd === normalizeCwd(cwd) && audit.sessionId === sessionId ? audit.result : undefined;
+  }
+
+  publishAction(cwd: string, sessionId: string, evidence: ComputerActionEvidence, result?: PiRunnerMcpToolCallResult): void {
+    const current = this.get(cwd, sessionId);
+    if (!current || current.status !== "running" || current.lastAction?.auditId === evidence.auditId) return;
+    if (result && evidence.accepted) {
+      this.actionResults.set(evidence.auditId, {
+        cwd: normalizeCwd(cwd), sessionId, expiresAt: this.now().getTime() + 60_000, result,
+      });
+      if (this.actionResults.size > 32) this.actionResults.delete(this.actionResults.keys().next().value!);
+    }
+    const updatedAt = new Date(Math.max(this.now().getTime(), Date.parse(current.updatedAt) + 1)).toISOString();
+    this.upsert(cwd, { ...current, updatedAt, lastAction: evidence }, updatedAt);
+  }
+
   recordStopAudit(record: ComputerUseStopAuditRecord): void {
     this.stopAudits.push({ ...record, cwd: normalizeCwd(record.cwd) });
     if (this.stopAudits.length > 1_000) {
@@ -408,6 +440,7 @@ export class ComputerUseProjectionRegistry {
   closeAll(): void {
     this.listeners.clear();
     this.privateDescriptors.clear();
+    this.actionResults.clear();
     this.workspaces.clear();
   }
 

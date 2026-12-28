@@ -1,3 +1,4 @@
+import { parseComputerActionEvidence } from "./computer-use-actions.js";
 import type {
   ComputerUseApprovalRequired,
   ComputerUseFailure,
@@ -33,6 +34,8 @@ export function parseComputerUsePreviewProjection(value: unknown): ComputerUsePr
   ) {
     return undefined;
   }
+  const lastAction = parseComputerActionEvidence(value.lastAction);
+  if (value.lastAction !== undefined && !lastAction) return undefined;
   const target = parseTarget(value.target);
   const preview = value.preview === undefined ? undefined : parsePreviewDescriptor(value.preview);
   const approvalRequired = value.approvalRequired === undefined
@@ -48,6 +51,7 @@ export function parseComputerUsePreviewProjection(value: unknown): ComputerUsePr
     return undefined;
   }
   return {
+    ...(lastAction ? { lastAction } : {}),
     sessionId: value.sessionId,
     conversationId: value.conversationId,
     ...(value.turnId === undefined ? {} : { turnId: value.turnId }),

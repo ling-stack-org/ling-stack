@@ -136,6 +136,8 @@ export class CuaDriverComputerUseProjectionProducer {
     ) {
       return undefined;
     }
+    const current = this.currentProjection();
+    if (current && (current.status === "stopping" || isTerminalProjection(current))) return current;
     const target = extractCaptureTarget(input.request.input, input.result, this.currentTarget);
     if (!target) {
       return undefined;
@@ -216,6 +218,7 @@ export class CuaDriverComputerUseProjectionProducer {
     } = {},
   ): ComputerUsePreviewProjection {
     const current = this.currentProjection();
+    if (current && (current.status === "stopping" || isTerminalProjection(current))) return current;
     const target = input.target ?? current?.target ?? {
       kind: "application" as const,
       displayName: "Computer Use",

@@ -14,6 +14,9 @@ import type {
   PiRunnerMcpToolDefinition,
   PiRunnerRunOptions,
 } from "@ling-stack/runner-pi";
+import type { ComputerApprovals } from "../computer-use/action-owner.js";
+import { computerToolSchema, isComputerMutation } from "../computer-use/action-adapter.js";
+import { CUA_DRIVER_MCP_SERVER_ID, CUA_DRIVER_BUNDLED_LOGICAL_ENDPOINT } from "../plugins/presets.js";
 import type { McpBroker } from "../../context.js";
 import { mcpServerSecretRefs, mcpServerSecretStatuses } from "../mcp/secrets.js";
 import { deriveMcpServerStatus } from "../mcp/status.js";
@@ -65,7 +68,9 @@ export function resolveMcpToolAccessForRun(
           registeredName: createMcpRunnerToolName(server.id, tool.rawName),
           displayName: tool.displayName,
           description: tool.description,
-          inputSchema: tool.inputSchema,
+          inputSchema: server.id === CUA_DRIVER_MCP_SERVER_ID && server.transport.type === "streamable-http"
+            && server.transport.url === CUA_DRIVER_BUNDLED_LOGICAL_ENDPOINT
+            ? computerToolSchema(tool.rawName, tool.inputSchema) : tool.inputSchema,
           callableNamespace: tool.callableNamespace,
           callableName: tool.callableName,
           sideEffectLevel: tool.sideEffectLevel,
@@ -132,6 +137,7 @@ export function createMcpToolCallHandler(
   tools: readonly PiRunnerMcpToolDefinition[],
   options: {
     readonly runId?: string;
+    readonly computerApprovals?: ComputerApprovals;
     readonly hostOperationTracker?: AttemptHostOperationTracker;
     /** Trusted late Host composition only; capture once at actual callback entry. */
     readonly getHostOperationTracker?: () => AttemptHostOperationTracker | undefined;
@@ -180,6 +186,11 @@ export function createMcpToolCallHandler(
       if (officeLocalOperation) assertHostOfficeLocalMcpResultCurrent(officeLocalOperation);
       assertWorkflowSafetyEffectByRunId(store, options.runId, "mcp");
       const callTool = officeLocalOperation ? captureRegisteredMcpBrokerCallTool(mcpBroker) : mcpBroker.callTool;
+      const bundled = server.id === CUA_DRIVER_MCP_SERVER_ID && mcpBroker.cuaDriverRuntimeAuthority?.enabled;
+      const grant = bundled ? options.computerApprovals?.take(request.toolCallId, tool.registeredName, request.input) : undefined;
+      const readback = bundled && isComputerMutation(tool.rawName) && tools.some(t => t.serverId === server.id
+        && t.rawName === "get_window_state" && t.defaultApproval === "allow")
+        ? captureMcpResultAuthority(store, server.id, "get_window_state").authority : undefined;
       const callArguments: Parameters<McpBroker["callTool"]> = [server, {
         secretResolver,
         workspaceCwd: store.paths.cwd,
@@ -190,12 +201,17 @@ export function createMcpToolCallHandler(
         assertResultCurrent: () => {
           assertMcpResultAuthorityCurrent(store, authority);
         },
+        ...(readback ? { assertComputerReadbackAllowed: () => {
+          assertWorkflowSafetyEffectByRunId(store, options.runId, "mcp");
+          assertMcpResultAuthorityCurrent(store, readback);
+        } } : {}),
         ...(options.runId ? {
           lockedControlExecution: {
+            ...grant,
             runId: options.runId,
             computerUseSessionId: `computer_use_${options.runId}`,
             toolCallId: request.toolCallId,
-            defaultApproval: request.defaultApproval,
+            defaultApproval: bundled ? tool.defaultApproval : request.defaultApproval,
           },
         } : {}),
       }, tool.rawName, request.input];

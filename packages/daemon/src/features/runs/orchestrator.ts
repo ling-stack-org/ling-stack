@@ -124,6 +124,7 @@ import {
 import type { ControlPlaneEventHub } from "../control-plane/events.js";
 import { appendControlPlaneEvent, trimOversizedEvent } from "../control-plane/events.js";
 import type { WorkItemConversationBinding } from "@ling-stack/core";
+import { ComputerApprovals } from "../computer-use/action-owner.js";
 import { CuaDriverComputerUseProjectionProducer } from "../computer-use/cua-driver-producer.js";
 import { resolveEligibleCuaDriverProjectionServerIds } from "../computer-use/provider-eligibility.js";
 import type { ComputerUseProjectionRegistry } from "../computer-use/registry.js";
@@ -139,7 +140,7 @@ import { recallMemory } from "../memory/recall-service.js";
 import { listBundledPackageDescriptors } from "../plugins/source-index.js";
 import { createManagedPluginRuntimeSnapshot } from "../plugins/runtime-injection.js";
 import { isBundledEmbeddedCuaDriverSelected } from "../plugins/cua-driver-runtime-mode.js";
-import { createCuaDriverDescriptor } from "../plugins/presets.js";
+import { createCuaDriverDescriptor, CUA_DRIVER_MCP_SERVER_ID } from "../plugins/presets.js";
 import {
   createRunApprovalHandler,
   mergeApprovalProfiles,
@@ -661,6 +662,7 @@ async function executeAdmittedRunRequest(
   let runId = "";
   let createdAt = "";
   let workspaceCwd = "";
+  const computerApprovals = new ComputerApprovals();
   let computerUseProducer: CuaDriverComputerUseProjectionProducer | undefined;
   let continuationExecution: PreparedRunnerContinuationExecution | undefined;
   let rootSuspensionActivation: RootRunSuspensionActivationRecord | undefined;
@@ -2067,6 +2069,7 @@ async function executeAdmittedRunRequest(
         ? createMcpToolCallHandler(store, secretResolver, mcpBroker, mcpTools, {
             runId: run.id,
             getHostOperationTracker: () => hostOperationTracker,
+            computerApprovals,
             onStart: computerUseProducer
               ? (input) => {
                   computerUseProducer?.markProviderCallStarted(input);
@@ -3699,7 +3702,11 @@ async function executeAdmittedRunRequest(
         if (!runApprovalHandler) {
           return { approved: false, reason: "Run approval handler is unavailable." };
         }
-        return runApprovalHandler(request);
+        const decision = await runApprovalHandler(request);
+        if (decision.approved && computerUseProducer && definition?.serverId === CUA_DRIVER_MCP_SERVER_ID) {
+          computerApprovals.grant(request.toolCallId, definition.registeredName, request.input, decision.approvalId);
+        }
+        return decision;
       },
       onPermissionRequired: isolatedExecution ? undefined : createRunPermissionRequestHandler({
         store,
