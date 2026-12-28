@@ -50,3 +50,21 @@ export function matchesTerminalReportProfile(files) {
     && files.includes("packages/core/test/terminal-report.test.ts")
     && files.every(file => terminalReportChangedPaths.has(file));
 }
+
+export const providerTemplateProfile = "provider-template";
+export const providerTemplateTestFiles = ["test/provider-check.test.ts"];
+
+// Provider template data is exercised by the Core provider contract test. Keep
+// this profile narrow so shared runtime, test-support, package, and native
+// changes fall back to the ordinary affected graph.
+const providerTemplateChangedPaths = new Set([
+  "apps/web/src/i18n/locales/zh-CN.ts",
+  "packages/core/src/provider-templates.ts",
+  "packages/core/test/provider-check.test.ts",
+]);
+
+export function matchesProviderTemplateProfile(files) {
+  return files.includes("packages/core/src/provider-templates.ts")
+    && files.includes("packages/core/test/provider-check.test.ts")
+    && files.every(file => providerTemplateChangedPaths.has(file));
+}

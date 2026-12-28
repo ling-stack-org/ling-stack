@@ -485,6 +485,35 @@ test("terminal report runtime fixture changes retain the Daemon consumer build d
   assert.ok(scope.packages.includes("@ling-stack/conversation-ui-react"));
 });
 
+test("provider template data changes select the focused Core contract profile", () => {
+  const scope = classify([
+    "apps/web/src/i18n/locales/zh-CN.ts",
+    "docs/provider-adapters.md",
+    "packages/core/src/provider-templates.ts",
+    "packages/core/test/provider-check.test.ts",
+  ]);
+  assert.equal(scope.mode, "affected");
+  assert.equal(scope.testProfile, "provider-template");
+  assert.deepEqual(scope.testPackages, ["@ling-stack/core"]);
+  assert.ok(scope.typecheckPackages.includes("@ling-stack/core"));
+  assert.ok(scope.typecheckPackages.includes("@ling-stack/daemon"));
+  assert.ok(scope.packages.includes("@ling-stack/daemon"));
+  assert.equal(scope.daemon, false);
+  assert.deepEqual(scope.daemonPlatforms, []);
+  assert.equal(scope.linuxContract, false);
+  assert.equal(scope.reason, "provider template data change with focused Core contract test");
+});
+
+test("provider template profile falls back for unallowlisted shared changes", () => {
+  const base = [
+    "apps/web/src/i18n/locales/zh-CN.ts",
+    "packages/core/src/provider-templates.ts",
+    "packages/core/test/provider-check.test.ts",
+  ];
+  assert.equal(classify([...base, "packages/core/src/index.ts"]).testProfile, undefined);
+  assert.equal(classify(base.filter(file => !file.endsWith("provider-check.test.ts"))).testProfile, undefined);
+});
+
 test("unknown paths and non-PR events use full scope", () => {
   assert.equal(classify(["CONTRIBUTORS.txt"]).mode, "full");
   assert.equal(classify(["packages/core/src/index.ts"], { eventName: "schedule" }).mode, "full");

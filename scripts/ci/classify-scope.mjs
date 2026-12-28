@@ -11,7 +11,8 @@ import { analyzeLockfileChange } from "./lockfile-scope.mjs";
 import { planSecretScan } from "./secret-scan.mjs";
 import { isCatalogWorkflowPinUpdate } from "./workflow-scope.mjs";
 import { daemonBabelParser, daemonBabelParserProfile, daemonBabelParserTestFiles, hasDaemonBabelParserCoverage,
-  matchesTerminalReportProfile, terminalReportTestFiles } from "./test-file-profiles.mjs";
+  matchesProviderTemplateProfile, matchesTerminalReportProfile, providerTemplateProfile, providerTemplateTestFiles,
+  terminalReportTestFiles } from "./test-file-profiles.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const LOCAL_OUTPUT_DIRECTORY = "output/";
@@ -296,11 +297,14 @@ export function classifyChangedFiles(input) {
     && affectedTestPackages[0] === "@ling-stack/core"
     && testSupportImporters.size === 0
     && matchesTerminalReportProfile(scopeFiles.filter(file => !isDocumentationPath(file) && !isMaintenancePath(file)));
+  const providerTemplateProfileSelected = affectedTestPackages.includes("@ling-stack/core")
+    && testSupportImporters.size === 0
+    && matchesProviderTemplateProfile(scopeFiles.filter(file => !isDocumentationPath(file) && !isMaintenancePath(file)));
   const deviceProfile = affectedTestPackages.includes("@ling-stack/core") && affectedTestPackages.includes("@ling-stack/daemon")
     && [...testSupportImporters].every(name => deviceTestPackages.includes(name))
     && matchesDeviceTestProfile(scopeFiles.filter(file => !isDocumentationPath(file) && !isMaintenancePath(file)))
     && hasDeviceTestCoverage();
-  const testPackages = terminalReportProfile ? ["@ling-stack/core"] : deviceProfile
+  const testPackages = terminalReportProfile || providerTemplateProfileSelected ? ["@ling-stack/core"] : deviceProfile
     ? affectedTestPackages.filter(name => deviceTestPackages.includes(name))
     : affectedTestPackages;
   const typecheckPackages = affectedEntries
@@ -321,9 +325,10 @@ export function classifyChangedFiles(input) {
     && !testSupportImporters.has("@ling-stack/daemon")
     && matchesDaemonBabelParserUpdate({ lockfileScope: input.lockfileScope, dependencyGraph,
       basePackageEntries: input.basePackageEntries });
-  const daemonPlatforms = deviceProfile || daemonParserUpdate ? ["linux"] : affectedNames.has("@ling-stack/daemon")
+  const daemonTestsSelected = !providerTemplateProfileSelected && affectedNames.has("@ling-stack/daemon");
+  const daemonPlatforms = deviceProfile || daemonParserUpdate ? ["linux"] : daemonTestsSelected
     ? selectDaemonPlatforms({ files: scopeFiles, changedSourceEntries, testSupportImporters }) : [];
-  const linuxContract = affectedNames.has("@ling-stack/daemon") && daemonPlatforms.includes("linux");
+  const linuxContract = daemonTestsSelected && daemonPlatforms.includes("linux");
 
   return {
     mode: "affected",
@@ -336,17 +341,19 @@ export function classifyChangedFiles(input) {
       || (file.endsWith("/package.json") && !validationManifests.has(file))
       || DEPENDENCY_CHECK_FILES.has(file)),
     assurance: scopeFiles.some(isAssurancePath) || sourceEntries.some(name => ASSURANCE_PACKAGES.has(name)),
-    daemon: affectedNames.has("@ling-stack/daemon"),
+    daemon: daemonTestsSelected,
     daemonPlatforms,
     linuxContract,
     macosNative: nativeSurfaceChanged || nativeRelease,
     macosHelper: nativeSurfaceChanged,
     nativeRelease,
     ...(terminalReportProfile ? { testProfile: /** @type {const} */ ("terminal-report"), testFiles: { "@ling-stack/core": terminalReportTestFiles } }
+      : providerTemplateProfileSelected ? { testProfile: /** @type {const} */ (providerTemplateProfile), testFiles: { "@ling-stack/core": providerTemplateTestFiles } }
       : deviceProfile ? { testProfile: /** @type {const} */ ("device") }
       : daemonParserUpdate ? { testProfile: daemonBabelParserProfile } : {}),
     productVersion: versionPaths.size > 0 ? input.versionChange?.version : undefined,
     reason: terminalReportProfile ? "terminal report test migration with focused Core files"
+      : providerTemplateProfileSelected ? "provider template data change with focused Core contract test"
       : deviceProfile ? "device recovery and task trace tests with transitive consumer typechecks"
       : daemonParserUpdate ? "verified Daemon Babel parser development dependency update"
       : input.lockfileScope?.mode === "affected" && changedSourceEntries.size === 0 ? input.lockfileScope.reason
@@ -360,7 +367,7 @@ export function classifyChangedFiles(input) {
 
 /** @typedef {ReturnType<typeof analyzeLockfileChange>} LockfileScope */
 /** @typedef {{name: string, directory: string, dependencies: string[], hasTestScript: boolean, hasTypecheckScript: boolean, scriptsFingerprint?: string, manifest?: object, files?: string[]}} PackageEntry */
-/** @typedef {{mode: "docs"|"affected"|"full", files: string[], packages: string[], testPackages: string[], typecheckPackages: string[], dependencyPolicy: boolean, assurance: boolean, daemon: boolean, daemonPlatforms: string[], linuxContract: boolean, macosNative: boolean, macosHelper: boolean, nativeRelease: boolean, productVersion?: string, testProfile?: "device"|"terminal-report"|typeof daemonBabelParserProfile, testFiles?: Record<string, string[]>, documentationOnly?: boolean, reason: string}} CiScope */
+/** @typedef {{mode: "docs"|"affected"|"full", files: string[], packages: string[], testPackages: string[], typecheckPackages: string[], dependencyPolicy: boolean, assurance: boolean, daemon: boolean, daemonPlatforms: string[], linuxContract: boolean, macosNative: boolean, macosHelper: boolean, nativeRelease: boolean, productVersion?: string, testProfile?: "device"|"terminal-report"|typeof providerTemplateProfile|typeof daemonBabelParserProfile, testFiles?: Record<string, string[]>, documentationOnly?: boolean, reason: string}} CiScope */
 
 /** @param {{lockfileScope?: LockfileScope, dependencyGraph: PackageEntry[], basePackageEntries?: PackageEntry[]}} input */
 function matchesDaemonBabelParserUpdate({ lockfileScope, dependencyGraph, basePackageEntries }) {
