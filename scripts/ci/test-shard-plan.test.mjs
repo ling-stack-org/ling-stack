@@ -66,6 +66,18 @@ test("terminal report migration plans one Core shard with only the five migrated
   assert.deepEqual(plan.daemonMatrix.include, []);
 });
 
+test("provider template profile plans one Core shard with the provider contract test", async () => {
+  const plan = await createTestPlan(["@ling-stack/core"], {
+    daemonPlatforms: ["linux", "darwin"], testProfile: "provider-template",
+  });
+  assert.equal(plan.testProfile, "provider-template");
+  assert.deepEqual(Object.keys(plan.suites), ["core"]);
+  assert.equal(plan.suites.core.shardCount, 1);
+  assert.deepEqual(plan.suites.core.files, ["test/provider-check.test.ts"]);
+  assert.deepEqual(plan.unitMatrix.include, [{ suite: "core", shard: 0, shardCount: 1, concurrency: 2 }]);
+  assert.deepEqual(plan.daemonMatrix.include, []);
+});
+
 test("split channel suites are discovered once with ordinary parallel workers and watchdogs", async () => {
   const plan = await createTestPlan(["@ling-stack/daemon"]);
   const files = [...plan.suites.daemon.files, ...plan.suites["daemon-linux"].files];
