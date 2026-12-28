@@ -68,6 +68,9 @@ test("official provider templates expose fixed default base URLs", () => {
   assert.equal(byId.get("telnyx")?.baseUrl, "https://api.telnyx.com/v2/ai/openai");
   assert.equal(byId.get("telnyx")?.apiKeyRef, "env:TELNYX_API_KEY");
   assert.deepEqual(byId.get("telnyx")?.capabilities, ["chat", "tool_call"]);
+  assert.equal(byId.get("telnyx")?.enabled, false);
+  assert.equal(byId.get("telnyx")?.reasoning, false);
+  assert.deepEqual(byId.get("telnyx")?.thinkingModes, []);
   assert.equal(byId.get("doubao-ark")?.baseUrl, "https://ark.cn-beijing.volces.com/api/v3");
   assert.equal(byId.get("deepseek-dpv4")?.baseUrl, "https://api.deepseek.com");
   assert.equal(byId.get("minimax-chat")?.baseUrl, "https://api.minimax.io/v1");
