@@ -90,6 +90,18 @@ export function defaultProviderTemplates(): readonly ProviderTemplate[] {
       apiKeyRef: "env:ANTHROPIC_API_KEY",
     }),
     chatProviderTemplate({
+      templateId: "telnyx",
+      kind: "openai-compatible",
+      displayName: "Telnyx",
+      description: "Telnyx Inference OpenAI-compatible chat endpoint for hosted open models.",
+      providerId: "telnyx",
+      model: "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      api: "openai-completions",
+      baseUrl: "https://api.telnyx.com/v2/ai/openai",
+      apiKeyRef: "env:TELNYX_API_KEY",
+      capabilities: ["chat", "tool_call"],
+    }),
+    chatProviderTemplate({
       templateId: "local-openai-compatible-relay",
       kind: "openai-compatible",
       displayName: "Local OpenAI-Compatible Relay",

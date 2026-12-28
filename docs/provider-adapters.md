@@ -227,6 +227,12 @@ Target capabilities:
 
 This adapter should support local relays like One API, New API, LiteLLM, OpenRouter-style endpoints, and private proxy services.
 
+### Telnyx Inference
+
+The `telnyx` provider template uses the `openai-compatible` kind against `https://api.telnyx.com/v2/ai/openai` with `env:TELNYX_API_KEY`. It declares `chat` and `tool_call`, and stays disabled until a user enables it.
+
+Telnyx's hosted model catalog changes over time, and model ids can carry a snapshot date, so the template's default model can stop being available. If the provider check returns `model_unsupported`, choose a current model id from the provider's model list, which Ling reads from `GET /models` on the same base URL, and run the check again. A listed model is not guaranteed to pass the check: the check allows 32 output tokens and returns `empty_response` when a model returns no visible text within them.
+
 ### xAI / Grok
 
 Target capabilities:

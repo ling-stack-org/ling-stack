@@ -63,6 +63,14 @@ test("official provider templates expose fixed default base URLs", () => {
   assert.equal(byId.get("google-gemini-web-search")?.apiKeyRef, "env:GEMINI_API_KEY");
   assert.deepEqual(byId.get("google-gemini-web-search")?.compat, { webSearch: { protocol: "google-interactions-search" } });
   assert.equal(byId.get("anthropic-claude")?.baseUrl, "https://api.anthropic.com/v1");
+  assert.equal(byId.get("telnyx")?.kind, "openai-compatible");
+  assert.equal(byId.get("telnyx")?.api, "openai-completions");
+  assert.equal(byId.get("telnyx")?.baseUrl, "https://api.telnyx.com/v2/ai/openai");
+  assert.equal(byId.get("telnyx")?.apiKeyRef, "env:TELNYX_API_KEY");
+  assert.deepEqual(byId.get("telnyx")?.capabilities, ["chat", "tool_call"]);
+  assert.equal(byId.get("telnyx")?.enabled, false);
+  assert.equal(byId.get("telnyx")?.reasoning, false);
+  assert.deepEqual(byId.get("telnyx")?.thinkingModes, []);
   assert.equal(byId.get("doubao-ark")?.baseUrl, "https://ark.cn-beijing.volces.com/api/v3");
   assert.equal(byId.get("deepseek-dpv4")?.baseUrl, "https://api.deepseek.com");
   assert.equal(byId.get("minimax-chat")?.baseUrl, "https://api.minimax.io/v1");
