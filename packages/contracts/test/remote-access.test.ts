@@ -28,6 +28,7 @@ test("remote V1 allowlists contain only the designed communication surface", () 
     "profile.read",
     "profile.update",
     "security.unpair",
+    "computer_use.read",
   ]);
   assert.deepEqual(REMOTE_CONVERSATION_KINDS_V1, ["channel", "conversation", "teammate_direct"]);
   assert.deepEqual(REMOTE_CLIENT_COMMAND_TYPES_V1, [
@@ -45,6 +46,7 @@ test("remote V1 allowlists contain only the designed communication surface", () 
     "profile.read",
     "profile.update",
     "security.unpair",
+    "computer_use.list",
   ]);
   assert.equal(REMOTE_CLIENT_COMMAND_TYPES_V1.includes("approval.resolve"), false);
   assert.equal(REMOTE_CLIENT_COMMAND_TYPES_V1.includes("run.cancel"), false);
@@ -54,6 +56,7 @@ test("remote V1 allowlists contain only the designed communication surface", () 
   assert.equal((REMOTE_SERVER_EVENT_TYPES_V1 as readonly string[]).includes("approval.summary"), false);
   assert.equal(REMOTE_SERVER_EVENT_TYPES_V1.includes("conversation.delta"), true);
   assert.equal(REMOTE_SERVER_EVENT_TYPES_V1.includes("profile.snapshot"), true);
+  assert.equal(REMOTE_SERVER_EVENT_TYPES_V1.includes("computer_use.snapshot"), true);
 });
 
 test("remote V1 message execution policy cannot start tools or workflows", () => {

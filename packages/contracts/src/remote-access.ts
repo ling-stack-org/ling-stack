@@ -1,4 +1,6 @@
 import type { ConversationVisualization } from "./conversation-visualizations.js";
+import type { ComputerActionEvidence, ComputerTreeDiff } from "./computer-use-actions.js";
+import type { ComputerUseRuntimeStatus, ComputerUseTargetKind } from "./computer-use.js";
 
 export const REMOTE_VISUALIZATION_FEATURE = "conversation.visualization.v1";
 export const REMOTE_VISUALIZATION_CHUNKS_FEATURE = "conversation.visualization.chunks.v1";
@@ -22,6 +24,8 @@ export const REMOTE_PROTOCOL_LIMITS = {
   maxResumeCursors: 32,
   maxConversationsPerSnapshot: 500,
   maxMessagesPerSnapshot: 1_000,
+  maxComputerUseSessionsPerSnapshot: 64,
+  maxComputerUseDiffIndexes: 64,
   maxPairingLifetimeMs: 5 * 60_000,
   maxCommandLifetimeMs: 60_000,
   maxCommandRetryWindowMs: 24 * 60 * 60_000,
@@ -44,6 +48,7 @@ export const REMOTE_CAPABILITIES_V1 = [
   "profile.read",
   "profile.update",
   "security.unpair",
+  "computer_use.read",
 ] as const;
 
 export type RemoteCapabilityV1 = (typeof REMOTE_CAPABILITIES_V1)[number];
@@ -63,6 +68,7 @@ export const REMOTE_CLIENT_COMMAND_TYPES_V1 = [
   "profile.read",
   "profile.update",
   "security.unpair",
+  "computer_use.list",
 ] as const;
 
 export type RemoteClientCommandTypeV1 = (typeof REMOTE_CLIENT_COMMAND_TYPES_V1)[number];
@@ -81,6 +87,7 @@ export const REMOTE_LIFECYCLE_COMMAND_TYPES_V1 = [
   "profile.read",
   "profile.update",
   "security.unpair",
+  "computer_use.list",
 ] as const;
 
 export type RemoteLifecycleCommandTypeV1 = (typeof REMOTE_LIFECYCLE_COMMAND_TYPES_V1)[number];
@@ -98,6 +105,7 @@ export const REMOTE_SERVER_EVENT_TYPES_V1 = [
   "stream.resync_required",
   "security.revoked",
   "workspace.binding_changed",
+  "computer_use.snapshot",
 ] as const;
 
 export type RemoteServerEventTypeV1 = (typeof REMOTE_SERVER_EVENT_TYPES_V1)[number];
@@ -453,6 +461,36 @@ export interface RemoteSecurityUnpairCommandV1 {
   readonly commandId: string;
 }
 
+export interface RemoteComputerUseListCommandV1 {
+  readonly commandId: string;
+  readonly workspaceId: string;
+}
+
+export interface RemoteComputerUseTargetV1 {
+  readonly kind: ComputerUseTargetKind;
+  readonly displayName: string;
+}
+
+/** Sanitized, read-only Computer Use state. Native/provider references are intentionally absent. */
+export interface RemoteComputerUseSessionV1 {
+  readonly workspaceId: string;
+  readonly sessionId: string;
+  readonly status: ComputerUseRuntimeStatus;
+  readonly target: RemoteComputerUseTargetV1;
+  readonly revision: number;
+  readonly latestReceipt?: ComputerActionEvidence;
+  readonly treeDiff?: ComputerTreeDiff;
+  readonly approvalRequired?: { readonly summary: string };
+  readonly updatedAt: string;
+}
+
+export interface RemoteComputerUseSnapshotV1 {
+  readonly workspaceId: string;
+  readonly workspaceBindingId: string;
+  readonly sessions: readonly RemoteComputerUseSessionV1[];
+  readonly generatedAt: string;
+}
+
 export interface RemoteSessionReadyV1 {
   readonly deviceId: string;
   readonly protocolVersion: typeof REMOTE_PROTOCOL_VERSION;
@@ -488,6 +526,7 @@ export interface RemoteCommandResultMapV1 {
   readonly "profile.read": { readonly kind: "profile_read_requested" };
   readonly "profile.update": { readonly kind: "profile_updated"; readonly revision: number };
   readonly "security.unpair": { readonly kind: "device_unpaired" };
+  readonly "computer_use.list": { readonly kind: "computer_use_list_requested" };
 }
 
 export type RemoteCommandResultV1 = RemoteCommandResultMapV1[RemoteLifecycleCommandTypeV1];
@@ -558,6 +597,7 @@ export interface RemoteClientCommandPayloadMapV1 {
   readonly "profile.read": RemoteProfileReadCommandV1;
   readonly "profile.update": RemoteProfileUpdateCommandV1;
   readonly "security.unpair": RemoteSecurityUnpairCommandV1;
+  readonly "computer_use.list": RemoteComputerUseListCommandV1;
 }
 
 export type RemoteClientCommandFrameV1<
@@ -586,6 +626,7 @@ export interface RemoteServerEventPayloadMapV1 {
   readonly "stream.resync_required": RemoteStreamResyncRequiredV1;
   readonly "security.revoked": RemoteSecurityRevokedV1;
   readonly "workspace.binding_changed": RemoteWorkspaceBindingChangedV1;
+  readonly "computer_use.snapshot": RemoteComputerUseSnapshotV1;
 }
 
 export type RemoteServerEventFrameV1<

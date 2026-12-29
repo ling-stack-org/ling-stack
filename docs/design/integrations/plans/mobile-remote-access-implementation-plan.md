@@ -47,7 +47,10 @@ boundary and security review is complete.
  additive existing-teammate membership. Creating/configuring an AI teammate remains
  PC-only.
 - V1 excludes run control, attachments, files, terminal, broad settings, providers,
- tools, secrets, persistent grants, and Computer Use.
+ tools, secrets, persistent grants, and mutating Computer Use. The separately reviewed P2
+ read-only Computer Use projection may expose bounded session status, receipts, tree diffs,
+ and approval attention through `computer_use.read`; it does not add a mobile action or
+ approval command.
 - V1 includes a minimal `My` page for synced user identity, device-local appearance,
  paired-PC status, and confirmed unpair; it does not expose the PC settings center.
 - One PC has one active phone and one authenticated session.

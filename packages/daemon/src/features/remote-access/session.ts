@@ -31,6 +31,8 @@ import {
   sha256,
 } from "@ling-stack/remote-protocol";
 import type { RemoteConversationFacade, RemoteProjectedEvent } from "./conversation-facade.js";
+import type { ComputerUseProjectionRegistry } from "../computer-use/registry.js";
+import { buildRemoteComputerUseSnapshot } from "./computer-use-projection.js";
 import { RemoteAccessError } from "./errors.js";
 import type { AuthenticatedRemoteSession } from "./pairing-auth-service.js";
 
@@ -53,6 +55,8 @@ export interface RemoteGatewaySessionOptions {
   readonly authenticated: AuthenticatedRemoteSession;
   readonly gatewayId: string;
   readonly facade: RemoteConversationFacade;
+  readonly computerUsePreviews?: ComputerUseProjectionRegistry;
+  readonly workspaceCwd?: string;
   readonly policy: RemoteAccessPolicySummaryV1;
   readonly now?: () => string;
   readonly onMutation?: () => void;
@@ -283,6 +287,24 @@ export class RemoteGatewaySession {
         this.complete(frame, { kind: "device_unpaired" });
         this.options.onSelfUnpair?.();
         return;
+      case "computer_use.list": {
+        if (!this.options.computerUsePreviews || !this.options.workspaceCwd) {
+          throw new RemoteAccessError("pc_unavailable", "Computer Use projection is unavailable.", true);
+        }
+        if (frame.payload.workspaceId !== this.options.policy.workspaceId) {
+          throw new RemoteAccessError("workspace_not_allowed", "Computer Use workspace is not allowed.", false);
+        }
+        const snapshot = buildRemoteComputerUseSnapshot({
+          registry: this.options.computerUsePreviews,
+          workspaceCwd: this.options.workspaceCwd,
+          workspaceId: this.options.policy.workspaceId,
+          workspaceBindingId: this.options.policy.workspaceBindingId,
+          generatedAt: this.now(),
+        });
+        this.complete(frame, { kind: "computer_use_list_requested" });
+        this.sendEvent("computer_use.snapshot", snapshot, this.workspaceStream(), frame.messageId);
+        return;
+      }
       default:
         throw new RemoteAccessError("protocol_incompatible", `Unsupported command: ${(payload as { commandId: string }).commandId}`);
     }
@@ -493,6 +515,9 @@ function commandCapability(
   }
   if (commandType === "security.unpair") {
     return "security.unpair";
+  }
+  if (commandType === "computer_use.list") {
+    return "computer_use.read";
   }
   return undefined;
 }

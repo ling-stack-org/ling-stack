@@ -21,6 +21,7 @@ import {
 import { RemoteProjectionOutboxWorker } from "./projection-outbox-worker.js";
 import { RemoteGatewaySession } from "./session.js";
 import { RemoteAccessStateStore } from "./state-store.js";
+import type { ComputerUseProjectionRegistry } from "../computer-use/registry.js";
 
 const LOOPBACK_HOST = "127.0.0.1";
 const MANAGEMENT_PREFIX = "/v1/mobile-access";
@@ -33,6 +34,7 @@ export interface RemoteAccessControllerOptions {
   readonly managementCapability: string;
   readonly managementAllowedOrigins: readonly string[];
   readonly dispatcher?: RemoteReplyDispatcher;
+  readonly computerUsePreviews?: ComputerUseProjectionRegistry;
   readonly now?: () => string;
 }
 
@@ -278,6 +280,8 @@ export class RemoteAccessController {
               authenticated,
               gatewayId: this.auth.identity.gatewayId,
               facade,
+              ...(this.options.computerUsePreviews ? { computerUsePreviews: this.options.computerUsePreviews } : {}),
+              workspaceCwd: this.options.store.paths.cwd,
               policy: facade.policySummary(capabilities),
               now: this.now,
               onMutation: () => this.scheduleDrain(),
@@ -361,6 +365,7 @@ export class RemoteAccessController {
       "profile.read",
       "profile.update",
       "security.unpair",
+      ...(this.options.computerUsePreviews ? ["computer_use.read" as const] : []),
     ];
   }
 

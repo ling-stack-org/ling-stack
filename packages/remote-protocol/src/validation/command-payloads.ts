@@ -71,6 +71,13 @@ export function validateClientPayload<TType extends RemoteClientCommandTypeV1>(
         commandId: expectIdentifier(record.commandId, `${path}.commandId`),
       };
       break;
+    case "computer_use.list":
+      assertStrictKeys(record, ["commandId", "workspaceId"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+      };
+      break;
     case "stream.subscribe":
       assertStrictKeys(record, ["commandId", "scope"], ["resume"], path);
       payload = {

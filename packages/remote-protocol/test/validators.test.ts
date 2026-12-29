@@ -347,6 +347,63 @@ test("command completion result discriminator must match its command type", () =
   })), /protocol allowlist/);
 });
 
+test("read-only Computer Use projection is capability-shaped and redacted", () => {
+  const command = {
+    ...validClientFrame,
+    type: "computer_use.list",
+    payload: { commandId: "computer-list-1", workspaceId: "workspace-1" },
+  };
+  assert.deepEqual(parseRemoteClientFrameV1(JSON.stringify(command), { nowMs }), command);
+  const frame = {
+    version: 1,
+    type: "computer_use.snapshot",
+    messageId: "computer-event-1",
+    gatewayId: "gateway-1",
+    sessionId: "session-1",
+    sentAt: now,
+    streamId: "stream-1",
+    eventId: "computer-event-1",
+    serverSeq: 1,
+    occurredAt: now,
+    payload: {
+      workspaceId: "workspace-1",
+      workspaceBindingId: "binding-1",
+      generatedAt: now,
+      sessions: [{
+        workspaceId: "workspace-1",
+        sessionId: "computer_use_session-1",
+        status: "waiting_for_approval",
+        target: { kind: "window", displayName: "Editor" },
+        revision: 4,
+        latestReceipt: {
+          schemaVersion: 1,
+          actionId: "action_1",
+          auditId: "audit_1",
+          accepted: true,
+          verification: "verified",
+          delivery: "background",
+          treeDiff: { added: [1], removed: [], changed: [2], truncated: false },
+        },
+        treeDiff: { added: [1], removed: [], changed: [2], truncated: false },
+        approvalRequired: { summary: "需要确认下一步操作" },
+        updatedAt: now,
+      }],
+    },
+  };
+  assert.deepEqual(parseRemoteServerFrameV1(JSON.stringify(frame)), frame);
+  assert.throws(() => parseRemoteServerFrameV1(JSON.stringify({
+    ...frame,
+    payload: { ...frame.payload, sessions: [{ ...frame.payload.sessions[0], nativeWindowId: "secret" }] },
+  })), /unknown field/);
+  assert.throws(() => parseRemoteServerFrameV1(JSON.stringify({
+    ...frame,
+    payload: {
+      ...frame.payload,
+      sessions: [{ ...frame.payload.sessions[0], treeDiff: { added: Array.from({ length: 65 }, (_, index) => index), removed: [], changed: [], truncated: false } }],
+    },
+  })), /length/);
+});
+
 test("stream acknowledgements are transport control and never create lifecycle events", () => {
   const ack = {
     ...validClientFrame,

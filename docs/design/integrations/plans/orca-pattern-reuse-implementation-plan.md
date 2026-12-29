@@ -1,6 +1,6 @@
 # Orca Pattern Reuse For Ling Implementation Plan
 
-Status: P0 and P1 implemented locally, P2 deferred
+Status: P0, P1, and P2.1 read-only remote projection implemented locally
 Owner: Desktop, daemon, Computer Use, and Remote Access maintainers
 Last verified: 2026-12-28 (local P1 source and focused checks), 2026-12-01 (comparison baseline)
 Document type: implementation plan
@@ -285,14 +285,22 @@ Focused evidence on the delivery branch includes contracts, API Client and daemo
 route tests, plus package type checks and builds. Native input, signed packages, clean-host,
 assistive-technology, and cross-platform acceptance remain open.
 
-## P2 remote projection decision
+## P2 read-only remote projection
 
-P2 is a separate product decision. If reopened, add a read-only Computer Use projection to the
-existing Remote Access protocol first. A mobile client may observe session status, receipts,
-bounded tree diffs, and approval requests. It must not inject desktop actions until a new
-authority review defines device capability, revocation, audit, and user confirmation rules.
+P2 is now reopened as a read-only observation capability. The first slice adds
+`computer_use.read`, a `computer_use.list` command, and a bounded
+`computer_use.snapshot` event. The projection is derived from the daemon-owned
+`ComputerUseProjectionRegistry` only after the existing Remote Gateway authentication,
+workspace binding, and capability checks succeed.
 
-Potential files after reopening:
+The remote DTO contains only `workspaceId`, session status, a display-safe target label,
+an event revision, the latest sanitized action receipt, a bounded tree diff, a redacted
+approval summary, and `updatedAt`. It never contains `cwd`, native window/process IDs,
+preview descriptors, screenshot bytes, provider handles, raw provider results, run IDs,
+or input text. A mobile client may observe this snapshot. It cannot click, type, scroll,
+approve, stop, or otherwise inject a Computer Use action.
+
+P2.1 implementation files:
 
 - `packages/contracts/src/remote-access.ts`
 - `packages/remote-protocol/src/validation/`
@@ -300,8 +308,9 @@ Potential files after reopening:
 - `packages/daemon/src/features/remote-access/`
 - `apps/mobile/src/remote/`
 
-The current Remote Access capability list and mobile implementation remain the source of truth
-until that decision is accepted.
+Opening any mutating Computer Use capability remains a separate authority review. That review
+must define device capability, local confirmation, revocation, audit lineage, workspace binding,
+and reconnect behavior before a new command is designed.
 
 ## Test matrix
 
@@ -314,7 +323,7 @@ until that decision is accepted.
 | CLI Adapter | JSON and human output, route token, timeout | CLI test report |
 | Web or Desktop renderer | sanitized receipt and tree diff projection | renderer or browser evidence |
 | Signed platform | permissions, helper provenance, clean host | existing release artifacts only |
-| Mobile | read-only projection if P2 is reopened | real-device evidence required |
+| Mobile | read-only projection contract and fixture state | real-device evidence required for P2 closure |
 
 ## Documentation and status updates
 
