@@ -77,6 +77,20 @@ Therefore Remote Access must not:
 18. Remote creation commands use server-owned workspace/runtime defaults, accept no path
     or broad policy fields, and commit their receipt/domain mutation/projection atomically.
 
+## 2026-12-28 Read-only Computer Use projection amendment
+
+The Remote Gateway may expose a separately capability-gated `computer_use.read` projection.
+It is an observation surface only. The phone can request a bounded snapshot of active and
+recent Computer Use sessions and receive sanitized session status, the latest action receipt,
+bounded tree-diff indexes, and a redacted approval summary. The daemon remains the only owner
+of Computer Use authority and the existing session authentication, workspace binding, policy
+version, revocation, and audit lineage apply unchanged.
+
+The projection omits paths, native window/process IDs, preview descriptor references, pixels,
+provider handles/results, run IDs, and input text. No remote command may click, type, scroll,
+drag, stop, approve, or otherwise change a Computer Use session. Opening those capabilities
+requires a new authority review and a separate protocol change.
+
 ## 2026-07-31 Conversation Scope Amendment
 
 The initial Slice 1 protocol and the detailed command examples below are channel-specific.

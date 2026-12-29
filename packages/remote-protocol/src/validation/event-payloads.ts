@@ -27,6 +27,7 @@ import {
   validateConversationDelta,
   validateConversationListSnapshot,
   validateConversationSnapshot,
+  validateComputerUseSnapshot,
   validateUserProfile,
   validateWorkspaceSummary,
 } from "./projections.js";
@@ -58,6 +59,7 @@ function validateCommandResult(value: unknown, path: string): RemoteCommandResul
     "profile_read_requested",
     "profile_updated",
     "device_unpaired",
+    "computer_use_list_requested",
   ] as const, `${path}.kind`);
   switch (kind) {
     case "pong":
@@ -71,6 +73,7 @@ function validateCommandResult(value: unknown, path: string): RemoteCommandResul
     case "conversation_list_requested":
     case "profile_read_requested":
     case "device_unpaired":
+    case "computer_use_list_requested":
       assertStrictKeys(record, ["kind"], [], path);
       return { kind };
     case "conversation_opened":
@@ -176,6 +179,7 @@ const EXPECTED_RESULT_KINDS: Record<RemoteLifecycleCommandTypeV1, RemoteCommandR
   "profile.read": "profile_read_requested",
   "profile.update": "profile_updated",
   "security.unpair": "device_unpaired",
+  "computer_use.list": "computer_use_list_requested",
 };
 
 function validateCommandCompleted(value: unknown, path: string): RemoteCommandCompletedV1 {
@@ -283,6 +287,9 @@ export function validateServerPayload<TType extends RemoteServerEventTypeV1>(
       break;
     case "workspace.binding_changed":
       payload = validateBindingChanged(value, path);
+      break;
+    case "computer_use.snapshot":
+      payload = validateComputerUseSnapshot(value, path);
       break;
   }
   return payload as RemoteServerEventPayloadMapV1[TType];

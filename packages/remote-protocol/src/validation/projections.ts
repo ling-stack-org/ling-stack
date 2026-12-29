@@ -1,6 +1,11 @@
 import {
+  COMPUTER_ACTION_ERRORS,
   REMOTE_CONVERSATION_KINDS_V1,
   REMOTE_PROTOCOL_LIMITS,
+  type ComputerActionEvidence,
+  type ComputerTreeDiff,
+  type RemoteComputerUseSessionV1,
+  type RemoteComputerUseSnapshotV1,
   type RemoteConversationDeltaV1,
   type RemoteConversationIdentityV1,
   type RemoteConversationListSnapshotV1,
@@ -20,6 +25,7 @@ import {
   expectBoolean,
   expectEnum,
   expectIdentifier,
+  expectLiteral,
   expectRecord,
   expectRfc3339,
   expectSafeInteger,
@@ -30,6 +36,132 @@ const IDENTITY_KINDS = ["channel", "ling", "teammate"] as const;
 const CONVERSATION_STATUSES = ["active", "archived"] as const;
 const MESSAGE_ROLES = ["local_user", "assistant", "teammate", "system"] as const;
 const MESSAGE_STATUSES = ["pending", "streaming", "ready", "blocked", "failed"] as const;
+const COMPUTER_USE_STATUSES = ["starting", "running", "waiting_for_approval", "paused", "stopping", "succeeded", "failed", "cancelled"] as const;
+const COMPUTER_USE_TARGET_KINDS = ["application", "window", "display", "browser"] as const;
+
+function expectComputerOpaqueIdentifier(value: unknown, path: string): string {
+  const identifier = expectString(value, path, {
+    minBytes: 1,
+    maxBytes: REMOTE_PROTOCOL_LIMITS.maxIdentifierBytes,
+  });
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/u.test(identifier)) {
+    throw new RemoteProtocolError("invalid_field", "Expected an opaque Computer Use identifier", path);
+  }
+  return identifier;
+}
+
+function validateComputerTreeDiff(value: unknown, path: string): ComputerTreeDiff {
+  const record = expectRecord(value, path);
+  assertStrictKeys(record, ["added", "removed", "changed", "truncated"], [], path);
+  const parseIndexes = (candidate: unknown, field: string): readonly number[] => {
+    const indexes = expectArray(candidate, `${path}.${field}`, (item, itemPath) => expectSafeInteger(item, itemPath, {
+      minimum: 0,
+    }), { maxItems: REMOTE_PROTOCOL_LIMITS.maxComputerUseDiffIndexes });
+    if (new Set(indexes).size !== indexes.length) {
+      throw new RemoteProtocolError("invalid_field", "Tree diff indexes cannot contain duplicates", `${path}.${field}`);
+    }
+    return indexes;
+  };
+  const added = parseIndexes(record.added, "added");
+  const removed = parseIndexes(record.removed, "removed");
+  const changed = parseIndexes(record.changed, "changed");
+  if (new Set([...added, ...removed, ...changed]).size !== added.length + removed.length + changed.length) {
+    throw new RemoteProtocolError("invalid_field", "Tree diff indexes cannot overlap", path);
+  }
+  return { added, removed, changed, truncated: expectBoolean(record.truncated, `${path}.truncated`) };
+}
+
+function validateComputerUseReceipt(value: unknown, path: string): ComputerActionEvidence {
+  const record = expectRecord(value, path);
+  assertStrictKeys(record, ["schemaVersion", "actionId", "auditId", "accepted", "verification"], ["delivery", "error", "treeDiff"], path);
+  const schemaVersion = expectLiteral(record.schemaVersion, 1, `${path}.schemaVersion`);
+  const accepted = expectBoolean(record.accepted, `${path}.accepted`);
+  const verification = expectEnum(record.verification, ["verified", "unverified", "value_mismatch", "rejected"] as const, `${path}.verification`);
+  const delivery = record.delivery === undefined ? undefined : expectEnum(record.delivery, ["foreground", "background"] as const, `${path}.delivery`);
+  const treeDiff = record.treeDiff === undefined ? undefined : validateComputerTreeDiff(record.treeDiff, `${path}.treeDiff`);
+  if (!accepted) {
+    const error = record.error === undefined ? undefined : expectRecord(record.error, `${path}.error`);
+    if (verification !== "rejected" || delivery !== undefined || !error) {
+      throw new RemoteProtocolError("invalid_field", "Rejected receipt has an invalid shape", path);
+    }
+    assertStrictKeys(error, ["code"], [], `${path}.error`);
+    return {
+      schemaVersion,
+      actionId: expectComputerOpaqueIdentifier(record.actionId, `${path}.actionId`),
+      auditId: expectComputerOpaqueIdentifier(record.auditId, `${path}.auditId`),
+      accepted,
+      verification,
+      ...(treeDiff ? { treeDiff } : {}),
+      error: { code: expectEnum(error.code, COMPUTER_ACTION_ERRORS, `${path}.error.code`) },
+    };
+  }
+  if (verification === "rejected" || record.error !== undefined) {
+    throw new RemoteProtocolError("invalid_field", "Accepted receipt has an invalid shape", path);
+  }
+  return {
+    schemaVersion,
+    actionId: expectComputerOpaqueIdentifier(record.actionId, `${path}.actionId`),
+    auditId: expectComputerOpaqueIdentifier(record.auditId, `${path}.auditId`),
+    accepted,
+    verification,
+    ...(delivery ? { delivery } : {}),
+    ...(treeDiff ? { treeDiff } : {}),
+  };
+}
+
+export function validateComputerUseSnapshot(value: unknown, path: string): RemoteComputerUseSnapshotV1 {
+  const record = expectRecord(value, path);
+  assertStrictKeys(record, ["workspaceId", "workspaceBindingId", "sessions", "generatedAt"], [], path);
+  const workspaceId = expectIdentifier(record.workspaceId, `${path}.workspaceId`);
+  const sessions = expectArray(record.sessions, `${path}.sessions`, (item, itemPath): RemoteComputerUseSessionV1 => {
+    const session = expectRecord(item, itemPath);
+    assertStrictKeys(session, ["workspaceId", "sessionId", "status", "target", "revision", "updatedAt"],
+      ["latestReceipt", "treeDiff", "approvalRequired"], itemPath);
+    const target = expectRecord(session.target, `${itemPath}.target`);
+    assertStrictKeys(target, ["kind", "displayName"], [], `${itemPath}.target`);
+    const result: RemoteComputerUseSessionV1 = {
+      workspaceId: expectIdentifier(session.workspaceId, `${itemPath}.workspaceId`),
+      sessionId: expectComputerOpaqueIdentifier(session.sessionId, `${itemPath}.sessionId`),
+      status: expectEnum(session.status, COMPUTER_USE_STATUSES, `${itemPath}.status`),
+      target: {
+        kind: expectEnum(target.kind, COMPUTER_USE_TARGET_KINDS, `${itemPath}.target.kind`),
+        displayName: expectString(target.displayName, `${itemPath}.target.displayName`, {
+          minBytes: 1,
+          maxBytes: REMOTE_PROTOCOL_LIMITS.maxDisplayNameBytes,
+        }),
+      },
+      revision: expectSafeInteger(session.revision, `${itemPath}.revision`, { minimum: 0 }),
+      ...(session.latestReceipt === undefined ? {} : { latestReceipt: validateComputerUseReceipt(session.latestReceipt, `${itemPath}.latestReceipt`) }),
+      ...(session.treeDiff === undefined ? {} : { treeDiff: validateComputerTreeDiff(session.treeDiff, `${itemPath}.treeDiff`) }),
+      ...(session.approvalRequired === undefined ? {} : (() => {
+        const approval = expectRecord(session.approvalRequired, `${itemPath}.approvalRequired`);
+        assertStrictKeys(approval, ["summary"], [], `${itemPath}.approvalRequired`);
+        return { approvalRequired: { summary: expectString(approval.summary, `${itemPath}.approvalRequired.summary`, {
+          minBytes: 1,
+          maxBytes: REMOTE_PROTOCOL_LIMITS.maxSafeMessageBytes,
+        }) } };
+      })()),
+      updatedAt: expectRfc3339(session.updatedAt, `${itemPath}.updatedAt`),
+    };
+    if (result.workspaceId !== workspaceId) {
+      throw new RemoteProtocolError("invalid_field", "Computer Use session is outside the snapshot workspace", itemPath);
+    }
+    return result;
+  }, { maxItems: REMOTE_PROTOCOL_LIMITS.maxComputerUseSessionsPerSnapshot });
+  const sessionIds = new Set<string>();
+  for (const [index, session] of sessions.entries()) {
+    if (sessionIds.has(session.sessionId)) {
+      throw new RemoteProtocolError("invalid_field", "Computer Use snapshot contains a duplicate session", `${path}.sessions[${index}]`);
+    }
+    sessionIds.add(session.sessionId);
+  }
+  return {
+    workspaceId,
+    workspaceBindingId: expectIdentifier(record.workspaceBindingId, `${path}.workspaceBindingId`),
+    sessions,
+    generatedAt: expectRfc3339(record.generatedAt, `${path}.generatedAt`),
+  };
+}
 
 export function validateWorkspaceSummary(value: unknown, path: string): RemoteWorkspaceSummaryV1 {
   const record = expectRecord(value, path);
