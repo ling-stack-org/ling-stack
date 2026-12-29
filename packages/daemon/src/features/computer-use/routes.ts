@@ -2,17 +2,24 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
 import type {
+  ComputerUseCapabilitiesResponse,
+  ComputerUseCliCommand,
+  ComputerUseCommandResponse,
   ComputerUsePreviewProjection,
   CuaDriverDesktopBridgeHandshakeResponseV1,
   StopComputerUseRequest,
   StopComputerUseResponse,
 } from "@ling-stack/contracts";
 import {
+  COMPUTER_LIMITS,
+  COMPUTER_MUTATIONS,
   COMPUTER_USE_ROUTE_TOKEN_HEADER,
   CUA_DRIVER_LEASE_V1_CAPABILITY,
   CUA_DRIVER_READINESS_DETAILS_V1_CAPABILITY,
   DESKTOP_BRIDGE_HANDSHAKE_PATH,
   isTerminalComputerUseStatus,
+  parseComputerActionReceipt,
+  parseComputerObservationSnapshot,
 } from "@ling-stack/contracts";
 import type { DaemonContext } from "../../context.js";
 import { ensureRunCancelled } from "../runs/cancellation.js";
@@ -35,6 +42,7 @@ import {
   handleLockedControlProjectionRoute,
 } from "./locked-control-routes.js";
 import { handleLockedTaskContinuationDesktopRoute } from "./locked-task-continuation-routes.js";
+import { CUA_DRIVER_MCP_SERVER_ID } from "../plugins/presets.js";
 
 const STOP_ACK_TIMEOUT_MS = 10_000;
 const PRIVATE_SOURCE_OWNERSHIP_TIMEOUT_MS = 1_500;
@@ -146,6 +154,24 @@ export async function handleComputerUseRoute(
       return true;
     }
 
+    if (url.pathname === "/computer-use/capabilities") {
+      if (request.method !== "GET") {
+        writeJson(response, 405, { error: "method_not_allowed", message: "Computer Use capabilities support GET only." });
+        return true;
+      }
+      writeJson(response, 200, await readComputerUseCapabilities(readCwd(url), context));
+      return true;
+    }
+
+    if (url.pathname === "/computer-use/command") {
+      if (request.method !== "POST") {
+        writeJson(response, 405, { error: "method_not_allowed", message: "Computer Use command supports POST only." });
+        return true;
+      }
+      await handleComputerUseCommand(request, response, readCwd(url), context);
+      return true;
+    }
+
     if (url.pathname === "/computer-use/sessions") {
       if (request.method !== "GET") {
         writeJson(response, 405, { error: "method_not_allowed", message: "Computer Use sessions support GET only." });
@@ -252,6 +278,149 @@ export async function handleComputerUseRoute(
     });
     return true;
   }
+}
+
+async function readComputerUseCapabilities(cwd: string, context: DaemonContext): Promise<ComputerUseCapabilitiesResponse> {
+  const store = context.storeRegistry.getStore(cwd);
+  const server = store.getMcpServer(CUA_DRIVER_MCP_SERVER_ID);
+  const commands = ["list-apps", "list-windows", "get-app-state", "click", "set-value", "type-text",
+    "press-key", "hotkey", "scroll", "drag", "wait"] as const;
+  if (!server || !server.enabled) {
+    return {
+      cwd, provider: server ? "disabled" : "unavailable",
+      providerMessage: server ? "The bundled Cua Driver is disabled." : "The bundled Cua Driver is not configured.",
+      capabilities: commands.map(command => ({ command, available: false, reason: "provider_unavailable" })),
+      maxElements: COMPUTER_LIMITS.elements,
+    };
+  }
+  const listed = await context.mcpBroker.listTools(server, {
+    secretResolver: context.secretResolver,
+    workspaceCwd: cwd,
+    now: () => new Date().toISOString(),
+  });
+  const available = new Set(listed.tools.map(tool => tool.rawName));
+  return {
+    cwd,
+    provider: listed.statusSnapshot.status === "ready" ? "ready" : "unavailable",
+    ...(listed.statusSnapshot.message ? { providerMessage: listed.statusSnapshot.message } : {}),
+    capabilities: commands.map(command => ({
+      command,
+      available: available.has(capabilityToolName(command)),
+      ...(available.has(capabilityToolName(command)) ? {} : { reason: "tool_unavailable" }),
+    })),
+    maxElements: COMPUTER_LIMITS.elements,
+  };
+}
+
+function capabilityToolName(command: Exclude<ComputerUseCliCommand, "capabilities">): string {
+  if (command === "get-app-state" || command === "wait") return "get_window_state";
+  if (command === "list-apps") return "list_apps";
+  if (command === "list-windows") return "list_windows";
+  if (command === "set-value") return "set_value";
+  if (command === "type-text") return "type_text";
+  if (command === "press-key") return "press_key";
+  return command;
+}
+
+async function handleComputerUseCommand(
+  request: IncomingMessage,
+  response: ServerResponse,
+  cwd: string,
+  context: DaemonContext,
+): Promise<void> {
+  const body = await readOptionalJsonBody(request, context.config.maxBodyBytes);
+  if (!isRecord(body) || typeof body.command !== "string" || !isComputerUseCliCommand(body.command)) {
+    writeJson(response, 400, { error: "computer_use_command_invalid", message: "A supported Computer Use command is required." });
+    return;
+  }
+  const input = isRecord(body.input) ? structuredClone(body.input) : {};
+  const toolName = computerUseToolName(body.command);
+  if (!isComputerUseToolName(toolName)) {
+    writeJson(response, 400, { error: "computer_use_command_invalid", message: `Unsupported Computer Use command: ${body.command}` });
+    return;
+  }
+  const store = context.storeRegistry.getStore(cwd);
+  const server = store.getMcpServer(CUA_DRIVER_MCP_SERVER_ID);
+  if (!server) {
+    writeJson(response, 409, { error: "computer_use_provider_unavailable", message: "The bundled Cua Driver is not configured." });
+    return;
+  }
+  const mutation = COMPUTER_MUTATIONS.some(name => name === toolName);
+  const runId = typeof body.runId === "string" && body.runId ? body.runId : undefined;
+  const toolCallId = typeof body.toolCallId === "string" && body.toolCallId ? body.toolCallId : `cli:${randomUUID()}`;
+  const approvalId = typeof body.approvalId === "string" && body.approvalId ? body.approvalId : undefined;
+  if (mutation && !runId) {
+    writeJson(response, 409, { error: "computer_use_run_required", message: "Mutating Computer Use commands require an active run and approved action." });
+    return;
+  }
+  if (mutation && !approvalId) {
+    writeJson(response, 409, { error: "computer_use_approval_required", message: "Mutating Computer Use commands require an explicit approval." });
+    return;
+  }
+  if (body.foreground === true) input.delivery_mode = "foreground";
+  let result;
+  try {
+    result = await context.mcpBroker.callTool(server, {
+      secretResolver: context.secretResolver,
+      workspaceCwd: cwd,
+      ...(runId ? {
+        runId,
+        toolCallId,
+        lockedControlExecution: {
+          runId,
+          computerUseSessionId: `computer_use_${runId}`,
+          toolCallId,
+          defaultApproval: "ask" as const,
+          approvalId,
+        },
+      } : {}),
+    }, toolName, input);
+  } catch (error) {
+    const code = computerUseCommandErrorCode(error);
+    writeJson(response, 409, { error: "computer_use_command_failed", code, message: "Computer Use provider is unavailable or the target is no longer valid." });
+    return;
+  }
+  const details = isRecord(result.details) ? result.details : undefined;
+  const snapshot = details ? parseComputerObservationSnapshot(details.snapshot) : undefined;
+  const receipt = details ? parseComputerActionReceipt(details.receipt) : undefined;
+  const output: ComputerUseCommandResponse = {
+    cwd,
+    command: body.command,
+    ...(snapshot ? { snapshot } : {}),
+    ...(receipt ? { receipt } : {}),
+  };
+  if (result.isError && !receipt) {
+    writeJson(response, 409, { error: "computer_use_command_failed", message: "Computer Use command was rejected." });
+    return;
+  }
+  writeJson(response, 200, output);
+}
+
+function computerUseCommandErrorCode(error: unknown): string {
+  if (error instanceof Error && error.message.length <= 96 && /^[a-z0-9_:-]+$/u.test(error.message)) {
+    return error.message;
+  }
+  return "provider_error";
+}
+
+function isComputerUseCliCommand(value: string): value is Exclude<ComputerUseCliCommand, "capabilities" | "wait"> {
+  return ["list-apps", "list-windows", "get-app-state", "click", "set-value", "type-text", "press-key",
+    "hotkey", "scroll", "drag"].includes(value);
+}
+
+function computerUseToolName(command: Exclude<ComputerUseCliCommand, "capabilities" | "wait">): string {
+  if (command === "get-app-state") return "get_window_state";
+  if (command === "list-apps") return "list_apps";
+  if (command === "list-windows") return "list_windows";
+  if (command === "set-value") return "set_value";
+  if (command === "type-text") return "type_text";
+  if (command === "press-key") return "press_key";
+  return command;
+}
+
+function isComputerUseToolName(value: string): boolean {
+  return value === "get_window_state" || value === "list_apps" || value === "list_windows"
+    || COMPUTER_MUTATIONS.some(name => name === value);
 }
 
 async function handleProviderTargetVerification(

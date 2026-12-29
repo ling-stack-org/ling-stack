@@ -4,6 +4,7 @@ import {
   COMPUTER_LIMITS, parseComputerActionRequest, parseComputerActionReceipt,
   parseComputerObservationSnapshot, parseComputerUsePreviewEvent,
 } from "../dist/index.js";
+import type { ComputerUseCapabilitiesResponse, ComputerUseCommandResponse } from "../dist/index.js";
 
 const target = { windowId: "window-a" };
 const snapshot = { snapshotId: "s1", revision: 3, target, tree: "[2] Button", elementCount: 1,
@@ -49,4 +50,20 @@ test("terminal event keeps receipt identity without snapshot, input or diagnosti
     { ...evidence, schemaVersion: 2 }, { ...evidence, treeDiff: { ...evidence.treeDiff, added: [1] } }]) {
     assert.equal(parseComputerActionReceipt(invalid), undefined);
   }
+});
+
+test("Computer Use CLI capability and command responses round-trip with bounded receipts", () => {
+  const capabilities = {
+    cwd: "/tmp/work",
+    provider: "ready",
+    capabilities: [{ command: "get-app-state", available: true }],
+    maxElements: 64,
+  } satisfies ComputerUseCapabilitiesResponse;
+  const command = {
+    cwd: "/tmp/work",
+    command: "click",
+    receipt: evidence,
+  } satisfies ComputerUseCommandResponse;
+  assert.deepEqual(JSON.parse(JSON.stringify(capabilities)), capabilities);
+  assert.deepEqual(JSON.parse(JSON.stringify(command)), command);
 });

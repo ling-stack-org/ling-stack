@@ -94,6 +94,7 @@ export type * from "./profile.js";
 export * from "./computer-use.js";
 export * from "./computer-use-actions.js";
 export * from "./computer-use-validation.js";
+export * from "./computer-use-cli.js";
 export * from "./remote-access.js";
 export { isCommittedRunNarrationV1, type CommittedRunNarrationV1 } from "./committed-run-narration.js";
 export type * from "./harness-diagnostics.js";

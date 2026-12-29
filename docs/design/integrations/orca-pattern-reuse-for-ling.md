@@ -1,8 +1,8 @@
 # Orca Pattern Reuse For Ling
 
-Status: accepted for the bundled Computer Use P0 implementation
+Status: accepted for the bundled Computer Use P0 and operator/observation P1 implementation
 Owner: Desktop, daemon, Computer Use, and Remote Access maintainers
-Last verified: 2026-12-28 (local P0 checks), 2026-12-01 (source comparison)
+Last verified: 2026-12-28 (local P1 source and focused checks), 2026-12-01 (source comparison)
 Document type: integration design
 
 ## Purpose
