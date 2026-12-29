@@ -4,14 +4,14 @@ import {
   COMPUTER_LIMITS, parseComputerActionRequest, parseComputerActionReceipt,
   parseComputerObservationSnapshot, parseComputerUsePreviewEvent,
 } from "../dist/index.js";
-import type { ComputerUseCapabilitiesResponse, ComputerUseCommandResponse } from "../dist/index.js";
+import type { ComputerActionReceipt, ComputerUseCapabilitiesResponse, ComputerUseCommandResponse } from "../dist/index.js";
 
 const target = { windowId: "window-a" };
 const snapshot = { snapshotId: "s1", revision: 3, target, tree: "[2] Button", elementCount: 1,
   elementIndexes: [2], focusedElementIndex: 2, screenshot: { descriptorId: "opaque", revision: 1, cursorAvailable: false } };
 const request = { actionId: "a1", snapshotId: "s1", snapshotRevision: 3, target, operation: { kind: "click", elementIndex: 2 } };
 const evidence = { schemaVersion: 1, actionId: "a1", auditId: "audit1", accepted: true, verification: "unverified",
-  treeDiff: { added: [2], removed: [1], changed: [], truncated: false } };
+  treeDiff: { added: [2], removed: [1], changed: [], truncated: false } } satisfies ComputerActionReceipt;
 
 test("action contracts round-trip only bounded, known data", () => {
   const receipt = { ...evidence, snapshot };
