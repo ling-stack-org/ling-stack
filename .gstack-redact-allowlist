@@ -26,3 +26,7 @@ https://user:secret@example.com",
 # any connection and this loopback endpoint is never contacted.
 # apps/desktop/tests/locked-use-validation-transport.test.ts:41
 http://user:password@127.0.0.1
+
+# Home Assistant enrollment rejects embedded credentials before any request.
+# packages/daemon/test/home-assistant-tasks.test.ts uses a reserved example domain.
+https://user:pass@example.net
