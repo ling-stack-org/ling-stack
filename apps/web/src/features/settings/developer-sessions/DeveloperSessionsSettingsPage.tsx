@@ -1,6 +1,6 @@
 import { DEVELOPER_JOB_KINDS_V1, type DeviceKindV1, type DeviceTransportV1, type DeveloperDeviceSessionV1, type DeveloperJobKindV1 } from "@ling-stack/contracts";
 import { CircuitBoard, RefreshCw, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DesktopDeveloperSessionCapabilities,
   DesktopDeveloperSessionCreateInput,
@@ -34,6 +34,8 @@ export function DeveloperSessionsSettingsPage(): React.JSX.Element {
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
   const [revokeSessionId, setRevokeSessionId] = useState<string>();
+  const revokeTrigger = useRef<HTMLButtonElement | null>(null);
+  const refreshSessions = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState(() => defaultForm());
   const updateForm = (field: keyof DeveloperSessionForm, value: DeveloperSessionForm[keyof DeveloperSessionForm]): void => {
     setForm(current => ({ ...current, [field]: value }));
@@ -191,18 +193,27 @@ export function DeveloperSessionsSettingsPage(): React.JSX.Element {
             <span aria-hidden="true"><CircuitBoard /></span>
             <h2 id="developer-session-list-title">{t("Sessions")}</h2>
           </div>
-          <Button variant="secondary" disabled={Boolean(busy)} loading={loading} leadingIcon={<RefreshCw />} onClick={() => void refresh()}>
+          <Button ref={refreshSessions} variant="secondary" disabled={Boolean(busy)} loading={loading} leadingIcon={<RefreshCw />} onClick={() => void refresh()}>
             {t("Refresh")}
           </Button>
         </div>
         {loading && !hasSessions ? <Skeleton width="100%" height={80} /> : !hasSessions ? (
           <p>{t("No developer sessions in this desktop scope.")}</p>
         ) : sessions.map(session => (
-          <SessionCard key={session.sessionId} session={session} busy={busy} onAction={act} onNative={runNative} onRequestRevoke={setRevokeSessionId} t={t} />
+          <SessionCard key={session.sessionId} session={session} busy={busy} onAction={act} onNative={runNative} t={t}
+            onRequestRevoke={trigger => {
+              revokeTrigger.current = trigger;
+              setRevokeSessionId(session.sessionId);
+            }} />
         ))}
       </section>
       <Dialog open={revokeSessionId !== undefined} busy={busy === `revoke:${revokeSessionId}`} onOpenChange={open => { if (!open && !busy) setRevokeSessionId(undefined); }}>
-        <DialogContent size="sm">
+        <DialogContent size="sm" onCloseAutoFocus={event => {
+          event.preventDefault();
+          const trigger = revokeTrigger.current;
+          (trigger?.isConnected && !trigger.disabled ? trigger : refreshSessions.current)?.focus();
+          revokeTrigger.current = null;
+        }}>
           <DialogHeader title={t("Revoke developer session?")} closeLabel={t("Close")} />
           <DialogBody>{t("Revoking this session stops future actions and cannot be undone.")}</DialogBody>
           <DialogFooter>
@@ -317,7 +328,7 @@ type SessionCardProps = {
   readonly busy?: string;
   readonly onAction: (action: Parameters<DesktopDeveloperSessionCapabilities["act"]>[0], key: string) => Promise<boolean>;
   readonly onNative: (request: DesktopDeveloperSessionNativeRequest, key: string) => Promise<boolean>;
-  readonly onRequestRevoke: (sessionId: string) => void;
+  readonly onRequestRevoke: (trigger: HTMLButtonElement) => void;
   readonly t: Translate;
 };
 
@@ -328,11 +339,7 @@ function SessionCard({ session, busy, onAction, onNative, onRequestRevoke, t }: 
   const [packageIdentity, setPackageIdentity] = useState("");
   const [launchActivity, setLaunchActivity] = useState("");
   const [sourceSha256, setSourceSha256] = useState("");
-  const action = (name: "authorize" | "suspend" | "revoke"): void => {
-    if (name === "revoke") {
-      onRequestRevoke(session.sessionId);
-      return;
-    }
+  const action = (name: "authorize" | "suspend"): void => {
     void onAction({ action: name, sessionId: session.sessionId }, `${name}:${session.sessionId}`);
   };
   const startJob = (): void => {
@@ -438,7 +445,7 @@ function SessionCard({ session, busy, onAction, onNative, onRequestRevoke, t }: 
           </Button>
         ) : null}
         {session.state !== "revoked" ? (
-          <Button size="sm" variant="danger" disabled={Boolean(busy)} loading={busy === `revoke:${session.sessionId}`} onClick={() => action("revoke")}>
+          <Button size="sm" variant="danger" disabled={Boolean(busy)} loading={busy === `revoke:${session.sessionId}`} onClick={event => onRequestRevoke(event.currentTarget)}>
             {t("Revoke")}
           </Button>
         ) : null}

@@ -13,6 +13,8 @@
   },
   "files": [
     "e2e/worktree-settings.spec.ts",
+    "e2e/developer-session-focus.spec.ts",
+    "e2e/mobile-access-receipt-sharing.spec.ts",
     "e2e/settings-storage-browser.spec.ts",
     "e2e/app.spec.ts",
     "e2e/channel-environment-summary.spec.ts",

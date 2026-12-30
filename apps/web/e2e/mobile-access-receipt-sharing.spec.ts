@@ -31,7 +31,7 @@ test("paired settings imports only public records, applies scoped decisions and 
     paired: true, connected: true, decision: "pending" as DesktopReceiptSharingStatus["requests"][number]["status"],
     hasRequest: false, received: false, configured: 0, approvals: 0, revocations: 0,
   };
-  type TestPanel = Window & { receiptPanel: typeof state };
+  type TestPanel = typeof window & { receiptPanel: typeof state };
   await page.addInitScript(({ config, collaboration, state }) => {
     localStorage.setItem("ling-stack.locale", "en-US");
     localStorage.setItem("ling-stack.onboarding", "completed");
@@ -95,8 +95,12 @@ test("paired settings imports only public records, applies scoped decisions and 
   await field.setInputFiles(file("public.json",config));
   await panel.getByRole("button",{name:"Apply configuration"}).click();
   await expect(panel.getByText(config.server.publicKeyFingerprint)).toBeVisible();
-  await panel.getByRole("button",{name:"Approve"}).click();
+  const task = panel.getByRole("article", { name: "bench-reading" });
+  await task.getByRole("button", { name: "Approve" }).press("Enter");
   await expect(panel.getByText("Approved",{exact:true})).toBeVisible();
+  await expect(task).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(task.getByRole("button", { name: "Revoke" })).toBeFocused();
   await page.evaluate(() => { (window as TestPanel).receiptPanel.received=true; });
   await panel.getByRole("button",{name:"Refresh"}).click();
   await expect(panel.getByText("verification-7")).toBeVisible();
@@ -104,6 +108,7 @@ test("paired settings imports only public records, applies scoped decisions and 
   await expect(panel.getByText("7", { exact: true })).toBeVisible();
   await panel.getByRole("button",{name:"Revoke"}).click();
   await expect(panel.getByText("Not granted",{exact:true})).toBeVisible();
+  await expect(task).toBeFocused();
   await panel.getByRole("button",{name:"Approve"}).click();
   await expect(panel.getByText("Approved",{exact:true})).toBeVisible();
   const counters=await page.evaluate(() => { const {configured,approvals,revocations}=(window as TestPanel).receiptPanel;return [configured,approvals,revocations]; });

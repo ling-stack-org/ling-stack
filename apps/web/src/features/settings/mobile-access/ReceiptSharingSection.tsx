@@ -57,6 +57,14 @@ export function ReceiptSharingSection({ capability, pairing, scope }: Props): Re
     return () => { ++sequence.current; ++uploadOrder.current; reading.current = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
+  const decide = (trigger: HTMLButtonElement, collaborationId: string, decision: "approve" | "revoke"): void => {
+    // A successful decision removes its button. Keep keyboard navigation on this task.
+    trigger.closest("article")?.focus({ preventScroll: true });
+    void load(() => decision === "approve"
+      ? capability.approveReceiptSharing(collaborationId)
+      : capability.revokeReceiptSharing(collaborationId));
+  };
+
   const selectFiles = async (files: File[]): Promise<void> => {
     const id = ++uploadOrder.current;
     setDraft(undefined);
@@ -114,7 +122,7 @@ export function ReceiptSharingSection({ capability, pairing, scope }: Props): Re
           </div>
         </div> : null}
         {status.requests.length === 0 ? <p>{t("No receipt sharing requests for this pairing.")}</p> : status.requests.map(({ status: decision, collaboration }) => (
-          <article className="mobile-access-receipt-request" key={collaboration.collaborationId}>
+          <article className="mobile-access-receipt-request" key={collaboration.collaborationId} tabIndex={-1} aria-label={collaboration.task.taskId}>
             <div className="mobile-access-paired-heading">
               <strong>{t("Task ID")} · {collaboration.task.taskId}</strong>
               <Badge tone={decision === "approved" ? "success" : decision === "pending" ? "warning" : "neutral"}>
@@ -131,8 +139,8 @@ export function ReceiptSharingSection({ capability, pairing, scope }: Props): Re
               </> : null}
             </dl>
             <div className="mobile-access-actions">
-              {decision !== "approved" ? <Button variant="primary" disabled={busy || !status.server || status.mobile?.peerId !== collaboration.task.mobileOwnerId} onClick={() => void load(() => capability.approveReceiptSharing(collaboration.collaborationId))}>{t("Approve")}</Button> : null}
-              {decision !== "denied" ? <Button variant="secondary" disabled={busy} onClick={() => void load(() => capability.revokeReceiptSharing(collaboration.collaborationId))}>{t("Revoke")}</Button> : null}
+              {decision !== "approved" ? <Button variant="primary" disabled={busy || !status.server || status.mobile?.peerId !== collaboration.task.mobileOwnerId} onClick={event => decide(event.currentTarget, collaboration.collaborationId, "approve")}>{t("Approve")}</Button> : null}
+              {decision !== "denied" ? <Button variant="secondary" disabled={busy} onClick={event => decide(event.currentTarget, collaboration.collaborationId, "revoke")}>{t("Revoke")}</Button> : null}
             </div>
           </article>
         ))}
