@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "kind": "ling.chrome.installed-plugin-native-messaging",
+  "status": "passed",
+  "target": "macos-arm64",
+  "signingTier": "unsigned_dev",
+  "distributionChannel": "development",
+  "release": {
+    "repository": "ling-stack-org/ling-plugin-chrome-browser",
+    "tag": "v0.1.1-dev.1",
+    "asset": "official-chrome-browser-0.1.1-darwin-arm64.ling-plugin.zip",
+    "assetUrl": "https://github.com/ling-stack-org/ling-plugin-chrome-browser/releases/download/v0.1.1-dev.1/official-chrome-browser-0.1.1-darwin-arm64.ling-plugin.zip",
+    "assetSha256": "930b43f9a1d42a67df9b300ba9438ea106e868f1400253948fffc5cde51caea0",
+    "assetSizeBytes": 290624,
+    "producerWorkflowRun": 45096848377,
+    "sourceCommit": "09b4e5525051da7a0a6833b85e3e7547436c478c"
+  },
+  "runtime": {
+    "hostVersion": "0.1.1",
+    "hostProtocol": "ling.chrome.native.v1",
+    "hostSigning": "adhoc",
+    "hostSha256": "3af2618d86c2539d129ba09a85b9e1c564a687480225a5d5fdda831fbcc723fe",
+    "hostSizeBytes": 650352,
+    "extensionVersion": "0.1.2",
+    "extensionManifestSha256": "ed371bfdc9ccd85676873617741a528ff5a05988d4410de0bb423b2400913025",
+    "extensionZipSha256": "30afa446714ffd495aa45ec090f5298b62ed046fec374c97d6e71e294d54770c",
+    "extensionZipSizeBytes": 30654
+  },
+  "environment": {
+    "browser": "Chrome",
+    "headless": true,
+    "extensionMode": "unpacked-from-installed-plugin-archive",
+    "nativeHostMode": "extracted-installed-plugin-runtime",
+    "workspace": "temporary-isolated-workspace",
+    "profile": "temporary-isolated-Chrome-profile",
+    "extensionReloadedAfterRestart": true
+  },
+  "checks": {
+    "nativeMessagingAutoConnect": true,
+    "chromeRestartReconnect": true,
+    "pause": true,
+    "resume": true,
+    "browserTools": [
+      "chrome_tabs",
+      "chrome_snapshot",
+      "chrome_click",
+      "chrome_type",
+      "chrome_navigate",
+      "chrome_screenshot"
+    ],
+    "disable": true,
+    "reenable": true,
+    "transport": "native_messaging",
+    "extensionId": "mbmlnnfhebclljonhedpjghbhibfapei"
+  },
+  "limitations": [
+    "This is development evidence only; the Native Host uses ad-hoc signing and does not close Developer ID, notarization, or stable catalog gates.",
+    "The extension was loaded from the package archive in an isolated profile; Chrome Web Store publication and signed-host acceptance remain separate gates.",
+    "This run does not prove Excel workbook operations, Cua Driver operations, Windows x64 behavior, or update and offline rollback."
+  ]
+}

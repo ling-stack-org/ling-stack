@@ -129,7 +129,10 @@ test("workflow transformations keep daemon test-only work outside the unit matri
   });
 
   await assertScopeOutputs(classifyChangedFiles({ files: ["packages/daemon/test/macos-native-command.test.mjs"] }), {
-    mode: "affected", packages: ["@ling-stack/cli", "@ling-stack/daemon"], daemon: true, daemonPlatforms: ["darwin"], daemonSuites: ["daemon"],
+    mode: "affected", packages: ["@ling-stack/cli", "@ling-stack/daemon", "@ling-stack/desktop"],
+    testPackages: ["@ling-stack/cli", "@ling-stack/daemon"],
+    typecheckPackages: ["@ling-stack/cli", "@ling-stack/daemon", "@ling-stack/desktop"],
+    daemon: true, daemonPlatforms: ["darwin"], daemonSuites: ["daemon"],
     macosNative: true, matrix: [{ suite: "packages", shard: 0 }],
   });
 });

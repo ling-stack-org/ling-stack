@@ -25,13 +25,18 @@ if (process.platform !== "darwin") {
   throw new Error("chrome_extension_real_smoke_requires_macos");
 }
 
-const extensionRoot = resolve(import.meta.dirname, "../../chrome-extension/dist");
-const hostPath = resolve(import.meta.dirname, "../../../packages/browser-host/dist/native/ling-browser-host");
+const extensionRoot = resolve(
+  process.env.LING_CHROME_SMOKE_EXTENSION_ROOT?.trim() || resolve(import.meta.dirname, "../../chrome-extension/dist"),
+);
+const hostPath = resolve(
+  process.env.LING_CHROME_SMOKE_HOST_PATH?.trim() || resolve(import.meta.dirname, "../../../packages/browser-host/dist/native/ling-browser-host"),
+);
 const colorScheme = process.env.LING_CHROME_SMOKE_COLOR_SCHEME === "dark" ? "dark" : "light";
 const browserChannel = process.env.LING_CHROME_SMOKE_CHANNEL === "chromium" ? "chromium" : "chrome";
 const browserLocale = process.env.LING_CHROME_SMOKE_LOCALE === "zh-CN" ? "zh-CN" : "en-US";
 const headless = process.env.LING_CHROME_SMOKE_HEADLESS !== "0";
 const preinstalledExtension = process.env.LING_CHROME_SMOKE_PREINSTALLED === "1";
+const reloadUnpackedOnRestart = process.env.LING_CHROME_SMOKE_RELOAD_UNPACKED_ON_RESTART === "1";
 const workspaceCwd = await mkdtemp(resolve(tmpdir(), "ling-chrome-real-workspace-"));
 const suppliedProfileDir = process.env.LING_CHROME_SMOKE_PROFILE_DIR?.trim();
 const profileDir = suppliedProfileDir || await mkdtemp(resolve(tmpdir(), "ling-chrome-real-profile-"));
@@ -115,14 +120,7 @@ try {
   console.log("chrome-smoke:launch-native");
 
   context = await launchChromeContext();
-  if (!preinstalledExtension) {
-    const browser = context.browser();
-    assert.ok(browser);
-    const cdp = await browser.newBrowserCDPSession();
-    const loaded = await cdp.send("Extensions.loadUnpacked", { path: extensionRoot });
-    await cdp.detach();
-    assert.equal(loaded.id, CHROME_BROWSER_PRODUCTION_EXTENSION_ID);
-  }
+  if (!preinstalledExtension || reloadUnpackedOnRestart) await loadUnpackedExtension(context);
   await waitForNativeConnection(context, controller, workspaceCwd, manifestPaths, 35_000);
   console.log("chrome-smoke:native-connected-without-popup");
 
@@ -145,6 +143,7 @@ try {
     context = undefined;
     await waitFor(() => !controller.snapshot(workspaceCwd).connected, 10_000);
     context = await launchChromeContext();
+    if (reloadUnpackedOnRestart) await loadUnpackedExtension(context);
     await waitForNativeConnection(context, controller, workspaceCwd, manifestPaths, 35_000);
     console.log("chrome-smoke:chrome-restart-connected-without-popup");
 
@@ -273,6 +272,15 @@ function launchChromeContext() {
     ignoreDefaultArgs: ["--disable-extensions"],
     args: ["--no-first-run", "--no-default-browser-check"],
   });
+}
+
+async function loadUnpackedExtension(browserContext) {
+  const browser = browserContext.browser();
+  assert.ok(browser);
+  const cdp = await browser.newBrowserCDPSession();
+  const loaded = await cdp.send("Extensions.loadUnpacked", { path: extensionRoot });
+  await cdp.detach();
+  assert.equal(loaded.id, CHROME_BROWSER_PRODUCTION_EXTENSION_ID);
 }
 
 async function waitFor(predicate, timeoutMs) {
