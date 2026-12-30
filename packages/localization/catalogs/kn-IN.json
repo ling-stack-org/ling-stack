@@ -1,6 +1,6 @@
 {
   "locale": "kn-IN",
-  "sourceRevision": "424a2a9234c350aaf0f905cf48d293a3576336825c314e6fa841cb881153fe24",
+  "sourceRevision": "a2dcd3d6ed9d1c036bbce4c6f0ca3ac0083006c1be9a773d17d6965e489c82b9",
   "sourceHashes": {
     "{action} (Enter)": "9472217728ec383f5dfdd37d2f84c381ed7b4546d115f6e3e536959810ef5af5",
     "{agent} wants to start task \"{task}\" and needs {permissions}.": "b87261e1f3ceaec90a862105f2885011d44b2722f9979327a3790af82a5dcdf1",
@@ -6761,6 +6761,8 @@
     "Tell Ling Stack what you want to do...": "bf0b296ab439ac578c2f775d6236b7033492ecaa18188c4051cc09b99721c8c6",
     "Tell the next continuation what changed or what to do next...": "a9926e5ed1a69e9243156a3d312352874dfc6fb0dfab638fbf6d123468a9ea4d",
     "Tell this run what to do next...": "a74ffcb41a1109863977ebb6cfadb8814b2c97a210283576118d6d46dbe1e01b",
+    "Telnyx": "f7a8315a35f761f4b7f381ec82135ac1daf5e81048b603e985ac7d737962134d",
+    "Telnyx Inference OpenAI-compatible chat endpoint for hosted open models.": "31ef2d36db67d0af29298e6ba9b71fd22229ee10c530813ac95f0d64525d92e4",
     "Template": "0575f29df888a27e85b607111bd2fca420fd47432231bab2b9de8b81204ca4f2",
     "Template changed elsewhere. Reload the latest version before saving.": "117c651bce4bf1dd393e2c122ebde397ba86eb22a8bd86288d544c1c783b34de",
     "Template changed while loading. Refresh and try again.": "d9bf11b59b5e8fe3baa53cc9356881c2631965633cf5c69482226d6520f60502",
@@ -14597,6 +14599,8 @@
     "Tell Ling Stack what you want to do...": "ನೀವು ಏನು ಮಾಡಬೇಕೆಂದು Ling Stack ಗೆ ಹೇಳಿ...",
     "Tell the next continuation what changed or what to do next...": "ಏನು ಬದಲಾಗಿದೆ ಅಥವಾ ಮುಂದೆ ಏನು ಮಾಡಬೇಕೆಂದು ಮುಂದಿನ ಮುಂದುವರಿಕೆಗೆ ತಿಳಿಸಿ...",
     "Tell this run what to do next...": "ಮುಂದೆ ಏನು ಮಾಡಬೇಕೆಂದು ಈ ಓಟಕ್ಕೆ ಹೇಳಿ...",
+    "Telnyx": "ಟೆಲ್ನಿಕ್ಸ್",
+    "Telnyx Inference OpenAI-compatible chat endpoint for hosted open models.": "ಹೋಸ್ಟ್ ಮಾಡಲಾದ ಮುಕ್ತ ಮಾದರಿಗಳಿಗಾಗಿ Telnyx ಇನ್ಫರೆನ್ಸ್ OpenAI-ಹೊಂದಾಣಿಕೆಯ ಚಾಟ್ ಅಂತ್ಯಬಿಂದು.",
     "Template": "ಟೆಂಪ್ಲೇಟ್",
     "Template changed elsewhere. Reload the latest version before saving.": "Template changed elsewhere. Reload the latest version before saving.",
     "Template changed while loading. Refresh and try again.": "Template changed while loading. Refresh and try again.",
