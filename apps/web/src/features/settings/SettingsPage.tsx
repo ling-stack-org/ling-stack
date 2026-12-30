@@ -49,6 +49,7 @@ import {
 import { useArchivedSettingsController } from "./useArchivedSettingsController.js";
 import { ComputerControlSettingsPage } from "./computer-control/ComputerControlSettingsPage.js";
 import { MobileAccessSettingsPage } from "./mobile-access/MobileAccessSettingsPage.js";
+import { DeveloperSessionsSettingsPage } from "./developer-sessions/DeveloperSessionsSettingsPage.js";
 import { ExecutionEnginesSettingsPage } from "./execution-engines/ExecutionEnginesSettingsPage.js";
 import { CompanionSettingsPage } from "../companions/CompanionSettingsPage.js";
 import { ReleaseUpdateCard } from "./ReleaseUpdateCard.js";
@@ -215,6 +216,7 @@ export function SettingsPage({
   const computerControlVisible = computerControl.surfaceMode === "computer_control"
     || (typeof window !== "undefined" && Boolean(window.lingDesktop?.lockedTaskContinuation));
   const mobileAccessVisible = typeof window !== "undefined" && Boolean(window.lingDesktop?.mobileAccess);
+  const developerSessionsVisible = typeof window !== "undefined" && Boolean(window.lingDesktop?.developerSessions);
   const browserVisible = typeof window !== "undefined" && Boolean(window.lingDesktop?.browser);
   useEffect(() => {
     if (!computerControlVisible && activeSection === "computer-control") {
@@ -226,6 +228,9 @@ export function SettingsPage({
       setActiveSection("personal-profile");
     }
   }, [activeSection, mobileAccessVisible]);
+  useEffect(() => {
+    if (!developerSessionsVisible && activeSection === "developer-sessions") setActiveSection("personal-profile");
+  }, [activeSection, developerSessionsVisible]);
   useEffect(() => {
     if (!browserVisible && activeSection === "browser") setActiveSection("personal-profile");
   }, [activeSection, browserVisible]);
@@ -269,6 +274,7 @@ export function SettingsPage({
       hidden: item.pending === true,
       ...(item.id === "computer-control" ? { hidden: !computerControlVisible } : {}),
       ...(item.id === "mobile-access" ? { hidden: !mobileAccessVisible } : {}),
+      ...(item.id === "developer-sessions" ? { hidden: !developerSessionsVisible } : {}),
       ...(item.id === "browser" ? { hidden: !browserVisible } : {}),
     })),
   }));
@@ -380,6 +386,7 @@ export function SettingsPage({
         ) : null}
 
         {visibleActiveSection === "mobile-access" && !workspaceToolDetailOpen ? <MobileAccessSettingsPage /> : null}
+        {visibleActiveSection === "developer-sessions" && developerSessionsVisible && !workspaceToolDetailOpen ? <DeveloperSessionsSettingsPage /> : null}
 
         {visibleActiveSection === "execution-engines" && !workspaceToolDetailOpen ? <ExecutionEnginesSettingsPage cwd={cwd} /> : null}
 

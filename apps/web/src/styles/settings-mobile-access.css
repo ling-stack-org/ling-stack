@@ -132,3 +132,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.mobile-access-receipt-request {
+  display: grid;
+  gap: 10px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--ling-border-default);
+  overflow-wrap: anywhere;
+}

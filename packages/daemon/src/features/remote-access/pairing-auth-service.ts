@@ -11,8 +11,10 @@ import {
   REMOTE_PROTOCOL_VERSION,
   REMOTE_SIGNING_ALGORITHM,
   REMOTE_SUPPORTED_PROTOCOL_VERSIONS,
+  REMOTE_AUTH_FEATURES,
   REMOTE_VISUALIZATION_CHUNKS_FEATURE,
   REMOTE_VISUALIZATION_FEATURE,
+  pcMobileSignedTransportSigningTextV1, type PcMobileSignedTransportUnsignedV1,
   type RemoteAuthChallengeV1,
   type RemoteAuthProofV1,
   type RemotePairingAcceptedV1,
@@ -20,8 +22,17 @@ import {
   type RemotePairingProofV1,
   type RemotePairingQrV1,
   type RemoteP256PublicJwkV1,
+  type RemotePairingMigrationProposalV1,
+  type RemotePairingMigrationReceiptV1,
 } from "@ling-stack/contracts";
 import {
+  connectPairedOwnerReceiptRelayV1,
+  connectPairedArtifactRelayV1, type PcMobilePairedArtifactRelayOptionsV1,
+  openPairedWebRtcDataChannelV1,
+  type PairedWebRtcRouteV1,
+  type PcMobilePairAuthorityV1,
+  connectLingServerWebSocketV1,
+  type PcMobilePairedReceiptRelayOptionsV1,
   authChallengeSigningBytes,
   authChallengeSigningInput,
   authProofSigningBytes,
@@ -37,6 +48,8 @@ import {
   pairingChallengeSigningInput,
   pairingProofSigningBytes,
   pairingProofSigningInput,
+  pairingMigrationProposalSigningBytes,
+  pairingMigrationReceiptSigningBytes,
   sha256,
   validateRemoteAuthProofV1,
   validateRemotePairingProofV1,
@@ -78,6 +91,14 @@ interface AuthChallengeRecord {
   readonly deviceId: string;
 }
 
+export interface PairingMigrationInput {
+  readonly targetGatewayOrigin: string;
+  readonly targetGatewayId: string;
+  readonly targetGatewayIdentityFingerprint: string;
+  readonly deviceEpoch: number;
+  readonly retainedReceiptCursorDigest?: string;
+}
+
 export interface AuthenticatedRemoteSession {
   readonly sessionId: string;
   readonly device: PairedRemoteDevice;
@@ -101,12 +122,13 @@ export interface PairingStatusView {
 export interface RemotePairingAuthServiceOptions {
   readonly stateStore: RemoteAccessStateStore;
   readonly now?: () => string;
-  readonly onSecurityStateChanged?: (reason: "disabled" | "revoked" | "paired") => void;
+  readonly onSecurityStateChanged?: (reason: "disabled" | "revoked" | "paired" | "migrated") => void;
 }
 
 export class RemotePairingAuthService {
   private readonly now: () => string;
   private identityRecord?: RemoteGatewayIdentityRecord;
+  private receiptLifetime = new AbortController();
   private pairing?: PairingReservation;
   private readonly authChallenges = new Map<string, AuthChallengeRecord>();
 
@@ -121,6 +143,51 @@ export class RemotePairingAuthService {
 
   state(): RemoteAccessPersistentState {
     return this.options.stateStore.readState();
+  }
+
+  connectOwnerReceiptControl(options: Omit<Parameters<typeof connectLingServerWebSocketV1>[0], "signer" | "peerKind">) {
+    return connectLingServerWebSocketV1({ ...options, peerKind: "pc", signer: { sign: async bytes => this.sign(bytes) } });
+  }
+
+  connectPairedWebRtc(options: PairedWebRtcRouteV1) {
+    return openPairedWebRtcDataChannelV1(options, this.pairAuthority());
+  }
+
+  connectOwnerReceiptRelay(options: PcMobilePairedReceiptRelayOptionsV1) {
+    return connectPairedOwnerReceiptRelayV1(options, this.pairAuthority());
+  }
+
+  connectArtifactRelay(options: PcMobilePairedArtifactRelayOptionsV1) {
+    return connectPairedArtifactRelayV1(options, this.pairAuthority());
+  }
+
+  signArtifactEnvelope(unsigned: PcMobileSignedTransportUnsignedV1) {
+    if (unsigned.senderKind !== "pc" || unsigned.recipientKind !== "mobile"
+      || (unsigned.message.kind !== "artifact_offer" && unsigned.message.kind !== "artifact_chunk")) {
+      throw new Error("Expected a PC artifact envelope");
+    }
+    return this.sign(new TextEncoder().encode(pcMobileSignedTransportSigningTextV1(unsigned)));
+  }
+
+  private pairAuthority(): PcMobilePairAuthorityV1 {
+    return {
+      role: "pc",
+      revocation: this.receiptLifetime.signal,
+      read: () => {
+        const state = this.state();
+        const device = state.pairedDevice;
+        if (!state.enabled || !state.gatewayOrigin || !device || device.deviceEpoch !== state.deviceEpoch) return undefined;
+        return {
+          gatewayOrigin: state.gatewayOrigin, gatewayId: this.identity.gatewayId, gatewayFingerprint: this.identity.publicKeyFingerprint,
+          deviceId: device.deviceId, deviceFingerprint: device.publicKeyFingerprint, deviceEpoch: state.deviceEpoch,
+        };
+      },
+      sign: async bytes => this.sign(bytes),
+      verifyPeer: async (bytes, signature) => {
+        const device = this.state().pairedDevice;
+        return !!device && this.verifySignature(device.publicKeyJwk, bytes, signature);
+      },
+    };
   }
 
   enable(gatewayOrigin: string): RemoteAccessPersistentState {
@@ -139,9 +206,13 @@ export class RemotePairingAuthService {
     const state = this.options.stateStore.updateState((current) => ({
       ...current,
       enabled: false,
+      pendingPairingMigration: undefined,
+      pairingMigrationReceipt: undefined,
+      routingProfile: undefined,
+      retainedReceiptCursorDigest: undefined,
       updatedAt: this.now(),
     }));
-    this.options.onSecurityStateChanged?.("disabled");
+    this.endPairingLifetime("disabled");
     return state;
   }
 
@@ -153,10 +224,25 @@ export class RemotePairingAuthService {
       deviceEpoch: current.deviceEpoch + 1,
       policyVersion: current.policyVersion + 1,
       pairedDevice: undefined,
+      pendingPairingMigration: undefined,
+      pairingMigrationReceipt: undefined,
+      routingProfile: undefined,
+      retainedReceiptCursorDigest: undefined,
       updatedAt: this.now(),
     }));
-    this.options.onSecurityStateChanged?.("revoked");
+    this.endPairingLifetime("revoked");
     return state;
+  }
+
+  private endPairingLifetime(reason: "disabled" | "revoked" | "migrated"): void {
+    const previous = this.receiptLifetime;
+    this.receiptLifetime = new AbortController();
+    // Notify the old session before aborting the channel carrying its terminal frame.
+    try {
+      this.options.onSecurityStateChanged?.(reason);
+    } finally {
+      previous.abort();
+    }
   }
 
   beginPairing(): { readonly qr: RemotePairingQrV1; readonly encodedQr: string } {
@@ -257,7 +343,7 @@ export class RemotePairingAuthService {
     if (!safeEqual(expectedHmac, decodeBase64Url(proof.pairingHmac))) {
       throw new RemoteAccessError("signature_invalid", "Pairing secret proof is invalid.");
     }
-    if (!this.verifyDevice(proof.devicePublicKeyJwk, signingBytes, proof.deviceSignature)) {
+    if (!this.verifySignature(proof.devicePublicKeyJwk, signingBytes, proof.deviceSignature)) {
       throw new RemoteAccessError("signature_invalid", "Device pairing signature is invalid.");
     }
     pairing.pending = { proof, receivedAt: this.now() };
@@ -319,13 +405,147 @@ export class RemotePairingAuthService {
     this.pairing = undefined;
   }
 
-  createAuthChallenge(deviceId: string, requestedFeatures: readonly string[] = []): RemoteAuthChallengeV1 {
+  createPairingMigrationProposal(input: PairingMigrationInput): RemotePairingMigrationProposalV1 {
+    const state = this.requireEnabledState();
+    const device = state.pairedDevice;
+    if (!device) {
+      throw new RemoteAccessError("pairing_migration_invalid", "A paired device is required before migration.");
+    }
+    if (input.deviceEpoch !== state.deviceEpoch || input.deviceEpoch !== device.deviceEpoch) {
+      throw new RemoteAccessError("device_epoch_mismatch", "The pairing migration device epoch is stale.");
+    }
+    const targetOrigin = normalizeGatewayOrigin(input.targetGatewayOrigin);
+    if (targetOrigin === state.gatewayOrigin) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The migration target must use a new Gateway origin.");
+    }
+    if (input.targetGatewayId !== this.identity.gatewayId
+      || input.targetGatewayIdentityFingerprint !== this.identity.publicKeyFingerprint) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The migration target Gateway identity does not match the paired identity.");
+    }
+    if (input.retainedReceiptCursorDigest !== state.retainedReceiptCursorDigest) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The retained receipt cursor digest does not match current state.");
+    }
+    const createdAt = this.now();
+    const unsignedProposal: Omit<RemotePairingMigrationProposalV1, "gatewaySignature"> = {
+      version: 1,
+      proposalId: `pairing_migration_${randomUUID()}`,
+      sourceGatewayOrigin: state.gatewayOrigin!,
+      sourceGatewayId: this.identity.gatewayId,
+      sourceGatewayIdentityFingerprint: this.identity.publicKeyFingerprint,
+      targetGatewayOrigin: targetOrigin,
+      targetGatewayId: input.targetGatewayId,
+      targetGatewayIdentityFingerprint: input.targetGatewayIdentityFingerprint,
+      deviceId: device.deviceId,
+      deviceEpoch: state.deviceEpoch,
+      ...(input.retainedReceiptCursorDigest ? { retainedReceiptCursorDigest: input.retainedReceiptCursorDigest } : {}),
+      createdAt,
+      expiresAt: new Date(Date.parse(createdAt) + PAIRING_LIFETIME_MS).toISOString(),
+    };
+    const proposal: RemotePairingMigrationProposalV1 = {
+      ...unsignedProposal,
+      gatewaySignature: this.sign(pairingMigrationProposalSigningBytes(unsignedProposal)),
+    };
+    this.options.stateStore.updateState((current) => ({
+      ...current,
+      pendingPairingMigration: proposal,
+      updatedAt: createdAt,
+    }));
+    return proposal;
+  }
+
+  confirmPairingMigration(proposalId: string): RemotePairingMigrationReceiptV1 {
+    const state = this.requireEnabledState();
+    const retained = state.pairingMigrationReceipt;
+    if (retained?.proposalId === proposalId) {
+      const { gatewaySignature, ...unsigned } = retained;
+      if (retained.gatewayId !== this.identity.gatewayId
+        || retained.gatewayIdentityFingerprint !== this.identity.publicKeyFingerprint
+        || !this.verifySignature(this.identity.publicKeyJwk, pairingMigrationReceiptSigningBytes(unsigned), gatewaySignature)) {
+        throw new RemoteAccessError("pairing_migration_invalid", "The pairing migration receipt signature is invalid.");
+      }
+      return retained;
+    }
+    const proposal = state.pendingPairingMigration;
+    if (!proposal || proposal.proposalId !== proposalId) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The pairing migration proposal is missing.");
+    }
+    const committedAt = this.now();
+    if (Date.parse(proposal.expiresAt) <= Date.parse(committedAt)) {
+      throw new RemoteAccessError("pairing_migration_expired", "The pairing migration proposal expired.");
+    }
+    const { gatewaySignature, ...unsignedProposal } = proposal;
+    if (!this.verifySignature(this.identity.publicKeyJwk, pairingMigrationProposalSigningBytes(unsignedProposal), gatewaySignature)) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The pairing migration proposal signature is invalid.");
+    }
+    const device = state.pairedDevice;
+    if (!device || state.gatewayOrigin !== proposal.sourceGatewayOrigin
+      || device.deviceId !== proposal.deviceId || state.deviceEpoch !== proposal.deviceEpoch
+      || this.identity.gatewayId !== proposal.sourceGatewayId
+      || this.identity.publicKeyFingerprint !== proposal.sourceGatewayIdentityFingerprint
+      || this.identity.gatewayId !== proposal.targetGatewayId
+      || this.identity.publicKeyFingerprint !== proposal.targetGatewayIdentityFingerprint
+      || state.retainedReceiptCursorDigest !== proposal.retainedReceiptCursorDigest) {
+      throw new RemoteAccessError("pairing_migration_invalid", "The pairing migration source state changed.");
+    }
+    const routingRevision = (state.routingProfile?.revision ?? 0) + 1;
+    // Commit the original signed bytes with the route so a lost response can be retried verbatim.
+    const unsignedReceipt: Omit<RemotePairingMigrationReceiptV1, "gatewaySignature"> = {
+      version: 1,
+      proposalId: proposal.proposalId,
+      routingRevision,
+      sourceGatewayOrigin: proposal.sourceGatewayOrigin,
+      targetGatewayOrigin: proposal.targetGatewayOrigin,
+      gatewayId: proposal.targetGatewayId,
+      gatewayIdentityFingerprint: proposal.targetGatewayIdentityFingerprint,
+      deviceId: proposal.deviceId,
+      deviceEpoch: proposal.deviceEpoch,
+      ...(proposal.retainedReceiptCursorDigest ? { retainedReceiptCursorDigest: proposal.retainedReceiptCursorDigest } : {}),
+      committedAt,
+    };
+    const receipt = {
+      ...unsignedReceipt,
+      gatewaySignature: this.sign(pairingMigrationReceiptSigningBytes(unsignedReceipt)),
+    };
+    this.options.stateStore.updateState((current) => {
+      if (!current.enabled || current.pendingPairingMigration?.proposalId !== proposal.proposalId
+        || current.pendingPairingMigration.gatewaySignature !== proposal.gatewaySignature
+        || current.routingProfile?.revision !== state.routingProfile?.revision
+        || current.gatewayOrigin !== proposal.sourceGatewayOrigin
+        || current.deviceEpoch !== proposal.deviceEpoch
+        || current.pairedDevice?.deviceId !== proposal.deviceId
+        || current.retainedReceiptCursorDigest !== proposal.retainedReceiptCursorDigest) {
+        throw new RemoteAccessError("pairing_migration_invalid", "The pairing migration source state changed.");
+      }
+      return {
+        ...current,
+        gatewayOrigin: proposal.targetGatewayOrigin,
+        pendingPairingMigration: undefined,
+        pairingMigrationReceipt: receipt,
+        routingProfile: {
+          version: 1,
+          revision: routingRevision,
+          gatewayOrigin: proposal.targetGatewayOrigin,
+          gatewayId: proposal.targetGatewayId,
+          gatewayIdentityFingerprint: proposal.targetGatewayIdentityFingerprint,
+          updatedAt: committedAt,
+        },
+        updatedAt: committedAt,
+      };
+    });
+    this.authChallenges.clear();
+    this.endPairingLifetime("migrated");
+    return receipt;
+  }
+
+  createAuthChallenge(deviceId: string, requestedFeatures: readonly string[] = [], routeBinding?: string): RemoteAuthChallengeV1 {
     const state = this.requireEnabledState();
     const device = state.pairedDevice;
     if (!device || device.deviceId !== deviceId) {
       throw new RemoteAccessError("device_revoked", "This device is not paired.");
     }
     const issuedAt = this.now();
+    const negotiatedFeatures = REMOTE_AUTH_FEATURES.filter(feature => requestedFeatures.includes(feature)
+      && (feature !== REMOTE_VISUALIZATION_CHUNKS_FEATURE || requestedFeatures.includes(REMOTE_VISUALIZATION_FEATURE)));
     const unsigned: Omit<RemoteAuthChallengeV1, "gatewaySignature"> = {
       version: REMOTE_PROTOCOL_VERSION,
       gatewayId: this.identity.gatewayId,
@@ -336,10 +556,8 @@ export class RemotePairingAuthService {
       issuedAt,
       expiresAt: new Date(Date.parse(issuedAt) + AUTH_CHALLENGE_LIFETIME_MS).toISOString(),
       supportedProtocolVersions: REMOTE_SUPPORTED_PROTOCOL_VERSIONS,
-      ...(requestedFeatures.includes(REMOTE_VISUALIZATION_FEATURE) ? {
-        negotiatedFeatures: requestedFeatures.includes(REMOTE_VISUALIZATION_CHUNKS_FEATURE)
-          ? [REMOTE_VISUALIZATION_FEATURE, REMOTE_VISUALIZATION_CHUNKS_FEATURE] : [REMOTE_VISUALIZATION_FEATURE],
-      } : {}),
+      ...(negotiatedFeatures.length > 0 && { negotiatedFeatures }),
+      ...(routeBinding !== undefined && { routeBinding }),
     };
     const challenge: RemoteAuthChallengeV1 = {
       ...unsigned,
@@ -349,9 +567,12 @@ export class RemotePairingAuthService {
     return challenge;
   }
 
-  async verifyAuthProof(value: unknown): Promise<AuthenticatedRemoteSession> {
+  async verifyAuthProof(value: unknown, routeBinding?: string): Promise<AuthenticatedRemoteSession> {
     const proof = validateRemoteAuthProofV1(value);
     const record = this.authChallenges.get(proof.challengeId);
+    if (record && record.challenge.routeBinding !== routeBinding) {
+      throw new RemoteAccessError("signature_invalid", "Authentication challenge belongs to a different transport route.");
+    }
     this.authChallenges.delete(proof.challengeId);
     if (!record || Date.parse(record.challenge.expiresAt) < Date.parse(this.now())) {
       throw new RemoteAccessError("challenge_expired", "Authentication challenge is missing, used, or expired.");
@@ -377,7 +598,7 @@ export class RemotePairingAuthService {
       omitAuthProofSignature(proof),
       sha256,
     );
-    if (!this.verifyDevice(device.publicKeyJwk, authProofSigningBytes(signingInput), proof.signature)) {
+    if (!this.verifySignature(device.publicKeyJwk, authProofSigningBytes(signingInput), proof.signature)) {
       throw new RemoteAccessError("signature_invalid", "Device authentication signature is invalid.");
     }
     return {
@@ -430,7 +651,7 @@ export class RemotePairingAuthService {
     }));
   }
 
-  private verifyDevice(publicKeyJwk: RemoteP256PublicJwkV1, bytes: Uint8Array, encodedSignature: string): boolean {
+  private verifySignature(publicKeyJwk: RemoteP256PublicJwkV1, bytes: Uint8Array, encodedSignature: string): boolean {
     try {
       return verify("sha256", bytes, {
         key: createPublicKey({ key: publicKeyJwk, format: "jwk" } as Parameters<typeof createPublicKey>[0]),

@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
+import { clearContextHandoffStorage } from "../remote/mobile-context-handoff";
 import type {
   RemoteBindingStore,
   RemoteBindingV1,
@@ -11,10 +12,14 @@ import {
   draftNamespacePrefix,
   removeConversationDraftsFromStorage,
 } from "./conversation-draft-cleanup";
+import { AsyncStorageMobileArtifactStagingStorage } from "../device/mobile-artifact-staging";
 
 const BINDING_KEY = "ling.remote.binding.v1";
 const CACHE_PREFIX = "ling.remote.cache.v1.";
 const THEME_KEY = "ling.mobile.theme.v1";
+
+/** Durable Mobile-side byte staging is kept outside the pairing cache namespace. */
+export const mobileArtifactStagingStorage = new AsyncStorageMobileArtifactStagingStorage(AsyncStorage);
 
 export const mobileRemoteBindingStore: RemoteBindingStore = {
   async read(): Promise<RemoteBindingV1 | undefined> {
@@ -51,6 +56,10 @@ export const mobileRemoteCacheStore: RemoteCacheStore<RemoteClientState> = {
     await AsyncStorage.removeItem(cacheKey(workspaceBindingId));
   },
 };
+
+export async function clearMobileDeviceContextHandoffs(): Promise<void> {
+  await clearContextHandoffStorage(AsyncStorage);
+}
 
 export async function readMobileThemePreference(): Promise<"system" | "light" | "dark"> {
   const value = await AsyncStorage.getItem(THEME_KEY);

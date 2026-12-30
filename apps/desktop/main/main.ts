@@ -77,6 +77,8 @@ import { createDesktopUpdateNotification } from "./update-notification.js";
 import { registerDesktopThemePackageIpc } from "./theme-packages/theme-package-ipc.js";
 import { createHumanEvaluationDesktopComposition } from "./human-evaluation/composition.js";
 import { DesktopMobileAccessClient } from "./mobile-access/client.js";
+import { DesktopDeveloperSessionClient } from "./developer-sessions/client.js";
+import { DeveloperSessionHostRuntime } from "./developer-sessions/host-runtime.js";
 import { OfficeDriverRuntime, resolveOfficeDriverExecutablePath } from "./office-driver/runtime.js";
 import { resolveOptionalPluginExecutable } from "./official-plugin-resources.js";
 import { HostCapabilityRuntime } from "./host-capabilities/runtime.js";
@@ -186,6 +188,7 @@ let desktopDaemonAutomaticRecoveryArmed = false;
 let desktopDaemonAutomaticRecoveryUsed = false;
 let officeDriverRuntime: OfficeDriverRuntime | undefined;
 let hostCapabilityRuntime: HostCapabilityRuntime | undefined;
+let developerSessionHostRuntime: DeveloperSessionHostRuntime | undefined;
 let desktopBrowserRuntime: DesktopBrowserWorkspaceRuntime | undefined;
 let unregisterBrowserIpc: (() => void) | undefined;
 let computerUse: ComputerUsePreviewCoordinator | undefined;
@@ -579,6 +582,36 @@ async function openMainWindowOnce(attempt: DesktopStartupOpenAttempt): Promise<b
     await hostCapabilityRuntime.start();
     logStartup("host_capability.started", { capabilities: ["host.open_local_target"] });
   }
+  if (!developerSessionHostRuntime) {
+    developerSessionHostRuntime = new DeveloperSessionHostRuntime({
+      daemonBaseUrl,
+      bridgeToken,
+      desktopInstanceId: desktopRuntime.desktopInstanceId,
+      authorizeProject: async command => {
+        const projectPath = command.project.artifactPath ?? command.project.projectDirectory ?? command.project.workspaceId;
+        const result = await dialog.showMessageBox({
+          type: "question", buttons: ["Cancel", "Authorize"], defaultId: 1, cancelId: 0,
+          title: "Authorize developer device session",
+          message: `${command.project.kind} requests access to ${command.project.target.deviceId}`,
+          detail: `Workspace: ${command.project.workspaceId}\nProject: ${projectPath}\nPackage: ${command.project.packageIdentity}`,
+        });
+        return result.response === 1;
+      },
+      approveArtifact: async command => {
+        const artifact = command.artifact;
+        const result = await dialog.showMessageBox({
+          type: "question", buttons: ["Cancel", "Approve artifact"], defaultId: 1, cancelId: 0,
+          title: "Approve developer artifact",
+          message: `${command.project.kind} is ready to install on ${command.project.target.deviceId}`,
+          detail: `Package: ${command.project.packageIdentity}\nSHA-256: ${artifact?.contentSha256 ?? "unknown"}\nArtifact: ${artifact?.artifactId ?? "unknown"}`,
+        });
+        return result.response === 1;
+      },
+      onDiagnostic: logStartup,
+    });
+    await developerSessionHostRuntime.start();
+    logStartup("developer_session_host.started");
+  }
   if (!attempt.isCurrent()) {
     const staleHostCapabilityRuntime = hostCapabilityRuntime;
     hostCapabilityRuntime = undefined;
@@ -763,6 +796,14 @@ async function openMainWindowOnce(attempt: DesktopStartupOpenAttempt): Promise<b
     mobileAccess: new DesktopMobileAccessClient({
       daemonBaseUrl,
       desktopBridgeToken: bridgeToken,
+    }),
+    developerSessions: new DesktopDeveloperSessionClient({
+      daemonBaseUrl,
+      authToken: process.env.LING_STACK_AUTH_TOKEN,
+      desktopBridgeToken: bridgeToken,
+      ownerId: `desktop:${createHash("sha256").update(bridgeToken).digest("hex")}`,
+      workspaceId: defaultWorkspaceCwd,
+      desktopInstanceId: desktopRuntime.desktopInstanceId,
     }),
     ...(fakeComputerUseMode || realCaptureSmokeMode || fixedComputerUseConversationId
       ? { fixedComputerUseConversationId: fixedComputerUseConversationId ?? smokeComputerUseProjection.conversationId }
@@ -953,6 +994,7 @@ function requestDesktopDaemonRecovery(details: {
 function pauseDesktopCapabilityNewClaims(status: DesktopDaemonStatus): void {
   if (!status.ownedByDesktop || (status.state !== "draining" && status.state !== "blocked")) return;
   hostCapabilityRuntime?.pauseNewClaims();
+  developerSessionHostRuntime?.stop();
   officeDriverRuntime?.pauseNewClaims();
   desktopBrowserRuntime?.pauseNewClaims();
 }
@@ -962,6 +1004,7 @@ async function restartDesktopCapabilityRuntimes(): Promise<void> {
   const office = officeDriverRuntime;
   await Promise.all([
     host?.restart(),
+    developerSessionHostRuntime?.restart(),
     office?.restart(),
     desktopBrowserRuntime?.restart(),
   ]);
@@ -2237,6 +2280,10 @@ async function shutdown(): Promise<void> {
   const activeHostCapabilityRuntime = hostCapabilityRuntime;
   hostCapabilityRuntime = undefined;
   await attemptCleanup(() => activeHostCapabilityRuntime?.stop());
+
+  const activeDeveloperSessionHostRuntime = developerSessionHostRuntime;
+  developerSessionHostRuntime = undefined;
+  await attemptCleanup(() => activeDeveloperSessionHostRuntime?.stop());
 
   const activeDesktopRuntime = desktopRuntime;
   desktopRuntime = undefined;

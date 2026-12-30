@@ -4,10 +4,12 @@ import type {
 } from "../../../../../desktop/shared/desktop-capabilities.js";
 import { QrCode, RefreshCw, ShieldCheck, Smartphone } from "lucide-react";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useI18n } from "../../../i18n.js";
 import { Badge, Button, Field, InlineFeedback, Input, Skeleton } from "../../../shared/ui/index.js";
+import { ReceiptSharingSection } from "./ReceiptSharingSection.js";
+import { receiptSharingScope } from "./receipt-sharing.js";
 
 type BusyAction = "enable" | "disable" | "pair" | "confirm" | "reject" | "revoke" | "refresh";
 
@@ -20,22 +22,38 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
   const [gatewayOrigin, setGatewayOrigin] = useState("");
   const [busy, setBusy] = useState<BusyAction>();
   const [error, setError] = useState<string>();
+  const refreshOrder = useRef(0);
+  const mutationInProgress = useRef(false);
+  const refreshPending = useRef(false);
+  const scope = receiptSharingScope(status);
+  const hasReceiptSharing = capability && [capability.getReceiptSharing, capability.configureReceiptSharing,
+    capability.approveReceiptSharing, capability.revokeReceiptSharing].every(method => typeof method === "function");
 
   const refresh = useCallback(async (quiet = false): Promise<void> => {
+    if (mutationInProgress.current || (quiet && refreshPending.current)) return;
+    refreshPending.current = true;
+    const id = ++refreshOrder.current;
     if (!capability) {
+      refreshPending.current = false;
       setError(t("Mobile Access is available in Ling Desktop only."));
       return;
     }
     if (!quiet) setBusy("refresh");
     try {
       const next = await capability.status();
+      if (id !== refreshOrder.current) return;
       setStatus(next);
       if (next.gatewayOrigin) setGatewayOrigin(next.gatewayOrigin);
       setError(undefined);
     } catch (refreshError) {
+      if (id !== refreshOrder.current) return;
+      setStatus(undefined);
       setError(refreshError instanceof Error ? refreshError.message : t("Mobile Access could not be loaded."));
     } finally {
-      if (!quiet) setBusy(undefined);
+      if (id === refreshOrder.current) {
+        refreshPending.current = false;
+        if (!quiet) setBusy(undefined);
+      }
     }
   }, [capability, t]);
 
@@ -44,8 +62,8 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
   }, [refresh]);
 
   useEffect(() => {
-    if (!status?.enabled || status.pairing.state === "idle" || status.pairedDevice) return;
-    const timer = setInterval(() => void refresh(true), 1_000);
+    if (!status?.enabled || (status.pairing.state === "idle" && !status.pairedDevice)) return;
+    const timer = setInterval(() => void refresh(true), status.pairedDevice ? 3_000 : 1_000);
     return () => clearInterval(timer);
   }, [status?.enabled, status?.pairing.state, status?.pairedDevice, refresh]);
 
@@ -63,6 +81,9 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
   }, [pairing?.encodedQr, t]);
 
   const run = async (action: BusyAction, operation: () => Promise<DesktopMobileAccessStatus | DesktopMobileAccessPairingStartResult>): Promise<void> => {
+    ++refreshOrder.current;
+    mutationInProgress.current = true;
+    refreshPending.current = false;
     setBusy(action);
     setError(undefined);
     try {
@@ -77,6 +98,7 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
     } catch (operationError) {
       setError(operationError instanceof Error ? operationError.message : t("Mobile Access action failed."));
     } finally {
+      mutationInProgress.current = false;
       setBusy(undefined);
     }
   };
@@ -110,7 +132,7 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
             <Detail label={t("Gateway")} value={status.gatewayOrigin ?? "—"} />
             <Detail label={t("Text replies")} value={status.sendEnabled ? t("Enabled") : t("Unavailable")} />
           </dl>
-          <InlineFeedback tone="info">{t("Mobile can read and send plain conversation text only. Tools, workflows, approvals, and files remain on the PC.")}</InlineFeedback>
+          {!hasReceiptSharing ? <InlineFeedback tone="info">{t("Mobile can read and send plain conversation text only. Tools, workflows, approvals, and files remain on the PC.")}</InlineFeedback> : null}
           <div className="mobile-access-actions">
             <Button variant="danger" loading={busy === "revoke"} onClick={() => void run("revoke", () => capability.revoke())}>{t("Revoke phone")}</Button>
             <Button variant="secondary" loading={busy === "disable"} onClick={() => void run("disable", () => capability.disable())}>{t("Disable Mobile Access")}</Button>
@@ -150,6 +172,7 @@ export function MobileAccessSettingsPage(): React.JSX.Element {
           </div>
         </section>
       )}
+      {hasReceiptSharing && scope && status && !busy && capability ? <ReceiptSharingSection key={scope} capability={capability} pairing={status} scope={scope} /> : null}
     </div>
   );
 

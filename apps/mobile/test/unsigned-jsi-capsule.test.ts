@@ -12,6 +12,14 @@ const require = createRequire(import.meta.url);
 const expoRequire = createRequire(require.resolve("expo/package.json"));
 const installedApple = join(dirname(expoRequire.resolve("expo-modules-jsi/package.json")), "apple");
 const installedConstants = dirname(expoRequire.resolve("expo-constants/package.json"));
+const fixtureRoots = new Set<string>();
+
+function cleanupFixtureRoots(): void {
+  for (const root of fixtureRoots) rmSync(root, { recursive: true, force: true });
+  fixtureRoots.clear();
+}
+
+process.once("exit", cleanupFixtureRoots);
 
 function write(path: string, content: string, mode?: number) {
   mkdirSync(dirname(path), { recursive: true });
@@ -20,7 +28,11 @@ function write(path: string, content: string, mode?: number) {
 
 function fixture(t: TestContext) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "ling-jsi-capsule-test-")));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  fixtureRoots.add(root);
+  t.after(() => {
+    rmSync(root, { recursive: true, force: true });
+    fixtureRoots.delete(root);
+  });
   const capsule = join(root, "capsule");
   const ios = join(capsule, "apps/mobile/ios");
   const pods = join(ios, "Pods");

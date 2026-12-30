@@ -5,6 +5,8 @@ import type {
   RemotePairingChallengeV1,
   RemotePairingProofV1,
   RemotePairingQrV1,
+  RemotePairingMigrationProposalV1,
+  RemotePairingMigrationReceiptV1,
   RemoteP256PublicJwkV1,
   RemoteResumeCursorV1,
   RemoteSendTextCommandV1,
@@ -24,6 +26,8 @@ export const REMOTE_SIGNING_DOMAINS_V1 = {
   pairingChallenge: "ling-remote-pair-challenge-v1",
   pairingProof: "ling-remote-pair-proof-v1",
   pairingAccepted: "ling-remote-pair-accepted-v1",
+  pairingMigrationProposal: "ling-remote-pair-migration-proposal-v1",
+  pairingMigrationReceipt: "ling-remote-pair-migration-receipt-v1",
   authChallenge: "ling-remote-auth-challenge-v1",
   authProof: "ling-remote-auth-v1",
   command: "ling-remote-command-v1",
@@ -65,6 +69,9 @@ export interface RemotePairingAcceptedSigningInputV1 {
   readonly pairedAt: string;
 }
 
+export type RemotePairingMigrationProposalSigningInputV1 = Omit<RemotePairingMigrationProposalV1, "version" | "gatewaySignature">;
+export type RemotePairingMigrationReceiptSigningInputV1 = Omit<RemotePairingMigrationReceiptV1, "version" | "gatewaySignature">;
+
 export interface RemoteAuthChallengeSigningInputV1 {
   readonly gatewayOrigin: string;
   readonly gatewayId: string;
@@ -76,6 +83,7 @@ export interface RemoteAuthChallengeSigningInputV1 {
   readonly expiresAt: string;
   readonly supportedProtocolVersions: readonly [1];
   readonly negotiatedFeatures?: RemoteAuthChallengeV1["negotiatedFeatures"];
+  readonly routeBinding?: string;
 }
 
 export interface RemoteAuthProofSigningInputV1 {
@@ -90,6 +98,7 @@ export interface RemoteAuthProofSigningInputV1 {
   readonly protocolVersion: 1;
   readonly resumeHash: string;
   readonly negotiatedFeatures?: RemoteAuthChallengeV1["negotiatedFeatures"];
+  readonly routeBinding?: string;
 }
 
 export interface RemoteCommandHashInputV1 {
@@ -152,6 +161,14 @@ export function pairingProofSigningBytes(input: RemotePairingProofSigningInputV1
 
 export function pairingAcceptedSigningBytes(input: RemotePairingAcceptedSigningInputV1): Uint8Array {
   return domainSeparatedCanonicalBytes(REMOTE_SIGNING_DOMAINS_V1.pairingAccepted, input);
+}
+
+export function pairingMigrationProposalSigningBytes(input: RemotePairingMigrationProposalSigningInputV1): Uint8Array {
+  return domainSeparatedCanonicalBytes(REMOTE_SIGNING_DOMAINS_V1.pairingMigrationProposal, input);
+}
+
+export function pairingMigrationReceiptSigningBytes(input: RemotePairingMigrationReceiptSigningInputV1): Uint8Array {
+  return domainSeparatedCanonicalBytes(REMOTE_SIGNING_DOMAINS_V1.pairingMigrationReceipt, input);
 }
 
 export function authChallengeSigningBytes(input: RemoteAuthChallengeSigningInputV1): Uint8Array {
@@ -264,6 +281,7 @@ export function authChallengeSigningInput(
     expiresAt: challenge.expiresAt,
     supportedProtocolVersions: challenge.supportedProtocolVersions,
     ...(challenge.negotiatedFeatures ? { negotiatedFeatures: challenge.negotiatedFeatures } : {}),
+    ...(challenge.routeBinding !== undefined && { routeBinding: challenge.routeBinding }),
   };
 }
 
@@ -285,6 +303,7 @@ export async function authProofSigningInput(
     protocolVersion: proof.protocolVersion,
     resumeHash: await hashResumeCursors(proof.resume, sha256),
     ...(challenge.negotiatedFeatures ? { negotiatedFeatures: challenge.negotiatedFeatures } : {}),
+    ...(challenge.routeBinding !== undefined && { routeBinding: challenge.routeBinding }),
   };
 }
 

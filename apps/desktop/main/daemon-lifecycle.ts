@@ -323,6 +323,7 @@ export class DesktopDaemonLifecycle {
             ? {
                 LING_DESKTOP_BRIDGE_TOKEN: this.options.desktopBridgeToken,
                 LING_COMPUTER_USE_ROUTE_TOKEN: this.options.desktopBridgeToken,
+                LING_STACK_DEVELOPER_SESSION_HOST_BRIDGE: "1",
                 LING_MOBILE_ACCESS_MANAGEMENT_CAPABILITY: deriveMobileAccessManagementCapability(this.options.desktopBridgeToken),
               }
             : {}),

@@ -1,3 +1,5 @@
+import { validateReceiptSharingConfiguration } from "@ling-stack/remote-protocol";
+import { isTrustedDesktopDocument } from "./trusted-document.js";
 import { createRequire } from "node:module";
 import type { BrowserWindow, IpcMain } from "electron";
 import {
@@ -15,6 +17,7 @@ import {
   type DesktopMobileAccessCapabilities,
   type DesktopWindowState,
 } from "../shared/desktop-capabilities.js";
+import type { DesktopDeveloperSessionAction, DesktopDeveloperSessionCapabilities, DesktopDeveloperSessionCreateInput, DesktopDeveloperSessionNativeRequest } from "../shared/developer-session-capabilities.js";
 import { DESKTOP_IPC_CHANNELS } from "../shared/ipc-channels.js";
 import type { ComputerUsePreviewCoordinator } from "./computer-use/coordinator.js";
 import type { DesktopRuntime } from "./desktop-runtime.js";
@@ -55,6 +58,7 @@ export function registerDesktopIpc(input: {
   readonly navigationIntents?: DesktopNavigationIntentStore;
   readonly themeStore?: DesktopRendererThemeStore;
   readonly mobileAccess?: DesktopMobileAccessCapabilities;
+  readonly developerSessions?: DesktopDeveloperSessionCapabilities;
   readonly executionEngines?: { readonly baseUrl: string; readonly trustedDocumentUrl: string;
     readonly getAuthority: Parameters<typeof createHostExecutionEngineClient>[1] };
   readonly worktrees?: { readonly baseUrl: string; readonly bridgeToken: string };
@@ -144,6 +148,22 @@ export function registerDesktopIpc(input: {
     isMainWindowSender(event)
       ? input.runtime.restart()
       : { state: "disconnected", baseUrl: "", ownedByDesktop: false, message: "unauthorized_sender" });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.receiptSharingStatus, async (event) => {
+    assertMobileAccessSender(isTrustedDesktopDocument(input, event), input.mobileAccess);
+    return await input.mobileAccess.getReceiptSharing();
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.receiptSharingConfigure, async (event, config: unknown) => {
+    assertMobileAccessSender(isTrustedDesktopDocument(input, event), input.mobileAccess);
+    return await input.mobileAccess.configureReceiptSharing(validateReceiptSharingConfiguration(config));
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.receiptSharingApprove, async (event, id: unknown) => {
+    assertMobileAccessSender(isTrustedDesktopDocument(input, event), input.mobileAccess);
+    return await input.mobileAccess.approveReceiptSharing(receiptCollaborationId(id));
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.receiptSharingRevoke, async (event, id: unknown) => {
+    assertMobileAccessSender(isTrustedDesktopDocument(input, event), input.mobileAccess);
+    return await input.mobileAccess.revokeReceiptSharing(receiptCollaborationId(id));
+  });
   desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.mobileAccessStatus, async (event) => {
     assertMobileAccessSender(isMainWindowSender(event), input.mobileAccess);
     return await input.mobileAccess!.status();
@@ -174,6 +194,28 @@ export function registerDesktopIpc(input: {
   desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.mobileAccessRevoke, async (event) => {
     assertMobileAccessSender(isMainWindowSender(event), input.mobileAccess);
     return await input.mobileAccess!.revoke();
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.developerSessionScope, async (event) => {
+    assertDeveloperSessionSender(isTrustedDesktopDocument(input, event), input.developerSessions);
+    return await input.developerSessions.scope();
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.developerSessionList, async (event) => {
+    assertDeveloperSessionSender(isTrustedDesktopDocument(input, event), input.developerSessions);
+    return await input.developerSessions.list();
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.developerSessionCreate, async (event, value: unknown) => {
+    assertDeveloperSessionSender(isTrustedDesktopDocument(input, event), input.developerSessions);
+    if (!isRecord(value)) throw new Error("developer_session_create_invalid");
+    return await input.developerSessions.create(value as unknown as DesktopDeveloperSessionCreateInput);
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.developerSessionAction, async (event, value: unknown) => {
+    assertDeveloperSessionSender(isTrustedDesktopDocument(input, event), input.developerSessions);
+    if (!isRecord(value) || typeof value.action !== "string") throw new Error("developer_session_action_invalid");
+    return await input.developerSessions.act(value as unknown as DesktopDeveloperSessionAction);
+  });
+  desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.developerSessionNative, async (event, value: unknown) => {
+    assertDeveloperSessionSender(isTrustedDesktopDocument(input, event), input.developerSessions);
+    return await input.developerSessions.runNative(value as unknown as DesktopDeveloperSessionNativeRequest);
   });
   desktopIpcMain.handle(DESKTOP_IPC_CHANNELS.navigationIntentGet, async (event) =>
     isMainWindowSender(event) ? navigationIntents.getPendingIntent() : undefined);
@@ -696,6 +738,13 @@ function isComputerControlPermissionKind(value: unknown): value is ComputerContr
   return value === "accessibility" || value === "screen_recording";
 }
 
+function receiptCollaborationId(value: unknown): string {
+  if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,511}$/u.test(value)) {
+    throw new Error("invalid_receipt_collaboration_id");
+  }
+  return value;
+}
+
 function assertMobileAccessSender(
   authorized: boolean,
   mobileAccess: DesktopMobileAccessCapabilities | undefined,
@@ -703,6 +752,13 @@ function assertMobileAccessSender(
   if (!authorized || !mobileAccess) {
     throw new Error("mobile_access_unauthorized_or_unavailable");
   }
+}
+
+function assertDeveloperSessionSender(
+  authorized: boolean,
+  developerSessions: DesktopDeveloperSessionCapabilities | undefined,
+): asserts developerSessions is DesktopDeveloperSessionCapabilities {
+  if (!authorized || !developerSessions) throw new Error("developer_session_unauthorized_or_unavailable");
 }
 
 function isHttpsOrigin(value: unknown): value is string {

@@ -1,0 +1,17 @@
+[package]
+name = "ling-edge-runtime-launcher"
+version = "0.1.0-dev.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT"
+publish = false
+description = "Minimal native launcher for the Ling edge runtime"
+
+[workspace]
+resolver = "3"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "abort"

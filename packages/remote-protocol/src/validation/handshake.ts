@@ -1,5 +1,6 @@
 import {
   REMOTE_PROTOCOL_LIMITS,
+  REMOTE_AUTH_FEATURES,
   REMOTE_VISUALIZATION_CHUNKS_FEATURE,
   REMOTE_VISUALIZATION_FEATURE,
   type RemoteAuthChallengeV1,
@@ -234,18 +235,18 @@ export function validateRemoteAuthChallengeV1(
     "expiresAt",
     "supportedProtocolVersions",
     "gatewaySignature",
-  ], ["negotiatedFeatures"], path);
+  ], ["negotiatedFeatures", "routeBinding"], path);
   const issuedAt = expectRfc3339(record.issuedAt, `${path}.issuedAt`);
   const expiresAt = expectRfc3339(record.expiresAt, `${path}.expiresAt`);
   assertExpiryWindow(issuedAt, expiresAt, 30_000, options, path);
   const negotiatedFeatures = record.negotiatedFeatures === undefined ? undefined : expectArray(
     record.negotiatedFeatures, `${path}.negotiatedFeatures`,
-    (feature, featurePath) => expectEnum(feature, [REMOTE_VISUALIZATION_FEATURE, REMOTE_VISUALIZATION_CHUNKS_FEATURE], featurePath),
-    { minItems: 1, maxItems: 2 },
+    (feature, featurePath) => expectEnum(feature, REMOTE_AUTH_FEATURES, featurePath),
+    { minItems: 1, maxItems: REMOTE_AUTH_FEATURES.length },
   );
-  if (negotiatedFeatures && (negotiatedFeatures[0] !== REMOTE_VISUALIZATION_FEATURE
-    || (negotiatedFeatures.length === 2 && negotiatedFeatures[1] !== REMOTE_VISUALIZATION_CHUNKS_FEATURE))) {
-    throw new RemoteProtocolError("invalid_field", "Invalid visualization feature negotiation", `${path}.negotiatedFeatures`);
+  if (negotiatedFeatures && (negotiatedFeatures.some((feature, index) => REMOTE_AUTH_FEATURES.filter(item => negotiatedFeatures.includes(item))[index] !== feature)
+    || (negotiatedFeatures.includes(REMOTE_VISUALIZATION_CHUNKS_FEATURE) && !negotiatedFeatures.includes(REMOTE_VISUALIZATION_FEATURE)))) {
+    throw new RemoteProtocolError("invalid_field", "Invalid feature negotiation", `${path}.negotiatedFeatures`);
   }
   const supported = expectArray(
     record.supportedProtocolVersions,
@@ -263,8 +264,8 @@ export function validateRemoteAuthChallengeV1(
     issuedAt,
     expiresAt,
     supportedProtocolVersions: supported as unknown as readonly [1],
-    ...(negotiatedFeatures ? { negotiatedFeatures: negotiatedFeatures.length === 2
-      ? [REMOTE_VISUALIZATION_FEATURE, REMOTE_VISUALIZATION_CHUNKS_FEATURE] : [REMOTE_VISUALIZATION_FEATURE] } : {}),
+    ...(negotiatedFeatures && { negotiatedFeatures }),
+    ...(record.routeBinding !== undefined && { routeBinding: expectSha256(record.routeBinding, path + ".routeBinding") }),
     gatewaySignature: expectEs256Signature(record.gatewaySignature, `${path}.gatewaySignature`),
   };
 }

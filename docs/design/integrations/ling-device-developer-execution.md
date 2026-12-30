@@ -1,8 +1,8 @@
 # Ling Device Developer Execution and Connectivity
 
-Status: proposed design and acceptance criteria
+Status: approved design and acceptance criteria
 Owner: Ling platform maintainers
-Last verified: 2026-11-20 (D12 communication paths)
+Last verified: 2026-12-02 (Mobile Modbus TCP/BLE source slices, Ling Server control client, and cross-runtime receipt projection)
 Document type: developer sessions, communication, and device workflows
 
 Related documents:
@@ -131,6 +131,30 @@ their respective builds. Availability depends on the installed adapter version, 
 OS, and the actual target interface. Publish compatibility and acceptance for each
 phone OS, target firmware, and transport combination.
 
+#### Mobile transport bridge contract
+
+The phone task owner calls a typed bridge defined in
+[`apps/mobile/src/device/mobile-device-transport-bridge.ts`](../../../apps/mobile/src/device/mobile-device-transport-bridge.ts).
+The bridge is a platform boundary, not a second task owner:
+
+| Operation | Contract | State responsibility |
+| --- | --- | --- |
+| `connect(binding)` | Opens the selected BLE, USB, LAN, or local-bridge path and returns a connected state with the exact `connectionRevision`. | The facade records connecting, connected, or failed and rejects a revision mismatch. |
+| `execute(action, binding)` | Receives a capability action plus the selected binding. Native code performs only the typed operation; it does not decide approval or target selection. | The facade writes dispatch intent before calling the bridge, then records accepted, completed, rejected, or unknown receipts. |
+| `verify(action, receipt, binding)` | Reads the declared target state through the same binding and returns typed observations. | The facade keeps verification separate from the action receipt and records verified, failed, or not-evaluable outcomes. |
+| `disconnect(binding)` | Releases the native handle when the app suspends or the task disconnects. | An interrupted executing or verifying attempt becomes `unknown`; resume must reauthorize and revalidate before another write. |
+
+Bridge selection uses a binding-aware factory. The factory is allowed to reject an
+unsupported protocol or host path before a connection attempt. Each invocation carries
+the endpoint and connection revision so a native implementation cannot accidentally
+reuse a handle for a different target. Credentials, OS prompts, and raw protocol
+payloads remain inside the native adapter; the journal stores only typed results and
+redacted details. The contract is implemented and fixture-tested in the Mobile
+facade. The Mobile Modbus TCP bridge additionally pins the target, endpoint, and
+connection revision before delegating typed operations to a platform adapter. Native
+BLE, USB, LAN socket, and local-bridge modules still require platform and physical
+acceptance.
+
 ### 2.1 Explicit execution context
 
 The target can be physically separate from both the planner and the host running the
@@ -182,12 +206,31 @@ task. It authorizes selected evidence, proposals, and build-asset transfer betwe
 paired peers. The phone intersects a proposal with its local capabilities and
 approval. It downloads a build artifact only for the selected task and checks its
 digest, app identity, and signing metadata before deployment. A transport receipt
-confirms message delivery. The task journal provides the device outcome.
+confirms message delivery. The PC-Mobile transport envelope signs the collaboration,
+task target, sender and recipient roles, peer epochs, nonce, and sequence before the
+message reaches the collaboration manager. The task journal provides the device
+outcome.
 
 If the PC drops offline, the phone can continue with locally available prerequisites
 or mark the specific missing build or analysis step as pending. If the phone loses its
 device link after dispatch, it rechecks the target on resume. The PC displays the last
 confirmed state until the phone publishes a new receipt or observation.
+
+#### Example: Modbus TCP diagnosis
+
+1. On site, select the meter and its profile in Ling Mobile. The phone opens the
+   Modbus TCP socket over site Wi-Fi, reads a known register, and records the trace
+   in its journal. The registered diagnosis can run with the PC unavailable.
+2. If a remote PC assists, Mobile shares the selected trace and profile revision
+   through the paired peer channel. The PC compares the decoded reading with the
+   vendor map and returns a proposed check or setting change. It does not need a
+   route to the meter.
+3. Mobile revalidates its target and checks authorization. It applies an approved
+   change on its own socket, reads back the result, and syncs the receipt when the
+   peer link is available. If the device link drops after dispatch, Mobile resumes
+   from its journal and checks the meter before any further write.
+
+[Modbus TCP connection and acceptance](ling-hardware-protocol-workbench.md#33-modbus-tcp-over-a-local-network)
 
 ## 3. Communication design
 
@@ -221,6 +264,16 @@ flowchart LR
 | Path selection and fallback | Reuse a reachable authenticated LAN path. Try authenticated internet direct connectivity with bounded traversal attempts. Use the encrypted relay when the direct path is unavailable. Reauthenticate route changes and measure fallback and reconnect time. |
 | Sync and resume | The owner publishes ordered events and durable receipts. A client resumes from its last observed revision or loads a current snapshot if history has expired. A duplicate action reference returns its recorded disposition. |
 | Data and operations | Ling Server handles online and routing metadata, relay traffic and resource quotas. Private keys, target credentials and conversation, command and artifact plaintext stay at the participating endpoints. Track route choice, failures and capacity using redacted metadata. |
+
+The signed PC-Mobile runtime injects a peer channel with two operations: send an
+envelope and register an inbound envelope listener. Connecting registers the
+listener before flushing the durable outbox. Disconnecting or replacing a route
+removes the old listener and advances a channel revision, so delayed frames from
+the previous LAN, direct, or relay path cannot update the collaboration. Every
+inbound frame still passes the collaboration, target, epoch, nonce, sequence, and
+signature checks before the local journal changes. This is the boundary used by
+native WebRTC or relay clients; the injected channel test covers delivery,
+offline queueing, reconnect replay, and stale-route fencing.
 
 ```mermaid
 sequenceDiagram
@@ -268,10 +321,18 @@ entered or stored in the host's protected credential path.
 | Target path | Phone-owned task | PC-owned task |
 | --- | --- | --- |
 | Linux over local network or phone hotspot | Native SSH on a reachable address with host key verification. Confirm that the hotspot permits the phone to reach its client. | SSH from the PC when it has its own route and credentials. |
+| Modbus TCP over site LAN | Android or iPhone opens a local socket to the selected endpoint and Unit Identifier. The phone owns the journal and readback. | The Daemon uses its own route to the target for a separate PC-owned task. |
 | Android head unit over network | Device-supported, authorized ADB where the phone adapter and network allow it. APK installation via the head-unit installer is also available on supporting firmware. | PC uses authorized network ADB or shares a validated package with the phone. |
 | USB to Android target | Android needs USB host support, a data-capable cable, user permission, and native adapter support. iOS support depends on an available and authorized accessory interface. | USB ADB or vendor tooling on a supported PC OS, drivers, and target. |
 | BLE or vendor/household peripheral | Native transport plus a matching GATT, Matter, Home Assistant, or vendor adapter as appropriate. | A matching local protocol or bridge when reachable from the PC. |
 | Vendor maintenance and recovery | Use the vendor's documented phone/target maintenance flow for supported equipment. | User operates the supported vendor tool with the device physically reachable from that PC. |
+
+Resolve a wired target against the
+[connection and protocol matrix](ling-hardware-protocol-workbench.md#5-connection-and-protocol-matrix).
+For example, a USB-C serial adapter to an RS-485 meter selects Modbus RTU. A
+USB-C Ethernet adapter that gives the phone an IP route to a Modbus TCP meter
+uses the same protocol adapter as Wi-Fi. In both cases the phone task owns the
+selected connection and retains the result if the paired PC disconnects.
 
 The model connection is a third path. When an internet connection changes during
 hotspot, USB, or CarPlay setup, the phone retains the device task and can finish
@@ -398,9 +459,9 @@ data and artifacts the user shared and the connected peer.
 | Slice | Evidence |
 | --- | --- |
 | [D8](plans/ling-device-support-platform-implementation-plan.md#d8-additional-ecosystems) | Linux SSH and Android adapters report actual support. Verify a Linux diagnosis and a parked-vehicle DiPlay installation and retest on recorded combinations. |
-| [D9](plans/ling-device-support-platform-implementation-plan.md#d9-standalone-mobile-execution) | Real phone and target complete the official BLE recovery case and resume after interruption. Linux and Android paths get their own physical-device runs. |
+| [D9](plans/ling-device-support-platform-implementation-plan.md#d9-standalone-mobile-execution) | Real phone and target complete the official BLE recovery case and resume after interruption. Android and iPhone each verify direct Modbus TCP on site Wi-Fi. Other transports keep their own physical-device runs. |
 | [D10](plans/ling-device-support-platform-implementation-plan.md#d10-developer-device-sessions) | Verify the install/test/log/retest loop for an authorized app, the user's native-tool session, job reattach, and the supported vendor maintenance receipt. Exercise injected device text, target mismatch, and loss of authorization. |
 | [D11](plans/ling-device-support-platform-implementation-plan.md#d11-pc-assisted-mobile-execution) | PC submits analysis or a build for a phone-owned task. Link loss, duplicate proposals, and a different attached target preserve the owner and recorded attempts. |
 | [D12](plans/ling-device-support-platform-implementation-plan.md#d12-ling-server-connectivity) | Paired peers sync over LAN, direct internet and encrypted relay. Test relay fallback, route switch, resync and revoke using the same task, sequence and authorization model. |
-| [D13](plans/ling-device-support-platform-implementation-plan.md#d13-hardware-protocol-development-and-debugging) | Capture and decode a documented Modbus RTU bench device on supported PC and Mobile paths. Replay traces, verify a live change, and register the verified adapter for standard sessions. |
+| [D13](plans/ling-device-support-platform-implementation-plan.md#d13-hardware-protocol-development-and-debugging) | Keep separate bench records for Modbus RTU and TCP. Capture and replay traces, verify a live change, and register the verified adapters for standard sessions. |
 | [D14–D22](plans/ling-device-support-platform-implementation-plan.md#d14-semantic-device-graph-and-twin) | Connect semantic device state, cross-device task graphs, edge runtimes, event streams, signed resources, safety, fleet lifecycle, model context, and conformance evidence. |

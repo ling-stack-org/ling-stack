@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DEPENDENCY_CHECK_FILES } from "./dependency-security.mjs";
-import { deviceSuiteFiles, deviceTestPackages, matchesDeviceTestProfile } from "./device-test-profile.mjs";
+import { devicePackageTests, deviceSuiteFiles, deviceTestPackages, matchesDeviceTestProfile } from "./device-test-profile.mjs";
 import { packageValidationScope, VALIDATION_BUILD_DEPENDENCIES, VALIDATION_INPUT_BUILD_DEPENDENCIES } from "./package-validation-scope.mjs";
 import { inspectProductVersionChange } from "./product-version-scope.mjs";
 import { analyzeLockfileChange } from "./lockfile-scope.mjs";
@@ -534,8 +534,7 @@ function hasDeviceTestCoverage() {
   return [
     ...deviceSuiteFiles.core.map(file => `packages/core/${file}`),
     ...deviceSuiteFiles["daemon-linux"].map(file => `packages/daemon/${file}`),
-    "apps/mobile/test/standalone-device-runtime.test.ts",
-    "packages/contracts/test/device.test.ts",
+    ...devicePackageTests,
   ].every(file => lstatSync(resolve(repositoryRoot, file), { throwIfNoEntry: false })?.isFile());
 }
 

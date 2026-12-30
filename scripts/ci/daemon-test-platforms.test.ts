@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { classifyChangedFiles } from "./classify-scope.mjs";
 import { loadDaemonTestPlatforms, validateDaemonTestPlatforms } from "./daemon-test-platforms.mjs";
 import { createTestPlan, discoverTestFiles, testSuites } from "./test-shard-plan.mjs";
 
@@ -39,6 +40,24 @@ test("both daemon plans conserve full discovery and publish their actual platfor
   }
   assert.deepEqual(plan.unitMatrix.include, []);
   assert.deepEqual((await createTestPlan(["@ling-stack/web"])).daemonMatrix.include, []);
+});
+
+test("the discovered recovery plan covers runtime, migration and graph tests without narrowing shared or native changes", async () => {
+  const recovery = "packages/contracts/src/device-recovery-runtime.ts";
+  const scope = classifyChangedFiles({ files: [recovery] });
+  assert.equal(scope.testProfile, "device");
+  const plan = await createTestPlan(scope.testPackages, scope);
+  assert.ok(plan.suites.core.files.includes("test/device-recovery-runtime.test.ts"));
+  for (const name of ["device-recovery-attempt", "modbus-readback-recovery", "remote-pairing-migration",
+    "edge-runtime-native-release", "register-read-graphs"]) {
+    assert.ok(plan.suites["daemon-linux"].files.includes(`test/${name}.test.ts`), name);
+  }
+  for (const file of ["packages/contracts/src/device.ts", "packages/contracts/src/device-fabric.ts",
+    "packages/daemon/test/local-edge-native-package-channel.test.ts"]) {
+    const mixed = classifyChangedFiles({ files: [recovery, file] });
+    assert.equal(mixed.testProfile, undefined, file);
+    assert.deepEqual(mixed.daemonPlatforms, ["linux", "darwin"], file);
+  }
 });
 
 test("real Darwin positive contracts retain their Host while portable Git transactions use Linux", async () => {

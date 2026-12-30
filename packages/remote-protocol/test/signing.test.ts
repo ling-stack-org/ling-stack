@@ -24,6 +24,8 @@ test("V1 signing domains exclude the unprefixed public-key fingerprint", () => {
     pairingChallenge: "ling-remote-pair-challenge-v1",
     pairingProof: "ling-remote-pair-proof-v1",
     pairingAccepted: "ling-remote-pair-accepted-v1",
+    pairingMigrationProposal: "ling-remote-pair-migration-proposal-v1",
+    pairingMigrationReceipt: "ling-remote-pair-migration-receipt-v1",
     authChallenge: "ling-remote-auth-challenge-v1",
     authProof: "ling-remote-auth-v1",
     command: "ling-remote-command-v1",

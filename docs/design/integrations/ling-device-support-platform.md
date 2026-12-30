@@ -1,8 +1,8 @@
 # Ling Device Support Platform
 
-Status: approved architecture baseline; implementation not started
+Status: approved architecture baseline; D1-D22 contracts and focused Core/runtime slices are recorded, with daemon/mobile/edge wiring, native transports, server deployment, and physical acceptance gates open
 Owner: Ling platform maintainers
-Last verified: 2026-11-20 (Ling Device Fabric design)
+Last verified: 2026-12-02 (D1-D22 contracts and focused Core/runtime slices, Mobile BLE/TCP source slices, transport-neutral Ling Server client, context binding and unknown recovery, contract baseline, and external connection/protocol coverage)
 Document type: canonical product and technical design
 Canonical replacement: none
 Code and test anchors: `docs/architecture.md`, `apps/mobile/README.md`,
@@ -11,6 +11,8 @@ Code and test anchors: `docs/architecture.md`, `apps/mobile/README.md`,
 
 The delivery checklist is maintained in
 [Ling Device Support Platform Implementation Plan](plans/ling-device-support-platform-implementation-plan.md).
+The portable D1 field shapes and compatibility rules are frozen in the
+[Ling Device Contract Baseline](../ling-device-contract-baseline.md).
 The [Runtime Contract](ling-device-support-platform-runtime-contract.md) specifies
 capability negotiation, approvals, failure handling, and acceptance for both
 execution hosts.

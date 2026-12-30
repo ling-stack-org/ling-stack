@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LingDeviceUdpModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.lingdeviceudp.LingDeviceUdpModule"]
+  }
+}

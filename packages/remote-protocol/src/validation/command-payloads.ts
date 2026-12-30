@@ -3,12 +3,19 @@ import {
   REMOTE_PROTOCOL_LIMITS,
   REMOTE_VISUALIZATION_CHUNK_BYTES,
   isConversationVisualizationId,
+  isPcMobileTaskBindingV1,
   type RemoteClientCommandPayloadMapV1,
   type RemoteClientCommandTypeV1,
   type RemoteStreamScopeV1,
 } from "@ling-stack/contracts";
 
 import { RemoteProtocolError } from "../errors.js";
+import { validateRemoteArtifactSelectionV1 } from "./artifact-delivery.js";
+import {
+  validateRemoteResourceReceiptV1, validateRemoteResourceRelayBindingV1, validateRemoteResourceSelectionV1,
+  validateResourceChunkOffset,
+} from "./resource-delivery.js";
+import { validateRemoteMobileDeviceEventV1 } from "./mobile-device-event.js";
 import {
   assertStrictKeys,
   expectAvatarDataUrl,
@@ -50,6 +57,13 @@ function validateCommandRetryWindow(issuedAt: string, retryUntil: string, path: 
   }
 }
 
+function expectHexDigest(value: unknown, path: string): string {
+  if (typeof value !== "string" || !/^[a-f0-9]{64}$/u.test(value)) {
+    throw new RemoteProtocolError("invalid_field", "Expected a lowercase SHA-256 hex digest", path);
+  }
+  return value;
+}
+
 export function validateClientPayload<TType extends RemoteClientCommandTypeV1>(
   type: TType,
   value: unknown,
@@ -58,6 +72,54 @@ export function validateClientPayload<TType extends RemoteClientCommandTypeV1>(
   const record = expectRecord(value, path);
   let payload: RemoteClientCommandPayloadMapV1[RemoteClientCommandTypeV1];
   switch (type) {
+    case "device.events.append":
+      assertStrictKeys(record, ["commandId", "workspaceId", "event"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, path + ".commandId"),
+        workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"),
+        event: validateRemoteMobileDeviceEventV1(record.event, path + ".event"),
+      };
+      break;
+    case "device.resource.prepare":
+      assertStrictKeys(record, ["commandId", "workspaceId", "selection"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, path + ".commandId"),
+        workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"),
+        selection: validateRemoteResourceSelectionV1(record.selection, path + ".selection"),
+      };
+      break;
+    case "device.resource.read_chunk": {
+      assertStrictKeys(record, ["commandId", "workspaceId", "binding", "offset"], [], path);
+      const binding = validateRemoteResourceRelayBindingV1(record.binding, path + ".binding");
+      payload = {
+        commandId: expectIdentifier(record.commandId, path + ".commandId"),
+        workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"),
+        binding,
+        offset: validateResourceChunkOffset(record.offset, binding.totalBytes, path + ".offset"),
+      };
+      break;
+    }
+    case "device.resource.complete":
+      assertStrictKeys(record, ["commandId", "workspaceId", "receipt"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, path + ".commandId"),
+        workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"),
+        receipt: validateRemoteResourceReceiptV1(record.receipt, path + ".receipt"),
+      };
+      break;
+    case "device.artifact.prepare":
+      assertStrictKeys(record, ["commandId", "workspaceId", "selection"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, path + ".commandId"),
+        workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"),
+        selection: validateRemoteArtifactSelectionV1(record.selection, path + ".selection"),
+      };
+      break;
+    case "device.owner_receipt.prepare":
+      assertStrictKeys(record, ["commandId", "workspaceId", "task"], [], path);
+      if (!isPcMobileTaskBindingV1(record.task)) throw new RemoteProtocolError("invalid_field", "Invalid owner receipt task binding", path + ".task");
+      payload = { commandId: expectIdentifier(record.commandId, path + ".commandId"), workspaceId: expectIdentifier(record.workspaceId, path + ".workspaceId"), task: record.task };
+      break;
     case "session.ping":
       assertStrictKeys(record, ["commandId", "nonce"], [], path);
       payload = {
@@ -101,11 +163,62 @@ export function validateClientPayload<TType extends RemoteClientCommandTypeV1>(
       };
       break;
     case "conversation.list":
+    case "connectivity.profile.read":
     case "profile.read":
       assertStrictKeys(record, ["commandId", "workspaceId"], [], path);
       payload = {
         commandId: expectIdentifier(record.commandId, `${path}.commandId`),
         workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+      };
+      break;
+    case "device.reads.review":
+    case "device.list":
+      assertStrictKeys(record, ["commandId", "workspaceId"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+      };
+      break;
+    case "device.capabilities":
+      assertStrictKeys(record, ["commandId", "workspaceId", "deviceId"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+        deviceId: expectIdentifier(record.deviceId, `${path}.deviceId`),
+      };
+      break;
+    case "device.task.status":
+      assertStrictKeys(record, ["commandId", "workspaceId", "taskId"], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+        taskId: expectIdentifier(record.taskId, `${path}.taskId`),
+      };
+      break;
+    case "device.task.approve":
+      assertStrictKeys(record, [
+        "commandId", "workspaceId", "taskId", "actionId", "approvalId",
+        "capabilitySnapshotId", "connectionRevision", "normalizedInputDigest", "approvalExpiresAt",
+      ], [], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+        taskId: expectIdentifier(record.taskId, `${path}.taskId`),
+        actionId: expectIdentifier(record.actionId, `${path}.actionId`),
+        approvalId: expectIdentifier(record.approvalId, `${path}.approvalId`),
+        capabilitySnapshotId: expectIdentifier(record.capabilitySnapshotId, `${path}.capabilitySnapshotId`),
+        connectionRevision: expectIdentifier(record.connectionRevision, `${path}.connectionRevision`),
+        normalizedInputDigest: expectHexDigest(record.normalizedInputDigest, `${path}.normalizedInputDigest`),
+        approvalExpiresAt: expectRfc3339(record.approvalExpiresAt, `${path}.approvalExpiresAt`),
+      };
+      break;
+    case "device.task.revoke":
+      assertStrictKeys(record, ["commandId", "workspaceId", "taskId"], ["actionId"], path);
+      payload = {
+        commandId: expectIdentifier(record.commandId, `${path}.commandId`),
+        workspaceId: expectIdentifier(record.workspaceId, `${path}.workspaceId`),
+        taskId: expectIdentifier(record.taskId, `${path}.taskId`),
+        ...(record.actionId === undefined ? {} : { actionId: expectIdentifier(record.actionId, `${path}.actionId`) }),
       };
       break;
     case "conversation.open":

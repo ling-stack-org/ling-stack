@@ -1,5 +1,6 @@
 import {
   REMOTE_PROTOCOL_VERSION,
+  type RemotePairingMigrationReceiptV1,
   type RemotePairingAcceptedV1,
   type RemotePairingProofV1,
   type RemotePairingQrV1,
@@ -16,6 +17,8 @@ import {
   pairingChallengeSigningInput,
   pairingProofSigningBytes,
   pairingProofSigningInput,
+  pairingMigrationReceiptSigningBytes,
+  validateRemotePairingMigrationReceiptV1,
   validateRemotePairingAcceptedV1,
   validateRemotePairingChallengeV1,
 } from "@ling-stack/remote-protocol";
@@ -43,10 +46,13 @@ export interface RemotePairingClientOptions {
 }
 
 export class RemotePairingClient {
+  private migrationReceiptMutation = Promise.resolve();
+
   constructor(private readonly options: RemotePairingClientOptions) {}
 
   async begin(encodedQr: string, input: {
     readonly displayName: string;
+    readonly platform?: "ios" | "android";
     readonly deviceId?: string;
   }): Promise<{ readonly pending: RemotePendingPairing; readonly binding?: RemoteBindingV1 }> {
     const nowMs = Date.parse(this.options.clock.now());
@@ -68,7 +74,8 @@ export class RemotePairingClient {
       throw new Error("pairing_gateway_signature_invalid");
     }
 
-    const deviceId = input.deviceId ?? await this.options.entropy.randomId("iphone");
+    const platform = input.platform ?? "ios";
+    const deviceId = input.deviceId ?? await this.options.entropy.randomId(platform === "android" ? "android" : "iphone");
     const deviceKeyId = `ling.remote.device.${qr.gatewayId}`;
     const key = await this.options.keys.generateOrLoad(deviceKeyId);
     if (key.privateKeyExportable !== false) {
@@ -81,7 +88,7 @@ export class RemotePairingClient {
       pairingId: qr.pairingId,
       deviceId,
       displayName: input.displayName.trim(),
-      platform: "ios" as const,
+      platform,
       devicePublicKeyJwk: key.publicJwk,
       devicePublicKeyFingerprint: fingerprintPublicJwkSync(key.publicJwk),
       serverNonce: challenge.serverNonce,
@@ -119,10 +126,55 @@ export class RemotePairingClient {
       deviceId: pending.proof.deviceId,
       deviceKeyId: pending.deviceKeyId,
       deviceEpoch: accepted.deviceEpoch,
+      routingRevision: 0,
       pairedAt: accepted.pairedAt,
     };
     await this.options.bindingStore.write(binding);
     return binding;
+  }
+
+  /** Applies a locally confirmed Gateway migration receipt without changing the pinned identity or device epoch. */
+  async applyMigrationReceipt(value: unknown): Promise<RemoteBindingV1> {
+    const receipt: RemotePairingMigrationReceiptV1 = validateRemotePairingMigrationReceiptV1(value);
+    const operation = this.migrationReceiptMutation.then(() => this.applyMigrationReceiptOnce(receipt));
+    this.migrationReceiptMutation = operation.then(() => undefined, () => undefined);
+    return operation;
+  }
+
+  private async applyMigrationReceiptOnce(receipt: RemotePairingMigrationReceiptV1): Promise<RemoteBindingV1> {
+    const binding = await this.options.bindingStore.read();
+    if (!binding || binding.status !== "active") {
+      throw new Error("pairing_migration_binding_missing");
+    }
+    const currentRoutingRevision = binding.routingRevision ?? 0;
+    if (receipt.routingRevision <= currentRoutingRevision) {
+      throw new Error("pairing_migration_revision_stale");
+    }
+    if (receipt.routingRevision !== currentRoutingRevision + 1) {
+      throw new Error("pairing_migration_revision_gap");
+    }
+    if (receipt.gatewayId !== binding.gatewayId
+      || receipt.gatewayIdentityFingerprint !== binding.gatewayIdentityFingerprint
+      || receipt.deviceId !== binding.deviceId
+      || receipt.deviceEpoch !== binding.deviceEpoch
+      || receipt.sourceGatewayOrigin !== binding.gatewayOrigin) {
+      throw new Error("pairing_migration_identity_mismatch");
+    }
+    const { gatewaySignature: _gatewaySignature, ...unsignedReceipt } = receipt;
+    if (!await this.options.keys.verify(
+      binding.gatewayIdentityPublicKeyJwk,
+      pairingMigrationReceiptSigningBytes(unsignedReceipt),
+      receipt.gatewaySignature,
+    )) {
+      throw new Error("pairing_migration_signature_invalid");
+    }
+    const nextBinding: RemoteBindingV1 = {
+      ...binding,
+      gatewayOrigin: receipt.targetGatewayOrigin,
+      routingRevision: receipt.routingRevision,
+    };
+    await this.options.bindingStore.write(nextBinding);
+    return nextBinding;
   }
 
   private async assertHealthPin(qr: RemotePairingQrV1): Promise<void> {

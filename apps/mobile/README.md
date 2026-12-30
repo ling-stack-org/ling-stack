@@ -14,7 +14,7 @@ Mobile uses TypeScript 7 for type checking. Expo Doctor currently recommends Typ
 `~6.0.3` for SDK 58 and reports this version difference; the warning is not excluded.
 Validate both `typecheck` and iOS/Android `expo export` when changing this compiler.
 
-The app-local Expo module exposes only four operations: generate/load a key, sign bytes,
+The app-local device-key Expo module exposes four operations: generate/load a key, sign bytes,
 verify a signature, and delete the key. It has no private-key export API. Canonical JSON
 and signing transcripts stay in `@ling-stack/remote-protocol`; native code receives only
 bytes and returns the platform's X9.62 DER signature, which the adapter converts to the
@@ -32,6 +32,49 @@ corepack pnpm --dir apps/mobile exec expo-modules-autolinking search --platform 
 
 `expo prebuild --clean --no-install` may be used to inspect generated native projects;
 top-level `ios/` and `android/` are intentionally ignored and must not be committed.
+
+## Device execution
+
+The phone task journal records the selected connection, local approvals, action
+intents, receipts, and verification. Returning from the background requires a
+new connection and target authorization. A task interrupted during execution
+retains its unknown outcome pending readback.
+
+From the unpaired welcome screen or the paired profile screen, open **Modbus TCP**,
+**BACnet/IP**, or **CoAP**. Modbus reads and writes keep their existing approval and
+FC03 readback rules. BACnet/IP reads one selected object property and CoAP reads one
+selected GET resource. Both UDP paths show the endpoint and resource, require an
+explicit local confirmation, send a second request with a new protocol identity for
+verification, and keep an unknown result after interruption without automatic retry.
+Verified results stay in the phone's local history.
+
+To review a PC-owned read, open **Me → Paired PC → PC device read approvals**.
+The signed Gateway advertises the register-review feature and permission for the
+active pairing. The reviewer sees the unit, function, zero-based address, quantity
+and sharing choice. The PC executes an approved read. When sharing is enabled,
+the phone can display the result during the paired session.
+
+To send a phone-owned result to a paired PC, select **Share** on the reading in
+the Modbus history. Check the PC fingerprint, target and task before confirming.
+In Ling Desktop, open **Settings → Mobile Access → Receipt sharing**. Import
+the Ling Server public identity and the two signed peer enrollments, check the
+configuration, and approve that task. The PC receives the signed outcome and
+verification reference. The register value stays in the phone journal.
+The phone keeps a pending delivery across reconnects until it receives the
+PC acknowledgement or the operator cancels it.
+
+To move a redacted planning record between the paired PC and an offline phone,
+open **Me → Paired PC → Offline plan handoff**. Enter a persisted plan ID while
+the PC is connected, inspect the target, state, expiry and payload digest, then
+confirm local staging. The staged envelope can be viewed while offline. After
+the PC reconnects, select **Return to PC and acknowledge removal**. A failed
+return keeps the exact envelope for retry. The phone never executes the plan
+from this screen, and plans remain subject to the active pairing, workspace and
+device-read policy.
+
+The TCP and BLE Expo modules build on Android and iOS. The device platform
+plan records the emulator, simulator build, and physical-device evidence for
+each supported path. [Local device platform verification](../../docs/design/integrations/plans/ling-device-support-platform-implementation-plan.md#local-device-platform-verification)
 
 ## Real-device security gate
 

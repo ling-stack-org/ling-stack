@@ -31,9 +31,16 @@ export interface RemoteHttpResponse<T> {
   readonly body: T;
 }
 
+export interface RemoteHttpRequestOptions {
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** The transport failed before an HTTP response was available. */
+export class RemoteHttpTransportError extends Error {}
+
 export interface RemoteHttpClient {
-  getJson<T>(origin: string, path: string): Promise<RemoteHttpResponse<T>>;
-  postJson<T>(origin: string, path: string, body: unknown, signal?: AbortSignal): Promise<RemoteHttpResponse<T>>;
+  getJson<T>(origin: string, path: string, options?: RemoteHttpRequestOptions): Promise<RemoteHttpResponse<T>>;
+  postJson<T>(origin: string, path: string, body: unknown, options?: RemoteHttpRequestOptions | AbortSignal): Promise<RemoteHttpResponse<T>>;
 }
 
 export interface RemoteSocketMessageEvent {
@@ -55,6 +62,29 @@ export interface RemoteWebSocketLike {
   addEventListener(type: "error", listener: () => void): void;
 }
 
+export type RemoteConnectionTransportV1 = "wss" | "webrtc";
+export type RemoteConnectionDiagnosticPhaseV1 =
+  | "connecting"
+  | "candidate"
+  | "handshake"
+  | "resume"
+  | "selected"
+  | "closed"
+  | "unavailable"
+  | "revoked";
+
+/** Redacted connection telemetry for route and session troubleshooting. */
+export interface RemoteConnectionDiagnosticV1 {
+  readonly at: string;
+  readonly generation: number;
+  readonly phase: RemoteConnectionDiagnosticPhaseV1;
+  readonly status: "started" | "succeeded" | "failed";
+  readonly transport: RemoteConnectionTransportV1;
+  readonly routeKind?: "lan_direct" | "cross_network_direct" | "relay" | "turn_relay";
+  readonly resumeCursorCount?: number;
+  readonly error?: string;
+}
+
 export type RemoteWebSocketFactory = (url: string) => RemoteWebSocketLike;
 
 export interface RemoteBindingV1 {
@@ -67,6 +97,8 @@ export interface RemoteBindingV1 {
   readonly deviceId: string;
   readonly deviceKeyId: string;
   readonly deviceEpoch: number;
+  /** Monotonic Gateway routing profile revision. Older bindings default to zero. */
+  readonly routingRevision?: number;
   readonly pairedAt: string;
   readonly workspaceBindingId?: string;
 }
@@ -80,6 +112,8 @@ export interface RemoteBindingStore {
 export interface RemoteCacheEnvelopeV1<TState> {
   readonly version: 1;
   readonly workspaceBindingId: string;
+  /** Absent on older conversation-only caches. */
+  readonly pairing?: Pick<RemoteBindingV1, "gatewayId" | "gatewayIdentityFingerprint" | "deviceId" | "deviceEpoch" | "routingRevision">;
   readonly state: TState;
   readonly resume: readonly RemoteResumeCursorV1[];
   readonly updatedAt: string;
@@ -97,14 +131,16 @@ export const systemRemoteClock: RemoteClock = {
 
 export function createFetchRemoteHttpClient(fetchImpl: typeof globalThis.fetch = globalThis.fetch): RemoteHttpClient {
   return {
-    async getJson<T>(origin: string, path: string): Promise<RemoteHttpResponse<T>> {
-      return await requestJson<T>(fetchImpl, origin, path, { method: "GET" });
+    async getJson<T>(origin: string, path: string, options?: RemoteHttpRequestOptions): Promise<RemoteHttpResponse<T>> {
+      return await requestJson<T>(fetchImpl, origin, path, { method: "GET", headers: options?.headers });
     },
-    async postJson<T>(origin: string, path: string, body: unknown, signal?: AbortSignal): Promise<RemoteHttpResponse<T>> {
+    async postJson<T>(origin: string, path: string, body: unknown, options?: RemoteHttpRequestOptions | AbortSignal): Promise<RemoteHttpResponse<T>> {
+      const signal = options && "aborted" in options ? options : undefined;
+      const headers = options && "headers" in options ? options.headers : undefined;
       return await requestJson<T>(fetchImpl, origin, path, {
         method: "POST",
         signal,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...headers },
         body: JSON.stringify(body),
       });
     },
@@ -117,7 +153,9 @@ async function requestJson<T>(
   path: string,
   init: RequestInit,
 ): Promise<RemoteHttpResponse<T>> {
-  const response = await fetchImpl(new URL(path, origin), init);
+  const response = await fetchImpl(new URL(path, origin), init).catch((cause: unknown) => {
+    throw new RemoteHttpTransportError(cause instanceof Error ? cause.message : "remote_http_unavailable", { cause });
+  });
   const body = await response.json() as T;
   if (!response.ok) {
     const record = body && typeof body === "object" ? body as Record<string, unknown> : undefined;
