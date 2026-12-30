@@ -423,6 +423,30 @@ import { handleImDestinations } from "../features/im-destinations/routes.js";
 import { handleSkillsMarketplaceInspect } from "../features/skills/marketplace-route.js";
 import { handleDeliverablesBuild, handleSpreadsheetPreview } from "../features/deliverables/routes.js";
 import { handleHumanEvaluationDesktopRoute } from "../features/harness/evaluations/human-evaluation-routes.js";
+import { localPcRoutes } from "../features/device-support/local-pc-tasks.js";
+import { handleLocalOperatorDeviceRoute } from "../features/device-support/local-operator-device-route.js";
+import { handleHomeAssistantRoute } from "../features/device-support/home-assistant-routes.js";
+import { handleModbusTcpRuntimeRoute } from "../features/device-support/modbus-tcp-routes.js";
+import { handleHardwareProtocolUdpRuntimeRoute } from "../features/device-support/hardware-protocol-udp-routes.js";
+import { handleMqttDeviceCommandRoute } from "../features/device-support/mqtt-command-routes.js";
+import { handleRegisterReadGraphRoute } from "../features/device-support/register-read-graph-routes.js";
+import { handleDeviceFabricProjectionRoute } from "../features/device-support/device-fabric-routes.js";
+import { handleEdgeRuntimeRoute } from "../features/device-support/edge-runtime-routes.js";
+import { handleDeviceResourceRoute } from "../features/device-support/device-resource-routes.js";
+import { handleDeviceLifecycleRoute } from "../features/device-support/device-lifecycle-routes.js";
+import { FLEET_PATH } from "../features/device-support/device-fleet-peers.js";
+import { handleDeviceFleetPeerRoute } from "../features/device-support/device-fleet-peer-routes.js";
+import { handleDeviceRuntimeUpgradeRoute } from "../features/device-support/device-runtime-upgrade-routes.js";
+import { runDeviceContextModelPlan } from "../features/device-support/device-context-model-planner.js";
+import { handleDeviceContextRoute } from "../features/device-support/device-context-routes.js";
+import { handleDeviceSafetyRoute } from "../features/device-support/device-safety-routes.js";
+import { handleDeviceRecoveryRoute } from "../features/device-support/device-recovery-routes.js";
+import { handleDeviceEventPeerRoute } from "../features/device-support/device-event-peer-routes.js";
+import { handleDeviceEventPeerIngressRoute } from "../features/device-support/device-event-peer-ingress-routes.js";
+import { handleDeviceTaskGraphReceiptRoute } from "../features/device-support/device-task-graph-receipt-routes.js";
+import { handleDeveloperSessionRoute } from "../features/device-support/developer-session-routes.js";
+import { handleDeveloperSessionHostBridgeRoute } from "../features/device-support/developer-session-host-bridge-routes.js";
+import { handlePcInstallerRoute } from "../features/device-support/pc-installer-routes.js";
 
 export async function routeRequest(
   request: IncomingMessage,
@@ -491,6 +515,38 @@ export async function routeRequest(
   if (config.authToken && request.method !== "OPTIONS") {
     if (url.pathname !== "/health" && !isAutomationEventIngress(url.pathname, request.method)) {
       if (!daemonRequestIsAuthorized(config.authToken, request.headers.authorization)) {
+        if (request.method === "POST" && url.pathname === FLEET_PATH + "/export"
+          && context.deviceFleetPeers?.acceptsCredential(request.headers.authorization)) {
+          await handleDeviceFleetPeerRoute(request, response, url, context.deviceFleetPeers);
+          return;
+        }
+        if (request.method === "POST" && url.pathname === "/device-support/task-graph/receipts/accept"
+          && context.deviceTaskGraphReceiptReplication?.acceptsInboxCredential?.(request.headers.authorization)) {
+          await handleDeviceTaskGraphReceiptRoute(request, response, url, context.deviceTaskGraphReceiptReplication);
+          return;
+        }
+        if (request.method === "POST" && isDeviceEventPeerPath(url.pathname)
+          && context.deviceEventPeerDeliveries?.acceptsCredential?.(request.headers.authorization)) {
+          await handleDeviceEventPeerRoute(request, response, url, context.deviceEventPeerDeliveries);
+          return;
+        }
+        if (request.method === "POST" && isDeviceEventPeerIngressPath(url.pathname)
+          && context.deviceEventPeerIngresses?.acceptsCredential?.(request.headers.authorization)) {
+          await handleDeviceEventPeerIngressRoute(request, response, url, context.deviceEventPeerIngresses);
+          return;
+        }
+        if (request.method === "POST" && isDeviceCredentialDeliveryResolvePath(url.pathname)
+          && context.deviceCredentialDeliveryRuntime?.acceptsCredential?.(request.headers.authorization)) {
+          await handleDeviceLifecycleRoute(request, response, url, context.deviceLifecycleManager,
+            context.deviceCredentialDeliveryManager, context.deviceCredentialDeliveryRuntime);
+          return;
+        }
+        if (request.method === "POST" && url.pathname === "/device-support/fabric/ingest"
+          && context.deviceFabricIngestAuthorizer) {
+          await handleDeviceFabricProjectionRoute(request, response, url, context.deviceFabricProjection,
+            context.deviceFabricIngestAuthorizer);
+          return;
+        }
         writeJson(response, 401, { error: "unauthorized", message: "A valid bearer token is required for non-loopback access." });
         return;
       }
@@ -501,6 +557,35 @@ export async function routeRequest(
     await handleChromeBrowserPair(request, response, config, context.chromeBrowserSessions);
     return;
   }
+
+  for (const route of localPcRoutes) {
+    const tasks = context.localPcTasks?.route === route ? context.localPcTasks : undefined;
+    if (await handleLocalOperatorDeviceRoute(request, response, url, route, tasks)) return;
+  }
+  if (await handleLocalOperatorDeviceRoute(request, response, url, "linux-ssh", context.linuxSshTasks)) return;
+  if (await handleHomeAssistantRoute(request, response, url, context.homeAssistantTasks)) return;
+  if (await handleModbusTcpRuntimeRoute(request, response, url, context.modbusTcpRuntime, context.modbusRegisterReadTasks)) return;
+  if (await handleHardwareProtocolUdpRuntimeRoute(request, response, url, context.hardwareProtocolUdpRuntime)) return;
+  if (await handleMqttDeviceCommandRoute(request, response, url, context.mqttDeviceCommandRuntime)) return;
+  if (await handleRegisterReadGraphRoute(request, response, url, context.registerReadGraphs)) return;
+  if (await handleDeviceFabricProjectionRoute(request, response, url, context.deviceFabricProjection, context.deviceFabricIngestAuthorizer)) return;
+  if (await handleEdgeRuntimeRoute(request, response, url, context.edgeRuntimeManager, context.edgeRuntimeProjection)) return;
+  if (await handleDeviceResourceRoute(request, response, url, context.deviceResourceRegistry, context.deviceResourceDeliveryManager, context.deviceResourceArtifactTransferManager, context.deviceResourceChannelExecutors, context.deviceResourcePublisherKeyManager)) return;
+  if (await handleDeviceRuntimeUpgradeRoute(request, response, url, context.deviceRuntimeUpgradeManager,
+    context.deviceRuntimeUpgradeExecutors, context.deviceResourceDeliveryManager)) return;
+  if (context.deviceFleetPeers && await handleDeviceFleetPeerRoute(request, response, url, context.deviceFleetPeers)) return;
+  if (await handleDeviceLifecycleRoute(request, response, url, context.deviceLifecycleManager,
+    context.deviceCredentialDeliveryManager, context.deviceCredentialDeliveryRuntime)) return;
+  if (await handleDeviceContextRoute(request, response, url, context.deviceContextManager,
+    (pack, planId, presetId, trace) => runDeviceContextModelPlan(context, pack, planId, presetId, trace))) return;
+  if (await handleDeviceSafetyRoute(request, response, url, context.deviceSafetyManager)) return;
+  if (await handleDeviceRecoveryRoute(request, response, url, context.deviceRecoveryRuntime, context.deviceRecoveryExecutors)) return;
+  if (await handleDeviceEventPeerRoute(request, response, url, context.deviceEventPeerDeliveries)) return;
+  if (await handleDeviceEventPeerIngressRoute(request, response, url, context.deviceEventPeerIngresses)) return;
+  if (await handleDeviceTaskGraphReceiptRoute(request, response, url, context.deviceTaskGraphReceiptReplication)) return;
+  if (await handleDeveloperSessionRoute(request, response, url, context.developerDeviceSessionManager,
+    context.modbusTcpRuntime, context.hardwareProtocolUdpRuntime, context.developerSessionNativeExecutors, context.desktopBridgeToken)) return;
+  if (await handlePcInstallerRoute(request, response, url, context.pcInstallerManager, context.pcInstallerExecutors)) return;
 
   const maybeContinueRunInterventions = async (terminalRun: RunSession): Promise<void> => {
     const sourceRunId = terminalRun.parentRunId ?? terminalRun.id;
@@ -694,6 +779,9 @@ export async function routeRequest(
     return;
   }
   if (await handleHostCapabilityBridgeRoute(request, response, context)) {
+    return;
+  }
+  if (await handleDeveloperSessionHostBridgeRoute(request, response, context)) {
     return;
   }
   if (await handleOfficeDriverRoute(request, response, context)) {
@@ -3287,6 +3375,23 @@ export async function routeRequest(
   }
 
   writeJson(response, 404, { error: "not_found", message: `No route for ${request.method} ${url.pathname}` });
+}
+
+function isDeviceCredentialDeliveryResolvePath(pathname: string): boolean {
+  const segments = pathname.split("/").filter(Boolean);
+  return segments.length === 6
+    && segments[0] === "device-support"
+    && segments[1] === "lifecycle"
+    && segments[3] === "credential-delivery"
+    && segments[5] === "resolve";
+}
+
+function isDeviceEventPeerPath(pathname: string): boolean {
+  return pathname === "/device-support/events/peer" || pathname.startsWith("/device-support/events/peer/");
+}
+
+function isDeviceEventPeerIngressPath(pathname: string): boolean {
+  return pathname === "/device-support/events/peer-ingress" || pathname.startsWith("/device-support/events/peer-ingress/");
 }
 
 function readRunWorkspaceCwd(run: RunSession): string | undefined {

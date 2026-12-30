@@ -1,8 +1,8 @@
 # Ling Server Connectivity and Communication Design
 
-Status: proposed design, implementation and device acceptance pending
+Status: approved design. Local WSS control, encrypted receipt delivery, direct WebRTC and TURN have local evidence. Native Android and iOS simulator sessions reached the PC Gateway. Public networks and physical devices remain open.
 Owner: Ling platform maintainers
-Last verified: 2026-11-20
+Last verified: 2026-12-14 (native simulator sessions, TURN/TCP, reconnect and revocation on one Mac)
 Document type: enrollment, peer transport, relay, and synchronization contract
 
 Related documents:
@@ -60,7 +60,7 @@ flowchart LR
 | Ling Server control plane | Operator setup, enrolled installation and public-key registry, signed pair projections, presence, short-lived candidate exchange, and relay admission. |
 | STUN and TURN | Use a self-hosted coturn deployment for address discovery and relay, with endpoint-restricted network policy, expiring credentials, and allocation limits. |
 | Endpoint transport | Use WebRTC ICE, DTLS and SCTP, with a reliable ordered DataChannel. Candidate selection and peer authentication run on the participating devices. |
-| PC and Mobile integrations | Pion WebRTC in a bundled PC worker and a native libwebrtc-backed React Native module on Mobile are the library candidates. The PC worker has a private typed channel to the Gateway route adapter. iOS and Android use a native build. Verify the concrete libraries in the shipped runtimes. |
+| PC and Mobile integrations | The tested macOS Gateway uses `@roamhq/wrtc` 0.10.0. Both native Mobile clients use `react-native-webrtc` 155.0.1. Verify each platform's distribution build separately. |
 | Ling application protocol | Reuse the Gateway capability allowlist, signed protocol framing and receipts, and the Remote Client sync state machine. Use D6 and D11 for their device-task and collaboration message families. |
 
 The peer transport adapter presents a connected, message-oriented channel to the
@@ -235,8 +235,9 @@ separate signaling and app protocol versions. The server origin locates the cont
 plane. The pinned Gateway identity identifies the application peer. Update the QR and
 authentication transcripts explicitly for the new route profile. Reuse the existing
 validation, pairing primitives and session handler through typed transport adapters
-in the client and daemon. Existing endpoint paths and routing are a code baseline
-until D12 is implemented and accepted.
+in the client and daemon. Existing endpoint paths and routing remain the
+compatibility baseline while the control-plane listener is integrated with Gateway
+clients and cross-network acceptance is completed.
 
 To switch an existing pairing, the PC owner opts in locally, the PC signs a new
 server-bound peer record using its existing Gateway identity, and the phone verifies
@@ -315,12 +316,120 @@ with both mobile platforms. Run control and relay health checks independently an
 measure concurrent sessions, traffic, reconnection latency, relay share and peak egress
 before scaling. Relay capacity is sized for concurrent encrypted bytes on both legs.
 
+### 8.1 Run the single-node control server
+
+The Daemon package exposes the `ling-server` binary. From a source checkout,
+build the package with `corepack pnpm --filter @ling-stack/daemon build` and use
+`node packages/daemon/dist/ling-server-cli.js` in place of `ling-server` below.
+The following example binds the listener to loopback. The advertised HTTPS
+origin must resolve to an address accessible to the intended peers and its TLS
+certificate must cover that hostname. The operator supplies the certificate and key.
+
+```sh
+ling-server init --state-dir ./ling-server-state --origin https://control.example.com:8443
+ling-server serve --state-dir ./ling-server-state --host 127.0.0.1 --port 8443 \
+  --tls-cert ./tls/server.crt --tls-key ./tls/server.key
+```
+
+Initialization prints the public identity and pins the advertised origin. Repeating
+it with the same state and origin returns the same identity. On POSIX systems the
+state directory is private to its owner (0700). The server's ES256 private key and
+SQLite database have mode 0600. A single listener owns the directory at a time.
+The TLS certificate can be renewed independently of the Ling Server signing identity.
+
+To enable graceful shutdown for the WSS relay on one listener, set both
+`LING_SERVER_RELAY_WORKER_ID` and `LING_SERVER_RELAY_WORKERS` to the same ID, such
+as `worker-a`. The latter accepts a comma-separated set of distinct worker IDs.
+Each worker rejects opens, sends, polls and closes for routes assigned to another
+worker. The current listener has no forwarding, shared membership or PostgreSQL
+coordination. Listing additional workers on a single listener can leave some
+routes unreachable.
+
+On `SIGTERM`, a configured worker reports its ID, live channel count and deadline,
+refuses new WSS relay leases and opens, and keeps existing channels usable until
+they close or expire, their leases expire, or the deadline is reached. This does
+not drain coturn allocations. The default is 30 seconds. Set
+`LING_SERVER_RELAY_DRAIN_TIMEOUT_MS` to an integer from 1 through 600000 to override
+the timeout. Both `check` and `serve` validate these settings before opening
+SQLite. A second `SIGTERM`, any `SIGINT`, or a `SIGTERM` without affinity requests
+immediate shutdown.
+
+A local operator issues a separate five-minute, single-use grant for each
+installation. Each output path must be new. Treat a grant as a credential
+until it expires or the installation consumes it.
+
+```sh
+ling-server grant --state-dir ./ling-server-state --installation-id workstation --out ./pc-grant.json
+ling-server grant --state-dir ./ling-server-state --installation-id phone --out ./mobile-grant.json
+```
+
+Each installation posts its grant and ES256 enrollment proof to
+`POST /v1/enrollment` over HTTPS. The proof binds the grant, installation,
+peer ID and role, the installation's public key, timestamp and nonce.
+For receipt sharing, the PC uses its paired Gateway signing key and the
+phone uses its paired device signing key. The phone peer ID must be its
+persisted journal owner. After both peers enroll, export their public records
+using their actual peer IDs and import the resulting file in Desktop Mobile Access.
+
+```sh
+ling-server export --state-dir ./ling-server-state --pc PC_PEER_ID --mobile MOBILE_OWNER_ID \
+  --out ./receipt-sharing.json
+```
+
+The signed public enrollments, consumed grants, route leases, resume receipts,
+signaling records, relay channels and opaque frames survive restart in SQLite.
+In-flight WSS connections terminate with the process. An authenticated peer can
+resume an unexpired channel while the lease and both peer epochs remain valid.
+Receipt owners can reconnect on a fresh relay and recover unacknowledged messages
+from their local outboxes. Grant issuance and export run locally with filesystem
+access to the server state.
+
+The process test initialized the same directory concurrently, submitted two
+enrollment proofs over trusted loopback TLS, verified the signatures in the
+exported Desktop file, restarted the server and resumed over pinned WSS. The
+restarted process rejected an already consumed grant and issued a working relay
+lease for the previously enrolled pair.
+[Child-process CLI acceptance](../../../packages/daemon/test/ling-server-cli.test.ts)
+
+### 8.2 Check a deployment and probe a running listener
+
+Before exposing a listener, run the read-only deployment check with the exact
+certificate and private key that will be passed to `serve`.
+
+```sh
+ling-server check --state-dir ./ling-server-state \
+  --tls-cert ./tls/server.crt --tls-key ./tls/server.key
+```
+
+The check verifies the private state directory and identity, an HTTPS origin, the
+certificate validity window, hostname coverage, and certificate/private-key
+matching. With `--turn-config`, it also validates the owner-only TURN configuration,
+shared-secret file, pair files, server identity pins, enrollment signatures, and
+per-peer route limit. It never starts a listener, issues a grant, or prints a
+credential.
+
+After `serve` is running, use a trusted CA file when the deployment uses a private
+or self-signed trust anchor. `--server-name` is useful for a loopback probe where
+the URL uses `127.0.0.1` but the certificate covers the configured DNS name.
+
+```sh
+ling-server health --url https://127.0.0.1:8443 \
+  --server-name control.example.com --ca ./tls/server.crt \
+  --server-fingerprint SERVER_PUBLIC_KEY_FINGERPRINT
+```
+
+The probe reads `/v1/health` and `/v1/identity` over HTTPS, checks their server ID
+and protocol agreement, and optionally checks the pinned server public-key
+fingerprint. It does not test public DNS, firewall/NAT reachability, STUN/TURN
+allocation, WebRTC, high availability, or a physical client. Those require the
+deployment and field gates in the acceptance table below.
+
 ## 9. Open-source and standards references
 
 | Source | Use |
 | --- | --- |
 | [Pion WebRTC](https://github.com/pion/webrtc) and [Pion ICE](https://github.com/pion/ice) | PC transport candidate and ICE reference. |
-| [React Native WebRTC](https://github.com/react-native-webrtc/react-native-webrtc) | Mobile native DataChannel candidate. Verify current Ling Expo/native build and physical-device interoperability. |
+| [React Native WebRTC](https://github.com/react-native-webrtc/react-native-webrtc) | Mobile DataChannel integration tested in Debug builds on Android Emulator and iOS Simulator. Physical-device interoperability remains open. |
 | [coturn](https://github.com/coturn/coturn) | STUN/TURN inside the Ling Server deployment. Verify credential expiry, revocation behavior, and TLS interoperability on the chosen revision. |
 | [Headscale](https://github.com/juanfont/headscale) and [NetBird](https://github.com/netbirdio/netbird) | Reference self-hosted node enrollment, peer coordination, and direct/relayed path diagnosis. |
 | [libp2p](https://github.com/libp2p/go-libp2p) and [Syncthing](https://github.com/syncthing/syncthing) | Reference peer discovery, relay separation, and resumable peer transfer. Ling's owner/journal policies define conversation and device sync. |
@@ -331,6 +440,106 @@ packaging. The acceptance environment uses only the configured Ling Server servi
 for enrollment, signaling, address discovery, and relaying.
 
 ## 10. Acceptance and evidence
+
+Two Node peers with separate P-256 keys exercised the Daemon over a loopback TLS
+WebSocket. The client verified the enrolled server key and a nonce-bound resume
+receipt before requesting signed route leases. The test exchanged a signaling offer,
+concurrent presence requests and opaque relay frames. It checked rejection of an
+untrusted TLS certificate, a different server signing key and a third peer attempting
+to use the relay. Two 128 KiB payloads arrived on consecutive cursor pages under the
+256 KiB WebSocket frame limit.
+
+The D11 receipt channel starts on a fresh WSS relay after explicit local authorization
+on both endpoints. Its versioned P-256 ECDH exchange authenticates the temporary
+public keys with the Gateway and device signing identities from the confirmed
+pairing. Both signatures bind the pairing identity and epoch, relay participants and
+epochs, collaboration, route and relay. HKDF-SHA-256 derives separate confirmation
+and directional AES-GCM keys. The endpoints keep the session secret in memory and
+negotiate again when the route changes. A changed or revoked authorization prevents
+further use of the channel. Previously paired endpoints retain their existing
+signing identity and binding.
+[Receipt key agreement](../../../packages/remote-protocol/src/pc-mobile-receipt-agreement.ts) ·
+[Receipt delivery](../../../packages/remote-protocol/src/pc-mobile-owner-receipt-relay.ts)
+
+A paired phone can request sharing for one local device task with the negotiated
+`device.owner_receipt.prepare` command. The first request records the journal owner,
+task, target and connection revision on the PC. PC management accepts a pinned Ling
+Server identity and the server's signed PC and Mobile enrollments at
+`POST /v1/mobile-access/receipt-sharing/server`. Both enrollment keys must match
+the current Gateway pairing. The Mobile enrollment must name the requesting
+journal owner. A local operator can inspect requests through `GET
+/v1/mobile-access/receipt-sharing` and post the collaboration ID to its
+`/approve` or `/revoke` route. The local management Origin, capability and
+CSRF checks apply to mutations. Approval survives a PC restart. Replacing the server
+selection requires fresh approval. Revocation closes the active receipt relay.
+
+After local approval the Gateway authenticates to the selected server, requests
+a relay lease and returns the pinned server, peer epochs and fresh relay to the
+requesting phone. Its receiver accepts signed Mobile receipts for this task.
+The Gateway preparation response carries the collaboration binding. The PC's
+stored receipt and relay credential stay local.
+[PC preparation and receipt application](../../../packages/daemon/src/features/remote-access/owner-receipt-coordinator.ts) ·
+[Local grant storage](../../../packages/daemon/src/features/remote-access/owner-receipt-store.ts)
+
+The loopback test performed QR pairing and local PC confirmation using software
+signing keys. A wrong receipt key prevented application, and a false device
+signature prevented key agreement. The PC verified the Mobile owner's signed
+receipt and committed the result and message ID in one SQLite transaction. After
+the PC committed, the test disconnected before its encrypted acknowledgment reached
+the phone. It reopened both stores, authenticated a new relay and delivered the
+pending envelope. The PC's record revision stayed constant. The mobile outbox
+cleared after it received a fresh, digest-bound acknowledgment. The test also
+checked PC revocation. A separate Gateway test exercised a signed Mobile preparation
+request, local PC consent, a Daemon restart, WSS lease and relay creation, and
+the stored Mobile receipt after acknowledgment and revocation. That run covered
+receipt delivery over local WSS.
+[Executable control-plane and owner receipt tests](../../../packages/daemon/test/ling-server-control-plane.test.ts)
+
+The D12 WebRTC acceptance then exercised two independent Chromium 159 peers with
+signed SDP over a loopback-only STUN responder. ICE and DTLS reached `connected`,
+the ordered DataChannel exchanged both directions, route bindings matched, and
+changed or unsigned descriptions were rejected before installation. A temporary
+coturn 4.19.2 instance passed UDP and TURN/TLS relay checks with stable credentials,
+distinct endpoint users, and per-peer quota rejection. A separate Gateway run used
+the normal Daemon responder and `@roamhq/wrtc` 0.10.0 to authenticate the route-bound
+application challenge, read the same SQLite task snapshot twice, reject a missing
+task, and complete both direct sessions without an HTTP or WSS fallback.
+
+The Chromium and Gateway runs used loopback services. The evidence files are retained in the dated visualization directory
+under `webrtc/accepted.json`, `webrtc/turn-udp.json`, `webrtc/turn-tls.json`, and
+`webrtc/gateway-accepted.json`.
+
+On 14 December 2026 the [Mobile route factories](../../../apps/mobile/src/remote/webrtc-routes.ts)
+and [Gateway responder](../../../packages/daemon/src/features/remote-access/webrtc-responder.ts)
+exchanged an authenticated profile and a synthetic PC task over 16 native
+DataChannel sessions. Android API 31 and iOS Simulator 27.2 each ran four
+direct and four forced TURN/TCP sessions, including an independent replay.
+WSS bootstrapped pairing. The relay test forced the first candidate to fail,
+then checked the selected relay candidates, TCP traffic in both directions
+and the absence of WSS fallback during reconnect. All eight PC revocations
+left the phone unpaired after relaunch. The inspector supplied decoded test QR
+data. Physical camera pairing, public NAT traversal, native TURN/TLS,
+live migration of in-flight commands and deployed service recovery remain open.
+See the [local evidence ledger](plans/ling-device-support-platform-implementation-plan.md#local-device-platform-verification).
+
+An arm64 Android emulator performed a Modbus FC03 read and independent readback
+of value 4218 against a local simulator, then shared that specific history item
+through Mobile's task and confirmation screens. The PC selected the signed
+enrollments and approved through protected management. Android Keystore signed
+the persisted journal receipt, and Android JCA performed ECDH and AES-GCM.
+The PC stored sequence 1 and journal revision 8. The test dropped the first PC
+application acknowledgment after the SQLite commit, then stopped the Mobile
+process and restarted the Gateway. Mobile resumed its outbox on a fresh relay
+and showed delivery after acknowledgment. The PC retained one signed receipt
+and the same database revision. Restarting the Gateway again with Mobile online
+preserved its active pairing, scope and delivered history.
+
+The test used a decoded QR with PC confirmation, a temporary trust anchor and
+loopback forwarding. Physical camera scanning, real industrial hardware and
+cross-network delivery still require field evidence.
+[Mobile pairing provider](../../../apps/mobile/src/remote/MobileRemoteProvider.tsx) ·
+[Mobile receipt outbox](../../../apps/mobile/src/device/mobile-owner-receipt-outbox.ts) ·
+[Native receipt crypto](../../../apps/mobile/src/platform/secure-device-key/native-adapter.ts)
 
 | Scenario | Evidence required |
 | --- | --- |

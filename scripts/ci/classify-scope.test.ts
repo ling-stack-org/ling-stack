@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { classifyChangedFiles } from "./classify-scope.mjs";
-import { deviceSuiteFiles } from "./device-test-profile.mjs";
+import { devicePackageTests, deviceSuiteFiles } from "./device-test-profile.mjs";
 
 type ScopeInput = Parameters<typeof classifyChangedFiles>[0];
 type PackageEntry = NonNullable<ScopeInput["packageEntries"]>[number];
@@ -568,8 +568,7 @@ test("shared Device recovery changes keep consumer builds and typechecks and run
   repo.write("scripts/ci/daemon-test-platforms.json", JSON.stringify({
     version: 1, linux: deviceSuiteFiles["daemon-linux"], darwin: [unrelatedDaemon],
   }));
-  repo.write("packages/contracts/test/device.test.ts", "export {};\n");
-  repo.write("apps/mobile/test/standalone-device-runtime.test.ts", "export {};\n");
+  for (const file of devicePackageTests) repo.write(file, "export {};\n");
   for (const [name, dependency] of [["remote-protocol", "contracts"], ["remote-client", "remote-protocol"]]) {
     repo.write(`packages/${name}/package.json`, JSON.stringify({
       name: `@ling-stack/${name}`, dependencies: { [`@ling-stack/${dependency}`]: "workspace:*" },
@@ -577,8 +576,8 @@ test("shared Device recovery changes keep consumer builds and typechecks and run
     }));
   }
   const base = repo.commit();
-  for (const file of ["packages/contracts/src/device.ts", "packages/contracts/src/device-fabric.ts",
-    "packages/core/src/device-task-trace.ts", "apps/mobile/src/device/execution.ts"]) {
+  for (const file of ["packages/contracts/src/device-recovery.ts", "packages/contracts/src/device-recovery-runtime.ts",
+    "packages/core/src/device-recovery-runtime.ts", "apps/mobile/test/mobile-device-execution.test.ts"]) {
     repo.write(file, "export const device = true;\n");
   }
   repo.write("docs/device.md", "# Device\n");
@@ -608,7 +607,7 @@ test("shared Device recovery changes keep consumer builds and typechecks and run
   assert.equal(plan.daemonMatrix.include.length, 1);
   assert.equal(plan.daemonMatrix.include[0].runner, "ubuntu-latest");
 
-  const missing = "packages/daemon/test/device-support-runtime.test.ts";
+  const missing = "packages/daemon/test/device-recovery-routes.test.ts";
   rmSync(join(repo.root, missing));
   const fallback = repo.classify(base);
   assert.equal(fallback.testProfile, undefined);

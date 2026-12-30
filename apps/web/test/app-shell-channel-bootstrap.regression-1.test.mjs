@@ -79,7 +79,7 @@ async function fixture(t, initial = {}) {
         const pending = deferred(); healthRequests.push(pending); return pending.promise;
       },
       setDaemonHealthy: value => { healthy = value; }, setDaemonHealthRefreshing() {}, setDaemonFeatures() {},
-      getViteDefaultWorkspaceCwd: () => "", readSavedWorkspaceCwd: () => "", clearSavedWorkspaceCwd() {},
+      getViteDefaultWorkspaceCwd: () => "", readActiveWorkspaceCwd: () => "", readSavedWorkspaceCwd: () => "", clearSavedWorkspaceCwd() {},
       updateWorkspaceCwd: value => { resets.push(value); cwd = value; domain.actions.resetForCwd(value); },
       ...Object.fromEntries(["refreshProviderTemplates", "refreshProviders", "refreshAiTeammates", "refreshConversationThreads",
         "refreshSelectedConversation", "refreshRuns", "refreshApprovals", "refreshExternalWorkCiTriage", "refreshWorkItems",

@@ -16,6 +16,7 @@ import { resolveAppServerDeliberationPolicies, type AppServerDeliberationPolicy,
   type AppServerDeliberationPolicyConfig } from "./server/app-server-deliberation-config.js";
 
 export interface DaemonConfig {
+  readonly localEdgeProfile?: import("./features/device-support/local-edge-profile-channel.js").LocalEdgeProfileConfig;
   readonly host?: string;
   readonly port?: number;
   readonly maxBodyBytes?: number;
@@ -75,6 +76,7 @@ export interface WorkspaceSnapshotFeatureConfig {
 }
 
 export interface RemoteAccessFeatureConfig {
+  readonly pairedWebRtcProfile?: unknown;
   readonly listenerPort?: number;
   readonly managementAllowedOrigins?: readonly string[];
 }

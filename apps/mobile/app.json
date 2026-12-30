@@ -23,6 +23,10 @@
     ],
     "ios": {
       "bundleIdentifier": "com.lingstack.mobile",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "允许 Ling 连接你授权的蓝牙设备并执行设备诊断。",
+        "NSLocalNetworkUsageDescription": "允许 Ling 连接你授权的局域网设备并执行设备诊断。"
+      },
       "supportsTablet": false
     },
     "android": {

@@ -156,7 +156,49 @@ export function MyScreen({ navigation }: Props) {
           </Pressable>
         </Section>
 
+        <Section title="本机设备">
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ModbusRegister")} style={styles.settingsRow}>
+            <Text style={styles.settingsLabel}>本机设备读取</Text>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("BleGatt")} style={[styles.settingsRow, styles.settingsRowBorder]}>
+            <View style={styles.settingsCopy}>
+              <Text style={styles.settingsLabel}>BLE GATT 设备</Text>
+              <Text style={styles.settingsHint}>扫描、读取和经确认的特征值写入</Text>
+            </View>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("MqttCommand")} style={[styles.settingsRow, styles.settingsRowBorder]}>
+            <View style={styles.settingsCopy}>
+              <Text style={styles.settingsLabel}>MQTT 设备命令</Text>
+              <Text style={styles.settingsHint}>局域网或 USB Ethernet，发布前要求确认并核验状态</Text>
+            </View>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
+        </Section>
+
+        <Section title="开发者工具">
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("DeveloperSession")} style={styles.settingsRow}>
+            <View style={styles.settingsCopy}>
+              <Text style={styles.settingsLabel}>开发设备会话</Text>
+              <Text style={styles.settingsHint}>使用当前配对作用域选择标准或开发者入口</Text>
+            </View>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
+        </Section>
+
         <Section title="已绑定的 PC">
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("RegisterReadReviews")} style={[styles.settingsRow, styles.settingsRowBorder]}>
+            <Text style={styles.settingsLabel}>PC 设备读取审批</Text>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => navigation.navigate("ContextHandoff")} style={[styles.settingsRow, styles.settingsRowBorder]}>
+            <View style={styles.settingsCopy}>
+              <Text style={styles.settingsLabel}>离线计划交接</Text>
+              <Text style={styles.settingsHint}>取得脱敏计划，在手机离线查看后手动回传 PC</Text>
+            </View>
+            <Ionicons color={theme.text.muted} name="chevron-forward" size={15} />
+          </Pressable>
           <View style={styles.settingsRow}>
             <View style={styles.settingsCopy}>
               <Text numberOfLines={1} style={styles.settingsLabel}>{remoteState.workspace?.displayName ?? "Ling PC"}</Text>

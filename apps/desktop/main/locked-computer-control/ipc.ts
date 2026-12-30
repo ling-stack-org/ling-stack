@@ -1,5 +1,6 @@
 import type { BrowserWindow, IpcMain, IpcMainInvokeEvent } from "electron";
 import { DESKTOP_IPC_CHANNELS } from "../../shared/ipc-channels.js";
+import { isTrustedDesktopDocument } from "../trusted-document.js";
 import type { DesktopRuntime } from "../desktop-runtime.js";
 
 /** Local identity verification and grant construction remain in the runtime. */
@@ -9,21 +10,7 @@ export function registerLockedControlIpc(input: {
   readonly getMainWindow: () => BrowserWindow | undefined;
   readonly trustedDocumentUrl?: string;
 }): () => void {
-  const isTrusted = (event: IpcMainInvokeEvent): boolean => {
-    try {
-      const window = input.getMainWindow();
-      const owner = window?.webContents;
-      if (!window || window.isDestroyed() || !owner || owner.isDestroyed()
-        || event.sender !== owner || !event.senderFrame || event.senderFrame !== owner.mainFrame
-        || event.senderFrame.detached || event.senderFrame.url !== owner.getURL()
-        || !input.trustedDocumentUrl) return false;
-      const actual = new URL(owner.getURL());
-      const expected = new URL(input.trustedDocumentUrl);
-      actual.hash = expected.hash = "";
-      actual.search = expected.search = "";
-      return actual.protocol === "file:" && actual.href === expected.href;
-    } catch { return false; }
-  };
+  const isTrusted = (event: IpcMainInvokeEvent) => isTrustedDesktopDocument(input, event);
   input.ipcMain.handle(DESKTOP_IPC_CHANNELS.computerControlLockedState, async (event, ...args: unknown[]) => {
     if (args.length !== 0 || !isTrusted(event)) throw new Error("unauthorized_sender");
     try {

@@ -26,6 +26,11 @@ export interface NativeSecureDeviceKeySignature {
 }
 
 export interface NativeSecureDeviceKeyModule {
+  readonly createReceiptAgreement: () => Promise<{ readonly handle: string; readonly publicKey: string }>;
+  readonly deriveReceiptSecret: (handle: string, peerPublicKey: string) => Promise<string>;
+  readonly closeReceiptAgreement: (handle: string) => Promise<void>;
+  readonly encryptReceipt: (key: string, iv: string, aad: string, plaintext: string) => Promise<string>;
+  readonly decryptReceipt: (key: string, iv: string, aad: string, ciphertext: string) => Promise<string>;
   readonly randomBytes: (length: number) => Promise<string>;
   readonly generateOrLoad: (keyId: string) => Promise<NativeSecureDeviceKeyInfo>;
   readonly sign: (keyId: string, messageBase64Url: string) => Promise<NativeSecureDeviceKeySignature>;

@@ -5,8 +5,16 @@ import type {
   RemoteConversationAccessV1,
   RemoteMobilePlatformV1,
   RemoteP256PublicJwkV1,
+  RemotePairingMigrationProposalV1,
+  RemotePairingMigrationReceiptV1,
+  RemoteRoutingProfileV1,
 } from "@ling-stack/contracts";
-import { fingerprintPublicJwkSync, validateRemoteP256PublicJwkV1 } from "@ling-stack/remote-protocol";
+import {
+  fingerprintPublicJwkSync,
+  validateRemoteP256PublicJwkV1,
+  validateRemotePairingMigrationProposalV1,
+  validateRemotePairingMigrationReceiptV1,
+} from "@ling-stack/remote-protocol";
 
 export interface PairedRemoteDevice {
   readonly deviceId: string;
@@ -27,6 +35,10 @@ export interface RemoteAccessPersistentState {
   readonly policyVersion: number;
   readonly workspaceBindingId: string;
   readonly conversationAccess: RemoteConversationAccessV1;
+  readonly routingProfile?: RemoteRoutingProfileV1;
+  readonly retainedReceiptCursorDigest?: string;
+  readonly pendingPairingMigration?: RemotePairingMigrationProposalV1;
+  readonly pairingMigrationReceipt?: RemotePairingMigrationReceiptV1;
   readonly pairedDevice?: PairedRemoteDevice;
   readonly updatedAt: string;
 }
@@ -121,9 +133,36 @@ function parsePersistentState(value: unknown): RemoteAccessPersistentState {
   const updatedAt = expectTimestamp(value.updatedAt, "updatedAt");
   const gatewayOrigin = value.gatewayOrigin === undefined ? undefined : normalizeGatewayOrigin(expectString(value.gatewayOrigin, "gatewayOrigin"));
   const conversationAccess = parseConversationAccess(value.conversationAccess);
+  const routingProfile = value.routingProfile === undefined ? undefined : parseRoutingProfile(value.routingProfile);
+  const retainedReceiptCursorDigest = value.retainedReceiptCursorDigest === undefined
+    ? undefined : expectSha256(value.retainedReceiptCursorDigest, "retainedReceiptCursorDigest");
+  const pendingPairingMigration = value.pendingPairingMigration === undefined
+    ? undefined : validateRemotePairingMigrationProposalV1(value.pendingPairingMigration);
+  const pairingMigrationReceipt = value.pairingMigrationReceipt === undefined
+    ? undefined : validateRemotePairingMigrationReceiptV1(value.pairingMigrationReceipt);
   const pairedDevice = value.pairedDevice === undefined ? undefined : parsePairedDevice(value.pairedDevice);
+  if (routingProfile && gatewayOrigin !== routingProfile.gatewayOrigin) {
+    throw new Error("Remote routing profile origin does not match state");
+  }
+  if (pendingPairingMigration && (gatewayOrigin !== pendingPairingMigration.sourceGatewayOrigin
+    || pendingPairingMigration.deviceEpoch !== deviceEpoch
+    || pendingPairingMigration.retainedReceiptCursorDigest !== retainedReceiptCursorDigest)) {
+    throw new Error("Remote pairing migration proposal does not match state");
+  }
+  if (pendingPairingMigration && pendingPairingMigration.sourceGatewayOrigin === pendingPairingMigration.targetGatewayOrigin) {
+    throw new Error("Remote pairing migration proposal must change Gateway origin");
+  }
   if (pairedDevice && pairedDevice.deviceEpoch !== deviceEpoch) {
     throw new Error("Remote paired-device epoch does not match state");
+  }
+  if (pairingMigrationReceipt && (pairingMigrationReceipt.deviceId !== pairedDevice?.deviceId
+    || pairingMigrationReceipt.deviceEpoch !== deviceEpoch
+    || pairingMigrationReceipt.routingRevision !== routingProfile?.revision
+    || pairingMigrationReceipt.targetGatewayOrigin !== gatewayOrigin
+    || pairingMigrationReceipt.gatewayId !== routingProfile.gatewayId
+    || pairingMigrationReceipt.gatewayIdentityFingerprint !== routingProfile.gatewayIdentityFingerprint
+    || pairingMigrationReceipt.committedAt !== routingProfile.updatedAt)) {
+    throw new Error("Remote pairing migration receipt does not match the committed route");
   }
   return {
     version: 1,
@@ -134,8 +173,29 @@ function parsePersistentState(value: unknown): RemoteAccessPersistentState {
     policyVersion,
     workspaceBindingId,
     conversationAccess,
+    ...(routingProfile ? { routingProfile } : {}),
+    ...(retainedReceiptCursorDigest ? { retainedReceiptCursorDigest } : {}),
+    ...(pendingPairingMigration ? { pendingPairingMigration } : {}),
+    ...(pairingMigrationReceipt ? { pairingMigrationReceipt } : {}),
     ...(pairedDevice ? { pairedDevice } : {}),
     updatedAt,
+  };
+}
+
+function parseRoutingProfile(value: unknown): RemoteRoutingProfileV1 {
+  if (!isRecord(value) || value.version !== 1) {
+    throw new Error("Remote routing profile is invalid");
+  }
+  const gatewayOrigin = normalizeGatewayOrigin(expectString(value.gatewayOrigin, "routingProfile.gatewayOrigin"));
+  const gatewayId = expectString(value.gatewayId, "routingProfile.gatewayId");
+  const gatewayIdentityFingerprint = expectSha256(value.gatewayIdentityFingerprint, "routingProfile.gatewayIdentityFingerprint");
+  return {
+    version: 1,
+    revision: expectInteger(value.revision, "routingProfile.revision", 0),
+    gatewayOrigin,
+    gatewayId,
+    gatewayIdentityFingerprint,
+    updatedAt: expectTimestamp(value.updatedAt, "routingProfile.updatedAt"),
   };
 }
 
@@ -257,6 +317,14 @@ function expectTimestamp(value: unknown, field: string): string {
     throw new Error(`Remote access ${field} is invalid`);
   }
   return timestamp;
+}
+
+function expectSha256(value: unknown, field: string): string {
+  const result = expectString(value, field);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(result)) {
+    throw new Error(`Remote access ${field} is invalid`);
+  }
+  return result;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

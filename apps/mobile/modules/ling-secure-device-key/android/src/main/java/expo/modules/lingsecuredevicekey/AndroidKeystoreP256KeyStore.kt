@@ -121,31 +121,30 @@ internal class AndroidKeystoreP256KeyStore {
     return KeyFactory.getInstance("EC").generatePublic(specification) as ECPublicKey
   }
 
-  private fun unsignedCoordinate(value: BigInteger): ByteArray {
-    val signed = value.toByteArray()
-    val unsigned = if (signed.size == 33 && signed[0] == 0.toByte()) signed.copyOfRange(1, 33) else signed
-    require(unsigned.size <= 32) { "invalid_p256_coordinate" }
-    return ByteArray(32).also { output ->
-      unsigned.copyInto(output, destinationOffset = 32 - unsigned.size)
-    }
-  }
-
-  private fun encodeBase64Url(bytes: ByteArray): String =
-    Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
-
-  private fun decodeBase64Url(value: String): ByteArray {
-    require(BASE64URL_PATTERN.matches(value) && value.length % 4 != 1) { "invalid_base64url" }
-    val decoded = Base64.decode(value, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
-    require(encodeBase64Url(decoded) == value) { "noncanonical_base64url" }
-    return decoded
-  }
-
   private companion object {
     const val ANDROID_KEYSTORE = "AndroidKeyStore"
     const val ALIAS_PREFIX = "com.lingstack.mobile.remote-device-key."
     const val CURVE_NAME = "secp256r1"
     const val SIGNATURE_ALGORITHM = "SHA256withECDSA"
     val KEY_ID_PATTERN = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
-    val BASE64URL_PATTERN = Regex("^[A-Za-z0-9_-]*$")
   }
+}
+
+internal fun unsignedCoordinate(value: BigInteger): ByteArray {
+  val signed = value.toByteArray()
+  val unsigned = if (signed.size == 33 && signed[0] == 0.toByte()) signed.copyOfRange(1, 33) else signed
+  require(unsigned.size <= 32) { "invalid_p256_coordinate" }
+  return ByteArray(32).also { output ->
+    unsigned.copyInto(output, destinationOffset = 32 - unsigned.size)
+  }
+}
+
+internal fun encodeBase64Url(bytes: ByteArray): String =
+  Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+
+internal fun decodeBase64Url(value: String): ByteArray {
+  require(Regex("^[A-Za-z0-9_-]*$").matches(value) && value.length % 4 != 1) { "invalid_base64url" }
+  val decoded = Base64.decode(value, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+  require(encodeBase64Url(decoded) == value) { "noncanonical_base64url" }
+  return decoded
 }

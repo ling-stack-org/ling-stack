@@ -7,11 +7,19 @@ import type {
   RemoteConversationReadStateV1,
   RemoteConversationSnapshotV1,
   RemoteConversationSummaryV1,
+  RemoteDeviceTaskSnapshotV1,
+  RemoteRegisterReadReviewV1,
   RemoteUserProfileV1,
   RemoteWorkspaceSummaryV1,
 } from "@ling-stack/contracts";
 
 export type RemoteConnectionStatus = "disconnected" | "connecting" | "connected" | "reconnecting" | "revoked";
+
+const MAX_DEVICE_TASK_HISTORY = 64;
+
+/** Offline rows are informational. Authorization and shared values stay in the live session. */
+export type RemoteRegisterReadSummary = Pick<RemoteRegisterReadReviewV1,
+  "taskId" | "targetLabel" | "unitId" | "functionCode" | "address" | "quantity" | "status">;
 
 export interface RemotePendingSend {
   readonly commandId: string;
@@ -44,17 +52,27 @@ export interface RemoteClientState {
   readonly details: Readonly<Record<string, RemoteConversationDetailState>>;
   readonly profile?: RemoteUserProfileV1;
   readonly pendingSends: Readonly<Record<string, RemotePendingSend>>;
+  /** Last authoritative task projections, retained while the Gateway is offline. */
+  readonly deviceTasks: Readonly<Record<string, RemoteDeviceTaskSnapshotV1>>;
+  /** Task identities to re-read after a session is authenticated again. */
+  readonly deviceTaskIds: readonly string[];
+  readonly registerReadHistory?: {
+    readonly syncedAt: string;
+    readonly rows: readonly RemoteRegisterReadSummary[];
+  };
   readonly lastError?: string;
 }
 
 export type RemoteStateAction =
   | { readonly type: "connection"; readonly status: RemoteConnectionStatus; readonly error?: string }
-  | { readonly type: "session_ready"; readonly policy: RemoteAccessPolicySummaryV1 }
+  | { readonly type: "session_ready"; readonly policy: RemoteAccessPolicySummaryV1; readonly registerReviews?: boolean }
   | { readonly type: "workspace"; readonly workspace: RemoteWorkspaceSummaryV1 }
   | { readonly type: "conversation_list"; readonly snapshot: RemoteConversationListSnapshotV1 }
   | { readonly type: "conversation_snapshot"; readonly snapshot: RemoteConversationSnapshotV1; readonly appendOlder: boolean }
   | { readonly type: "conversation_delta"; readonly delta: RemoteConversationDeltaV1 }
   | { readonly type: "profile"; readonly profile: RemoteUserProfileV1 }
+  | { readonly type: "device_task_snapshot"; readonly snapshot: RemoteDeviceTaskSnapshotV1 }
+  | { readonly type: "register_read_history"; readonly reads: readonly RemoteRegisterReadReviewV1[]; readonly syncedAt: string }
   | { readonly type: "send_started"; readonly send: RemotePendingSend }
   | { readonly type: "send_accepted"; readonly commandId: string }
   | { readonly type: "send_completed"; readonly commandId: string; readonly messageId: string }
@@ -67,6 +85,8 @@ export function createInitialRemoteClientState(): RemoteClientState {
     conversations: {},
     details: {},
     pendingSends: {},
+    deviceTasks: {},
+    deviceTaskIds: [],
   };
 }
 
@@ -74,15 +94,23 @@ export function reduceRemoteClientState(state: RemoteClientState, action: Remote
   switch (action.type) {
     case "connection":
       return { ...state, connection: action.status, conversationListCurrent: false, lastError: action.error };
-    case "session_ready":
+    case "session_ready": {
+      const canRead = action.policy.capabilities.includes("device.read")
+        && state.workspaceBindingId === action.policy.workspaceBindingId
+        && state.policy?.workspaceId === action.policy.workspaceId;
       return {
         ...state,
+        deviceTasks: canRead ? state.deviceTasks : {},
+        deviceTaskIds: canRead ? state.deviceTaskIds : [],
+        registerReadHistory: canRead && action.registerReviews && action.policy.capabilities.includes("device.approve")
+          ? state.registerReadHistory : undefined,
         connection: "connected",
         conversationListCurrent: false,
         policy: action.policy,
         workspaceBindingId: action.policy.workspaceBindingId,
         lastError: undefined,
       };
+    }
     case "workspace":
       return { ...state, workspace: action.workspace, workspaceBindingId: action.workspace.workspaceBindingId };
     case "conversation_list":
@@ -98,6 +126,17 @@ export function reduceRemoteClientState(state: RemoteClientState, action: Remote
       return applyConversationDelta(state, action.delta);
     case "profile":
       return { ...state, profile: action.profile };
+    case "device_task_snapshot":
+      return applyDeviceTaskState(state, action.snapshot);
+    case "register_read_history":
+      return {
+        ...state,
+        registerReadHistory: {
+          syncedAt: action.syncedAt,
+          rows: action.reads.map(({ taskId, targetLabel, unitId, functionCode, address, quantity, status }) =>
+            ({ taskId, targetLabel, unitId, functionCode, address, quantity, status })),
+        },
+      };
     case "send_started":
       return { ...state, pendingSends: { ...state.pendingSends, [action.send.commandId]: action.send } };
     case "send_accepted": {
@@ -125,6 +164,35 @@ export function reduceRemoteClientState(state: RemoteClientState, action: Remote
         workspaceBindingId: action.workspaceBindingId,
       };
   }
+}
+
+/** Normalizes cache data from clients written before task projections were persisted. */
+export function normalizeRemoteDeviceTaskState(
+  deviceTasks: Readonly<Record<string, RemoteDeviceTaskSnapshotV1>> | undefined,
+  deviceTaskIds: readonly string[] | undefined,
+): Pick<RemoteClientState, "deviceTasks" | "deviceTaskIds"> {
+  const tasks = deviceTasks ?? {};
+  const ids = deviceTaskIds ?? Object.keys(tasks);
+  const retainedIds = [...new Set(ids)].filter(id => Object.hasOwn(tasks, id) && tasks[id]?.taskId === id)
+    .slice(-MAX_DEVICE_TASK_HISTORY);
+  return {
+    deviceTasks: Object.fromEntries(retainedIds.map(id => [id, tasks[id]])),
+    deviceTaskIds: retainedIds,
+  };
+}
+
+function applyDeviceTaskState(
+  state: RemoteClientState,
+  snapshot: RemoteDeviceTaskSnapshotV1,
+): RemoteClientState {
+  const { taskId } = snapshot;
+  const current = state.deviceTasks[taskId];
+  if (current && Date.parse(snapshot.updatedAt) < Date.parse(current.updatedAt)) return state;
+  const ids = [...state.deviceTaskIds.filter(id => id !== taskId), taskId];
+  return {
+    ...state,
+    ...normalizeRemoteDeviceTaskState({ ...state.deviceTasks, [taskId]: snapshot }, ids),
+  };
 }
 
 function applyConversationSnapshot(

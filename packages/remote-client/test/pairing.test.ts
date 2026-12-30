@@ -52,7 +52,7 @@ test("pairing pins the Gateway identity and persists only the accepted device bi
     clock: { now: () => now },
     entropy: {
       randomBytes: (length) => new Uint8Array(length).fill(1),
-      randomId: () => "iphone-fixture-1",
+      randomId: (prefix) => `${prefix}-fixture-1`,
     },
     keys: {
       generateOrLoad: async (keyId) => ({
@@ -93,14 +93,22 @@ test("pairing pins the Gateway identity and persists only the accepted device bi
   });
 
   const started = await client.begin(encodePairingQrV1(qr), { displayName: "My iPhone" });
+  assert.equal(started.pending.proof.platform, "ios");
   assert.equal(started.binding, undefined);
   assert.equal(storedBinding, undefined);
   const binding = await client.submit(started.pending);
   assert.ok(binding);
   assert.equal(binding.status, "active");
   assert.equal(binding.deviceEpoch, 7);
+  assert.equal(binding.routingRevision, 0);
   assert.equal(binding.gatewayIdentityFingerprint, fixture.gatewayIdentity.fingerprint);
   assert.equal((storedBinding as unknown as RemoteBindingV1).deviceKeyId, `ling.remote.device.${qr.gatewayId}`);
+
+  proofSubmissions = 0;
+  accepted.deviceId = "android-fixture-1";
+  const android = await client.begin(encodePairingQrV1(qr), { platform: "android", displayName: "Android phone" });
+  assert.equal(android.pending.proof.platform, "android");
+  assert.equal(android.pending.proof.deviceId, accepted.deviceId);
 });
 
 test("pairing rejects a health endpoint that does not match the QR pin", async () => {
@@ -131,4 +139,115 @@ test("pairing rejects a health endpoint that does not match the QR pin", async (
     } satisfies RemoteHttpClient,
   });
   await assert.rejects(() => client.begin(encodePairingQrV1(qr), { displayName: "My iPhone" }), /pin_mismatch/u);
+});
+
+test("pairing applies a signed migration receipt to the pinned binding", async () => {
+  let storedBinding: RemoteBindingV1 | undefined = {
+    version: 1,
+    status: "active",
+    gatewayId: "gateway-fixture-1",
+    gatewayOrigin: "https://old.example",
+    gatewayIdentityPublicKeyJwk: fixture.gatewayIdentity.publicKeyJwk,
+    gatewayIdentityFingerprint: fixture.gatewayIdentity.fingerprint,
+    deviceId: "iphone-fixture-1",
+    deviceKeyId: "ling.remote.device.gateway-fixture-1",
+    deviceEpoch: 7,
+    pairedAt: now,
+  };
+  const client = new RemotePairingClient({
+    clock: { now: () => now },
+    entropy: { randomBytes: () => new Uint8Array(32), randomId: () => "iphone-fixture-1" },
+    keys: {
+      generateOrLoad: async () => { throw new Error("must_not_generate_key"); },
+      sign: async () => fixture.pairingProof.signatureBase64Url,
+      verify: async () => true,
+      delete: async () => undefined,
+    },
+    bindingStore: {
+      read: async () => storedBinding,
+      write: async (binding) => { storedBinding = binding; },
+      remove: async () => { storedBinding = undefined; },
+    },
+    http: {
+      getJson: async <T>() => { throw new Error("must_not_request"); },
+      postJson: async <T>() => { throw new Error("must_not_request"); },
+    },
+  });
+  const receipt = {
+    version: 1 as const,
+    proposalId: "pairing_migration_fixture",
+    routingRevision: 1,
+    sourceGatewayOrigin: "https://old.example",
+    targetGatewayOrigin: "https://new.example",
+    gatewayId: "gateway-fixture-1",
+    gatewayIdentityFingerprint: fixture.gatewayIdentity.fingerprint,
+    deviceId: "iphone-fixture-1",
+    deviceEpoch: 7,
+    committedAt: now,
+    gatewaySignature: fixture.pairingAccepted.signatureBase64Url,
+  };
+  const migrated = await client.applyMigrationReceipt(receipt);
+  assert.equal(migrated.gatewayOrigin, "https://new.example");
+  assert.equal(migrated.routingRevision, 1);
+  assert.equal(storedBinding?.gatewayOrigin, "https://new.example");
+  await assert.rejects(() => client.applyMigrationReceipt({ ...receipt, routingRevision: 2, sourceGatewayOrigin: "https://other.example" }), /identity_mismatch/u);
+});
+
+test("pairing migration keeps routing revisions monotonic across A to B to A and rejects replay", async () => {
+  let storedBinding: RemoteBindingV1 | undefined = {
+    version: 1,
+    status: "active",
+    gatewayId: "gateway-fixture-1",
+    gatewayOrigin: "https://a.example",
+    gatewayIdentityPublicKeyJwk: fixture.gatewayIdentity.publicKeyJwk,
+    gatewayIdentityFingerprint: fixture.gatewayIdentity.fingerprint,
+    deviceId: "iphone-fixture-1",
+    deviceKeyId: "ling.remote.device.gateway-fixture-1",
+    deviceEpoch: 7,
+    routingRevision: 0,
+    pairedAt: now,
+  };
+  const client = new RemotePairingClient({
+    clock: { now: () => now },
+    entropy: { randomBytes: () => new Uint8Array(32), randomId: () => "iphone-fixture-1" },
+    keys: {
+      generateOrLoad: async () => { throw new Error("must_not_generate_key"); },
+      sign: async () => fixture.pairingProof.signatureBase64Url,
+      verify: async () => true,
+      delete: async () => undefined,
+    },
+    bindingStore: {
+      read: async () => storedBinding,
+      write: async (binding) => { storedBinding = binding; },
+      remove: async () => { storedBinding = undefined; },
+    },
+    http: {
+      getJson: async <T>() => { throw new Error("must_not_request"); },
+      postJson: async <T>() => { throw new Error("must_not_request"); },
+    },
+  });
+  const base = {
+    version: 1 as const,
+    proposalId: "pairing_migration_fixture",
+    gatewayId: "gateway-fixture-1",
+    gatewayIdentityFingerprint: fixture.gatewayIdentity.fingerprint,
+    deviceId: "iphone-fixture-1",
+    deviceEpoch: 7,
+    committedAt: now,
+    gatewaySignature: fixture.pairingAccepted.signatureBase64Url,
+  };
+  const first = { ...base, routingRevision: 1, sourceGatewayOrigin: "https://a.example", targetGatewayOrigin: "https://b.example" };
+  const second = { ...base, routingRevision: 2, sourceGatewayOrigin: "https://b.example", targetGatewayOrigin: "https://a.example" };
+
+  await client.applyMigrationReceipt(first);
+  await client.applyMigrationReceipt(second);
+  assert.equal(storedBinding?.gatewayOrigin, "https://a.example");
+  assert.equal(storedBinding?.routingRevision, 2);
+  await assert.rejects(() => client.applyMigrationReceipt(first), /revision_stale/u);
+  await assert.rejects(() => client.applyMigrationReceipt({
+    ...base,
+    routingRevision: 4,
+    sourceGatewayOrigin: "https://a.example",
+    targetGatewayOrigin: "https://b.example",
+  }), /revision_gap/u);
 });

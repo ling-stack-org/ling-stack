@@ -34,6 +34,7 @@ export type SettingsSectionId =
   | "computer-control"
   | "browser"
   | "mobile-access"
+  | "developer-sessions"
   | "external-work"
   | "worktrees"
   | "mcp-tools"
@@ -65,6 +66,7 @@ export const settingsSectionGroups: readonly SettingsSectionGroupDefinition[] = 
       { id: "computer-control", label: "Computer Control", icon: MonitorCog },
       { id: "browser", label: "Browser", icon: Globe },
       { id: "mobile-access", label: "Mobile Access", icon: Smartphone },
+      { id: "developer-sessions", label: "Developer sessions", icon: CircuitBoard },
     ],
   },
   {

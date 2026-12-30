@@ -1,3 +1,5 @@
+import type { LingServerIdentityV1, LingServerPeerEnrollmentV1, PcMobileCollaborationV1 } from "@ling-stack/contracts";
+import type { DesktopDeveloperSessionCapabilities } from "./developer-session-capabilities.js";
 import type { ComputerUseRuntimeStatus, EngineDiscoveryReport, ManagedInstallStatus, ExecutionEngineConnectionProbe, ExecutionEngineInstallationProbe, ExecutionEngineLoginMethod, ExecutionEngineLoginOperation, ExecutionEngineProfileListResponse, ExecutionEngineProfileResponse,
   ExternalExecutionEngineId, SaveExecutionEngineProfileRequest, SaveExecutionEngineSecretRequest } from "@ling-stack/contracts";
 
@@ -107,7 +109,27 @@ export interface DesktopMobileAccessPairingStartResult {
   readonly status: DesktopMobileAccessStatus;
 }
 
+export interface DesktopReceiptSharingConfiguration {
+  readonly server: LingServerIdentityV1;
+  readonly pcEnrollment: LingServerPeerEnrollmentV1;
+  readonly mobileEnrollment: LingServerPeerEnrollmentV1;
+}
+
+export interface DesktopReceiptSharingStatus {
+  readonly server?: LingServerIdentityV1;
+  readonly pc?: { readonly peerId: string; readonly peerEpoch: number };
+  readonly mobile?: { readonly peerId: string; readonly peerEpoch: number };
+  readonly requests: readonly {
+    readonly status: "pending" | "approved" | "denied";
+    readonly collaboration: PcMobileCollaborationV1;
+  }[];
+}
+
 export interface DesktopMobileAccessCapabilities {
+  getReceiptSharing(): Promise<DesktopReceiptSharingStatus>;
+  configureReceiptSharing(config: DesktopReceiptSharingConfiguration): Promise<DesktopReceiptSharingStatus>;
+  approveReceiptSharing(collaborationId: string): Promise<DesktopReceiptSharingStatus>;
+  revokeReceiptSharing(collaborationId: string): Promise<DesktopReceiptSharingStatus>;
   status(): Promise<DesktopMobileAccessStatus>;
   enable(gatewayOrigin: string): Promise<DesktopMobileAccessStatus>;
   disable(): Promise<DesktopMobileAccessStatus>;
@@ -312,6 +334,7 @@ export interface LingDesktopCapabilities {
     onStatusChanged(listener: (status: DesktopDaemonStatus) => void): () => void;
   };
   readonly mobileAccess?: DesktopMobileAccessCapabilities;
+  readonly developerSessions?: DesktopDeveloperSessionCapabilities;
   readonly executionEngines?: DesktopExecutionEngineCapabilities;
   /** Present only when this packaged host carries bundled provider authority. */
   readonly computerControl?: ComputerControlDesktopCapability;

@@ -205,24 +205,25 @@ struct SecureEnclaveP256KeyStore {
     return key
   }
 
-  private func encodeBase64Url(_ data: Data) -> String {
-    data.base64EncodedString()
-      .replacingOccurrences(of: "+", with: "-")
-      .replacingOccurrences(of: "/", with: "_")
-      .replacingOccurrences(of: "=", with: "")
-  }
+}
 
-  private func decodeBase64Url(_ value: String) throws -> Data {
-    guard value.range(of: "^[A-Za-z0-9_-]*$", options: .regularExpression) != nil,
-          value.count % 4 != 1 else {
-      throw LingSecureDeviceKeyError.invalidPublicKey
-    }
-    let padding = String(repeating: "=", count: (4 - value.count % 4) % 4)
-    let base64 = value.replacingOccurrences(of: "-", with: "+")
-      .replacingOccurrences(of: "_", with: "/") + padding
-    guard let data = Data(base64Encoded: base64), encodeBase64Url(data) == value else {
-      throw LingSecureDeviceKeyError.invalidPublicKey
-    }
-    return data
+func encodeBase64Url(_ data: Data) -> String {
+  data.base64EncodedString()
+    .replacingOccurrences(of: "+", with: "-")
+    .replacingOccurrences(of: "/", with: "_")
+    .replacingOccurrences(of: "=", with: "")
+}
+
+func decodeBase64Url(_ value: String) throws -> Data {
+  guard value.range(of: "^[A-Za-z0-9_-]*$", options: .regularExpression) != nil,
+        value.count % 4 != 1 else {
+    throw LingSecureDeviceKeyError.invalidPublicKey
   }
+  let padding = String(repeating: "=", count: (4 - value.count % 4) % 4)
+  let base64 = value.replacingOccurrences(of: "-", with: "+")
+    .replacingOccurrences(of: "_", with: "/") + padding
+  guard let data = Data(base64Encoded: base64), encodeBase64Url(data) == value else {
+    throw LingSecureDeviceKeyError.invalidPublicKey
+  }
+  return data
 }

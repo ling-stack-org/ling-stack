@@ -1,3 +1,5 @@
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { MobileStackParamList } from "../../navigation/types";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useEffect, useMemo, useState } from "react";
@@ -5,6 +7,7 @@ import {
   ActivityIndicator,
   Linking,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -14,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMobileRemote } from "../../remote/MobileRemoteProvider";
 import { useMobileTheme } from "../../theme/mobile-theme-provider";
 
-export function PairingGate() {
+export function PairingGate({ navigation }: NativeStackScreenProps<MobileStackParamList, "Pairing">) {
   const remote = useMobileRemote();
   if (remote.phase === "scanner") {
     return <PairingScannerScreen />;
@@ -22,16 +25,22 @@ export function PairingGate() {
   if (remote.phase === "submitting" || remote.phase === "awaiting_pc" || remote.phase === "initial_sync" || remote.phase === "loading") {
     return <PairingProgressScreen />;
   }
-  return <PairingWelcomeScreen />;
+  return <PairingWelcomeScreen navigation={navigation} />;
 }
 
-function PairingWelcomeScreen() {
+const localDevices = [
+  { route: "ModbusRegister", label: "Modbus TCP、BACnet/IP 和 CoAP", icon: "hardware-chip-outline" },
+  { route: "BleGatt", label: "BLE GATT 设备", icon: "bluetooth-outline" },
+  { route: "MqttCommand", label: "MQTT 设备命令", icon: "radio-outline" },
+] as const;
+
+function PairingWelcomeScreen({ navigation }: Pick<NativeStackScreenProps<MobileStackParamList, "Pairing">, "navigation">) {
   const { theme } = useMobileTheme();
   const remote = useMobileRemote();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.welcomeContent}>
+      <ScrollView contentContainerStyle={styles.welcomeContent}>
         <View accessible accessibilityLabel="Ling" style={styles.logo}>
           <Text style={styles.logoText}>L</Text>
         </View>
@@ -39,12 +48,21 @@ function PairingWelcomeScreen() {
         <Text style={styles.welcomeDescription}>扫描 PC 上的配对码，安全同步已有频道、会话和队友私聊。</Text>
         {remote.error ? <Text accessibilityRole="alert" style={styles.error}>{remote.error}</Text> : null}
         <PrimaryButton label="扫描 PC 配对码" onPress={remote.openScanner} scanIcon />
-        <View style={styles.pairingPath}>
-          <Text style={styles.pairingPathTitle}>在 PC 上开始：</Text>
-          <Text style={styles.pairingPathBody}>设置 → 移动端访问 → 开始配对</Text>
+        <Text style={styles.pairingPathBody}>在 PC 上打开「设置 → 移动端访问 → 开始配对」</Text>
+        <View style={styles.localDevices}>
+          <Text accessibilityRole="header" style={styles.localHeading}>本机设备 · 无需配对 PC</Text>
+          {localDevices.map(({ route, label, icon }) => (
+            <Pressable key={route} accessibilityRole="button" accessibilityLabel={label}
+              onPress={() => navigation.navigate(route)}
+              style={({ pressed }) => [styles.deviceRow, pressed && { backgroundColor: theme.background.pressed }]}>
+              <Ionicons name={icon} size={20} color={theme.text.default} />
+              <Text style={styles.deviceLabel}>{label}</Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.text.muted} />
+            </Pressable>
+          ))}
         </View>
         <Text style={styles.securityBody}>一台 PC 仅绑定一部手机。设备私钥不会离开手机，绑定还需要在 PC 上确认。</Text>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -117,7 +135,7 @@ function PairingProgressScreen() {
           {awaiting ? "请在 PC 上确认" : remote.phase === "initial_sync" ? "正在同步 PC 会话…" : "正在验证安全连接…"}
         </Text>
         <Text style={styles.description}>
-          {awaiting ? "确认“我的 iPhone”后，这里会自动进入会话。" : "正在确认 Gateway 身份和设备密钥。"}
+          {awaiting ? "在 PC 上确认这部手机后，这里会自动进入会话。" : "正在确认 Gateway 身份和设备密钥。"}
         </Text>
         {awaiting && seconds !== undefined ? <Text style={styles.countdown}>配对码将在 {formatCountdown(seconds)} 后过期</Text> : null}
         {remote.pendingPairing ? (
@@ -146,7 +164,7 @@ function PrimaryButton({ label, onPress, scanIcon = false }: {
   const { theme } = useMobileTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.82 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.primaryButton, pressed && { opacity: 0.82 }]}>
       {scanIcon ? <Ionicons color={theme.action.foreground} name="scan-outline" size={18} /> : null}
       <Text style={styles.primaryButtonText}>{label}</Text>
     </Pressable>
@@ -173,7 +191,7 @@ function shortFingerprint(value: string): string {
 function createStyles(theme: ReturnType<typeof useMobileTheme>["theme"]) {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: theme.background.panel, paddingHorizontal: 28 },
-    welcomeContent: { flex: 1, alignItems: "center", paddingTop: 118, paddingBottom: 28 },
+    welcomeContent: { flexGrow: 1, alignItems: "center", paddingTop: 64, paddingBottom: 20 },
     logo: { width: 68, height: 68, borderRadius: 21, alignItems: "center", justifyContent: "center", backgroundColor: theme.action.accent },
     logoText: { color: theme.action.foreground, fontSize: 28, fontWeight: "700" },
     welcomeTitle: { marginTop: 30, color: theme.text.strong, fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.4, textAlign: "center" },
@@ -183,9 +201,11 @@ function createStyles(theme: ReturnType<typeof useMobileTheme>["theme"]) {
     error: { marginTop: 12, color: theme.status.danger, fontSize: 13, lineHeight: 18, textAlign: "center" },
     primaryButton: { width: "100%", minHeight: 52, marginTop: 42, paddingHorizontal: 24, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, backgroundColor: theme.action.accent },
     primaryButtonText: { color: theme.action.foreground, fontSize: 16, fontWeight: "700" },
-    pairingPath: { width: "100%", marginTop: 34, paddingHorizontal: 14, paddingVertical: 13, borderWidth: 1, borderColor: theme.border.default, borderRadius: 12, backgroundColor: theme.background.subtle },
-    pairingPathTitle: { color: theme.text.default, fontSize: 12, lineHeight: 18, fontWeight: "700" },
-    pairingPathBody: { color: theme.text.default, fontSize: 12, lineHeight: 18 },
+    pairingPathBody: { color: theme.text.muted, fontSize: 12, lineHeight: 18, marginTop: 12, textAlign: "center" },
+    localDevices: { width: "100%", marginTop: 40, marginBottom: 26 },
+    localHeading: { fontSize: 13, fontWeight: "600", color: theme.text.muted, marginBottom: 10 },
+    deviceRow: { flexDirection: "row", gap: 10, alignItems: "center", minHeight: 54, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.border.default },
+    deviceLabel: { flex: 1, fontSize: 15, fontWeight: "500", color: theme.text.strong },
     securityBody: { maxWidth: 320, marginTop: "auto", color: theme.text.soft, fontSize: 11, lineHeight: 17, textAlign: "center" },
     permissionContent: { flex: 1, alignItems: "center", justifyContent: "center", gap: 20 },
     cameraScreen: { flex: 1, backgroundColor: "#000" },

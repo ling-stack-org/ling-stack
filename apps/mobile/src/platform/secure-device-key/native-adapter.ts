@@ -1,4 +1,5 @@
 import {
+  type PcMobileReceiptCryptoV1,
   decodeBase64Url,
   encodeBase64Url,
   es256DerToP1363,
@@ -67,5 +68,34 @@ export const nativeSecureEntropy: RemoteEntropy = {
       throw new Error("invalid_secure_random_prefix");
     }
     return `${prefix}_${await LingSecureDeviceKey.randomBytes(16)}`;
+  },
+};
+
+export const nativePcMobileReceiptCrypto: PcMobileReceiptCryptoV1 = {
+  async randomBytes(length) {
+    if (!Number.isSafeInteger(length) || length < 0 || length > 65_536) {
+      throw new RangeError("invalid_secure_random_length");
+    }
+    return decodeBase64Url(await LingSecureDeviceKey.randomBytes(length));
+  },
+  async createAgreement() {
+    const { handle, publicKey } = await LingSecureDeviceKey.createReceiptAgreement();
+    return {
+      publicKey: decodeBase64Url(publicKey),
+      async deriveSecret(peer) {
+        return decodeBase64Url(await LingSecureDeviceKey.deriveReceiptSecret(handle, encodeBase64Url(peer)));
+      },
+      close: () => LingSecureDeviceKey.closeReceiptAgreement(handle),
+    };
+  },
+  async encrypt(key, iv, aad, plaintext) {
+    return decodeBase64Url(await LingSecureDeviceKey.encryptReceipt(
+      encodeBase64Url(key), encodeBase64Url(iv), encodeBase64Url(aad), encodeBase64Url(plaintext),
+    ));
+  },
+  async decrypt(key, iv, aad, ciphertext) {
+    return decodeBase64Url(await LingSecureDeviceKey.decryptReceipt(
+      encodeBase64Url(key), encodeBase64Url(iv), encodeBase64Url(aad), encodeBase64Url(ciphertext),
+    ));
   },
 };

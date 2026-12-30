@@ -28,6 +28,10 @@ test("remote V1 allowlists contain only the designed communication surface", () 
     "profile.read",
     "profile.update",
     "security.unpair",
+    "device.read",
+    "device.approve",
+    "device.revoke",
+    "device.events.append",
   ]);
   assert.deepEqual(REMOTE_CONVERSATION_KINDS_V1, ["channel", "conversation", "teammate_direct"]);
   assert.deepEqual(REMOTE_CLIENT_COMMAND_TYPES_V1, [
@@ -45,6 +49,19 @@ test("remote V1 allowlists contain only the designed communication surface", () 
     "profile.read",
     "profile.update",
     "security.unpair",
+    "device.list",
+    "device.capabilities",
+    "device.reads.review",
+    "device.owner_receipt.prepare",
+    "device.artifact.prepare",
+    "device.resource.prepare",
+    "device.resource.read_chunk",
+    "device.resource.complete",
+    "device.events.append",
+    "connectivity.profile.read",
+    "device.task.status",
+    "device.task.approve",
+    "device.task.revoke",
   ]);
   assert.equal(REMOTE_CLIENT_COMMAND_TYPES_V1.includes("approval.resolve"), false);
   assert.equal(REMOTE_CLIENT_COMMAND_TYPES_V1.includes("run.cancel"), false);

@@ -8,6 +8,7 @@ import {
 import type {
   RemoteConversationMessageV1,
   RemoteConversationSummaryV1,
+  RemoteDeviceTaskSnapshotV1,
   RemoteWorkspaceSummaryV1,
 } from "@ling-stack/contracts";
 
@@ -38,6 +39,42 @@ const message: RemoteConversationMessageV1 = {
   createdAt: now,
   updatedAt: now,
 };
+
+function taskSnapshot(taskId: string, updatedAt: string, status: RemoteDeviceTaskSnapshotV1["status"] = "executing"): RemoteDeviceTaskSnapshotV1 {
+  return {
+    taskId,
+    ownerKind: "daemon",
+    ownerId: "daemon-1",
+    targetDeviceIds: ["pc-1"],
+    status,
+    capabilitySnapshotIds: ["capability-1"],
+    createdAt: now,
+    updatedAt,
+    attempts: [],
+    observations: [],
+    generatedAt: updatedAt,
+  };
+}
+
+test("task projections retain only the newest 64 rows and reject older updates", () => {
+  let state = createInitialRemoteClientState();
+  for (let index = 0; index < 64; index += 1) {
+    state = reduceRemoteClientState(state, { type: "device_task_snapshot", snapshot: taskSnapshot(`task-${index}`, new Date(Date.parse(now) + index * 1_000).toISOString()) });
+  }
+  assert.equal(Object.keys(state.deviceTasks).length, 64);
+  assert.equal(state.deviceTaskIds[0], "task-0");
+
+  state = reduceRemoteClientState(state, { type: "device_task_snapshot", snapshot: taskSnapshot("task-64", "2026-07-31T10:01:04.000Z") });
+  assert.equal(Object.keys(state.deviceTasks).length, 64);
+  assert.equal(state.deviceTasks["task-0"], undefined);
+  assert.equal(state.deviceTasks["task-64"]?.updatedAt, "2026-07-31T10:01:04.000Z");
+
+  const current = state.deviceTasks["task-10"]!;
+  const stale = taskSnapshot("task-10", "2026-07-31T09:59:59.000Z", "failed");
+  state = reduceRemoteClientState(state, { type: "device_task_snapshot", snapshot: stale });
+  assert.equal(state.deviceTasks["task-10"], current);
+  assert.equal(state.deviceTaskIds.at(-1), "task-64");
+});
 
 test("conversation projections merge revisions, read state, and older pages deterministically", () => {
   let state = createInitialRemoteClientState();

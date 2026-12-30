@@ -1,0 +1,25 @@
+{
+  "name": "@ling-stack/device-adapter-sdk",
+  "version": "0.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build:ci": "tsc -p tsconfig.json",
+    "typecheck:ci": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json",
+    "test:ci": "node --test test/*.test.ts",
+    "build": "corepack pnpm --filter @ling-stack/contracts build && tsc -p tsconfig.json",
+    "typecheck": "corepack pnpm build && corepack pnpm typecheck:ci",
+    "lint": "echo \"lint not configured yet\"",
+    "test": "corepack pnpm build && corepack pnpm test:ci"
+  },
+  "dependencies": {
+    "@ling-stack/contracts": "workspace:*"
+  }
+}

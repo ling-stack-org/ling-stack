@@ -1,8 +1,8 @@
 # Ling Device Fabric Detailed Design
 
-Status: proposed design. Runtime implementation and field acceptance are tracked separately.
+Status: approved detailed design baseline. Runtime implementation and field acceptance are tracked separately.
 Owner: Ling platform maintainers
-Last verified: 2026-11-20
+Last verified: 2026-12-19 (local Mobile event authorization, Gateway append, Edge graph observations, signed delivery, lease fencing and Daemon recovery)
 Document type: cross-device execution and state contracts
 
 Related documents:
@@ -12,6 +12,11 @@ Related documents:
 [Hardware Protocol Workbench](ling-hardware-protocol-workbench.md) ·
 [Ling Server Connectivity](ling-server-connectivity.md) ·
 [D14–D22 implementation and evidence](plans/ling-device-support-platform-implementation-plan.md#d14-semantic-device-graph-and-twin)
+
+The 2026-11-30 implementation checkpoint is recorded in the [D14–D22 evidence
+ledger](plans/ling-device-support-platform-implementation-plan.md#2026-11-30-runtime-evidence-supplement).
+It records durable Core and Daemon boundaries separately from native transport,
+cross-runtime composition, and physical acceptance.
 
 ## 1. Product workflow
 
@@ -101,6 +106,15 @@ reports it, what network it uses, and which host reaches it. A relationship can 
 choose an observation. Authority comes from the current identity, connection and
 policy records.
 
+Relationship records are valid only when both endpoints are in the same authorized
+scope, the source and destination kinds permit the relationship type, and the
+observation or operator evidence covers the recorded validity interval. A component
+relationship must reference a component that belongs to its parent device. Merges and
+redirects preserve the original endpoint IDs. Core stores components and relationships
+by owner scope and revision in SQLite. Identity and connection updates check the
+expected revision and reject reuse of a retired revision. A merge or split advances
+the topology revision of both devices, so a split requires a new target binding.
+
 ### 3.2 Capability resolution
 
 Normalize concepts such as read a measurement, inspect network state, deploy a test
@@ -116,6 +130,12 @@ A capability snapshot binds the device, component, adapter, connection, device
 profile and authorization revisions. On discovery, distinguish unsupported,
 unavailable, stale, and available. A newer model or a richer profile changes the
 choices offered. Dispatch validates the chosen capability and snapshot again.
+For a bound D15 node, the local Fabric resolver checks the graph principal against
+the current lifecycle grant, credential state and executor permission for the selected
+connection. It checks the host, transport, device profile, optional component and the
+freshness of the latest adapter capability snapshot. The binding includes a digest of
+the chosen capability descriptor and adapter version. Changing the descriptor
+invalidates the binding even when the adapter reuses a snapshot ID.
 [Capability negotiation and freshness](ling-device-support-platform-runtime-contract.md#2-capability-negotiation-and-freshness)
 
 ## 4. Device twin and state model
@@ -184,12 +204,87 @@ payload with that ID is a conflict. The graph may include independent concurrent
 reads. It orders competing actions on a target or shared bridge using the adapter's
 declared coordination mechanism.
 
+Cross-runtime dispatch resolves each node owner through a route registry containing
+the owner kind and ID, an active/offline/revoked state, and a route revision. The
+revision is copied into the owner request and receipt. A route that is unavailable
+before dispatch is recorded as an unknown outcome without invoking an executor. If
+the route changes while an executor is running, the result is also unknown and keeps
+any partial evidence for explicit reconciliation. The coordinator passes one stable
+idempotency key per graph node. With the SQLite graph manager, the runtime records a
+dispatch intent before invoking the owner. After restart a pending intent prevents
+redispatch. An unresolved historical node without a receipt requires readback
+evidence before reconciliation.
+
+V1 graphs can include nodes without a `targetBinding`. For bound nodes, dispatch
+and cancellation resolve the target before calling the owner and again when the call
+returns. If the initial check fails the owner receives no call. A change during the
+call yields an unknown outcome with any evidence returned. When completion races a
+cancellation acknowledgement, the first terminal settlement determines the graph
+and receipt status. A later outcome can add evidence.
+
 A per-host lease guards that host's port or adapter. Cross-host exclusive operations
 require an authoritative target session or conditional write as described in D3.
 The coordinator can reconcile an uncertain attempt with fresh read-only evidence.
 A change of owner after a possible device change requires reconciliation and a
 separate approved follow-up task. Reconnect resumes the journal with the original
 owner and attempt.
+
+#### Edge observation and receipt delivery
+
+The [Edge observation router](../../../packages/core/src/edge-graph-observation.ts)
+selects one read-only capability from a fresh snapshot. Its host supplies the
+current authorization resolver and the readback comparison. They run against
+the selected target and connection. The graph attempt identifies the Edge
+operation, with a deterministic digest for attempts longer than the 128-character
+operation limit. The graph and bridge keep separate leases. Verification
+requires both a matching readback and an operation event in the owner's journal.
+Loss of the event or a change of authorization leaves the attempt unresolved.
+
+The [sender](../../../packages/daemon/src/features/device-support/edge-graph-receipt-sender.ts)
+selects a completed observation by action ID from a read-only SQLite snapshot.
+The graph, enrollment, bridge, dispatch receipt and operation event must agree.
+An observation digest binds the event to the host key, runtime epoch, selected
+bridge, action and capability input. The device's identity and lifecycle revisions
+remain independent of the Edge enrollment. Only the receipt and evidence
+references cross the channel. Receipt delivery never dispatches a device action.
+
+The Daemon uses `LING_STACK_EDGE_GRAPH_RECEIPTS` for the absolute path to the
+private JSON pin file and `LING_STACK_EDGE_GRAPH_RECEIPT_TOKEN_FILE` for a
+separate owner-only bearer file. The pin contains `runtimeId`, `ownerScope`,
+`runtimeEpoch`, `publicKeyJwk` (P-256), `bindingId` and `targetOwnerId`. The
+receipt token must be distinct from the management token and contain at least
+32 printable non-space ASCII characters. Only the signed receipt inbox accepts
+this credential. Keep the management credential on the Daemon host.
+
+On the Edge host, use an owner-only configuration file with these fields.
+
+| Field | Value |
+| --- | --- |
+| `baseUrl` | HTTPS Daemon URL ending in `/device-support`. HTTP is restricted to loopback. |
+| `pinFile`, `privateKeyFile`, `tokenFile` | Absolute paths to the same public pin, the matching P-256 private PEM and the receipt-only token. |
+| `sourceDatabase` | Absolute path to the owner-controlled SQLite file holding graph, Edge and operation records. |
+| `outboxDatabase` | Separate persistent SQLite path in a private directory. Reuse this file for the same owner pair across reconnects and binding changes. |
+| `routeRevision` | Active bridge connection revision. |
+
+~~~sh
+ling-stack-daemon edge-graph-receipts send --config "$CONFIG" --action-id "$ACTION_ID"
+ling-stack-daemon edge-graph-receipts flush --config "$CONFIG"
+~~~
+
+Each invocation makes one delivery attempt. The sender keeps one pending
+envelope per owner pair. It checks the source again before signing a replay.
+Drain the existing route before changing bindings. If a pending receipt no
+longer matches its route or source, retain it for reconciliation. A fresh
+outbox cannot reconstruct the peer's sequence. An outbox-only upgrade
+restores contiguous history and stops on a gap.
+
+The [receiver](../../../packages/daemon/src/features/device-support/edge-graph-receipts.ts)
+checks the signature, enrollment, transport grant and active binding. It commits
+the original envelope, pin, signature and verification time in one SQLite
+transaction before acknowledging. A repeated delivery returns the same
+envelope and retains the first proof. This journal supports reconciliation.
+Completing a parent graph requires matching the original dispatch and its
+verification evidence at the coordinating owner.
 
 ### 5.2 Failure and aggregate result
 
@@ -267,6 +362,15 @@ disconnect contract. Hardware capture uses D13 provenance. A bridge reports its
 channel, link identity, timing and capabilities to the host that owns the device
 task. A native transport module shares the execution host's identity and lifecycle.
 
+The Edge process boundary is explicit. The enrolled runtime creates a process
+identity and heartbeat, then hands each operation to an injected native bridge with
+the runtime epoch, binding, target, connection revision, lease, and idempotency key.
+Terminal receipts close the lease and advance the local journal head. A bridge
+exception or an unacknowledged cancellation produces an `uncertain` receipt and
+keeps the lease active; a replacement process first fences and reconciles that lease
+before it can dispatch another operation. The process envelope contains typed,
+redacted results and never exposes the bridge channel reference to remote projections.
+
 Edge installation enrollment uses an expiring operator grant and device-key proof.
 Authenticate a peer before granting access to scoped graph projections. Extending
 D12 to edge peers requires a versioned capability for that peer role. Local bridges
@@ -295,6 +399,32 @@ or workspace scope, redaction class and the related attempt when applicable.
   Use the existing owner journals and peer sync for the durability contract. Evaluate a
   broker such as NATS where measured edge workloads need one.
 
+The default Core broker and Daemon worker project committed device attempts from
+`device-support.sqlite`. The action receipt and its matching verification go to the
+recorded owner's stream. Event append and the per-attempt delivery checkpoint share
+one SQLite transaction. Restart can backfill earlier receipts even when no adapter
+is registered. An unclaimed prepared task retains its approval state and needs a
+registered adapter for dispatch. These paths have local SQLite and Daemon restart
+coverage.
+
+Peer delivery projects the owner's committed stream. A peer request binds `ownerScope`, `peerId`, stream generation, cursor and a
+nonce. The returned page contains only redacted events and an optional snapshot
+fingerprint; the peer acknowledges the page before its cursor advances. A generation
+change requires an applied snapshot. Mobile may persist its task journal before
+publishing a validated event envelope, while an Edge runtime appends health and action
+events to its own owner stream. Command and verification events share the same stream
+and retain `attemptId`, `actionId` and `targetDeviceId` without exposing verification
+rules or endpoint details. Runtime delivery lookup is authenticated and
+credential/expiry fenced; an unregistered or stale runtime fails closed. [D17 event
+contracts and delivery evidence](plans/ling-device-support-platform-implementation-plan.md#d17-event-and-telemetry-plane)
+
+The PC-assisted Mobile event path adds a separately authorized scope for the active
+pairing and workspace. Management HTTP creates or revokes the scope, while the
+Gateway session checks the current paired peer again for every append. The Mobile
+provider sends only the approved owner, task, target, connection revision, generation,
+sequence, kind and timestamp metadata. The inbox rejects a gap, replay conflict or
+changed peer and stores duplicate retries idempotently. [Local HTTP/WebSocket evidence](plans/ling-device-support-platform-implementation-plan.md#2026-12-19-continuation-verification)
+
 ## 8. Model context and AI orchestration
 
 Build a bounded context pack per task from resolved targets, allowed relationships,
@@ -314,6 +444,52 @@ A change of planner or provider uses a refreshed context pack for the same graph
 Node journals and attempts belong to their owners. If the model service is unavailable,
 run a supported deterministic local playbook using available evidence and current
 authorization. Mark what remains pending for a later model turn or operator.
+
+The runtime binds each model planning journal to the concrete provider id and revision,
+model id and revision, context-pack revision, and proposal evidence. The Daemon model-plan route selects a checked provider preset and invokes the Pi
+Runner with a redacted pack and an empty tool set. The credential resolver supplies
+the provider secret. The journal records the local configuration revision. A loopback
+streaming provider exercises the real runner and the stored proposal path.
+SQLite records a two-minute claim in the same transaction that starts model
+planning. A second Daemon that requests the same inputs reads the running journal.
+Reuse with different inputs conflicts. The holder commits the proposal and final
+state together. If the claim expires, the next request or late provider result
+records an unknown outcome and leaves the proposal unpublished. Historical running
+plans without a claim follow the same recovery path.
+An unknown model attempt may hand off to a separate local-playbook plan. The handoff
+stores source and destination plan ids, both revisions, a bounded evidence-reference
+list, and an explicit recovery state. Reopening the journal returns the terminal local
+plan without replaying the model call. A peer resuming the workflow must
+revalidate the context-pack revision before continuing.
+
+The local Core operation `DeviceContextManager.createTaskGraph` accepts the reviewed
+proposal, context revision and source digest, the requesting principal, and a target
+selection for each device node. It compares the proposal with the stored record and
+resolves each owner, connection and capability against the reviewed snapshot before
+saving the D15 graph. The proposal ID becomes the graph ID. A dependency without
+an explicit edge requires a verified predecessor. The HTTP proposal route stores
+the accepted proposal.
+
+For a PC-owned register observation, first register the target in the Modbus TCP
+catalog. Post its expected catalog revision to the register graph target's
+`inspect` endpoint. Enroll the returned profile under the current workspace with a
+valid lifecycle credential and read grant. The `bind` endpoint associates that
+enrollment with the catalog connection. Neither operation opens a device socket.
+
+`POST /device-support/register-read-graphs` accepts the stored proposal, context
+revision and source digest, and a register range for each selected node. Reusing
+the graph ID requires the same reviewed selections. Posting to the graph's
+`dispatch` endpoint submits a read through the Daemon broker. The owner checks
+the lease, grant and target again before sending. A verified node references the
+owner task and its matching register observation. SQLite preserves those references
+across restart. A caller that includes `modelPlanId` must identify the successful
+planning journal for the same proposal, context revision and source digest.
+`GET /device-support/register-read-graphs/:graphId/trace` returns ordered,
+redacted events for the recorded plan, range selection, runtime dispatch, observed
+reply and graph outcome. The trace contains evidence IDs. The register values stay
+in the owner journal. If the Daemon stops after sending a frame and before
+persisting the reply, the graph records an unknown outcome after its lease expires.
+Execution across separate hosts and physical equipment still requires acceptance.
 
 ## 9. Resource and adapter registry
 
@@ -335,6 +511,20 @@ An update that changes a live target binding pauses writes until the owner reval
 the target and policy. When supported, restore the previous compatible resource if
 activation fails. The lifecycle records both the activation outcome and any verification
 still required. [Protocol profiles and captures](ling-hardware-protocol-workbench.md)
+
+Resource delivery is a separate durable record from the installed-resource registry.
+Its binding contains `runtimeId`, runtime kind, platform, channel and optional target;
+the manifest revision, SHA-256 artifact digest, compatibility context and attempt are
+copied into the record. A resumable transfer tracks `transferId`, expected bytes,
+received bytes and terminal digest/size errors. The state machine is
+`staged -> verified -> activating -> active`, with `failed`, `rolled_back` and
+restart-recovered interruption states retaining the failure evidence. Publisher keys
+are installation-owned Ed25519 public-key records with durable revocation; private
+signing material never enters a device contract. Native channel executors must receive
+the exact binding and complete artifact and return a matching verification receipt
+before activation is committed. [Resource delivery contract](../../../packages/contracts/src/device-resource-delivery.ts) ·
+[Resource registry contract](../../../packages/contracts/src/resource-registry.ts) ·
+[D18 delivery evidence](plans/ling-device-support-platform-implementation-plan.md#d18-resource-and-adapter-registry)
 
 ## 10. Safety, security, and secrets
 
@@ -380,6 +570,24 @@ show operator-supported upgrade and recovery paths. An adapter or executor upgra
 uses a staged installation, a health check and the supported rollback path. Vendor
 device maintenance follows its documented workflow and its own verification evidence.
 
+Credential delivery is a metadata-only lease. It binds the target, credential
+fingerprint and revision, secret reference, recipient owner and route revision, action,
+expiry and evidence references; the secret value is resolved only by the target-scoped
+executor broker. Delivery transitions are `pending`, `delivered`, `acknowledged`,
+`failed`, `unknown` and `revoked`. Route, target, credential revision or expiry drift
+fences delivery and requires explicit retry. [Credential delivery contract](../../../packages/contracts/src/device-credential-delivery.ts)
+
+Runtime upgrades bind an owner scope and lifecycle revision to source/target profiles,
+target runtime version, runtime route revision and optional active resource delivery.
+The durable state progresses through planned, executing and verifying before committing
+the lifecycle CAS; interruption becomes `unknown`, and rollback or retry is explicit.
+Verification records the target health readback and a bounded evidence-reference list.
+Fleet projections aggregate only owner-scoped counts by lifecycle, health, device kind,
+compatibility, runtime, adapter and firmware versions; they do not expose individual
+credential or endpoint records. [Runtime-upgrade contract](../../../packages/contracts/src/device-runtime-upgrade.ts) ·
+[Fleet projection contract](../../../packages/contracts/src/device-lifecycle-fleet.ts) ·
+[D20 delivery evidence](plans/ling-device-support-platform-implementation-plan.md#d20-fleet-and-lifecycle)
+
 ## 12. Observability, simulation, and conformance
 
 Correlate interaction, graph, node, owning runtime, device, attempt, capability and
@@ -400,6 +608,20 @@ Record the host and target versions, adapter, profile and protocol, network path
 fixture or physical evidence, verified result and open conditions for each run.
 The cross-domain case set exercises PC, Mobile, head unit, hardware and smart home
 with shared contracts. Each real-device claim links to its own measured result.
+
+The planning journal binds a context-pack revision to the provider/model identity,
+input digest, proposal or local-playbook report, evidence references and terminal
+state. A provider failure or interruption records an unknown model plan and an
+explicit handoff to a bounded local playbook; reopening returns the terminal fallback
+without replaying the model call. The conformance runner persists planned/running/
+terminal case state, replay identity, redacted trace sequence and assertion evidence.
+A validated one-shot fault plan identifies only a fault id, phase and type; an
+injected executor interruption produces an unknown case and a reconciliation trace.
+Native chaos, hardware-in-loop and field runs use the same records but remain separate
+acceptance evidence. [Context contracts](../../../packages/contracts/src/device-context.ts) ·
+[Conformance runner](../../../packages/core/src/device-conformance-runner.ts) ·
+[D21 evidence](plans/ling-device-support-platform-implementation-plan.md#d21-model-context-and-orchestration) ·
+[D22 evidence](plans/ling-device-support-platform-implementation-plan.md#d22-observability-and-conformance)
 
 ## 13. Domain mappings
 

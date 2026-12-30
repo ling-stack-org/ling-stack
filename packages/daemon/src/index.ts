@@ -31,6 +31,43 @@ import {
   createCompositeSecretResolver,
   getRunSummaryPath,
   resolveStoragePaths,
+  DeviceFabricRemoteProjection,
+  DeviceCapabilityBroker,
+  DeviceContextManager,
+  DeviceContextRunner,
+  DeviceSafetyManager,
+  DeviceRecoveryRuntime,
+  DeviceRecoveryRuntimeError,
+  DeviceLifecycleManager,
+  DeviceCredentialDeliveryManager,
+  DeviceResourceDeliveryManager,
+  DeviceRuntimeUpgradeManager,
+  DeviceResourceArtifactTransferManager,
+  DeviceResourceRegistry,
+  DeviceResourcePublisherKeyManager,
+  SqliteDeviceFabricStore,
+  SqliteDeviceResourceRegistryStore,
+  SqliteDeviceResourceDeliveryStore,
+  SqliteDeviceResourceArtifactTransferStore,
+  SqliteDeviceResourcePublisherKeyStore,
+  SqliteDeviceLifecycleStore,
+  SqliteDeviceCredentialDeliveryStore,
+  SqliteDeviceRuntimeUpgradeStore,
+  SqliteDeviceContextStore,
+  SqliteDeviceSafetyStore,
+  SqliteDeviceRecoveryStore,
+  DeveloperDeviceSessionManager,
+  SqliteDeveloperDeviceSessionStore,
+  EdgeRuntimeManager,
+  EdgeRuntimeRemoteProjection,
+  SqliteEdgeRuntimeStore,
+  SqliteModbusTcpTargetCatalog,
+  SqliteHardwareProtocolUdpTargetCatalog,
+  SqliteModbusTcpCaptureStore,
+  SqliteHardwareProtocolCaptureStore,
+  SqliteDeviceSupportStore,
+  PcInstallerManager,
+  SqlitePcInstallerStore,
   type RunStore,
 } from "@ling-stack/core";
 import { createHostRunCapacityStore, createRuntimeHostCapacityStoreBinding } from "@ling-stack/core/runtime-host-capacity-store-bridge";
@@ -52,7 +89,7 @@ import {
   type DaemonConfig,
   type ResolvedDaemonConfig,
 } from "./config.js";
-import type { DaemonContext, DaemonDependencies, RunnerAdapter } from "./context.js";
+import type { DaemonContext, DaemonDependencies, DeviceAdapterBindingV1, RunnerAdapter } from "./context.js";
 import { AutomationSchedulerRegistry } from "./features/automations/scheduler.js";
 import { reconcileAutomationRunForTerminal } from "./features/automations/run.js";
 import { ExternalWorkBackgroundSchedulerRegistry } from "./features/external-work/background-scheduler.js";
@@ -176,6 +213,7 @@ import { createCuaDriverGenerationBroker } from "./features/plugins/cua-driver-g
 import { WorkspaceFileCapabilityRegistry } from "./features/previews/workspace-file-capabilities.js";
 import { createCuaDriverDescriptor } from "./features/plugins/presets.js";
 import { RemoteAccessController } from "./features/remote-access/controller.js";
+import { readPairedWebRtcProfile } from "./features/remote-access/webrtc-responder.js";
 import { EngineManagementFeature } from "./features/execution-engines/feature.js";
 import { DefaultRemoteReplyDispatcher } from "./features/remote-access/default-reply-dispatcher.js";
 import { HostCapabilityBridgeController } from "./features/runs/host-capability-bridge-controller.js";
@@ -186,11 +224,104 @@ import { CompanionReplyService } from "./features/companions/reply-service.js";
 import { CompanionSchedulerRegistry } from "./features/companions/scheduler.js";
 import { WorktreeMaintenanceRegistry } from "./features/workspaces/worktree-retention.js";
 import { reconcileContextViewLineagesAtStartup } from "./features/channels/context-processing/context-view-recovery.js";
+import { RegisterReadGraphs } from "./features/device-support/register-read-graphs.js";
+import { LocalPcTasks } from "./features/device-support/local-pc-tasks.js";
+import { LinuxSshTasks } from "./features/device-support/linux-ssh-tasks.js";
+import { LocalDeviceSecretBroker } from "./features/device-support/local-device-secret-broker.js";
+import { HomeAssistantTasks } from "./features/device-support/home-assistant-tasks.js";
+import { readPcInstallerConfiguration } from "./features/device-support/pc-installer-config.js";
+import { ModbusRegisterReadTasks } from "./features/device-support/modbus-register-read-tasks.js";
+import { ModbusTcpRuntime } from "./features/device-support/modbus-tcp-runtime.js";
+import { HardwareProtocolUdpRuntime } from "./features/device-support/hardware-protocol-udp-runtime.js";
+import { MqttDeviceCommandRuntime } from "./features/device-support/mqtt-command-runtime.js";
+import { createDaemonMqttDeviceCommandRuntime } from "./features/device-support/mqtt-command-config.js";
+import { createDaemonDeviceEventSourceRuntime, type DaemonDeviceEventSourceRuntimeV1 } from "./features/device-support/device-event-source-composition.js";
+import { SqliteDeviceTaskFacade } from "./features/remote-access/sqlite-device-task-facade.js";
+import { handleDeviceResourceRoute } from "./features/device-support/device-resource-routes.js";
+import { handleDeviceLifecycleRoute } from "./features/device-support/device-lifecycle-routes.js";
+import { createDeviceFleetPeers } from "./features/device-support/device-fleet-peers.js";
+import { handleDeviceRuntimeUpgradeRoute } from "./features/device-support/device-runtime-upgrade-routes.js";
+import { handleDeviceContextRoute } from "./features/device-support/device-context-routes.js";
+import { handleDeviceSafetyRoute } from "./features/device-support/device-safety-routes.js";
+import { handleDeviceRecoveryRoute } from "./features/device-support/device-recovery-routes.js";
+import { createReadbackRecoveryRegistry } from "./features/device-support/device-readback-recovery.js";
+import { handleDeviceEventPeerRoute } from "./features/device-support/device-event-peer-routes.js";
+import { handleDeviceEventPeerIngressRoute } from "./features/device-support/device-event-peer-ingress-routes.js";
+import { handleDeviceTaskGraphReceiptRoute } from "./features/device-support/device-task-graph-receipt-routes.js";
+import { createEdgeGraphReceiptRegistry } from "./features/device-support/edge-graph-receipts.js";
+export { createEdgeGraphReceiptChannel, type EdgeGraphReceiptPin } from "./features/device-support/edge-graph-receipts.js";
+export { reconcileEdgeGraphObservation, type EdgeGraphReconciliationOptions } from "./features/device-support/edge-graph-reconciliation.js";
+import { handleDeveloperSessionRoute } from "./features/device-support/developer-session-routes.js";
+import { createDeveloperSessionNativeExecutors } from "./features/device-support/developer-session-native.js";
+import { DeveloperSessionHostBridgeController } from "./features/device-support/developer-session-host-bridge-controller.js";
+import { createDesktopDeveloperSessionNativeTools } from "./features/device-support/developer-session-host-tools.js";
+import { DeviceTaskDispatchWorker } from "./features/device-support/device-task-dispatch-worker.js";
+import { createDaemonDeviceEventPeerDeliveryRegistry } from "./features/device-support/device-event-peer-composition.js";
+import { createDaemonDeviceEventPeerIngressRegistry } from "./features/device-support/device-event-peer-ingress.js";
+import { createDaemonDeviceCredentialDeliveryRuntimeRegistry } from "./features/device-support/device-credential-delivery-runtime.js";
+import { privateCredentialFingerprint } from "./features/device-support/private-device-file.js";
+import { RemoteResourceDeliveryCoordinator } from "./features/remote-access/resource-delivery.js";
+import { handleMqttDeviceCommandRoute } from "./features/device-support/mqtt-command-routes.js";
+export { sendDeviceEventPeerPage, type DeviceEventPeerSenderConfigV1, type DeviceEventPeerSenderResultV1 } from "./features/device-support/device-event-peer-sender.js";
 
 export { defaultDaemonConfig } from "./config.js";
 export type { DaemonConfig, HarnessFeatureConfig, ResolvedDaemonConfig } from "./config.js";
 export * from "./features/harness/index.js";
-export type { DaemonDependencies, ExternalSecretStore, McpBroker, RunnerAdapter, RunnerNativeResumeInputV1 } from "./context.js";
+export type { DaemonDependencies, DeviceAdapterBindingV1, DeviceCredentialDeliveryRuntimeRegistry, DeviceEventPeerDeliveryRuntimeRegistry, DeviceEventPeerIngressRegistry, DeviceRecoveryExecutorRegistryV1, DeviceTaskGraphReceiptReplicationRuntimeRegistry, ExternalSecretStore, McpBroker, RunnerAdapter, RunnerNativeResumeInputV1 } from "./context.js";
+import { createLocalEdgeProfileChannel } from "./features/device-support/local-edge-profile-channel.js";
+import { createLocalPcResourceChannel } from "./features/device-support/local-pc-resource-channel.js";
+import { createLocalEdgeNativePackageChannel } from "./features/device-support/local-edge-native-package-channel.js";
+export {
+  createInjectedPlatformResourceChannel,
+  type InjectedPlatformResourceChannelConfigV1,
+  type InjectedPlatformResourceChannelDriverV1,
+  type InjectedPlatformResourceChannelRequestV1,
+} from "./features/device-support/injected-platform-resource-channel.js";
+export {
+  createLocalPcResourceChannel,
+  type LocalPcResourceChannelConfigV1,
+} from "./features/device-support/local-pc-resource-channel.js";
+export {
+  createLocalEdgeNativePackageChannel,
+  type LocalEdgeNativePackageChannelConfigV1,
+} from "./features/device-support/local-edge-native-package-channel.js";
+export {
+  createPlatformRuntimeUpgradeTarget,
+  type DevicePlatformRuntimeBrokerV1,
+  type DevicePlatformRuntimeUpgradeTargetOptionsV1,
+} from "./features/device-support/platform-runtime-upgrade.js";
+export { createDaemonDeviceEventPeerDeliveryRegistry } from "./features/device-support/device-event-peer-composition.js";
+export { createDaemonDeviceEventPeerIngressRegistry } from "./features/device-support/device-event-peer-ingress.js";
+export { createDaemonDeviceCredentialDeliveryRuntimeRegistry } from "./features/device-support/device-credential-delivery-runtime.js";
+export { handleDeviceEventPeerIngressRoute } from "./features/device-support/device-event-peer-ingress-routes.js";
+export type { DeviceResourceChannelExecutorRegistry } from "./features/device-support/device-resource-routes.js";
+export * from "./features/device-support/modbus-tcp-runtime.js";
+export * from "./features/device-support/hardware-protocol-udp-runtime.js";
+export * from "./features/device-support/mqtt-command-runtime.js";
+export * from "./features/device-support/mqtt-command-config.js";
+export * from "./features/device-support/device-event-source-composition.js";
+export { handleMqttDeviceCommandRoute } from "./features/device-support/mqtt-command-routes.js";
+export { handleDeviceFabricProjectionRoute } from "./features/device-support/device-fabric-routes.js";
+export { handleEdgeRuntimeRoute } from "./features/device-support/edge-runtime-routes.js";
+export { SqliteDeviceTaskFacade } from "./features/remote-access/sqlite-device-task-facade.js";
+export { handleDeviceResourceRoute } from "./features/device-support/device-resource-routes.js";
+export { handleDeviceLifecycleRoute } from "./features/device-support/device-lifecycle-routes.js";
+export { handleDeviceRuntimeUpgradeRoute } from "./features/device-support/device-runtime-upgrade-routes.js";
+export { handleDeviceContextRoute } from "./features/device-support/device-context-routes.js";
+export { handleDeviceSafetyRoute } from "./features/device-support/device-safety-routes.js";
+export { handleDeviceRecoveryRoute } from "./features/device-support/device-recovery-routes.js";
+export { handleDeviceEventPeerRoute } from "./features/device-support/device-event-peer-routes.js";
+export { handleDeviceTaskGraphReceiptRoute } from "./features/device-support/device-task-graph-receipt-routes.js";
+export { handleDeveloperSessionRoute, type DeveloperSessionNativeExecutorRegistry } from "./features/device-support/developer-session-routes.js";
+export { createDeveloperSessionNativeExecutors, type DeveloperSessionNativeTools } from "./features/device-support/developer-session-native.js";
+export { DeveloperSessionHostBridgeController } from "./features/device-support/developer-session-host-bridge-controller.js";
+export { handlePcInstallerRoute, type PcInstallerExecutorRegistryV1 } from "./features/device-support/pc-installer-routes.js";
+export { DeviceTaskDispatchWorker } from "./features/device-support/device-task-dispatch-worker.js";
+export { LingServerControlPlaneServer } from "./features/ling-server/control-plane-server.js";
+export type {
+  LingServerControlPlaneAddress,
+  LingServerControlPlaneServerOptions,
+} from "./features/ling-server/control-plane-server.js";
 export {
   createRunnerRegistry,
   DEFAULT_RUNNER_ID,
@@ -303,6 +434,7 @@ export interface DaemonServer {
   readonly startupState: StartupStateRegistry;
   readonly computerUsePreviews: ComputerUseProjectionRegistry;
   readonly remoteAccessManagement: {
+    readonly acceptPairedWebRtcSession: RemoteAccessController["acceptPairedWebRtcSession"];
     readonly capability: string;
     readonly csrfToken: string;
   };
@@ -325,6 +457,9 @@ export function createDaemonServer(
   const baseSecretResolver = dependencies.secretResolver
     ?? createCompositeSecretResolver({ keychainResolver: externalSecretStore });
   const secretResolver = withEngineSecretResolver(engineSecretStore, baseSecretResolver);
+  const deviceSecretConfig = process.env.LING_STACK_DEVICE_SECRET_CONFIG;
+  const deviceSecretBroker = dependencies.deviceSecretBroker
+    ?? (deviceSecretConfig ? new LocalDeviceSecretBroker(deviceSecretConfig, baseSecretResolver) : undefined);
   const defaultStoragePaths = resolveStoragePaths(resolvedConfig.defaultWorkspaceCwd);
   const providerModelCatalog = dependencies.providerModelCatalog ?? new ProviderModelCatalogService(
     join(defaultStoragePaths.user.stateDir, "provider-model-catalog.json"), fetch, resolvedConfig.port !== 0,
@@ -347,6 +482,25 @@ export function createDaemonServer(
     return capacity;
   };
   let constructedStoreRegistry: RunStoreRegistry | undefined;
+  let ownedModbusTcpTargetCatalog: SqliteModbusTcpTargetCatalog | undefined;
+  let ownedModbusTcpCaptureStore: SqliteModbusTcpCaptureStore | undefined;
+  let ownedHardwareProtocolCaptureStore: SqliteHardwareProtocolCaptureStore | undefined;
+  let ownedHardwareProtocolUdpTargetCatalog: SqliteHardwareProtocolUdpTargetCatalog | undefined;
+  let ownedDeviceFabricStore: SqliteDeviceFabricStore | undefined;
+  let ownedEdgeRuntimeStore: SqliteEdgeRuntimeStore | undefined;
+  let ownedDeviceSupportStore: SqliteDeviceSupportStore | undefined;
+  let ownedDeviceResourceStore: SqliteDeviceResourceRegistryStore | undefined;
+  let ownedDeviceResourcePublisherKeyStore: SqliteDeviceResourcePublisherKeyStore | undefined;
+  let ownedDeviceResourceDeliveryStore: SqliteDeviceResourceDeliveryStore | undefined;
+  let ownedDeviceResourceArtifactTransferStore: SqliteDeviceResourceArtifactTransferStore | undefined;
+  let ownedDeviceLifecycleStore: SqliteDeviceLifecycleStore | undefined;
+  let ownedDeviceCredentialDeliveryStore: SqliteDeviceCredentialDeliveryStore | undefined;
+  let ownedDeviceRuntimeUpgradeStore: SqliteDeviceRuntimeUpgradeStore | undefined;
+  let ownedDeviceContextStore: SqliteDeviceContextStore | undefined;
+  let ownedDeviceSafetyStore: SqliteDeviceSafetyStore | undefined;
+  let ownedDeviceRecoveryStore: SqliteDeviceRecoveryStore | undefined;
+  let ownedDeveloperDeviceSessionStore: SqliteDeveloperDeviceSessionStore | undefined;
+  let ownedPcInstallerStore: SqlitePcInstallerStore | undefined;
   try {
   if (resolvedConfig.concurrency.enabled) {
     const currentPolicy = hostRunCapacity.getPolicy();
@@ -410,6 +564,7 @@ export function createDaemonServer(
   const startupState = new StartupStateRegistry();
   const computerUsePreviews = new ComputerUseProjectionRegistry(dependencies.computerUseProjectionOptions);
   const hostCapabilityBridge = new HostCapabilityBridgeController();
+  const developerSessionHostBridge = new DeveloperSessionHostBridgeController();
   const providerStartupRefresh = new ProviderStartupRefreshService({ secretResolver, controlPlaneEvents, startupState });
   const providerImportPreflight = new ProviderImportPreflightService({ secretResolver, controlPlaneEvents });
   let automationSchedulers: AutomationSchedulerRegistry;
@@ -961,6 +1116,7 @@ export function createDaemonServer(
     startupState,
     computerUsePreviews,
     hostCapabilityBridge,
+    developerSessionHostBridge,
     nativeRunDispatcher,
     replyDispatchCoordinator: channelReplyDispatchCoordinator,
     imageVisionSummarizer,
@@ -1159,7 +1315,222 @@ export function createDaemonServer(
       computerUsePreviews,
       nativeRunDispatcher,
     });
-  const remoteAccess = new RemoteAccessController({
+  ownedDeviceSupportStore = dependencies.deviceTaskFacade || dependencies.deviceSupportStore
+    ? undefined
+    : new SqliteDeviceSupportStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-support.sqlite"),
+    });
+  const deviceSupportStore = dependencies.deviceSupportStore ?? ownedDeviceSupportStore;
+  const mqttCommandConfigPath = process.env.LING_STACK_MQTT_COMMAND_CONFIG;
+  const mqttDeviceCommandRuntime: MqttDeviceCommandRuntime | undefined = dependencies.mqttDeviceCommandRuntime
+    ?? (mqttCommandConfigPath ? createDaemonMqttDeviceCommandRuntime(mqttCommandConfigPath) : undefined);
+  const deviceEventPeerConfig = process.env.LING_STACK_DEVICE_EVENT_PEER_CONFIG;
+  const deviceEventPeerDeliveries = dependencies.deviceEventPeerDeliveries
+    ?? (deviceEventPeerConfig && deviceSupportStore
+      ? createDaemonDeviceEventPeerDeliveryRegistry(deviceEventPeerConfig, deviceSupportStore.database)
+      : undefined);
+  const deviceEventPeerIngressConfig = process.env.LING_STACK_DEVICE_EVENT_PEER_INGRESS_CONFIG;
+  const deviceEventPeerIngresses = dependencies.deviceEventPeerIngresses
+    ?? (deviceEventPeerIngressConfig && deviceSupportStore
+      ? createDaemonDeviceEventPeerIngressRegistry(deviceEventPeerIngressConfig, deviceSupportStore.database)
+      : undefined);
+  const deviceCredentialDeliveryConfig = process.env.LING_STACK_DEVICE_CREDENTIAL_DELIVERY_CONFIG;
+  const deviceCredentialDeliveryRuntime = dependencies.deviceCredentialDeliveryRuntime
+    ?? (deviceCredentialDeliveryConfig
+      ? createDaemonDeviceCredentialDeliveryRuntimeRegistry(deviceCredentialDeliveryConfig)
+      : undefined);
+  const deviceTaskFacade = dependencies.deviceTaskFacade
+    ?? new SqliteDeviceTaskFacade({ store: deviceSupportStore! });
+  if (deviceTaskFacade instanceof SqliteDeviceTaskFacade) deviceTaskFacade.recoverAfterRestart();
+  const deviceCapabilityBroker = dependencies.deviceCapabilityBroker
+    ?? (deviceSupportStore ? new DeviceCapabilityBroker({ store: deviceSupportStore }) : undefined);
+  const deviceAdapterBindings = dependencies.deviceAdapterBindings ?? [];
+  if (deviceAdapterBindings.length > 0 && !deviceCapabilityBroker) {
+    throw new Error("device_adapter_bindings_require_device_capability_broker");
+  }
+  for (const binding of deviceAdapterBindings) {
+    if (!binding.ownerId.trim() || !binding.connectionRef.trim()) {
+      throw new Error("device_adapter_binding_owner_and_connection_are_required");
+    }
+    deviceCapabilityBroker!.registerAdapter(binding.adapter);
+  }
+  const discoverDeviceAdapterBindings = async (): Promise<void> => {
+    if (!deviceCapabilityBroker) return;
+    for (const binding of deviceAdapterBindings) {
+      await binding.adapter.health();
+      await deviceCapabilityBroker.discover(binding.adapter.manifest.adapterId, {
+        connectionRef: binding.connectionRef,
+        ownerId: binding.ownerId,
+      });
+    }
+  };
+  const deviceTaskDispatchWorker = dependencies.deviceTaskDispatchWorker
+    ?? (deviceCapabilityBroker && deviceSupportStore
+      ? new DeviceTaskDispatchWorker({ broker: deviceCapabilityBroker, store: deviceSupportStore })
+      : undefined);
+  let shouldStartDeviceTaskDispatch = dependencies.deviceTaskDispatchWorker !== undefined
+    || (deviceCapabilityBroker?.adapters.list().length ?? 0) > 0;
+  let mqttDeviceCommandRegistered = false;
+  const pcInstallerConfigPath = process.env.LING_STACK_PC_INSTALLER_CONFIG;
+  const pcInstallerConfiguration = !dependencies.pcInstallerManager && pcInstallerConfigPath
+    ? readPcInstallerConfiguration(pcInstallerConfigPath)
+    : undefined;
+  ownedPcInstallerStore = dependencies.pcInstallerManager || dependencies.pcInstallerStore || !pcInstallerConfiguration
+    ? undefined
+    : new SqlitePcInstallerStore({ databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "pc-installers.sqlite") });
+  const pcInstallerStore = dependencies.pcInstallerStore ?? ownedPcInstallerStore;
+  const pcInstallerManager = dependencies.pcInstallerManager
+    ?? (pcInstallerConfiguration && pcInstallerStore
+      ? new PcInstallerManager({ store: pcInstallerStore, allowedScopes: pcInstallerConfiguration.allowedScopes })
+      : undefined);
+  if (ownedPcInstallerStore) pcInstallerManager?.recoverAfterRestart();
+  ownedDeviceResourceStore = dependencies.deviceResourceRegistry || dependencies.deviceResourceStore
+    ? undefined
+    : new SqliteDeviceResourceRegistryStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-resources.sqlite"),
+    });
+  const deviceResourceStore = dependencies.deviceResourceStore ?? ownedDeviceResourceStore;
+  ownedDeviceResourcePublisherKeyStore = dependencies.deviceResourcePublisherKeyManager || dependencies.deviceResourcePublisherKeyStore
+    ? undefined
+    : new SqliteDeviceResourcePublisherKeyStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-resource-publisher-keys.sqlite"),
+    });
+  const deviceResourcePublisherKeyStore = dependencies.deviceResourcePublisherKeyStore ?? ownedDeviceResourcePublisherKeyStore;
+  const deviceResourcePublisherKeyManager = dependencies.deviceResourcePublisherKeyManager
+    ?? new DeviceResourcePublisherKeyManager({ store: deviceResourcePublisherKeyStore });
+  const deviceResourceRegistry = dependencies.deviceResourceRegistry
+    ?? new DeviceResourceRegistry({
+      store: deviceResourceStore,
+      verifySignature: manifest => deviceResourcePublisherKeyManager.verifyManifest(manifest),
+    });
+  ownedDeviceResourceDeliveryStore = dependencies.deviceResourceDeliveryManager || dependencies.deviceResourceDeliveryStore
+    ? undefined
+    : new SqliteDeviceResourceDeliveryStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-resource-deliveries.sqlite"),
+      catalogDatabase: ownedDeviceResourceStore?.database,
+    });
+  const deviceResourceDeliveryStore = dependencies.deviceResourceDeliveryStore ?? ownedDeviceResourceDeliveryStore;
+  ownedDeviceResourceArtifactTransferStore = dependencies.deviceResourceArtifactTransferManager || dependencies.deviceResourceArtifactTransferStore
+    ? undefined
+    : new SqliteDeviceResourceArtifactTransferStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-resource-artifact-transfers.sqlite"),
+    });
+  const deviceResourceArtifactTransferStore = dependencies.deviceResourceArtifactTransferStore ?? ownedDeviceResourceArtifactTransferStore;
+  const deviceResourceArtifactTransferManager = dependencies.deviceResourceArtifactTransferManager
+    ?? new DeviceResourceArtifactTransferManager({ store: deviceResourceArtifactTransferStore });
+  const deviceResourceDeliveryManager = dependencies.deviceResourceDeliveryManager
+    ?? new DeviceResourceDeliveryManager({
+      registry: deviceResourceRegistry,
+      store: deviceResourceDeliveryStore,
+      artifactTransferManager: deviceResourceArtifactTransferManager,
+    });
+  const remoteResourceDelivery = new RemoteResourceDeliveryCoordinator({
+    deliveries: deviceResourceDeliveryManager,
+    transfers: deviceResourceArtifactTransferManager,
+  });
+  ownedDeviceLifecycleStore = dependencies.deviceLifecycleManager || dependencies.deviceLifecycleStore
+    ? undefined
+    : new SqliteDeviceLifecycleStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-lifecycle.sqlite"),
+    });
+  const deviceLifecycleStore = dependencies.deviceLifecycleStore ?? ownedDeviceLifecycleStore;
+  const deviceLifecycleManager = dependencies.deviceLifecycleManager
+    ?? new DeviceLifecycleManager({ store: deviceLifecycleStore });
+  const fleetConfig = process.env.LING_STACK_DEVICE_FLEET_PEERS_CONFIG;
+  const deviceFleetPeers = fleetConfig
+    ? createDeviceFleetPeers(fleetConfig, resolvedConfig.authToken, deviceLifecycleManager) : undefined;
+  ownedDeviceCredentialDeliveryStore = dependencies.deviceCredentialDeliveryManager || dependencies.deviceCredentialDeliveryStore
+    ? undefined
+    : new SqliteDeviceCredentialDeliveryStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-credential-delivery.sqlite"),
+    });
+  const deviceCredentialDeliveryStore = dependencies.deviceCredentialDeliveryStore ?? ownedDeviceCredentialDeliveryStore;
+  const deviceCredentialDeliveryManager = dependencies.deviceCredentialDeliveryManager
+    ?? new DeviceCredentialDeliveryManager({
+      lifecycle: deviceLifecycleManager,
+      secretBroker: deviceSecretBroker,
+      store: deviceCredentialDeliveryStore,
+    });
+  ownedDeviceRuntimeUpgradeStore = dependencies.deviceRuntimeUpgradeManager || dependencies.deviceRuntimeUpgradeStore
+    ? undefined
+    : new SqliteDeviceRuntimeUpgradeStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-runtime-upgrades.sqlite"),
+      lifecycleDatabase: ownedDeviceLifecycleStore?.database,
+    });
+  const deviceRuntimeUpgradeStore = dependencies.deviceRuntimeUpgradeStore ?? ownedDeviceRuntimeUpgradeStore;
+  const deviceRuntimeUpgradeManager = dependencies.deviceRuntimeUpgradeManager
+    ?? new DeviceRuntimeUpgradeManager({ lifecycle: deviceLifecycleManager, store: deviceRuntimeUpgradeStore,
+      resourceDelivery: { read: id => deviceResourceDeliveryManager.readActive(id) } });
+  ownedDeviceContextStore = dependencies.deviceContextManager || dependencies.deviceContextStore
+    ? undefined
+    : new SqliteDeviceContextStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-context.sqlite"),
+    });
+  const deviceContextStore = dependencies.deviceContextStore ?? ownedDeviceContextStore;
+  const deviceContextManager = dependencies.deviceContextManager
+    ?? new DeviceContextManager({ store: deviceContextStore });
+  ownedDeviceSafetyStore = dependencies.deviceSafetyManager || dependencies.deviceSafetyStore
+    ? undefined
+    : new SqliteDeviceSafetyStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-safety.sqlite"),
+    });
+  const deviceSafetyStore = dependencies.deviceSafetyStore ?? ownedDeviceSafetyStore;
+  const deviceSafetyManager = dependencies.deviceSafetyManager
+    ?? new DeviceSafetyManager({ store: deviceSafetyStore, secretBroker: deviceSecretBroker });
+  ownedDeviceRecoveryStore = dependencies.deviceRecoveryRuntime || dependencies.deviceRecoveryStore
+    ? undefined
+    : new SqliteDeviceRecoveryStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-recovery.sqlite"),
+    });
+  const deviceRecoveryStore = dependencies.deviceRecoveryStore ?? ownedDeviceRecoveryStore;
+  const deviceRecoveryRuntime = dependencies.deviceRecoveryRuntime
+    ?? new DeviceRecoveryRuntime({
+      store: deviceRecoveryStore,
+      resolveAttempt(attemptId) {
+        if (!deviceCapabilityBroker) {
+          throw new DeviceRecoveryRuntimeError("conflict", "the device task owner is unavailable for recovery");
+        }
+        return deviceCapabilityBroker.recoverySource(attemptId);
+      },
+    });
+  deviceRecoveryRuntime.recoverAfterRestart();
+  ownedDeveloperDeviceSessionStore = dependencies.developerDeviceSessionManager || dependencies.developerDeviceSessionStore
+    ? undefined
+    : new SqliteDeveloperDeviceSessionStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "developer-device-sessions.sqlite"),
+    });
+  const developerDeviceSessionStore = dependencies.developerDeviceSessionStore ?? ownedDeveloperDeviceSessionStore;
+  const developerDeviceSessionManager = dependencies.developerDeviceSessionManager
+    ?? new DeveloperDeviceSessionManager({ persistence: developerDeviceSessionStore, executorLease: dependencies.developerExecutorLease });
+  if (developerDeviceSessionStore) developerDeviceSessionManager.recoverAfterRestart(new Date().toISOString());
+  ownedModbusTcpTargetCatalog = dependencies.modbusTcpRuntime || dependencies.modbusTcpTargetCatalog
+    ? undefined
+    : new SqliteModbusTcpTargetCatalog({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "modbus-tcp-targets.sqlite"),
+    });
+  const modbusTcpTargetCatalog = dependencies.modbusTcpTargetCatalog ?? ownedModbusTcpTargetCatalog;
+  ownedModbusTcpCaptureStore = dependencies.modbusTcpRuntime || dependencies.modbusTcpCaptureStore
+    ? undefined
+    : new SqliteModbusTcpCaptureStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "modbus-tcp-captures.sqlite"),
+    });
+  const modbusTcpCaptureStore = dependencies.modbusTcpCaptureStore ?? ownedModbusTcpCaptureStore;
+  const modbusTcpRuntime = dependencies.modbusTcpRuntime ?? new ModbusTcpRuntime({ targetCatalog: modbusTcpTargetCatalog, captureStore: modbusTcpCaptureStore });
+  let registerReadGraphs: RegisterReadGraphs | undefined;
+  const localPcTasks = deviceCapabilityBroker ? LocalPcTasks.fromEnvironment(deviceCapabilityBroker) : undefined;
+  const linuxSshConfig = process.env.LING_STACK_LINUX_SSH_CONFIG;
+  const linuxSshTasks = linuxSshConfig && deviceCapabilityBroker
+    ? new LinuxSshTasks(linuxSshConfig, deviceCapabilityBroker, dependencies.linuxSshCommandRunner) : undefined;
+  const homeAssistantConfig = process.env.LING_STACK_HOME_ASSISTANT_CONFIG;
+  const homeAssistantTasks = homeAssistantConfig && deviceCapabilityBroker ? new HomeAssistantTasks(homeAssistantConfig, deviceCapabilityBroker, deviceSecretBroker) : undefined;
+  const modbusRegisterReadTasks: ModbusRegisterReadTasks | undefined = modbusTcpTargetCatalog && deviceCapabilityBroker && !dependencies.modbusTcpRuntime
+    ? new ModbusRegisterReadTasks(deviceCapabilityBroker, modbusTcpTargetCatalog, () => remoteAccess.registerReadPeer(), request => {
+      if (request.taskId.startsWith("modbus-read:graph.") && !registerReadGraphs) throw new Error("Register graph host is unavailable");
+      registerReadGraphs?.authorizeChild(request);
+    }) : undefined;
+  const webRtcPath = process.env.LING_STACK_PAIRED_WEBRTC_CONFIG;
+  const remoteAccess: RemoteAccessController = new RemoteAccessController({
+    pairedWebRtcProfile: config.remoteAccess?.pairedWebRtcProfile ?? (webRtcPath ? readPairedWebRtcProfile(webRtcPath) : undefined),
     store: storeRegistry.getStore(resolvedConfig.defaultWorkspaceCwd),
     stateDir: dependencies.remoteAccessStateDir ?? defaultStoragePaths.user.stateDir,
     listenerPort: resolvedConfig.remoteAccess.listenerPort,
@@ -1167,7 +1538,98 @@ export function createDaemonServer(
     managementCapability: remoteAccessManagementCapability,
     managementAllowedOrigins: resolvedConfig.remoteAccess.managementAllowedOrigins,
     dispatcher: remoteReplyDispatcher,
+    deviceTasks: deviceTaskFacade,
+    registerReads: modbusRegisterReadTasks,
+    ...(deviceCredentialDeliveryRuntime ? {
+      deviceCredentialDelivery: {
+        manager: deviceCredentialDeliveryManager,
+        runtime: deviceCredentialDeliveryRuntime,
+      },
+    } : {}),
+    resourceDelivery: remoteResourceDelivery,
+    contextHandoff: {
+      export: (planId, input) => deviceContextManager.exportRuntimeHandoff({ ...input, planId }),
+      import: (handoff, runtimeId, now) => deviceContextManager.importRuntimeHandoff(handoff, runtimeId, now),
+    },
   });
+  ownedHardwareProtocolUdpTargetCatalog = dependencies.hardwareProtocolUdpRuntime || dependencies.hardwareProtocolUdpTargetCatalog
+    ? undefined
+    : new SqliteHardwareProtocolUdpTargetCatalog({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "hardware-protocol-udp-targets.sqlite"),
+    });
+  const hardwareProtocolUdpTargetCatalog = dependencies.hardwareProtocolUdpTargetCatalog ?? ownedHardwareProtocolUdpTargetCatalog;
+  ownedHardwareProtocolCaptureStore = dependencies.hardwareProtocolUdpRuntime || dependencies.hardwareProtocolCaptureStore
+    ? undefined
+    : new SqliteHardwareProtocolCaptureStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "hardware-protocol-captures.sqlite"),
+    });
+  const hardwareProtocolCaptureStore = dependencies.hardwareProtocolCaptureStore ?? ownedHardwareProtocolCaptureStore;
+  const hardwareProtocolUdpRuntime = dependencies.hardwareProtocolUdpRuntime
+    ?? new HardwareProtocolUdpRuntime({ targetCatalog: hardwareProtocolUdpTargetCatalog, captureStore: hardwareProtocolCaptureStore });
+  const deviceEventSourceConfigPath = process.env.LING_STACK_DEVICE_EVENT_SOURCE_CONFIG;
+  const deviceEventSourceRuntime: DaemonDeviceEventSourceRuntimeV1 | undefined = dependencies.deviceEventSourceRuntime
+    ?? (deviceEventSourceConfigPath
+      ? createDaemonDeviceEventSourceRuntime(
+        deviceEventSourceConfigPath,
+        join(defaultStoragePaths.user.stateDir, "device-support", "device-events.sqlite"),
+      )
+      : undefined);
+  ownedDeviceFabricStore = dependencies.deviceFabricProjection || dependencies.deviceFabricStore
+    ? undefined
+    : new SqliteDeviceFabricStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "device-fabric.sqlite"),
+    });
+  const deviceFabricStore = dependencies.deviceFabricStore ?? ownedDeviceFabricStore;
+  if (modbusRegisterReadTasks && deviceCapabilityBroker && deviceFabricStore) {
+    registerReadGraphs = new RegisterReadGraphs(deviceContextManager, deviceFabricStore,
+      deviceLifecycleManager.store, deviceCapabilityBroker, modbusRegisterReadTasks);
+  }
+  const deviceFabricProjection = dependencies.deviceFabricProjection
+    ?? new DeviceFabricRemoteProjection({ store: deviceFabricStore! });
+  const deviceFabricIngestAuthorizer = dependencies.deviceFabricIngestAuthorizer
+    ?? (process.env.LING_STACK_DEVICE_FABRIC_INGEST_TOKEN ? (sourceRuntimeId: string, ownerScope: string, authorization: string | undefined) =>
+      authorization === "Bearer " + process.env.LING_STACK_DEVICE_FABRIC_INGEST_TOKEN
+      && sourceRuntimeId.length <= 256 && ownerScope.length <= 512 : undefined);
+  ownedEdgeRuntimeStore = dependencies.edgeRuntimeManager || dependencies.edgeRuntimeStore
+    ? undefined
+    : new SqliteEdgeRuntimeStore({
+      databasePath: join(defaultStoragePaths.user.stateDir, "device-support", "edge-runtimes.sqlite"),
+    });
+  const edgeRuntimeStore = dependencies.edgeRuntimeStore ?? ownedEdgeRuntimeStore;
+  const edgeRuntimeManager = dependencies.edgeRuntimeManager
+    ?? new EdgeRuntimeManager({
+      store: edgeRuntimeStore,
+      requireCryptographicProof: dependencies.requireCryptographicEdgeProof
+        ?? process.env.LING_STACK_EDGE_RUNTIME_REQUIRE_CRYPTO === "1",
+    });
+  edgeRuntimeManager.recoverAfterRestart();
+  const edgeRuntimeProjection = new EdgeRuntimeRemoteProjection(edgeRuntimeManager);
+  const edgeReceiptPath = process.env.LING_STACK_EDGE_GRAPH_RECEIPTS;
+  const deviceTaskGraphReceiptReplication = dependencies.deviceTaskGraphReceiptReplication
+    ?? (edgeReceiptPath && edgeRuntimeStore
+      ? createEdgeGraphReceiptRegistry(edgeReceiptPath, edgeRuntimeManager, edgeRuntimeStore.database,
+        process.env.LING_STACK_EDGE_GRAPH_RECEIPT_TOKEN_FILE, resolvedConfig.authToken) : undefined);
+  const localEdgeProfile = config.localEdgeProfile ?? (process.env.LING_STACK_LOCAL_EDGE_PROFILE
+    ? JSON.parse(process.env.LING_STACK_LOCAL_EDGE_PROFILE) as unknown : undefined);
+  const localEdgeProfileChannel = localEdgeProfile !== undefined && !dependencies.deviceResourceChannelExecutors
+    && ownedDeviceResourceDeliveryStore ? createLocalEdgeProfileChannel(localEdgeProfile,
+      join(defaultStoragePaths.user.stateDir, "device-support", "device-resource-deliveries.sqlite"),
+      edgeRuntimeManager, deviceResourceRegistry, deviceResourceDeliveryManager, deviceLifecycleManager) : undefined;
+  const localEdgeNativePackageConfig = process.env.LING_STACK_EDGE_NATIVE_PACKAGE_CONFIG
+    ? JSON.parse(process.env.LING_STACK_EDGE_NATIVE_PACKAGE_CONFIG) as unknown : undefined;
+  const localEdgeNativePackageChannel = localEdgeNativePackageConfig !== undefined && !dependencies.deviceResourceChannelExecutors
+    ? createLocalEdgeNativePackageChannel(localEdgeNativePackageConfig, deviceResourceDeliveryManager, deviceLifecycleManager) : undefined;
+  const localPcResourceChannelConfig = process.env.LING_STACK_LOCAL_PC_RESOURCE_CHANNEL_CONFIG
+    ? JSON.parse(process.env.LING_STACK_LOCAL_PC_RESOURCE_CHANNEL_CONFIG) as unknown : undefined;
+  const localPcResourceChannel = localPcResourceChannelConfig !== undefined && !dependencies.deviceResourceChannelExecutors
+    ? createLocalPcResourceChannel(localPcResourceChannelConfig, deviceResourceDeliveryManager, deviceLifecycleManager) : undefined;
+  const localResourceChannels = [localEdgeProfileChannel, localEdgeNativePackageChannel, localPcResourceChannel]
+    .filter(channel => channel !== undefined);
+  const deviceResourceChannelExecutors: DaemonContext["deviceResourceChannelExecutors"] = dependencies.deviceResourceChannelExecutors
+    ?? (localResourceChannels.length === 0 ? undefined : {
+      get: (runtimeId, runtimeKind, resourceKind) =>
+        localResourceChannels.map(channel => channel.get(runtimeId, runtimeKind, resourceKind)).find(channel => channel !== undefined),
+    });
   const workspaceFileCapabilities = new WorkspaceFileCapabilityRegistry();
   // Terminal-QA human authority is independent of CU gate, live Run or lease.
   // Construction neither enrolls an ordinary task nor authenticates any sample.
@@ -1186,6 +1648,22 @@ export function createDaemonServer(
     } : {}),
   });
   for (const store of approvalRecoveryStores) learningReviewCoordinator.registerStore(store);
+  const localRuntimeUpgradeRegistries = [localEdgeProfileChannel?.upgrades, localEdgeNativePackageChannel?.upgrades, localPcResourceChannel?.upgrades]
+    .filter((value): value is NonNullable<typeof value> => value !== undefined);
+  const localDeviceRuntimeUpgradeExecutors: DaemonContext["deviceRuntimeUpgradeExecutors"] = localRuntimeUpgradeRegistries.length === 0
+    ? undefined
+    : { get: (runtimeId, runtimeKind, resourceKind) => localRuntimeUpgradeRegistries
+      .map(registry => registry.get(runtimeId, runtimeKind, resourceKind)).find(value => value !== undefined) };
+  assertDeviceBearerCredentialUniqueness([
+    ["daemon management", resolvedConfig.authToken ? [privateCredentialFingerprint(resolvedConfig.authToken)] : []],
+    ["Fabric ingest", process.env.LING_STACK_DEVICE_FABRIC_INGEST_TOKEN
+      ? [privateCredentialFingerprint(process.env.LING_STACK_DEVICE_FABRIC_INGEST_TOKEN)] : []],
+    ["fleet peers", deviceFleetPeers?.credentialFingerprints?.() ?? []],
+    ["event peer delivery", deviceEventPeerDeliveries?.credentialFingerprints?.() ?? []],
+    ["event peer ingress", deviceEventPeerIngresses?.credentialFingerprints?.() ?? []],
+    ["credential delivery", deviceCredentialDeliveryRuntime?.credentialFingerprints?.() ?? []],
+    ["Edge receipt inbox", deviceTaskGraphReceiptReplication?.credentialFingerprints?.() ?? []],
+  ]);
   const context: DaemonContext = {
     learningReviewCoordinator,
     config: resolvedConfig,
@@ -1243,10 +1721,58 @@ export function createDaemonServer(
     officeDocumentsPlugin,
     workspaceFileCapabilities,
     hostCapabilityBridge,
+    developerSessionHostBridge,
     humanEvaluations,
     companionReplyService,
     companionSchedulers: companionSchedulers!,
     startCodeAssessmentRun,
+    modbusTcpRuntime,
+    localPcTasks,
+    linuxSshTasks,
+    homeAssistantTasks,
+    modbusRegisterReadTasks,
+    hardwareProtocolUdpRuntime,
+    mqttDeviceCommandRuntime,
+    deviceEventSourceRuntime,
+    deviceFabricProjection,
+    deviceFabricIngestAuthorizer,
+    registerReadGraphs,
+    edgeRuntimeManager,
+    edgeRuntimeProjection,
+    deviceTaskFacade,
+    deviceCapabilityBroker,
+    deviceTaskDispatchWorker,
+    deviceResourceRegistry,
+    deviceResourcePublisherKeyManager,
+    deviceResourceDeliveryManager,
+    deviceResourceArtifactTransferManager,
+    deviceResourceChannelExecutors,
+    deviceLifecycleManager,
+    deviceFleetPeers,
+    deviceCredentialDeliveryManager,
+    deviceCredentialDeliveryRuntime,
+    deviceRuntimeUpgradeManager,
+    deviceRuntimeUpgradeExecutors: dependencies.deviceRuntimeUpgradeExecutors ?? localDeviceRuntimeUpgradeExecutors,
+    deviceContextManager,
+    deviceContextRunner: new DeviceContextRunner(deviceContextManager),
+    deviceSafetyManager,
+    deviceRecoveryRuntime,
+    deviceRecoveryExecutors: dependencies.deviceRecoveryExecutors
+      ?? (deviceCapabilityBroker && !dependencies.deviceRecoveryRuntime
+        ? createReadbackRecoveryRegistry(deviceCapabilityBroker, deviceRecoveryRuntime)
+        : undefined),
+    developerDeviceSessionManager,
+    developerSessionNativeExecutors: dependencies.developerSessionNativeExecutors
+      ?? createDeveloperSessionNativeExecutors(dependencies.developerSessionNativeTools
+        ?? (process.env.LING_STACK_DEVELOPER_SESSION_HOST_BRIDGE === "1"
+          ? createDesktopDeveloperSessionNativeTools({ workspaceRoot: resolvedConfig.defaultWorkspaceCwd, bridge: developerSessionHostBridge })
+          : undefined)),
+    deviceEventPeerDeliveries,
+    deviceEventPeerIngresses,
+    pcInstallerManager,
+    pcInstallerStore,
+    pcInstallerExecutors: dependencies.pcInstallerExecutors,
+    deviceTaskGraphReceiptReplication,
   };
   const server = createServer((request, response) => {
     if (harnessShuttingDown || activeRuns.isShuttingDown()) {
@@ -1324,6 +1850,31 @@ export function createDaemonServer(
     closeResources: async () => {
       closeDocumentProcessingRuntimes();
       await engineManagement.close();
+      deviceTaskDispatchWorker?.stop();
+      modbusTcpRuntime.close();
+      mqttDeviceCommandRuntime?.close();
+      deviceEventSourceRuntime?.close();
+      ownedModbusTcpTargetCatalog?.close();
+      ownedModbusTcpCaptureStore?.close();
+      hardwareProtocolUdpRuntime.close();
+      ownedHardwareProtocolUdpTargetCatalog?.close();
+      ownedHardwareProtocolCaptureStore?.close();
+      ownedDeviceFabricStore?.close();
+      ownedEdgeRuntimeStore?.close();
+      ownedDeviceSupportStore?.close();
+      ownedDeviceResourceStore?.database.close();
+      ownedDeviceResourcePublisherKeyStore?.close();
+      ownedDeviceResourceDeliveryStore?.close();
+      ownedDeviceResourceArtifactTransferStore?.close();
+      ownedDeviceLifecycleStore?.close();
+      ownedDeviceCredentialDeliveryStore?.close();
+      ownedDeviceRuntimeUpgradeStore?.close();
+      ownedDeviceContextStore?.database.close();
+      ownedDeviceSafetyStore?.close();
+      ownedDeviceRecoveryStore?.close();
+      ownedDeveloperDeviceSessionStore?.close();
+      ownedPcInstallerStore?.close();
+      remoteAccess.close();
       runtimeSupervisor.releaseAll();
       storeRegistry.closeAll();
       closeHostRunCapacity();
@@ -1378,6 +1929,7 @@ export function createDaemonServer(
     },
     abortOwned: async () => {
       activeDirectReplies.cancelAll();
+      for (const binding of deviceAdapterBindings) binding.adapter.close();
       channelReplyDispatchCoordinator.close();
       providerImportShutdown = providerImportPreflight.shutdown();
       void providerImportShutdown.catch(() => undefined);
@@ -1396,6 +1948,7 @@ export function createDaemonServer(
         controlPlaneEvents.closeAll();
         computerUsePreviews.closeAll();
         hostCapabilityBridge.close();
+        developerSessionHostBridge.close();
         cuaDriverDesktopBridgeAuthority.clear();
         lockedComputerControl?.close();
         chromeBrowserSessions.close();
@@ -1447,6 +2000,7 @@ export function createDaemonServer(
     startupState,
     computerUsePreviews,
     remoteAccessManagement: {
+      acceptPairedWebRtcSession: options => remoteAccess.acceptPairedWebRtcSession(options),
       capability: remoteAccessManagementCapability,
       csrfToken: remoteAccess.csrfToken,
     },
@@ -1459,6 +2013,12 @@ export function createDaemonServer(
           "daemon_bind_refused: non-loopback binds require an auth token (set LING_STACK_AUTH_TOKEN or config.authToken).",
         );
       }
+      if (mqttDeviceCommandRuntime && deviceCapabilityBroker && !mqttDeviceCommandRegistered) {
+        await mqttDeviceCommandRuntime.registerWithBroker(deviceCapabilityBroker);
+        mqttDeviceCommandRegistered = true;
+        shouldStartDeviceTaskDispatch = true;
+      }
+      await deviceEventSourceRuntime?.start();
       await new Promise<void>((resolve, reject) => {
         server.once("error", reject);
         server.listen(resolvedConfig.port, resolvedConfig.host, () => {
@@ -1502,6 +2062,8 @@ export function createDaemonServer(
           await remoteAccess.startIfEnabled();
         }
         await appServerWss?.start();
+        await discoverDeviceAdapterBindings();
+        deviceTaskDispatchWorker?.start(shouldStartDeviceTaskDispatch);
         startupOptionalWarmups.start(resolvedConfig.defaultWorkspaceCwd, storeRegistry.getStore(resolvedConfig.defaultWorkspaceCwd));
         companionSchedulers?.start(resolvedConfig.defaultWorkspaceCwd);
         taskSupervisor.start(resolvedConfig.defaultWorkspaceCwd);
@@ -1623,6 +2185,28 @@ export function createDaemonServer(
       cleanupError = cleanupError === undefined
         ? hostCleanupError
         : new AggregateError([cleanupError, hostCleanupError], "daemon_constructor_cleanup_failed");
+    }
+    try {
+      ownedModbusTcpTargetCatalog?.close();
+      ownedModbusTcpCaptureStore?.close();
+      ownedHardwareProtocolUdpTargetCatalog?.close();
+      ownedHardwareProtocolCaptureStore?.close();
+      ownedDeviceFabricStore?.close();
+      ownedEdgeRuntimeStore?.close();
+      ownedDeviceSupportStore?.close();
+      ownedDeviceResourceStore?.database.close();
+      ownedDeviceResourceDeliveryStore?.close();
+      ownedDeviceLifecycleStore?.close();
+      ownedDeviceCredentialDeliveryStore?.close();
+      ownedDeviceRuntimeUpgradeStore?.close();
+      ownedDeviceContextStore?.database.close();
+      ownedDeviceRecoveryStore?.close();
+      ownedDeveloperDeviceSessionStore?.close();
+      ownedPcInstallerStore?.close();
+    } catch (catalogCleanupError) {
+      cleanupError = cleanupError === undefined
+        ? catalogCleanupError
+        : new AggregateError([cleanupError, catalogCleanupError], "daemon_constructor_cleanup_failed");
     }
     if (cleanupError !== undefined) {
       throw new AggregateError([error, cleanupError], "daemon_constructor_cleanup_incomplete", { cause: error });
@@ -1766,6 +2350,17 @@ function resolvePiRunnerToolHydrationCapability(
 
 function readPositiveInteger(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
+}
+
+function assertDeviceBearerCredentialUniqueness(entries: readonly (readonly [string, readonly string[]])[]): void {
+  const seen = new Map<string, string>();
+  for (const [label, fingerprints] of entries) {
+    for (const fingerprint of fingerprints) {
+      const previous = seen.get(fingerprint);
+      if (previous) throw new Error(`device bearer credential is reused between ${previous} and ${label}`);
+      seen.set(fingerprint, label);
+    }
+  }
 }
 
 export function createDefaultLingExtensionRegistry(): LingExtensionRegistry {

@@ -14,6 +14,7 @@ import type {
   DesktopWindowState,
   LingDesktopCapabilities,
 } from "../shared/desktop-capabilities.js";
+import type { DesktopDeveloperSessionAction, DesktopDeveloperSessionCreateInput, DesktopDeveloperSessionNativeRequest } from "../shared/developer-session-capabilities.js";
 import { isDesktopNavigationIntent, isDesktopDaemonStatus } from "../shared/desktop-capabilities.js";
 import type {
   DesktopThemePackageArchiveRequest,
@@ -85,6 +86,13 @@ const capabilities: LingDesktopCapabilities = {
         ipcRenderer.invoke(DESKTOP_HUMAN_EVALUATION_IPC_CHANNELS.generateReport, request),
     },
   } : {}),
+  developerSessions: {
+    scope: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.developerSessionScope),
+    list: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.developerSessionList),
+    create: (input: DesktopDeveloperSessionCreateInput) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.developerSessionCreate, input),
+    act: (action: DesktopDeveloperSessionAction) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.developerSessionAction, action),
+    runNative: (request: DesktopDeveloperSessionNativeRequest) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.developerSessionNative, request),
+  },
   appearance: {
     reportTheme: (theme) => {
       ipcRenderer.send(DESKTOP_IPC_CHANNELS.desktopThemeReport, theme);
@@ -194,6 +202,10 @@ const capabilities: LingDesktopCapabilities = {
     }),
   },
   mobileAccess: {
+    getReceiptSharing: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.receiptSharingStatus),
+    configureReceiptSharing: (config) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.receiptSharingConfigure, config),
+    approveReceiptSharing: (id) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.receiptSharingApprove, id),
+    revokeReceiptSharing: (id) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.receiptSharingRevoke, id),
     status: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mobileAccessStatus),
     enable: (gatewayOrigin) => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mobileAccessEnable, gatewayOrigin),
     disable: () => ipcRenderer.invoke(DESKTOP_IPC_CHANNELS.mobileAccessDisable),

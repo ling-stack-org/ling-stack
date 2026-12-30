@@ -9,6 +9,40 @@ import { writeExecutionEngineHostAuthority } from "@ling-stack/core/execution-en
 import { writeDaemonResourceBootstrap } from "@ling-stack/core/daemon-resource-bootstrap";
 import { DAEMON_SHUTDOWN_REQUEST_FD, createDaemonShutdownReporter, readDaemonShutdownRequest } from "@ling-stack/core/daemon-shutdown-observer";
 
+if (process.argv[2] === "edge-graph-receipts") {
+  const { runEdgeGraphReceiptCli } = await import("./edge-graph-receipt-cli.js");
+  await runEdgeGraphReceiptCli();
+  process.exit(process.exitCode ?? 0);
+}
+
+if (process.argv[2] === "device-event-peer") {
+  const { runDeviceEventPeerCli } = await import("./device-event-peer-cli.js");
+  await runDeviceEventPeerCli();
+  process.exit(process.exitCode ?? 0);
+}
+
+if (process.argv[2] === "device-conformance") {
+  const { runDeviceConformanceCli } = await import("./device-conformance-cli.js");
+  try {
+    await runDeviceConformanceCli();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
+
+if (process.argv[2] === "edge-runtime") {
+  const { runEdgeRuntimeCli } = await import("./edge-runtime-cli.js");
+  try {
+    await runEdgeRuntimeCli();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+  process.exit(process.exitCode ?? 0);
+}
+
 const host = process.env.LING_STACK_HOST ?? "127.0.0.1";
 const port = Number.parseInt(process.env.LING_STACK_PORT ?? "17891", 10);
 

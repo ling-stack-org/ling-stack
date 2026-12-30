@@ -2,7 +2,7 @@
 
 Status: maintained architecture map
 Owner: repository maintainers
-Last verified: 2026-11-28
+Last verified: 2026-11-28 (Ling Device Contract Baseline and external connection/protocol coverage)
 Document type: governance index
 Code and test anchors: the owning contract and pnpm check:docs
 

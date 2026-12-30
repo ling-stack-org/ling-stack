@@ -1,7 +1,6 @@
 import { StatusBar } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { PairingGate } from "./src/features/pairing/PairingGate";
 import { MobileConversationNavigator } from "./src/navigation/MobileConversationNavigator";
 import { MobileRemoteProvider, useMobileRemote } from "./src/remote/MobileRemoteProvider";
 import { MobileThemeProvider, useMobileTheme } from "./src/theme/mobile-theme-provider";
@@ -24,7 +23,7 @@ function MobileAppRoot() {
   return (
     <>
       <StatusBar barStyle={theme.mode === "dark" ? "light-content" : "dark-content"} />
-      {phase === "paired" ? <MobileConversationNavigator /> : <PairingGate />}
+      <MobileConversationNavigator paired={phase === "paired"} />
     </>
   );
 }

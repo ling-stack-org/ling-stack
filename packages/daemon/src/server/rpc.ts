@@ -2638,6 +2638,7 @@ class RpcConnection {
           if (result.status === "blocked" || (result.status === "not_applicable" && store.getRun(run.id)?.status === "waiting_for_approval")) {
             throw new Error("approval_run_owner_unreconciled");
           }
+          return undefined;
         },
       }).deferred;
     } catch {

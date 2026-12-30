@@ -2,6 +2,8 @@ import type {
   DesktopMobileAccessCapabilities,
   DesktopMobileAccessPairingStartResult,
   DesktopMobileAccessStatus,
+  DesktopReceiptSharingConfiguration,
+  DesktopReceiptSharingStatus,
 } from "../../shared/desktop-capabilities.js";
 import {
   deriveMobileAccessCsrfToken,
@@ -53,6 +55,22 @@ export class DesktopMobileAccessClient implements DesktopMobileAccessCapabilitie
 
   async revoke(): Promise<DesktopMobileAccessStatus> {
     return await this.request("/v1/mobile-access/revoke", "POST", {}) as DesktopMobileAccessStatus;
+  }
+
+  async getReceiptSharing(): Promise<DesktopReceiptSharingStatus> {
+    return await this.request("/v1/mobile-access/receipt-sharing", "GET") as DesktopReceiptSharingStatus;
+  }
+
+  async configureReceiptSharing(config: DesktopReceiptSharingConfiguration): Promise<DesktopReceiptSharingStatus> {
+    return await this.request("/v1/mobile-access/receipt-sharing/server", "POST", config) as DesktopReceiptSharingStatus;
+  }
+
+  async approveReceiptSharing(collaborationId: string): Promise<DesktopReceiptSharingStatus> {
+    return await this.request("/v1/mobile-access/receipt-sharing/approve", "POST", { collaborationId }) as DesktopReceiptSharingStatus;
+  }
+
+  async revokeReceiptSharing(collaborationId: string): Promise<DesktopReceiptSharingStatus> {
+    return await this.request("/v1/mobile-access/receipt-sharing/revoke", "POST", { collaborationId }) as DesktopReceiptSharingStatus;
   }
 
   private async request(path: string, method: "GET" | "POST", body?: unknown): Promise<unknown> {
