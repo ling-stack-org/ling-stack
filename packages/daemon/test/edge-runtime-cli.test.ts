@@ -160,7 +160,7 @@ test("edge-runtime CLI enrolls a local SQLite runtime and serves JSONL commands"
 
   runner.process.stdin.write(JSON.stringify({
     kind: "dispatch", operationId: "operation-1", bindingId: "binding-cli-test", connectionRevision: "revision-1",
-    operationKind: "observe", idempotencyKey: "idempotency-1", payload: { source: "loopback" },
+    operationKind: "observe", idempotencyKey: "observe-1", payload: { source: "loopback" },
   }) + "\n");
   const dispatch = await runner.readLine();
   assert.equal(dispatch.kind, "dispatch");

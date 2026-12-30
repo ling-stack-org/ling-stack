@@ -25,7 +25,7 @@ test("edge process and operation contracts accept a bounded execution envelope",
   assert.equal(isEdgeRuntimeOperationRequestV1({
     schemaVersion: "1.0", operationId: "operation-1", runtimeId: "edge-1", runtimeEpoch: 1,
     leaseId: "lease-1", bindingId: "binding-1", deviceId: "device-1", connectionRevision: "connection-1",
-    kind: "execute", idempotencyKey: "idempotency-1", issuedAt: "2026-11-30T12:00:01.000Z",
+    kind: "execute", idempotencyKey: "read-1", issuedAt: "2026-11-30T12:00:01.000Z",
     payload: { command: "read" },
   }), true);
   assert.equal(isEdgeRuntimeOperationResultV1({
@@ -44,7 +44,7 @@ test("edge execution contracts reject unknown fields, invalid status, and non-JS
   assert.equal(isEdgeRuntimeOperationRequestV1({
     schemaVersion: "1.0", operationId: "operation-1", runtimeId: "edge-1", runtimeEpoch: 1,
     leaseId: "lease-1", bindingId: "binding-1", deviceId: "device-1", connectionRevision: "connection-1",
-    kind: "execute", idempotencyKey: "idempotency-1", issuedAt: "2026-11-30T12:00:01.000Z",
+    kind: "execute", idempotencyKey: "read-1", issuedAt: "2026-11-30T12:00:01.000Z",
     payload: { value: BigInt(1) },
   }), false);
   assert.equal(isEdgeRuntimeOperationResultV1({

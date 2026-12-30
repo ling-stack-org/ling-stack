@@ -61,7 +61,7 @@ test("edge executor starts with a process identity, heartbeats, and settles a ty
   assert.equal(executor.heartbeat().status, "ready");
   const receipt = await executor.dispatch({
     operationId: "operation-1", bindingId: "binding-1", connectionRevision: "connection-1",
-    kind: "execute", idempotencyKey: "idempotency-1", payload: { command: "read" },
+    kind: "execute", idempotencyKey: "read-1", payload: { command: "read" },
   });
   assert.equal(receipt.status, "completed");
   assert.equal(receipt.journalHead, 1);
@@ -69,7 +69,7 @@ test("edge executor starts with a process identity, heartbeats, and settles a ty
   assert.equal(execution.get(identity.runtimeId)?.health.activeLeaseCount, 0);
   const duplicate = await executor.dispatch({
     operationId: "operation-1", bindingId: "binding-1", connectionRevision: "connection-1",
-    kind: "execute", idempotencyKey: "idempotency-1", payload: { command: "read" },
+    kind: "execute", idempotencyKey: "read-1", payload: { command: "read" },
   });
   assert.deepEqual(duplicate, receipt);
   assert.deepEqual(calls, ["operation-1"]);
