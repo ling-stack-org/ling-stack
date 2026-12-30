@@ -29,4 +29,5 @@ http://user:password@127.0.0.1
 
 # Home Assistant enrollment rejects embedded credentials before any request.
 # packages/daemon/test/home-assistant-tasks.test.ts uses a reserved example domain.
-https://user:pass@example.net
+# The exact match includes the closing quote of the string literal.
+https://user:pass@example.net"
