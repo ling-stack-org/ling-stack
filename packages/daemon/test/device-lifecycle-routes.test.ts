@@ -84,14 +84,19 @@ test("two Daemons refresh owner fleet counts across a lost response, retirement 
   let mode: "direct" | "drop" | "repeat" | "wrong-source" | "oversize" = "direct";
   let lastBody = "";
   let exports = 0;
+  const exportPath = "/lifecycle/fleet/export";
   const proxy = createServer(async (req, res) => {
     exports++;
+    if (req.method !== "POST" || req.url !== "/device-support" + exportPath) {
+      res.writeHead(404).end();
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.from(chunk));
     if (mode === "repeat") { res.end(lastBody); return; }
     if (mode === "oversize") { res.end(" ".repeat(4 * 1024 * 1024 + 1)); return; }
-    const response = await fetch(new URL(req.url!, upstream), {
-      method: "POST", body: Buffer.concat(chunks), headers: {
+    const response = await fetch(upstream + exportPath, {
+      method: "POST", redirect: "error", body: Buffer.concat(chunks), headers: {
         authorization: req.headers.authorization!, "content-type": "application/json",
       },
     });

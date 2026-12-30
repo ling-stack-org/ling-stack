@@ -349,7 +349,10 @@ function assertBacnetRequest(input: BacnetIpReadPropertyV1): void {
 }
 
 function assertCoapRequest(input: CoapRequestV1): void {
-  if (!Number.isSafeInteger(input.messageId) || input.messageId < 0 || input.messageId > 65_535 || input.token.length > 8 || !/^(?:\/[^\u0000-\u001f\u007f]*)*$/u.test(input.path) || input.query?.includes("\u0000")) throw new HardwareProtocolUdpRuntimeError("invalid_request", "CoAP request is invalid");
+  if (!Number.isSafeInteger(input.messageId) || input.messageId < 0 || input.messageId > 65_535 || input.token.length > 8
+    || (input.path !== "" && !/^\/[^\u0000-\u001f\u007f]*$/u.test(input.path)) || input.query?.includes("\u0000")) {
+    throw new HardwareProtocolUdpRuntimeError("invalid_request", "CoAP request is invalid");
+  }
 }
 
 function mapCatalogError(error: unknown): HardwareProtocolUdpRuntimeError {

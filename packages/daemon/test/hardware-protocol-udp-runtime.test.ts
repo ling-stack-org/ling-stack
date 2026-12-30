@@ -68,6 +68,19 @@ const transportFactory = ((protocol, _profile, onFrame) => {
   };
 }) as HardwareProtocolUdpRuntimeTransportFactoryV1;
 
+test("CoAP runtime accepts empty or slash-prefixed paths and rejects relative paths and control characters", async t => {
+  const runtime = new HardwareProtocolUdpRuntime({ transportFactory });
+  t.after(() => runtime.close());
+  runtime.registerTarget({ targetId: "coap", protocol: "coap", profile });
+  const request = (path: string) => runtime.request("coap", { messageId: 7, token: new Uint8Array(), method: "get", path });
+  for (const path of ["", "/", "/room//temperature/", "/区域/温度"]) {
+    assert.equal((await request(path)).request.fields.path, path);
+  }
+  for (const path of ["relative", "/line\nfeed", "/null\u0000", "/control\u001f", "/delete\u007f"]) {
+    await assert.rejects(request(path), { code: "invalid_request" });
+  }
+});
+
 test("daemon exposes durable BACnet/IP and CoAP UDP workbench routes", async t => {
   const root = await mkdtemp(join(await realpath(tmpdir()), "ling-hardware-udp-route-"));
   const cwd = await createSqliteWorkspaceFixture(join(root, "workspace"));

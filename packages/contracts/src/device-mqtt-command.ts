@@ -68,7 +68,7 @@ const hasOnly = (value: Record<string, unknown>, keys: readonly string[]): boole
 const isTopic = (value: unknown): value is string =>
   isText(value, 1024) && !/[#+]/u.test(value);
 const isPath = (value: unknown): value is string =>
-  isText(value, 256) && /^[A-Za-z_][A-Za-z0-9_.-]*(?:\.[A-Za-z_][A-Za-z0-9_.-]*)*$/u.test(value);
+  isText(value, 256) && /^[A-Za-z_][A-Za-z0-9_.-]*$/u.test(value);
 
 export function isMqttDeviceCommandBindingV1(value: unknown): value is MqttDeviceCommandBindingV1 {
   if (!isRecord(value) || !hasOnly(value, [

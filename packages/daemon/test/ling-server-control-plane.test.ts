@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash, createPublicKey, generateKeyPairSync, randomBytes, randomUUID, sign, verify } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, randomBytes, randomUUID, sign, verify, webcrypto } from "node:crypto";
 import test from "node:test";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -36,12 +36,14 @@ import {
   lingServerResumeRequestSigningBytes,
   lingServerResumeReceiptSigningBytes,
   lingServerRouteLeaseSigningBytes,
+  turnWebRtcRouteMetadataDigestV1,
 } from "@ling-stack/remote-protocol";
 import { RemotePairingClient, RemoteSessionClient, type RemoteBindingV1, type RemoteDeviceKeyAdapter, type RemoteHttpClient, type RemoteSessionClientOptions } from "../../remote-client/dist/index.js";
 import { RemotePairingAuthService, createRemoteGatewayIdentity } from "../dist/features/remote-access/pairing-auth-service.js";
 import { RemoteAccessController } from "../dist/features/remote-access/controller.js";
 import { RemoteAccessStateStore } from "../dist/features/remote-access/state-store.js";
 import { LingServerControlPlaneServer } from "../dist/features/ling-server/control-plane-server.js";
+import { loadTurnCredentialIssuer } from "../dist/features/ling-server/turn-credentials.js";
 
 import { receiveMobileArtifact } from "../../../apps/mobile/src/remote/mobile-artifact-delivery.ts";
 import { AsyncStorageMobileArtifactStagingStorage, MobileArtifactStagingManagerV1 } from "../../../apps/mobile/src/device/mobile-artifact-staging.ts";
@@ -354,7 +356,10 @@ test("Ling Server control listener exposes authenticated SDP/ICE signaling and p
   }
 });
 
-async function createWssFixture(nowProvider: () => string = () => now) {
+async function createWssFixture(
+  nowProvider: () => string = () => now,
+  issueTurnCredentials?: Awaited<ReturnType<typeof loadTurnCredentialIssuer>>,
+) {
   const hostname = "control.a11.test";
   const fixture = createFixture(`https://${hostname}`, nowProvider);
   const { grant, proof, manager } = fixture;
@@ -364,7 +369,7 @@ async function createWssFixture(nowProvider: () => string = () => now) {
   });
   const tls = createA11EphemeralTlsFixture();
   const listener = new LingServerControlPlaneServer({
-    manager, now: nowProvider,
+    manager, now: nowProvider, issueTurnCredentials,
     signaling: new LingServerSignalingManager({ serverId: manager.identity.serverId, now: nowProvider }),
     relay: new LingServerRelayManager({ serverId: manager.identity.serverId, now: nowProvider }),
     tls: { key: tls.key.export({ format: "pem", type: "pkcs8" }), cert: tls.cert },
@@ -471,6 +476,53 @@ test("pinned WSS authenticates both identities before processing concurrent peer
     }
   } finally {
     await listener.close();
+  }
+});
+
+test("TURN grants authenticate the coturn username and expire before a delayed reply", { skip: !process.getuid }, async t => {
+  const root = mkdtempSync(join(tmpdir(), "ling-turn-"));
+  const db = new DatabaseSync(":memory:");
+  t.after(() => { db.close(); rmSync(root, { recursive: true, force: true }); });
+  let current = now;
+  let delayReply = false;
+  let issue: Awaited<ReturnType<typeof loadTurnCredentialIssuer>>;
+  const f = await createWssFixture(() => current, async (...args) => {
+    const grant = await issue(...args);
+    if (delayReply) current = new Date(grant.expiresAtMs).toISOString();
+    return grant;
+  });
+  t.after(() => f.listener.close());
+  const mobile = f.registerMobile("turn-phone");
+  const pair = { server: f.manager.identity, pcEnrollment: f.peer, mobileEnrollment: f.manager.getPeer(mobile.options.peerId) };
+  const urls = ["turns:relay.example:443?transport=tcp"];
+  const config = join(root, "turn.json");
+  const secretFile = join(root, "secret");
+  const pairFile = join(root, "pair.json");
+  const secret = randomBytes(32).toString("base64url");
+  writeFileSync(secretFile, secret, { mode: 0o600 });
+  writeFileSync(pairFile, JSON.stringify(pair), { mode: 0o600 });
+  writeFileSync(config, JSON.stringify({ secretFile, urls, pairFiles: [pairFile], maxActiveRoutesPerPeer: 1 }), { mode: 0o600 });
+  issue = await loadTurnCredentialIssuer(config, f.manager, db);
+  const pc = await connectLingServerWebSocketV1(f.options);
+  const phone = await connectLingServerWebSocketV1(mobile.options);
+  try {
+    const { routeId } = await pc.requestRouteLease({
+      kind: "turn_relay", routeMetadataDigest: turnWebRtcRouteMetadataDigestV1(urls), ttlMs: 60_000,
+    });
+    const { sessionId } = await pc.createSignalingSession({ routeId, responderPeerId: mobile.options.peerId, ttlMs: 30_000 });
+    const first = await pc.requestTurnCredentials(sessionId, routeId);
+    assert.deepEqual(first.urls, urls);
+    assert.equal(first.expiresAtMs, Date.parse(now) + 30_000);
+    const verifier = await webcrypto.subtle.importKey("raw", Buffer.from(secret), { name: "HMAC", hash: "SHA-1" }, false, ["verify"]);
+    assert.ok(await webcrypto.subtle.verify("HMAC", verifier, Buffer.from(first.credential, "base64"), Buffer.from(first.username)));
+    assert.deepEqual(await pc.requestTurnCredentials(sessionId, routeId), first);
+    assert.notEqual((await phone.requestTurnCredentials(sessionId, routeId)).username, first.username);
+    delayReply = true;
+    await assert.rejects(pc.requestTurnCredentials(sessionId, routeId), (error: unknown) =>
+      error instanceof LingServerControlClientError && error.code === "server_error");
+  } finally {
+    await phone.close();
+    await pc.close();
   }
 });
 

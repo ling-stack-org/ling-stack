@@ -35,6 +35,16 @@ test("MQTT command contracts bind command and state topics", () => {
   assert.equal(isMqttDeviceCommandVerificationV1({ status: "verified", eventId: "event-1", observedAt: "2026-11-30T12:00:01.000Z" }), true);
 });
 
+test("MQTT value paths allow dots and hyphens after a letter or underscore and cap the full length at 256", () => {
+  for (const path of ["_", "_zone.1.temp-c", "sensor..value.", "a".repeat(256)]) {
+    assert.equal(isMqttDeviceCommandBindingV1({ ...binding, commandValuePath: path, stateValuePath: path }), true);
+  }
+  for (const path of ["", ".sensor", "1sensor", "-sensor", "sensor/value", "sensor value", "a".repeat(257)]) {
+    assert.equal(isMqttDeviceCommandBindingV1({ ...binding, commandValuePath: path }), false);
+    assert.equal(isMqttDeviceCommandBindingV1({ ...binding, stateValuePath: path }), false);
+  }
+});
+
 test("MQTT command contracts reject wildcard topics, stale deadlines and unknown fields", () => {
   assert.equal(isMqttDeviceCommandBindingV1({ ...binding, commandTopic: "hvac/+/set" }), false);
   assert.equal(isMqttDeviceCommandRequestV1({

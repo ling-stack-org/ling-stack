@@ -1,4 +1,4 @@
-import { createHash, createHmac } from "node:crypto";
+import { createHash, webcrypto } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { LingServerConnectivityManager } from "@ling-stack/core";
 import type { LingServerPeerEnrollmentV1, LingServerRouteLeaseV1, LingServerSignalingSessionV1 } from "@ling-stack/contracts";
@@ -20,6 +20,19 @@ function pairKey(first: LingServerPeerEnrollmentV1, second: LingServerPeerEnroll
   return JSON.stringify(first.peerKind === "pc" ? [endpoint(first), endpoint(second)] : [endpoint(second), endpoint(first)]);
 }
 
+async function importTurnSigningKey(path: string) {
+  const secret = readPrivateDeviceFile(path, 1024).trim();
+  if (!/^[A-Za-z0-9_+/=-]{32,256}$/.test(secret)) throw new Error("Invalid TURN shared secret file.");
+  // coturn REST requires HMAC-SHA1 over the expiry-prefixed username. Restrict
+  // this key to signing that wire format and keep it non-extractable.
+  const bytes = Buffer.from(secret, "utf8");
+  try {
+    return await webcrypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  } finally {
+    bytes.fill(0);
+  }
+}
+
 /** Issues coturn REST credentials to both members of an explicitly enrolled pair. */
 export async function loadTurnCredentialIssuer(path: string, manager: LingServerConnectivityManager, db: DatabaseSync) {
   const raw = JSON.parse(readPrivateDeviceFile(path, 64 * 1024));
@@ -32,8 +45,7 @@ export async function loadTurnCredentialIssuer(path: string, manager: LingServer
   }
   const urls = raw.urls as string[];
   const metadata = turnWebRtcRouteMetadataDigestV1(urls);
-  const secret = readPrivateDeviceFile(raw.secretFile, 1024).trim();
-  if (!/^[A-Za-z0-9_+/=-]{32,256}$/.test(secret)) throw new Error("Invalid TURN shared secret file.");
+  const signingKey = await importTurnSigningKey(raw.secretFile);
   const pairs = new Set<string>();
   for (const pairPath of raw.pairFiles as string[]) {
     const selection = validateReceiptSharingConfiguration(JSON.parse(readPrivateDeviceFile(pairPath, 32 * 1024)));
@@ -49,7 +61,7 @@ export async function loadTurnCredentialIssuer(path: string, manager: LingServer
   db.exec(`CREATE TABLE IF NOT EXISTS ling_server_turn_grants (
     peer_id TEXT NOT NULL, session_id TEXT NOT NULL, expires_ms INTEGER NOT NULL,
     PRIMARY KEY (peer_id,session_id))`);
-  return (session: LingServerSignalingSessionV1, lease: LingServerRouteLeaseV1, peerId: string, now: number) => {
+  return async (session: LingServerSignalingSessionV1, lease: LingServerRouteLeaseV1, peerId: string, now: number) => {
     const initiator = manager.getPeer(session.initiatorPeerId);
     const responder = manager.getPeer(session.responderPeerId);
     if (!initiator || !responder || initiator.peerKind === responder.peerKind || !pairs.has(pairKey(initiator, responder))
@@ -75,8 +87,8 @@ export async function loadTurnCredentialIssuer(path: string, manager: LingServer
     }
     const scope = [manager.identity.serverId, manager.identity.identityEpoch, session.sessionId, lease.routeId, endpoint(initiator), endpoint(responder), peerId];
     const username = (expiresAtMs / 1000) + ":" + createHash("sha256").update(JSON.stringify(scope)).digest("base64url");
-    // coturn's time-limited shared-secret mechanism authenticates the expiry-prefixed username with HMAC-SHA1.
-    const credential = createHmac("sha1", secret).update(username).digest("base64");
+    const signature = await webcrypto.subtle.sign("HMAC", signingKey, Buffer.from(username, "utf8"));
+    const credential = Buffer.from(signature).toString("base64");
     return { serverId: manager.identity.serverId, peerId, peerEpoch: peer.peerEpoch, sessionId: session.sessionId,
       routeId: lease.routeId, urls, username, credential, expiresAtMs };
   };

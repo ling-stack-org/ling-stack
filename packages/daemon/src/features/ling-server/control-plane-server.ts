@@ -333,7 +333,12 @@ export class LingServerControlPlaneServer {
           if (!this.#issueTurnCredentials) throw new ControlPlaneRequestError(404, "turn_unavailable", "TURN is not configured.");
           const { session, route } = this.#requireActiveSignalingSession(requireText(frame.sessionId, "sessionId"), authenticatedPeerId);
           if (route.routeId !== frame.routeId) throw new ControlPlaneRequestError(403, "route_mismatch", "TURN route differs from the session.");
-          const grant = this.#issueTurnCredentials(session, route, authenticatedPeerId, Date.parse(this.#now()));
+          const grant = await this.#issueTurnCredentials(session, route, authenticatedPeerId, Date.parse(this.#now()));
+          if (webSocket.readyState !== webSocket.OPEN) return;
+          const active = this.#requireActiveSignalingSession(session.sessionId, authenticatedPeerId);
+          if (active.route.routeId !== grant.routeId || grant.peerEpoch !== authenticatedEpoch || grant.expiresAtMs <= Date.parse(this.#now())) {
+            throw new ControlPlaneRequestError(409, "route_expired", "TURN authorization has expired.");
+          }
           sendJson(webSocket, { type: "turn_credentials", grant });
           return;
         }

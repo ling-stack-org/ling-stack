@@ -466,13 +466,18 @@ test("edge-runtime sync_events replays the committed page after a lost ACK acros
   let upstream = await daemon.endpoint();
   const bodies: string[] = [];
   const statuses: number[] = [];
+  const appendPath = "/events/peer-ingress/" + encodeURIComponent(deliveryId) + "/append";
   const proxy = createServer(async (request, response) => {
+    if (request.method !== "POST" || request.url !== "/device-support" + appendPath) {
+      response.writeHead(404).end();
+      return;
+    }
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(Buffer.from(chunk));
     const body = Buffer.concat(chunks).toString();
     bodies.push(body);
-    const result = await fetch(new URL(request.url!, upstream), {
-      method: "POST", body, headers: { authorization: request.headers.authorization!, "content-type": "application/json" },
+    const result = await fetch(upstream + appendPath, {
+      method: "POST", redirect: "error", body, headers: { authorization: request.headers.authorization!, "content-type": "application/json" },
     });
     const text = await result.text();
     statuses.push(result.status);
