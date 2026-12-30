@@ -1,4 +1,7 @@
 import type {
+  ComputerUseCapabilitiesResponse,
+  ComputerUseCliCommand,
+  ComputerUseCommandResponse,
   ComputerUsePreviewEventsResponse,
   ComputerUsePreviewListResponse,
   ComputerUsePreviewSnapshotResponse,
@@ -17,6 +20,32 @@ import { readErrorMessage } from "../transport.js";
 import type { LingDaemonEndpointContext, PublicEndpointGroup } from "../transport.js";
 
 export const computerUseEndpoints = {
+  async getComputerUseCapabilities(this: LingDaemonEndpointContext, cwd: string): Promise<ComputerUseCapabilitiesResponse> {
+    return await this._requestWithHeaders<ComputerUseCapabilitiesResponse>(
+      "GET",
+      "/computer-use/capabilities",
+      { cwd },
+      undefined,
+      computerUseRouteHeaders(this),
+    );
+  },
+
+  async runComputerUseCommand(
+    this: LingDaemonEndpointContext,
+    cwd: string,
+    command: ComputerUseCliCommand,
+    input: Record<string, unknown> = {},
+    options: { readonly runId?: string; readonly toolCallId?: string; readonly approvalId?: string; readonly foreground?: boolean } = {},
+  ): Promise<ComputerUseCommandResponse> {
+    return await this._requestWithHeaders<ComputerUseCommandResponse>(
+      "POST",
+      "/computer-use/command",
+      { cwd },
+      { command, input, ...options },
+      computerUseRouteHeaders(this),
+    );
+  },
+
   async listComputerUsePreviews(this: LingDaemonEndpointContext, cwd: string): Promise<ComputerUsePreviewListResponse> {
     const value = await this._requestWithHeaders<unknown>(
       "GET",

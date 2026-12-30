@@ -1,8 +1,8 @@
 # Orca Pattern Reuse For Ling Implementation Plan
 
-Status: P0 implemented locally, P1 planned, P2 deferred
+Status: P0 and P1 implemented locally, P2 deferred
 Owner: Desktop, daemon, Computer Use, and Remote Access maintainers
-Last verified: 2026-12-28 (local P0), 2026-12-01 (comparison baseline)
+Last verified: 2026-12-28 (local P1 source and focused checks), 2026-12-01 (comparison baseline)
 Document type: implementation plan
 
 ## Owning design
@@ -262,6 +262,28 @@ subject to the existing user-facing Computer Control permission and approval pat
 
 The implementation must record whether the provider actually delivered in the background or
 foreground. It must not infer delivery from the requested mode.
+
+### P1 delivered behavior
+
+The P1 CLI Adapter is available through the daemon-backed `ling computer` command family. It
+supports capabilities, bounded observations, the approved mutation names, JSON output, human
+output, scoped route-token authentication, explicit Run/tool-call/approval identity, and an
+optional `--foreground` request flag. The CLI never starts a native helper or calls a provider
+outside the daemon.
+
+The API Client exposes the same capabilities and command routes and provides a bounded wait
+helper. Wait conditions cover query text, window title, enabled state and minimum revision.
+Timeouts are finite and observations are the only operation polled. Tree reads pass through
+`query` and `max_elements` without returning provider-native data.
+
+The daemon rejects mutations without a Run or explicit approval, maps provider/lease failures
+to a safe command failure, and forwards a requested foreground mode as provider input. Action
+receipts retain only the provider-reported delivery value. A requested mode is never copied
+into a receipt when the provider does not report it.
+
+Focused evidence on the delivery branch includes contracts, API Client and daemon operator
+route tests, plus package type checks and builds. Native input, signed packages, clean-host,
+assistive-technology, and cross-platform acceptance remain open.
 
 ## P2 remote projection decision
 

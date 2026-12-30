@@ -62,7 +62,7 @@ import {
   type LocalStackStatus,
 } from "./local/services.js";
 import { getLingAppServerSchema, isLingAppServerMethod, isLingAppServerNotificationMethod, LING_APP_SERVER_SERVER_REQUEST_METHODS,
-  LING_DAEMON_PROTOCOL_VERSION, LING_PRODUCT_VERSION } from "@ling-stack/contracts";
+  LING_DAEMON_PROTOCOL_VERSION, LING_PRODUCT_VERSION, type ComputerUseCliCommand } from "@ling-stack/contracts";
 
 const DEFAULT_HOST = "127.0.0.1";
 const DEFAULT_PORT = "17891";
@@ -426,6 +426,8 @@ async function dispatch(parsed: ParsedGlobalArgs): Promise<number> {
       return await handleDaemon(rest, parsed.options);
     case "browser-host":
       return await handleBrowserHost(rest, parsed.options);
+    case "computer":
+      return await handleComputerUse(rest, parsed.options);
     case "restart":
       return await handleLocalRestart(rest, parsed.options);
     case "status":
@@ -457,6 +459,156 @@ async function dispatch(parsed: ParsedGlobalArgs): Promise<number> {
     default:
       throw new CliError(2, "unknown_command", `Unknown command: ${command}`);
   }
+}
+
+async function handleComputerUse(args: readonly string[], options: GlobalOptions): Promise<number> {
+  const [subcommand = "capabilities", ...rest] = args;
+  if (subcommand === "capabilities") {
+    const parsed = parseCommandArgs(rest);
+    assertNoPositionals(parsed.positionals, "computer capabilities");
+    const response = await requestComputerUseJson(options, "GET", "/computer-use/capabilities", { cwd: options.cwd });
+    printComputerUseResponse(response, options.json);
+    return 0;
+  }
+  const commands = new Set(["list-apps", "list-windows", "get-app-state", "click", "set-value", "type-text",
+    "press-key", "hotkey", "scroll", "drag", "wait"]);
+  if (!commands.has(subcommand)) throw new CliError(2, "unknown_command", `Unknown computer command: ${subcommand}`);
+  const parsed = parseCommandArgs(rest, {
+    stringFlags: new Set(["run-id", "tool-call-id", "approval-id", "input", "pid", "window-id", "element-index",
+      "snapshot-id", "snapshot-revision", "revision", "query", "max-elements", "text", "value", "key", "keys", "modifiers",
+      "direction", "x", "y", "to-x", "to-y", "timeout", "poll", "enabled", "window-title"]),
+    booleanFlags: new Set(["foreground"]),
+  });
+  assertNoPositionals(parsed.positionals, `computer ${subcommand}`);
+  if (subcommand === "wait") {
+    const response = await waitForComputerUseCliObservation(options, parsed);
+    printComputerUseResponse(response, options.json);
+    return 0;
+  }
+  const input = parseComputerUseInput(parsed);
+  const response = await requestComputerUseJson(options, "POST", "/computer-use/command", { cwd: options.cwd }, {
+    command: subcommand as ComputerUseCliCommand,
+    input,
+    runId: getFlag(parsed, "run-id"),
+    toolCallId: getFlag(parsed, "tool-call-id"),
+    approvalId: getFlag(parsed, "approval-id"),
+    foreground: parsed.booleans.has("foreground"),
+  });
+  printComputerUseResponse(response, options.json);
+  return 0;
+}
+
+function parseComputerUseInput(parsed: ParsedCommandArgs): Record<string, unknown> {
+  const raw = getFlag(parsed, "input");
+  let input: Record<string, unknown> = {};
+  if (raw) {
+    try {
+      const parsedInput: unknown = JSON.parse(raw);
+      if (!isRecord(parsedInput)) throw new Error("object_required");
+      input = { ...parsedInput };
+    } catch {
+      throw new CliError(2, "bad_option", "--input must be a JSON object");
+    }
+  }
+  const mappings: readonly [string, string][] = [
+    ["pid", "pid"], ["window-id", "window_id"], ["element-index", "element_index"], ["snapshot-id", "snapshotId"],
+    ["snapshot-revision", "snapshotRevision"], ["revision", "revision"], ["query", "query"], ["max-elements", "max_elements"], ["text", "text"],
+    ["value", "value"], ["key", "key"], ["direction", "direction"], ["x", "x"], ["y", "y"], ["to-x", "to_x"], ["to-y", "to_y"],
+  ];
+  for (const [flag, key] of mappings) {
+    const value = getFlag(parsed, flag);
+    if (value !== undefined) input[key] = /^\d+$/u.test(value) && !["window-id", "snapshot-id"].includes(flag) ? Number(value) : value;
+  }
+  for (const [flag, key] of [["keys", "keys"], ["modifiers", "modifiers"]] as const) {
+    const value = getFlag(parsed, flag);
+    if (value !== undefined) input[key] = value.split(",").map(item => item.trim()).filter(Boolean);
+  }
+  return input;
+}
+
+async function waitForComputerUseCliObservation(options: GlobalOptions, parsed: ParsedCommandArgs): Promise<unknown> {
+  const timeout = parseBoundedCliInteger(getFlag(parsed, "timeout"), 10_000, 1, 120_000, "timeout");
+  const poll = parseBoundedCliInteger(getFlag(parsed, "poll"), 250, 25, 5_000, "poll");
+  const deadline = Date.now() + timeout;
+  let attempts = 0;
+  while (Date.now() <= deadline) {
+    attempts += 1;
+    const input = parseComputerUseInput(parsed);
+    const response = await requestComputerUseJson(options, "POST", "/computer-use/command", { cwd: options.cwd }, {
+      command: "get-app-state", input,
+    });
+    const snapshot = readField(response, "snapshot");
+    if (isComputerUseWaitMatch(snapshot, parsed)) return { ...asRecord(response), attempts, elapsedMs: timeout - Math.max(0, deadline - Date.now()) };
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    await delay(Math.min(poll, remaining));
+  }
+  throw new CliError(4, "computer_use_wait_timeout", `Computer Use condition was not met within ${timeout}ms`);
+}
+
+function isComputerUseWaitMatch(snapshot: unknown, parsed: ParsedCommandArgs): boolean {
+  if (!isRecord(snapshot) || typeof snapshot.tree !== "string") return false;
+  const query = getFlag(parsed, "query");
+  const title = getFlag(parsed, "window-title");
+  const revision = getFlag(parsed, "revision");
+  const enabled = getFlag(parsed, "enabled");
+  if (query && !snapshot.tree.toLocaleLowerCase().includes(query.toLocaleLowerCase())) return false;
+  if (title && !snapshot.tree.includes(title)) return false;
+  if (revision && (typeof snapshot.revision !== "number" || snapshot.revision < Number(revision))) return false;
+  if (enabled !== undefined) {
+    const disabled = readArray(snapshot, "disabledElementIndexes").length > 0;
+    if ((enabled === "true" && disabled) || (enabled === "false" && !disabled)) return false;
+  }
+  return true;
+}
+
+function parseBoundedCliInteger(value: string | undefined, fallback: number, min: number, max: number, name: string): number {
+  if (value === undefined) return fallback;
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) throw new CliError(2, "bad_option", `--${name} must be an integer from ${min} to ${max}`);
+  return parsed;
+}
+
+async function requestComputerUseJson(
+  options: GlobalOptions,
+  method: "GET" | "POST",
+  path: string,
+  query?: Record<string, QueryValue>,
+  body?: unknown,
+): Promise<unknown> {
+  const url = buildUrl(options.daemonUrl, path, query);
+  const token = process.env.LING_COMPUTER_USE_ROUTE_TOKEN ?? process.env.LING_DESKTOP_BRIDGE_TOKEN;
+  const headers = removeUndefined({ Accept: "application/json", "Content-Type": body === undefined ? undefined : "application/json",
+    ...(token ? { "X-Ling-Computer-Use-Token": token } : {}) });
+  let response: Response;
+  try {
+    response = await fetch(url, { method, headers: headers as Record<string, string>, body: body === undefined ? undefined : JSON.stringify(removeUndefinedDeep(body)) });
+  } catch (error) {
+    throw new CliError(3, "daemon_unreachable", `Cannot reach Ling Stack daemon at ${options.daemonUrl}: ${errorMessage(error)}`);
+  }
+  if (!response.ok) throw await daemonHttpError(response);
+  return await parseJsonResponse(response);
+}
+
+function printComputerUseResponse(response: unknown, json: boolean): void {
+  if (json) { printJson(response); return; }
+  const receipt = readField(response, "receipt");
+  const snapshot = readField(response, "snapshot");
+  if (isRecord(receipt)) {
+    console.log(`Action ${readBoolean(receipt, "accepted") ? "accepted" : "rejected"}: ${readString(receipt, "verification") ?? "unknown"}`);
+    if (readString(receipt, "auditId")) console.log(`Audit: ${readString(receipt, "auditId")}`);
+    return;
+  }
+  if (isRecord(snapshot)) {
+    console.log(`Snapshot ${readString(snapshot, "snapshotId") ?? "unknown"} revision ${readNumber(snapshot, "revision") ?? "?"}`);
+    console.log(readString(snapshot, "tree") ?? "");
+    return;
+  }
+  printJson(response);
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
 }
 
 async function handleBrowserHost(args: readonly string[], options: GlobalOptions): Promise<number> {

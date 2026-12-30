@@ -95,6 +95,7 @@ export type * from "./profile.js";
 export * from "./computer-use.js";
 export * from "./computer-use-actions.js";
 export * from "./computer-use-validation.js";
+export * from "./computer-use-cli.js";
 export * from "./remote-access.js";
 export * from "./developer-device-session.js";
 export * from "./developer-session-host.js";

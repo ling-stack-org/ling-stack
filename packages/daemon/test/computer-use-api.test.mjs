@@ -1643,6 +1643,91 @@ test("private source rejects a Cua server shared by bundled and legacy plugin ow
   }
 });
 
+test("Computer Use operator routes expose capabilities and preserve provider delivery evidence", async () => {
+  const cwd = await mkdtemp(resolve(tmpdir(), "ling-stack-computer-use-operator-routes-"));
+  const { capture, storeFactory } = createCapturedStoreFactory();
+  const calls = [];
+  const daemon = createDaemonServer(
+    { host: "127.0.0.1", port: 0, defaultWorkspaceCwd: cwd },
+    {
+      computerUseRouteToken: COMPUTER_USE_ROUTE_TOKEN,
+      storeFactory,
+      mcpBroker: {
+        async listTools() {
+          return {
+            statusSnapshot: { status: "ready", message: undefined },
+            tools: ["list_apps", "list_windows", "get_window_state", "click"].map((rawName) => ({ rawName })),
+          };
+        },
+        async callTool(_server, _options, toolName, input) {
+          calls.push({ toolName, input });
+          if (toolName === "click") {
+            return {
+              content: [],
+              details: {
+                receipt: {
+                  schemaVersion: 1,
+                  actionId: "action-1",
+                  auditId: "audit-1",
+                  accepted: true,
+                  verification: "unverified",
+                  delivery: "background",
+                },
+              },
+            };
+          }
+          return { content: [], details: { snapshot: undefined } };
+        },
+      },
+    },
+  );
+  await daemon.start();
+  try {
+    assert.ok(capture.store);
+    seedManagedCuaProvider(capture.store);
+    const address = daemon.server.address();
+    assert.ok(address && typeof address === "object");
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    const route = (path) => `${baseUrl}${path}?cwd=${encodeURIComponent(cwd)}`;
+
+    const capabilities = await getJson(route("/computer-use/capabilities"));
+    assert.equal(capabilities.provider, "ready");
+    assert.equal(capabilities.capabilities.find((item) => item.command === "get-app-state").available, true);
+    assert.equal(capabilities.capabilities.find((item) => item.command === "wait").available, true);
+
+    const missingRun = await fetch(route("/computer-use/command"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ling-Computer-Use-Token": COMPUTER_USE_ROUTE_TOKEN },
+      body: JSON.stringify({ command: "click", input: {} }),
+    });
+    assert.equal(missingRun.status, 409);
+    assert.equal((await missingRun.json()).error, "computer_use_run_required");
+
+    const missingApproval = await fetch(route("/computer-use/command"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ling-Computer-Use-Token": COMPUTER_USE_ROUTE_TOKEN },
+      body: JSON.stringify({ command: "click", runId: "run-1", input: {} }),
+    });
+    assert.equal(missingApproval.status, 409);
+    assert.equal((await missingApproval.json()).error, "computer_use_approval_required");
+
+    const foreground = await postJson(route("/computer-use/command"), {
+      command: "click",
+      runId: "run-1",
+      toolCallId: "tool-1",
+      approvalId: "approval-1",
+      foreground: true,
+      input: { snapshotId: "snapshot-1", snapshotRevision: 1, element_index: 2 },
+    });
+    assert.equal(foreground.receipt.delivery, "background");
+    assert.equal(calls[0].toolName, "click");
+    assert.equal(calls[0].input.delivery_mode, "foreground");
+  } finally {
+    await daemon.stop();
+    await rm(cwd, { recursive: true, force: true });
+  }
+});
+
 function projection(overrides = {}) {
   const revision = overrides.revision ?? 1;
   return {

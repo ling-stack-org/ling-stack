@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { ComputerUsePreviewProjection } from "@ling-stack/contracts";
 import { LingDaemonClient } from "../dist/index.js";
+import { waitForComputerUseObservation } from "../dist/computer-use.js";
 
 test("Computer Use client sends structured list and stop requests", async () => {
   const requests: { url: string; init: RequestInit | undefined }[] = [];
@@ -145,3 +146,76 @@ function projection(status: ComputerUsePreviewProjection["status"]): ComputerUse
     updatedAt: "2026-07-15T00:01:00.000Z",
   };
 }
+
+test("Computer Use client attaches the scoped route token and keeps command payloads explicit", async () => {
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+  const client = new LingDaemonClient({
+    baseUrl: "http://127.0.0.1:17891",
+    computerUseRouteToken: "route-token",
+    fetch: async (url, init) => {
+      calls.push({ url: String(url), init });
+      return new Response(JSON.stringify({ cwd: "/tmp/work", provider: "ready", capabilities: [], maxElements: 64 }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+
+  await client.getComputerUseCapabilities("/tmp/work");
+  await client.runComputerUseCommand("/tmp/work", "get-app-state", { query: "Settings" }, {
+    runId: "run-1",
+    toolCallId: "tool-1",
+    approvalId: "approval-1",
+    foreground: true,
+  });
+
+  assert.equal(calls.length, 2);
+  assert.equal(new Headers(calls[0].init?.headers).get("x-ling-computer-use-token"), "route-token");
+  assert.equal(new URL(calls[0].url).searchParams.get("cwd"), "/tmp/work");
+  assert.deepEqual(JSON.parse(String(calls[1].init?.body)), {
+    command: "get-app-state",
+    input: { query: "Settings" },
+    runId: "run-1",
+    toolCallId: "tool-1",
+    approvalId: "approval-1",
+    foreground: true,
+  });
+});
+
+test("Computer Use wait returns after a bounded revision and query condition", async () => {
+  let attempts = 0;
+  const result = await waitForComputerUseObservation({
+    async runComputerUseCommand() {
+      attempts += 1;
+      return {
+        cwd: "/tmp/work",
+        command: "get-app-state" as const,
+        snapshot: {
+          snapshotId: `snapshot-${attempts}`,
+          revision: attempts,
+          target: { windowId: "window-1" },
+          tree: attempts < 2 ? "Loading" : "Settings",
+          elementCount: 1,
+          elementIndexes: [0],
+        },
+      };
+    },
+  }, "/tmp/work", { revision: 2, query: "settings", timeoutMs: 500, pollMs: 25 });
+
+  assert.equal(result.attempts, 2);
+  assert.equal(result.response.snapshot?.revision, 2);
+});
+
+test("Computer Use wait times out instead of retrying a mutation", async () => {
+  let attempts = 0;
+  await assert.rejects(
+    waitForComputerUseObservation({
+      async runComputerUseCommand() {
+        attempts += 1;
+        return { cwd: "/tmp/work", command: "get-app-state" as const };
+      },
+    }, "/tmp/work", { query: "never", timeoutMs: 1, pollMs: 25 }),
+    /computer_use_wait_timeout:\d+/u,
+  );
+  assert.ok(attempts >= 1);
+});
