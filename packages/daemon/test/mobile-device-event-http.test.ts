@@ -292,7 +292,7 @@ test("Mobile SQLite retries a lost generation snapshot acknowledgement over a ne
   };
   const { store, database } = await openMobileEventTestStore(":memory:");
   t.after(() => store.close());
-  let dropAcknowledgement = true;
+  let lostSession: Promise<number> | undefined;
   const client = new RemoteSessionClient({
     binding, autoReconnect: false, requestMobileDeviceEvents: true, clock: { now: () => now },
     entropy: { randomBytes, randomId: prefix => prefix + "_" + randomBytes(12).toString("hex") },
@@ -329,9 +329,9 @@ test("Mobile SQLite retries a lost generation snapshot acknowledgement over a ne
           }
           socket.addEventListener("message", message => {
             const frame = parseRemoteServerFrameV1(String(message.data));
-            if (dropAcknowledgement && frame.type === "command.completed" && frame.payload.commandType === "device.events.append"
+            if (!lostSession && frame.type === "command.completed" && frame.payload.commandType === "device.events.append"
               && frame.payload.result.event.generation === 2) {
-              dropAcknowledgement = false;
+              lostSession = new Promise<number>(resolve => socket.once("close", resolve));
               socket.terminate();
               return;
             }
@@ -369,8 +369,13 @@ test("Mobile SQLite retries a lost generation snapshot acknowledgement over a ne
   const second = { ...first, generation: 2, sequence: 4 };
   await assert.rejects(client.appendMobileDeviceEvent(second), /requires a projection snapshot/);
   const transition = journalEvent(2, 4);
-  await assert.rejects(sink(2).append(transition), /remote_socket_closed/);
-  assert.equal(dropAcknowledgement, false);
+  // A queued stream ACK can observe CLOSING before ws emits its close event.
+  await assert.rejects(sink(2).append(transition), {
+    message: /^remote_socket_(?:closed_1006|not_connected)$/u,
+  });
+  assert.ok(lostSession);
+  assert.equal(await lostSession, 1006);
+  assert.equal(client.mobileDeviceEventSessionId, undefined);
   const pending = database.prepare("SELECT page_json FROM mobile_device_event_peer_pages WHERE acknowledged=0").get();
   const snapshot = JSON.parse(String(pending?.page_json)).snapshot;
   assert.equal(snapshot.generation, 2);
