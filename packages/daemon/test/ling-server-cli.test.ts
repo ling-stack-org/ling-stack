@@ -147,8 +147,15 @@ test("local CLI issues single-use grants, exports signed peer enrollments and re
       "--ca", certPath, "--server-fingerprint", identity.publicKeyFingerprint)).stdout);
     assert.equal(health.ok, true);
     assert.equal(health.serverId, identity.serverId);
+    assert.equal(health.serverFingerprint, identity.publicKeyFingerprint);
+    for (const prefix of ["-", "--"]) {
+      const different = identity.publicKeyFingerprint[2] === "A" ? "B" : "A";
+      const otherPin = prefix.padEnd(2, "A") + different + identity.publicKeyFingerprint.slice(3);
+      await assert.rejects(runRaw("health", `--url=https://127.0.0.1:${server.port}`, "--server-name", host,
+        "--ca", certPath, "--server-fingerprint", otherPin), /identity fingerprint does not match the pinned value/);
+    }
     await assert.rejects(runRaw("health", "--url", `https://127.0.0.1:${server.port}`, "--server-name", host,
-      "--ca", certPath, "--server-fingerprint", "invalid-fingerprint"), /fingerprint/);
+      "--ca", certPath, "--server-fingerprint=invalid-fingerprint"), /identity fingerprint does not match the pinned value/);
     assert.equal((await post(server.port, pc.body)).status, 409);
     const connectPc = (port: number) => connectLingServerWebSocketV1({ pinnedIdentity: identity, peerId: pc.enrollment.peerId, peerEpoch: pc.enrollment.peerEpoch,
       peerKind: "pc", signer: pc.signer, createSocket: url => new WebSocket(url, {

@@ -415,7 +415,7 @@ the URL uses `127.0.0.1` but the certificate covers the configured DNS name.
 ```sh
 ling-server health --url https://127.0.0.1:8443 \
   --server-name control.example.com --ca ./tls/server.crt \
-  --server-fingerprint SERVER_PUBLIC_KEY_FINGERPRINT
+  --server-fingerprint=SERVER_PUBLIC_KEY_FINGERPRINT
 ```
 
 The probe reads `/v1/health` and `/v1/identity` over HTTPS, checks their server ID

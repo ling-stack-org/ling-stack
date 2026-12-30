@@ -25,7 +25,7 @@ ling-server serve --state-dir DIR --host HOST --port PORT --tls-cert FILE --tls-
 ling-server grant --state-dir DIR --installation-id ID --out FILE
 ling-server export --state-dir DIR --pc PC_PEER --mobile MOBILE_PEER --out FILE
 ling-server check --state-dir DIR --tls-cert FILE --tls-key FILE [--turn-config FILE]
-ling-server health --url HTTPS_URL [--ca FILE] [--server-name HOSTNAME] [--server-fingerprint FINGERPRINT]`;
+ling-server health --url HTTPS_URL [--ca FILE] [--server-name HOSTNAME] [--server-fingerprint=FINGERPRINT]`;
 
 function options(args: string[], names: string[], optional: string[] = []): Record<string, string> {
   const { values } = parseArgs({ args, strict: true, options: Object.fromEntries([...names, ...optional].map(key => [key, { type: "string" }])) });
@@ -249,6 +249,12 @@ async function main() {
     const flags = options(args, ["state-dir", "tls-cert", "tls-key"], ["turn-config"]);
     await check(resolve(flags["state-dir"]), flags);
   } else if (command === "health") {
+    // A SHA-256 base64url fingerprint can start with '-' or '--'. Bind only
+    // that exact value shape so parseArgs still rejects missing arguments.
+    const pin = args.indexOf("--server-fingerprint");
+    if (pin >= 0 && /^-[A-Za-z0-9_-]{42}$/u.test(args[pin + 1] ?? "")) {
+      args.splice(pin, 2, `--server-fingerprint=${args[pin + 1]}`);
+    }
     const flags = options(args, ["url"], ["ca", "server-name", "server-fingerprint"]);
     await health(flags);
   } else if (command === "serve") {
