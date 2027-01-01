@@ -102,6 +102,18 @@ export function defaultProviderTemplates(): readonly ProviderTemplate[] {
       capabilities: ["chat", "tool_call"],
     }),
     chatProviderTemplate({
+      templateId: "aiapi-network",
+      kind: "openai-compatible",
+      displayName: "AI API (aiapi.network)",
+      description: "AI API (aiapi.network) OpenAI-compatible chat endpoint for models from several labs.",
+      providerId: "aiapi-network",
+      model: "gpt-6.1-terra",
+      api: "openai-completions",
+      baseUrl: "https://api.aiapi.network/v1",
+      apiKeyRef: "env:AIAPI_NETWORK_API_KEY",
+      capabilities: ["chat", "tool_call"],
+    }),
+    chatProviderTemplate({
       templateId: "local-openai-compatible-relay",
       kind: "openai-compatible",
       displayName: "Local OpenAI-Compatible Relay",

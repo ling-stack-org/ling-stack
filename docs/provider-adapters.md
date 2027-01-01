@@ -233,6 +233,12 @@ The `telnyx` provider template uses the `openai-compatible` kind against `https:
 
 Telnyx's hosted model catalog changes over time, and model ids can carry a snapshot date, so the template's default model can stop being available. If the provider check returns `model_unsupported`, choose a current model id from the provider's model list, which Ling reads from `GET /models` on the same base URL, and run the check again. A listed model is not guaranteed to pass the check: the check allows 32 output tokens and returns `empty_response` when a model returns no visible text within them.
 
+### AI API (aiapi.network)
+
+The `aiapi-network` provider template uses the `openai-compatible` kind against `https://api.aiapi.network/v1` with `env:AIAPI_NETWORK_API_KEY`. Keys are created at <https://aiapi.network/keys>. It declares `chat` and `tool_call`, and stays disabled until a user enables it.
+
+The default model is `gpt-6.1-terra`. Other model ids come from `GET /models` on the same base URL. The 32-token limit of the provider check applies here too: a model that spends it on reasoning returns `empty_response`.
+
 ### xAI / Grok
 
 Target capabilities:
